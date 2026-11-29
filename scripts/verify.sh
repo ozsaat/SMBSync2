@@ -1,0 +1,283 @@
+#!/usr/bin/env bash
+# verify.sh — the single DoD ("definition of done") engine for SMBSync2.
+# Ported from the Byran harness doctrine: verify against artifacts, never
+# weaken a gate to get green, a silently-skipped check is a failure.
+#
+# Runs the applicable gates, prints one PASS/FAIL line per gate, saves logs
+# under .verify/, exits non-zero on failure.
+#
+# Gates:
+#   format   whitespace sanity (placeholder until a formatter is adopted)
+#   lint     gradle lintDebug vs the committed regression baseline
+#            (scripts/lint-baseline.xml, bootstrapped once, then committed)
+#   build    ./gradlew assembleDebug — the sacred gate
+#   libs     sha256 fingerprints of SMBSync2/libs/*.jar must match
+#            scripts/lib-fingerprints.txt (binary deps are load-bearing)
+#   test     ./gradlew testDebugUnitTest — ZERO suites exist today, so the
+#            gate fails honestly; --allow-no-tests downgrades while the
+#            test debt is being worked off (roadmap Phase 2)
+#   device   adb install + launch smoke — only with a connected device;
+#            without one it reports FAIL(skip) — never silently green
+#
+# Usage:
+#   scripts/verify.sh                 smart mode (gates chosen by changes)
+#   scripts/verify.sh --layer build   fixed: build | static | full
+#   scripts/verify.sh --keep-going   run all applicable gates, report all
+#   scripts/verify.sh --allow-no-tests
+#   scripts/verify.sh --allow-no-device  (CI use; local runs keep the gate real)
+#
+# Exit codes: 0 = green; 1 = any gate failed; 2 = usage.
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+OUT="${VERIFY_OUT:-.verify}"
+mkdir -p "$OUT"
+
+# shellcheck source=scripts/env.sh
+. "$REPO_ROOT/scripts/env.sh" || { echo "FAIL env: could not load scripts/env.sh"; exit 1; }
+
+GRADLE=(bash ./gradlew --no-daemon)
+FINGERPRINTS="scripts/lib-fingerprints.txt"
+
+LAYER=""
+KEEP_GOING=0
+ALLOW_NO_TESTS=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --layer)         LAYER="${2:?--layer needs a value: build|static|full}"; shift 2 ;;
+        --layer=*)       LAYER="${1#--layer=}"; shift ;;
+        --keep-going)    KEEP_GOING=1; shift ;;
+        --allow-no-tests) ALLOW_NO_TESTS=1; shift ;;
+        --allow-no-device) ALLOW_NO_DEVICE=1; shift ;;
+        -h|--help)       sed -n '2,36p' "$0"; exit 0 ;;
+        *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
+    esac
+done
+
+case "${LAYER:-}" in ""|build|static|full) ;; *) echo "bad layer '$LAYER'" >&2; exit 2 ;; esac
+
+FAILED=0
+
+record() { # record PASS|FAIL gate detail
+    [ "$1" = PASS ] || FAILED=1
+    printf '%s %-8s %s\n' "$1" "$2" "$3"
+}
+
+# --- smart layer detection ----------------------------------------------------
+BASE_BRANCH="${VERIFY_BASE:-2.55}"
+merge_base="origin/${BASE_BRANCH}"
+git rev-parse --verify --quiet "$merge_base" >/dev/null 2>&1 || merge_base="$BASE_BRANCH"
+
+changed_files_for() { # union of committed, staged, unstaged, untracked changes
+    { git diff --name-only "$merge_base"...HEAD 2>/dev/null
+      git diff --name-only --cached 2>/dev/null
+      git diff --name-only 2>/dev/null
+      git ls-files --others --exclude-standard 2>/dev/null; } | sort -u
+}
+
+detect_layer() {
+    local changed
+    changed="$(changed_files_for)"
+    if echo "$changed" | grep -qE 'SMBSync2/src/(main|test)|SMBSync2/src/main/assets|SMBSync2/build.gradle|^build.gradle$|^settings.gradle$|^gradle\.properties$|^gradlew(\.bat)?$|^gradle/'; then
+        echo full
+    elif [ -n "$changed" ]; then
+        echo static
+    else
+        echo build
+    fi
+}
+
+if [ -z "$LAYER" ]; then
+    LAYER="$(detect_layer)"
+    printf 'smart layer detection: %s (base %s)\n' "$LAYER" "$merge_base"
+fi
+
+want() { # want <gate>
+    case "$LAYER" in
+        build)  [ "$1" = build ] ;;
+        static) case "$1" in format|lint|libs) return 0 ;; esac; return 1 ;;
+        full)   return 0 ;;
+    esac
+}
+
+# --- gates --------------------------------------------------------------------
+
+run_format() {
+    # Delta ratchet, not a whole-tree rule: the inherited codebase has
+    # MIXED indentation (24 files use tabs legitimately). A whole-tree
+    # tabs ban would demand mass churn; the honest gate is "no NEW tabs
+    # in files this change set touched". When a formatter is adopted
+    # (roadmap Phase 2) this gate is replaced by it.
+    local changed_files tabs
+    changed_files="$(changed_files_for \
+                      | grep -E '^SMBSync2/src/main/java/.*\.java$' || true)"
+    [ -n "$changed_files" ] || { record PASS format "no Java sources touched"; return 0; }
+    # Quote-expansion-safe scan: xargs delimits on newlines and `--`
+    # stops option-parsing, so PR-supplied filenames can't become grep
+    # flags. -r skips empty input; -z safety net for exotic filenames.
+    tabs="$(printf '%s\n' "$changed_files" | xargs -r -d '\n' grep -lP '\t' -- 2>/dev/null | sort -u || true)"
+    if [ -n "$tabs" ]; then
+        printf '%s\n' "$tabs" >"$OUT/format.log"
+        record FAIL format "tab-indentation INTRODUCED in changed files (project convention is spaces; see .verify/format.log)"
+    else
+        record PASS format "no tabs introduced in changed sources ($(printf '%s\n' "$changed_files" | wc -l) files checked)"
+    fi
+}
+
+run_lint() {
+    if ! want lint; then return 0; fi
+    if "${GRADLE[@]}" lintDebug >"$OUT/lint.log" 2>&1; then
+        local res="SMBSync2/build/reports/lint-results-debug.xml"
+        if [ ! -f "$res" ]; then
+            record FAIL lint "lintDebug succeeded but no results XML at $res — treat as not verified"
+            return 0
+        fi
+        # Regression pin: current issue count must not exceed the committed
+        # baseline count (bootstrapped truthfully at 1076 pre-existing
+        # issues). Growing the baseline is a reviewed decision recorded in
+        # the commit that regenerates scripts/lint-baseline.xml.
+        # Count closing tags so the <issues> root element is not included
+        # in either side of the comparison (both yardsticks identical).
+        local cur base
+        cur="$(grep -c '</issue>' "$res" 2>/dev/null || true)"
+        [ -n "$cur" ] || cur=0
+        printf 'issues: %s\n' "$cur" >"$OUT/lint-count.txt"
+        base="$(grep -c '</issue>' scripts/lint-baseline.xml 2>/dev/null || true)"
+        [ -n "$base" ] || base=0
+        if [ ! -f "scripts/lint-baseline.xml" ]; then
+            record FAIL lint "no committed baseline (scripts/lint-baseline.xml) — run scripts/bootstrap-lint-baseline.sh"
+        elif [ "$cur" -le "$base" ]; then
+            record PASS lint "lintDebug green, $cur issues ≤ baseline ($base) — debt pinned, do not grow"
+        else
+            record FAIL lint "lint debt GREW: $cur issues > baseline $base — fix the new findings"
+        fi
+    else
+        record FAIL lint "lintDebug failed — read .verify/lint.log"
+    fi
+}
+
+run_libs() {
+    if ! want libs; then return 0; fi
+    if [ ! -f "$FINGERPRINTS" ]; then
+        record FAIL libs "missing $FINGERPRINTS — run scripts/update-lib-fingerprints.sh and commit it"
+        return 0
+    fi
+    if LC_ALL=C sha256sum SMBSync2/libs/* 2>/dev/null | sed 's#  .*/#  #' | sort >"$OUT/libs-current.txt" \
+       && diff -u "$FINGERPRINTS" "$OUT/libs-current.txt" >"$OUT/libs.diff"; then
+        record PASS libs "binary deps match committed fingerprints"
+    else
+        record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit)"
+    fi
+}
+
+run_build() {
+    if ! want build; then return 0; fi
+    if "${GRADLE[@]}" assembleDebug >"$OUT/build.log" 2>&1; then
+        local apk="release/SMBSync2_debug.apk"
+        if [ -f "$apk" ]; then
+            record PASS build "assembleDebug green, artifact $apk present"
+        else
+            record FAIL build "assembleDebug green but $apk MISSING — a passing build that produces no artifact is not verified"
+        fi
+    else
+        record FAIL build "assembleDebug failed — read .verify/build.log"
+    fi
+}
+
+run_test() {
+    if ! want test; then return 0; fi
+    # testDebugUnitTest exists in AGP 4.2 even with no sources: it reports
+    # NO-SOURCE for the test TASK ITSELF (other tasks' NO-SOURCE lines are
+    # normal noise). Zero suites means "nothing verified" — fail honestly.
+    # An UP-TO-DATE task means suites exist and ran before: fall through to
+    # the artifact assertions, which read the persisted results XML.
+    if "${GRADLE[@]}" testDebugUnitTest >"$OUT/test.log" 2>&1; then
+        if grep -qE ':SMBSync2:testDebugUnitTest NO-SOURCE' "$OUT/test.log"; then
+            if [ "$ALLOW_NO_TESTS" = 1 ]; then
+                record PASS test "NO TEST SOURCES (--allow-no-tests downgrade; adding the first suite is roadmap Phase 2)"
+            else
+                record FAIL test "NO TEST SOURCES — zero suites verified. Add tests or pass --allow-no-tests consciously"
+            fi
+        else
+            # Artifacts, not exit codes: assert results XML exists and at
+            # least one test actually executed. (A suite that compiles but
+            # runs zero tests — all-@Ignore, empty sourceSet — would
+            # otherwise pass on exit code alone.)
+            local results="SMBSync2/build/test-results/testDebugUnitTest"
+            local ran failed skipped
+            ran="$(grep -hoE 'tests="[0-9]+"' "$results"/*.xml 2>/dev/null \
+                   | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+            failed="$(grep -hoE '(failures|errors)="[0-9]+"' "$results"/*.xml 2>/dev/null \
+                     | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+            skipped="$(grep -hoE 'skipped="[0-9]+"' "$results"/*.xml 2>/dev/null \
+                      | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+            if [ ! -d "$results" ] || [ -z "$(ls -A "$results" 2>/dev/null)" ]; then
+                record FAIL test "no test-results XML in $results — tests never ran (silent skip = failure)"
+            elif [ "$ran" -eq 0 ]; then
+                record FAIL test "0 tests executed (results XML present but empty) — a suite that runs nothing verifies nothing"
+            elif [ "$((ran - skipped))" -le 0 ]; then
+                record FAIL test "all $ran tests skipped (@Ignore suite) — a suite that runs nothing verifies nothing"
+            elif [ "$failed" -ne 0 ]; then
+                record FAIL test "$failed test failures/errors — read $OUT/test.log"
+            else
+                record PASS test "unit tests green ($ran executed, $skipped skipped, 0 failures) — see .verify/test.log"
+            fi
+        fi
+    else
+        record FAIL test "testDebugUnitTest failed — read .verify/test.log"
+    fi
+}
+
+run_device() {
+    if ! want device; then return 0; fi
+    if [ "${ALLOW_NO_DEVICE:-0}" = 1 ]; then
+        record PASS device "consciously downgraded (--allow-no-device; CI has no emulator — local runs should not use it)"
+        return 0
+    fi
+    local adb="${ANDROID_HOME}/platform-tools/adb"
+    if [ ! -x "$adb" ]; then
+        record FAIL device "no adb — device gate UNVERIFIED (connect a device or run --layer full knowing this)"
+        return 0
+    fi
+    local dev
+    dev="$("$adb" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | head -1)"
+    if [ -z "$dev" ]; then
+        record FAIL device "no connected device — UNVERIFIED (install/launch smoke not run)"
+        return 0
+    fi
+    if "$adb" install -r release/SMBSync2_debug.apk >"$OUT/device.log" 2>&1 \
+       && sleep 3 \
+       && "$adb" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/device.log" 2>&1; then
+        sleep 2
+        if "$adb" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1; then
+            record PASS device "installed + launched on $dev (process alive)"
+        else
+            record FAIL device "launched but process not alive — crash on startup? read .verify/device.log"
+        fi
+    else
+        record FAIL device "install/launch failed — read .verify/device.log"
+    fi
+}
+
+# --- run ----------------------------------------------------------------------
+RUN_ORDER=(format lint libs build test device)
+# format is cheap; run it always, others respect the layer matrix.
+for g in "${RUN_ORDER[@]}"; do
+    [ "$g" = format ] || want "$g" || continue
+    if [ "$FAILED" = 1 ] && [ "$KEEP_GOING" = 0 ]; then
+        printf 'SKIP %-8s (earlier gate failed; use --keep-going to run all)\n' "$g"
+        continue
+    fi
+    "run_$g"
+done
+
+echo
+if [ "$FAILED" = 0 ]; then
+    echo "VERIFY: ALL GREEN (layer: $LAYER)"
+else
+    echo "VERIFY: FAILED (layer: $LAYER) — logs in $OUT/"
+fi
+exit "$FAILED"

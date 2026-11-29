@@ -1,0 +1,124 @@
+---
+name: modernise-roadmap
+description: The phased plan for lifting SMBSync2 from its 2020 toolchain (JDK8/Gradle 6.7.1/AGP 4.2/targetSdk 29/support-lib) to modern Android (Gradle 8/AGP 8+/Kotlin/AndroidX/WorkManager/SDK 36), with per-phase DoD. Use when planning or doing modernisation steps, upgrading AGP/Gradle/JDK/targetSdk/libs, migrating to AndroidX, or deciding toolchain strategy.
+---
+
+# Modernise roadmap
+
+Two doctrines govern this (ported from the harness school and proven over
+many Byran steps):
+
+1. **Harness before heroics.** The verify battery and lint baseline come
+   first; every phase lands through the gates. Never move to the next
+   phase with red gates or a weakened one.
+2. **Freeze-before-modernise.** Everything below assumes you start from
+   the frozen, **building** baseline — proven: `assembleDebug` BUILD
+   SUCCESSFUL on JDK 8. Do not interleave modernisation with feature
+   work in the same step; freeze first, then modernise, then build
+   features on the modern floor.
+
+## Phase 0 — Hygiene (before any toolchain lift)
+
+- Remove the committed 8.6 MB binary (`debug_apk/`), the phantom
+  `.gitignore` source entries (Upstream-relic source paths never in any
+  commit: KeyStoreUtil2/SyncTaskXml/TwoWaySync/TwoWaySyncFile), fix
+  gradlew's exec bit in the index (doctor flags it).
+- Take the gitleaks pass over git history; if keystores/passwords
+  surface, rotate/purge BEFORE publishing the fork's history anywhere.
+- Run `make audit` once: establish the CVE baseline of the binary wall
+  (four jcifs-ng versions, bcprov-158, metadata-extractor-2.11.0,
+  Utilities aar) and triage in `.audit/triage.md`.
+- Commit the lint baseline: `scripts/bootstrap-lint-baseline.sh`, wire
+  `lintOptions { baseline ... }` when the toolchain reaches AGP 8
+  (Phase 4 owns the wiring; until then verify.sh pins by count).
+
+## Phase 1 — Toolchain lift (build plumbing only, no app changes)
+
+Goal: same app, built by modern tools. Order matters; each step lands via
+`make verify` green before the next:
+
+1. Gradle 6.7.1 → 7.x → 8.x (wrapper bump) + AGP 4.2 → 7.4 (the widely
+   compatible midpoint) with JDK 11, verify build; then AGP 7.4 → 8.x
+   with JDK 17 (see compatibility matrix below).
+2. Lifting AGP past 7 requires namespace declarations in build.gradle —
+   prepare for the `namespace 'com.sentaroh.android.SMBSync2'` migration.
+   AGP 8 removes `android.useAndroidX=false` compat entirely.
+3. compileSdk 29 → 33 → 35/36 in stages if convenient (compileSdk does
+   NOT change runtime behaviour, only API visibility + lint strictness).
+   Keep **targetSdk 29 until Phase 3** — targetSdk drives runtime
+   behaviour (scoped storage!) and must not ride along with compileSdk.
+4. Replace `debug_apk` copy-task quirk with modern `applicationVariants`
+   `outputFileName` or archive naming cleanly.
+
+| Lift step         | Gradle   | JDK  | AGP        | Notes                                    |
+| ----------------- | -------- | ---- | ---------- | ---------------------------------------- |
+| from (frozen)     | 6.7.1    | 8    | 4.2        | verified baseline                        |
+| +1                | 7.6      | 11   | 7.4        | `namespace` required, AndroidX required   |
+| +2                | 8.x      | 17   | 8.x        | modern floor; CI pin moves JDK 8 → 17    |
+
+## Phase 2 — Dependency/tech-debt phase
+
+- **AndroidX migration** (`androidx.appcompat`, `preference`, `material`,
+  `recyclerview` replacements for the support-lib): refactoring via
+  Android Studio's tool misses things — compile+lint are the gates.
+- **The binary wall**: replace the five-jar jcifs constellation (four
+  re-rooted jcifs-ng forks + patched jcifs 1.3.17, muxed by the
+  JcifsFile-1.0.9 wrapper) with ONE modern SMB library decision — smbj
+  (hierynomus) or a maintained jcifs-ng lineage fork (codelibs/jcifs) —
+  decided by the audit evidence (see the audit-binary-wall skill);
+  replace bcprov with a current build; metadata-extractor current;
+  decide what to do about the unpublished Utilities aar (source it or
+  reimplement the used surface).
+- **Test debt**: land the first unit suite (roadmap Step 7 / the step
+  queue's first-suite mandate) on the verified pure-Java seam —
+  SyncTaskItem (Serializable round-trip), FileLastModifiedTime /
+  FileLastModifiedTimeEntry (list merge/diff + save/load round-trip),
+  the DTO cluster (SyncRequestItem, RemoteAuthInfo, SyncHistoryItem,
+  SyncMessageItem, ScheduleItem) — zero android imports, no Android
+  needed. The SyncThread filter helpers are wave-2: pure logic inside,
+  but structurally bound to a Context-carrying inner class, reachable
+  only after a small refactor. Remove CI's `--allow-no-tests` in the
+  same commit the first suite lands; the test gate then bites for real.
+- Kotlin conversion: **optional and late** — mechanical conversion of 51
+  Java files buys nothing on its own; do it opportunistically per-file
+  when a feature demands it. Never a wholesale rewrite step.
+
+## Phase 3 — Runtime behaviour modernisation (the dangerous phase)
+
+targetSdk 29 → 33 → 36 staged, each with manual device verification:
+
+- 29→30: scoped storage. Options: MANAGE_EXTERNAL_STORAGE (policy
+  constrained) vs SAF rework of local sync roots. **The decisive
+  modernisation work** for a file-sync app.
+- 30→31: foreground-service-start restrictions + Bluetooth nothing
+  relevant; receiver manifest-export rules (need explicit
+  `android:exported` — manifest currently has only 4 explicit exported
+  entries, the rest implicit; must be audited).
+- 33: notification permission (POST_NOTIFICATIONS runtime grant — sync
+  apps live on notifications), photo picker advisory, per-app language.
+- 34: foreground service types mandatory (`dataSync` fits, or
+  FGS_TYPE_DATA_SYNC... whichever applies, must be declared), media
+  permissions split out.
+> 2026 note: Android 15/16 tighten FGS further (FGS timeouts for
+> dataSync-type services, ~6h limits on some types). SMBSync2's
+> SyncService as a long-running foreground sync will eventually need
+> WorkManager expedited or user-initiated FGS types when targeting 35+.
+
+## Phase 4 — Security/gates ratchet
+
+- Wire the lint baseline into the AGP 8 build (`lint { baseline }`),
+  drain it deliberately (graceful ratchet: shave issues per step).
+- `make audit` graduates from non-blocking to gate (Byran Step 20
+  doctrine: baseline first, ratchet at the end).
+- Play-integrity / signing config hygiene; keystore rotation if the
+>   audit ever surfaces committed keystores.
+
+## Step discipline (unchanged, straight from Byran)
+
+- One branch per phase step (`phaseNN-<slug>`), created from the previous
+  step's branch; never commit to the working branch `2.55` directly —
+  branch per step.
+- After each step: `make verify` green, then an independent review
+  (fan out the reviewer agents), fix findings, then commit.
+- Verify claims against ARTIFACTS: the built APK, lint XML, green test
+  log — never the commit message or the change description.

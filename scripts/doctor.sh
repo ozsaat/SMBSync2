@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# doctor.sh — environment + repo health prober. Truthful, non-blocking:
+# reports GO/BLOCKER/WARN per check and always exits 0 (so agents can run
+# it freely and act on the findings). Byran lesson: never fake a green —
+# a doctor that silently swallows missing tools produces confidently
+# wrong "it builds" claims later.
+
+# shellcheck source=scripts/env.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh" || {
+    echo "BLOCKER: scripts/env.sh failed to load — fix JAVA_HOME/ANDROID_HOME."
+    exit 0
+}
+
+say() { printf '%s\n' "$*"; }
+
+JAVA_OK=0
+SDK_OK=0
+
+if command -v java >/dev/null 2>&1; then
+    _v="$(java -version 2>&1 | head -1)"
+    case "$_v" in
+        *"1.8.0_"*|*"openjdk version \"8"*|*"OpenJDK Runtime Environment (build 1.8"*)
+            say "GO     java: $(command -v java) ($_v)"
+            JAVA_OK=1 ;;
+        *)
+            say "BLOCKER java: expected JDK 8 (env.sh pin), got '$_v'" ;;
+    esac
+else
+    say "BLOCKER java: not found on PATH after env.sh"
+fi
+
+# --- Android SDK ------------------------------------------------------------
+if [ -d "${ANDROID_HOME}" ]; then
+    say "GO     ANDROID_HOME=${ANDROID_HOME}"
+    SDK_OK=1
+else
+    say "BLOCKER ANDROID_HOME: directory not found"
+fi
+
+_plat="$(ls -d "${ANDROID_HOME}"/platforms/android-* 2>/dev/null | sed 's#.*/##' | sort -V | tr '\n' ' ')"
+if [ -n "$_plat" ]; then
+    if printf '%s' "$_plat" | grep -qw android-29; then
+        say "GO     platforms: $_plat"
+    else
+        say "BLOCKER platforms: android-29 (current compileSdk) missing — have: $_plat"
+        say "       Fix: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager 'platforms;android-29'"
+    fi
+else
+    say "BLOCKER platforms: none found under \$ANDROID_HOME"
+fi
+
+_bt="$(ls "${ANDROID_HOME}"/build-tools 2>/dev/null | sort -V | tr '\n' ' ')"
+if [ -n "$_bt" ]; then
+    if printf '%s' "$_bt" | grep -qw 30.0.3; then
+        say "GO     build-tools: $_bt"
+    else
+        say "BLOCKER build-tools: 30.0.3 (pinned in SMBSync2/build.gradle) missing — have: $_bt"
+        say "       Fix: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager 'build-tools;30.0.3'"
+    fi
+else
+    say "BLOCKER build-tools: none found under \$ANDROID_HOME"
+fi
+
+# --- adb / device -----------------------------------------------------------
+if [ -x "${ANDROID_HOME}/platform-tools/adb" ]; then
+    say "GO     adb: ${ANDROID_HOME}/platform-tools/adb"
+    _dev="$("${ANDROID_HOME}/platform-tools/adb" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | tr '\n' ' ')"
+    if [ -n "$_dev" ]; then
+        say "GO     device: $_dev"
+    else
+        say "WARN   device: no adb device attached — device-dependent gates (install/smoke) will report UNVERIFIED"
+    fi
+else
+    say "WARN   adb: not found in \$ANDROID_HOME/platform-tools — device-dependent gates unavailable"
+fi
+
+# --- repo hygiene (safe fixes + truthful warnings) -------------------------
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    # gradlew exec bit: the clone materialised it as 644 (Windows-checked-in
+    # repo) — silently breaks ./gradlew. Fix it in the index AND on disk.
+    if [ -x ./gradlew ]; then
+        say "GO     gradlew exec bit"
+    else
+        chmod +x gradlew 2>/dev/null && git update-index --chmod=+x gradlew 2>/dev/null
+        if [ -x ./gradlew ]; then
+            say "FIXED  gradlew exec bit was lost (git mode 644) — restored on disk + index (commit it)"
+        else
+            say "BLOCKER gradlew: not executable and could not fix"
+        fi
+    fi
+
+    # Phantom .gitignore entries inherited from upstream: source paths that
+    # never existed in any commit of this fork's HISTORY (KeyStoreUtil2,
+    # SyncTaskXml, TwoWaySync) or files deleted long ago (TwoWaySyncFile,
+    # removed in 9fa429da 2019). Either way the entries would silently hide
+    # same-named files a future step creates.
+    _phantom_count=0
+    for f in KeyStoreUtil2 SyncTaskXml TwoWaySync TwoWaySyncFile; do
+        if grep -q "^SMBSync2/src/main/java/.*${f}\.java$" .gitignore 2>/dev/null \
+           && ! git log --all --oneline -- "*${f}.java" | grep -q .; then
+            _phantom_count=$((_phantom_count+1))
+        fi
+    done
+    if [ "$_phantom_count" -gt 0 ]; then
+        say "WARN   .gitignore: ${_phantom_count} phantom Java-source ignore entries (never in any commit) — remove consciously in the hygiene step, keep them ignored until then"
+    fi
+
+    # Committed binary APK: 8.6 MB inherited from upstream, no value in VCS.
+    if git ls-files --error-unmatch debug_apk/SMBSync2_debug.apk >/dev/null 2>&1; then
+        say "WARN   debug_apk: $(du -sh debug_apk 2>/dev/null | cut -f1) binary APK is git-tracked (inherited) — schedule removal in the hygiene step"
+    fi
+
+    if git ls-files --error-unmatch local.properties >/dev/null 2>&1; then
+        say "WARN   local.properties: git-tracked — machine-specific, must be gitignored"
+    fi
+
+    if git status --porcelain | grep -q .; then
+        say "WARN   worktree: dirty (uncommitted changes present)"
+    fi
+else
+    say "WARN   git: not a work tree — repo hygiene checks skipped"
+fi
+
+# --- finish ------------------------------------------------------------------
+say ""
+if [ "${JAVA_OK}" = 1 ] && [ "${SDK_OK}" = 1 ]; then
+    say "DOCTOR: environment OK (build gate not run here — run 'make verify' for the DoD gates)"
+else
+    say "DOCTOR: environment NOT ready — resolve BLOCKERs above before any gradle work"
+fi
