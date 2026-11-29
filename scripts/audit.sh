@@ -24,17 +24,32 @@ MISSING=0
 _findings=0
 
 if command -v gitleaks >/dev/null 2>&1; then
-    gitleaks git -v --redact -r .audit/gitleaks-report.json . >.audit/gitleaks.log 2>&1
+    # Fresh report under a scratch dir, moved into place on success: a
+    # leftover root-owned/unwritable report path must fail LOUDLY, not
+    # poison the next run (bite taken from phase01's root-owned
+    # report.json incident). Keep the .json extension — gitleaks infers
+    # the report format from it.
+    rm -rf .audit/gitleaks-scratch
+    mkdir -p .audit/gitleaks-scratch
+    gitleaks git -v --redact -r .audit/gitleaks-scratch/gitleaks-report.json . >.audit/gitleaks.log 2>&1
     rc=$?
     if [ "$rc" = 0 ]; then
+        mv -f .audit/gitleaks-scratch/gitleaks-report.json .audit/gitleaks-report.json
         echo "gitleaks: clean"
-    elif [ "$rc" = 1 ]; then
+    elif [ "$rc" = 1 ] && [ -f .audit/gitleaks-scratch/gitleaks-report.json ] \
+         && ! grep -qE ' (FTL|ERR) ' .audit/gitleaks.log; then
+        mv -f .audit/gitleaks-scratch/gitleaks-report.json .audit/gitleaks-report.json
         echo "gitleaks: FINDINGS — .audit/gitleaks-report.json (triage to fixed | accepted-with-rationale in .audit/triage.md)"
         _findings=1
     else
+        # gitleaks exits 1 both for findings AND for fatal errors (bad
+        # report path, config, unknown format, ...) — an FTL/ERR in the
+        # log or a missing report is a tool failure, never a findings
+        # claim (and never a clean bill).
         echo "gitleaks: TOOL FAILURE (rc=$rc) — not a clean bill; read .audit/gitleaks.log"
         _findings=1
     fi
+    rm -rf .audit/gitleaks-scratch
 else
     echo "gitleaks: NOT INSTALLED (brew/apt/golang install) — noted as gap"
     MISSING=1

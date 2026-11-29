@@ -17,11 +17,14 @@ many Byran steps):
    work in the same step; freeze first, then modernise, then build
    features on the modern floor.
 
-## Phase 0 — Hygiene (before any toolchain lift)
+## Phase 0 — Hygiene (before any toolchain lift) — EXECUTED
 
-- Remove the committed 8.6 MB binary (`debug_apk/`), the phantom
+(Landed: phase00-harness + phase01-hygiene branches. Items below are
+kept as the record of what was done.)
+
+- Removed the committed 8.6 MB binary (`debug_apk/`), the phantom
   `.gitignore` source entries (Upstream-relic source paths never in any
-  commit: KeyStoreUtil2/SyncTaskXml/TwoWaySync/TwoWaySyncFile), fix
+  commit: KeyStoreUtil2/SyncTaskXml/TwoWaySync/TwoWaySyncFile), fixed
   gradlew's exec bit in the index (doctor flags it).
 - Take the gitleaks pass over git history; if keystores/passwords
   surface, rotate/purge BEFORE publishing the fork's history anywhere.

@@ -67,6 +67,6 @@ evidence-based, not vibes.
 - Findings are triaged, never ignored and never blanket-disabled.
 - A tool outage is reported loudly (a green gate after a scanner outage
   would be a lie) — audit.sh marks missing scanners as gaps.
-- `debug_apk/` ships a committed binary APK (8.6 MB) — candidate for
-  removal in the hygiene step; gitleaks should also watch `.jks`
+- `debug_apk/` HELD a committed binary APK (8.6 MB) — untracked in
+  phase01 (kept on disk, gitignored); gitleaks should also watch `.jks`
   keystores (upstream's debug keystore location deserves a probe).

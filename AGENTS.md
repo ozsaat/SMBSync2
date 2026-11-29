@@ -111,7 +111,9 @@ toolchain or targetSdk work.
   `build-reviewer`, `test-reviewer`, `docs-reviewer` — fan out in
   parallel per step review, before commit.
 - `make check` (doctor), `make verify` (DoD gates), `make audit`
-  (scanner battery). Evidence: `.verify/`, `.audit/` (gitignored).
+  (scanner battery). Evidence: `.verify/` (gitignored); `.audit/` raw
+  scans gitignored EXCEPT the durable triage decisions —
+  `.audit/triage.md` is tracked in-repo.
 - CI (`.github/workflows/ci.yml`) runs doctor + full verify on every PR
   with the phase-pinned JDK; the gate set is never trimmed to go green.
   CI's two conscious downgrades: `--allow-no-tests` (expires when the
@@ -121,12 +123,14 @@ toolchain or targetSdk work.
 
 ## Known repo quirks (do not "fix" silently)
 
-- `debug_apk/` holds a committed 8.6 MB binary APK from upstream —
-  removal scheduled in roadmap Phase 0, not a drive-by.
-- `.gitignore` contains phantom/stale Java-source entries (KeyStoreUtil2,
-  SyncTaskXml, TwoWaySync never existed in any commit; TwoWaySyncFile
-  was deleted in 2019) — a silent-loss trap for future same-named files;
-  removal is Phase 0, deliberate.
+- Historical: `debug_apk/` HELD a committed 8.6 MB binary APK from
+  upstream — untracked in phase01 (kept on disk, now gitignored). The
+  8.6 MB blob remains in git history; purge only under a deliberate
+  history-rewrite decision if the fork's history is ever published.
+- Historical: `.gitignore` contained phantom/stale Java-source entries
+  (KeyStoreUtil2, SyncTaskXml, TwoWaySync never existed in any commit;
+  TwoWaySyncFile was deleted in 2019) — a silent-loss trap; removed
+  in phase01. doctor.sh's phantom check remains as a regression guard.
 - `gradlew` was checked in mode 644 by upstream (Windows artifact);
   doctor restores the bit — keep it out of "unrelated" diffs.
 - `release/` is a gitignored OUTPUT directory the build copies APKs into

@@ -22,8 +22,8 @@ bash scripts/doctor.sh  # verifies the environment + repo hygiene
 Baseline verified on this machine: `assembleDebug` = BUILD SUCCESSFUL
 (~1m12s), APK at `release/SMBSync2_debug.apk` (a legacy gradle copy task
 lands it there; the parallel `debug_apk/` copy destination is commented
-out in SMBSync2/build.gradle — the committed `debug_apk/SMBSync2_debug.apk`
-is a frozen upstream relic, never regenerated).
+out in SMBSync2/build.gradle — `debug_apk/SMBSync2_debug.apk` was an
+upstream relic, untracked since phase01, kept on disk gitignored).
 
 ## Environment facts (this machine)
 
