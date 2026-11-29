@@ -21,8 +21,9 @@ toolchain or targetSdk work.
 
 ## Environment pins (the frozen toolchain)
 
-- The toolchain is pinned: **JDK 8 · Gradle 6.7.1 · AGP 4.2 ·
-  compileSdk 29 · targetSdk 29**. Source `scripts/env.sh` before ANY
+- The toolchain is pinned: **JDK 11 · Gradle 7.6 · AGP 7.4.2 ·
+  compileSdk 29 · targetSdk 29** (lifted from the upstream-frozen
+  JDK 8 / 6.7.1 / 4.2 in phase02). Source `scripts/env.sh` before ANY
   gradle/adb/sdkmanager command — the machine default JDK 21 kills the
   wrapper ("Unsupported class file major version").
 - `scripts/doctor.sh` (`make check`) verifies environment + repo hygiene;

@@ -136,9 +136,12 @@ run_lint() {
             return 0
         fi
         # Regression pin: current issue count must not exceed the committed
-        # baseline count (bootstrapped truthfully at 1076 pre-existing
-        # issues). Growing the baseline is a reviewed decision recorded in
-        # the commit that regenerates scripts/lint-baseline.xml.
+        # baseline count (regenerated reviewedly — 1076 under AGP 4.2's
+        # engine, 1111 after the phase02 Gradle 7.6/AGP 7.4.2 lift with
+        # the code bit-frozen; see the phase02 commit message for the
+        # per-detector-ID growth rationale). Growing the baseline is a
+        # reviewed decision recorded in the commit that regenerates
+        # scripts/lint-baseline.xml.
         # Count closing tags so the <issues> root element is not included
         # in either side of the comparison (both yardsticks identical).
         local cur base

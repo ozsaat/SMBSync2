@@ -54,10 +54,10 @@ Goal: same app, built by modern tools. Order matters; each step lands via
    `outputFileName` or archive naming cleanly.
 
 | Lift step         | Gradle   | JDK  | AGP        | Notes                                    |
-| ----------------- | -------- | ---- | ---------- | ---------------------------------------- |
+| ---------------- | -------- | ---- | ---------- | ---------------------------------------- |
 | from (frozen)     | 6.7.1    | 8    | 4.2        | verified baseline                        |
-| +1                | 7.6      | 11   | 7.4        | `namespace` required, AndroidX required   |
-| +2                | 8.x      | 17   | 8.x        | modern floor; CI pin moves JDK 8 → 17    |
+| +1 EXECUTED       | 7.6      | 11   | 7.4        | `namespace` required, AndroidX required; landed as phase02-gradle7 (lint re-baselined 1076→1111: newer engine, frozen code; buildTypes DSL restructured for AGP 7 lock) |
+| +2                | 8.x      | 17   | 8.x        | modern floor; CI pin moves JDK 11 → 17    |
 
 ## Phase 2 — Dependency/tech-debt phase
 

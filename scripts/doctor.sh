@@ -18,13 +18,14 @@ SDK_OK=0
 
 if command -v java >/dev/null 2>&1; then
     _v="$(java -version 2>&1 | head -1)"
-    case "$_v" in
-        *"1.8.0_"*|*"openjdk version \"8"*|*"OpenJDK Runtime Environment (build 1.8"*)
-            say "GO     java: $(command -v java) ($_v)"
-            JAVA_OK=1 ;;
-        *)
-            say "BLOCKER java: expected JDK 8 (env.sh pin), got '$_v'" ;;
-    esac
+    _pin_major="$(grep -oE '_smbsync_expected_major=[0-9]+' "$(dirname "${BASH_SOURCE[0]}")/env.sh" | head -1 | cut -d= -f2)"
+    _pin_major="${_pin_major:-11}"
+    if printf '%s' "$_v" | grep -qE "\"${_pin_major}\.|\"1\.${_pin_major}\."; then
+        say "GO     java: $(command -v java) ($_v)"
+        JAVA_OK=1
+    else
+        say "BLOCKER java: expected JDK ${_pin_major} (env.sh pin), got '$_v'"
+    fi
 else
     say "BLOCKER java: not found on PATH after env.sh"
 fi

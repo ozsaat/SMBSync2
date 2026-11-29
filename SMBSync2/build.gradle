@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
+    namespace 'com.sentaroh.android.SMBSync2'
     compileSdkVersion 29
     buildToolsVersion '30.0.3'
 
@@ -25,60 +26,43 @@ android {
         disable 'MissingTranslation'
         abortOnError false
     }
-
     buildTypes {
         debug {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
-
-            applicationVariants.all { variant ->
-                if (variant.buildType.name.equals("debug")) {
-                    variant.outputs.all {
-                        def versionName = variant.versionName
-                        def versionNumber = variant.versionCode.toString()
-                        def date = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date())
-                        def mod_name = "${rootProject.name}"
-                        def fileExtension= outputFileName.toString().substring(outputFileName.toString().lastIndexOf(".")+1)
-                        def newName = "${mod_name}_debug.${fileExtension}"
-//                        outputFileName = "../../../../../release/"+newName
-                        outputFileName = newName
-
-                        task copyDebugApk1(type: Copy) {
-                            from 'build/outputs/apk/debug'
-//                            into '../debug_apk/' // Into the project root, one level above the app folder
-                            into '../release/' // Into the project root, one level above the app folder
-                            include '**/*.apk'
-                        }
-
-                        afterEvaluate {
-                            packageDebug.finalizedBy(copyDebugApk1)
-                        }
-                    }
-                }
-            }
-
         }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+        }
+    }
 
-            applicationVariants.all { variant ->
-                if (variant.buildType.name.equals("release")) {
-                    variant.outputs.all {
-                        def versionName = variant.versionName
-                        def versionNumber = variant.versionCode.toString()
-                        def date = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date())
-                        def mod_name = "${rootProject.name}"
-                        def fileExtension= outputFileName.toString().substring(outputFileName.toString().lastIndexOf(".")+1)
-                        def newName = "${mod_name}_${versionName}_${versionNumber}_release.${fileExtension}"
-                        outputFileName = newName
-                    }
-                }
+    // APK naming + the legacy release/ copy quirk (phase02): AGP 7+ locks
+    // the Android DSL after configuration, so the old pattern (task
+    // creation and finalizedBy inside a lazy applicationVariants closure
+    // nested in buildTypes) now throws AggDslLockedException. Naming uses
+    // the modern VariantOutput API; the copy task is registered at
+    // project level and wired via tasks.matching().configureEach {}.
+    applicationVariants.all { variant ->
+        if (variant.buildType.name.equals("debug")) {
+            variant.outputs.all {
+                outputFileName = "${rootProject.name}_debug.apk"
             }
-
+        }
+        if (variant.buildType.name.equals("release")) {
+            variant.outputs.all {
+                outputFileName = "${rootProject.name}_${variant.versionName}_${variant.versionCode}_release.apk"
+            }
         }
     }
 }
+
+tasks.register('copyDebugApk1', Copy) {
+    from 'build/outputs/apk/debug'
+    into '../release/' // Into the project root, one level above the app folder
+    include '**/*.apk'
+}
+tasks.matching { it.name.equals('packageDebug') }.configureEach { finalizedBy tasks.named('copyDebugApk1') }
 
 dependencies {
     implementation files('libs/jcifs-ng-2.1.0-mod-08.jar')

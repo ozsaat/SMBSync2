@@ -4,17 +4,16 @@
 # Source it before ANY gradle / adb / sdkmanager command:
 #     . scripts/env.sh
 #
-# Why this exists: the project is frozen at Gradle 6.7.1 + AGP 4.2.0 +
-# compileSdk 29, and that toolchain REQUIRES an old JDK. Gradle 6.7.1
-# supports at most JDK 15; AGP 4.2 practically wants JDK 8. The default
-# java on this machine is JDK 21, on which the current wrapper refuses to
-# start. Never run gradle with an uncontrolled JAVA_HOME — source this
-# script instead. When the toolchain is lifted (Gradle 8/AGP 8), update
-# the pin here FIRST (see the modernize-roadmap skill, Phase 1).
+# Why this exists: the toolchain moves phase by phase (see the
+# modernise-roadmap skill); currently pinned at Gradle 7.6 + AGP 7.4.2 +
+# compileSdk 29 + JDK 11. The default java on this machine is JDK 21, on
+# which the current wrapper refuses to start. Never run gradle with an
+# uncontrolled JAVA_HOME — source this script instead. When the toolchain
+# is lifted, update the pin here FIRST.
 #
 # Resolution order for JAVA_HOME:
 #   1. $SMBSYNC_JAVA_HOME (explicit override — always wins)
-#   2. /usr/lib/jvm/java-8-openjdk-amd64 (verified present on this host)
+#   2. /usr/lib/jvm/java-11-openjdk-amd64 (phase02+ pin; verified on this host)
 #   3. best-effort discovery of the DEFAULT JVM via jrunscript
 # ANDROID_HOME defaults to ~/Android/Sdk when unset (verified location on
 # this host). local.properties is intentionally absent; the SDK path is
@@ -22,33 +21,50 @@
 
 set -uo pipefail
 
-_smbsync_require_java8() {
-    # Gradle 6.7.1 cannot run on the JDKs shipping with current distros.
-    echo "ERROR: no usable JDK 8 found for the frozen toolchain." >&2
-    echo "  Install one (apt install openjdk-8-jdk) or point SMBSYNC_JAVA_HOME" >&2
-    echo "  at an existing JDK 8/11 installation." >&2
+_smbsync_expected_major=11
+
+_smbsync_pin_error() {
+    echo "ERROR: no usable JDK ${_smbsync_expected_major} found for the pinned toolchain." >&2
+    echo "  Install one (apt install openjdk-${_smbsync_expected_major}-jdk) or point SMBSYNC_JAVA_HOME" >&2
+    echo "  at an existing JDK ${_smbsync_expected_major} installation." >&2
 }
 
-if [ -n "${SMBSYNC_JAVA_HOME:-}" ] && [ -d "${SMBSYNC_JAVA_HOME}" ]; then
-    export JAVA_HOME="${SMBSYNC_JAVA_HOME}"
-elif [ -d /usr/lib/jvm/java-8-openjdk-amd64 ]; then
-    export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+_smbsync_check_major() { # check_major <java-home> — silent success if major matches pin
+    [ -x "$1/bin/java" ] || return 1
+    "$1/bin/java" -version 2>&1 | head -1 | grep -qE "\"${_smbsync_expected_major}\.|\"1\.${_smbsync_expected_major}\."
+}
+
+if [ -n "${SMBSYNC_JAVA_HOME:-}" ]; then
+    # Explicit override: it must actually be the pinned JDK — fail LOUDLY
+    # on a wrong-version override instead of silently falling back (an
+    # override that doesn't win is a contract violation).
+    if _smbsync_check_major "${SMBSYNC_JAVA_HOME}"; then
+        export JAVA_HOME="${SMBSYNC_JAVA_HOME}"
+    else
+        echo "ERROR: SMBSYNC_JAVA_HOME='${SMBSYNC_JAVA_HOME}' is not a JDK ${_smbsync_expected_major}." >&2
+        _smbsync_pin_error
+        return 1 2>/dev/null || exit 1
+    fi
+elif [ -d /usr/lib/jvm/java-11-openjdk-amd64 ] && _smbsync_check_major /usr/lib/jvm/java-11-openjdk-amd64; then
+    export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
 elif command -v jrunscript >/dev/null 2>&1; then
     _found="$(jrunscript -e 'java.lang.System.out.println(java.lang.System.getProperty("java.home"));' 2>/dev/null || true)"
-    if [ -n "${_found}" ] && [ -d "${_found}" ] \
-       && "${_found}/bin/java" -version 2>&1 | head -1 | grep -qE '"1\.8\.0_|"8\.|OpenJDK Runtime Environment \(build 1\.8'; then
-        export JAVA_HOME="${_found}"
+    if [ -n "${_found}" ] && _smbsync_check_major "${_found%/jre}"; then
+        export JAVA_HOME="${_found%/jre}"
     else
-        _smbsync_require_java8
+        _smbsync_pin_error
         return 1 2>/dev/null || exit 1
     fi
     unset _found
+else
+    _smbsync_pin_error
+    return 1 2>/dev/null || exit 1
 fi
 
 if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
     export PATH="${JAVA_HOME}/bin:${PATH}"
 else
-    _smbsync_require_java8
+    _smbsync_pin_error
     # Works both when sourced and when executed.
     return 1 2>/dev/null || exit 1
 fi

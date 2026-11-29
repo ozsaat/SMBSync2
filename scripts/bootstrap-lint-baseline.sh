@@ -42,4 +42,4 @@ fi
 cp "$res" scripts/lint-baseline.xml
 cp "$res" .verify/lint-baseline.xml
 echo "wrote scripts/lint-baseline.xml (committed) + .verify/lint-baseline.xml (working copy)"
-echo "NOTE: AGP 4.2 can consume baselines via lintOptions { baseline file ... } — wiring that is a roadmap Phase 4 task; until then verify.sh pins by count."
+echo "NOTE: the phase02+ toolchain (AGP 7.4, Gradle 7.6) can consume baselines natively via lint { baseline file(...) } — wiring that is a roadmap Phase 4 decision; the count-pin in verify.sh stays the gate until then."
