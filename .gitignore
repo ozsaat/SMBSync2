@@ -52,11 +52,14 @@ google-services.json
 release/
 SMBSync2/release/
 SMBSync2/build/
+debug_apk/
 SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/KeyStoreUtil2.java
 SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskXml.java
 SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/TwoWaySync.java
 SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/TwoWaySyncFile.java
 
-# agent harness artifacts (evidence dirs, never committed)
+# agent harness artifacts: raw scan/build evidence is never committed,
+# but the triage DECISIONS are durable evidence — keep those in-repo.
 .verify/
-.audit/
+.audit/*
+!.audit/triage.md
