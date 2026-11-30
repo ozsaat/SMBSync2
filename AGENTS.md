@@ -21,16 +21,16 @@ toolchain or targetSdk work.
 
 ## Environment pins (the frozen toolchain)
 
-- The toolchain is pinned: **JDK 11 · Gradle 7.6 · AGP 7.4.2 ·
+- The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
   compileSdk 29 · targetSdk 29** (lifted from the upstream-frozen
-  JDK 8 / 6.7.1 / 4.2 in phase02). Source `scripts/env.sh` before ANY
-  gradle/adb/sdkmanager command — the machine default JDK 21 kills the
-  wrapper ("Unsupported class file major version").
+  JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2). Source `scripts/env.sh`
+  before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
+  (e.g. the machine default 21) breaks the pinned-build reproducibility.
 - `scripts/doctor.sh` (`make check`) verifies environment + repo hygiene;
   run it at session start.
 - `local.properties` is intentionally absent — SDK location flows through
   `ANDROID_HOME` (default `~/Android/Sdk`). Never commit one.
-- The lift matrix (Gradle 7.6/JDK 11/AGP 7.4 → Gradle 8/JDK 17/AGP 8)
+- The lift matrix (Gradle 7.6/JDK 11/AGP 7.4 → Gradle 8.10.2/JDK 17/AGP 8.7.3 — executed phase04)
   lives in the roadmap skill; toolchain moves happen only along it, one
   pinned step at a time, `make verify` green between steps.
 
@@ -83,10 +83,13 @@ toolchain or targetSdk work.
 - `scripts/lib-fingerprints.txt` ← `scripts/update-lib-fingerprints.sh`
   (regenerate on intentional jar change; never hand-edit).
 - Lint baseline (`scripts/lint-baseline.xml`) ←
-  `scripts/bootstrap-lint-baseline.sh` only; growing it is a reviewed
-  decision recorded in the commit message.
+  `scripts/bootstrap-lint-baseline.sh` only (AGP-8 creator-mode protocol);
+  growing it is a reviewed decision recorded in the commit message.
 - `scripts/lint-baseline.xml` is committed evidence of pre-existing debt —
-  the gate holds the count, not the absence, until Phase 4 ratchets.
+  wired natively since phase04 (lint { baseline } + abortOnError default):
+  lintDebug FAILS on any new error-rank finding the baseline doesn't pin,
+  and verify.sh additionally asserts zero error-rank survivors in the
+  post-filter report. Draining the baseline is the Phase-4 ratchet.
 
 ## Testing posture
 

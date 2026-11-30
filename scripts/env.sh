@@ -5,15 +5,16 @@
 #     . scripts/env.sh
 #
 # Why this exists: the toolchain moves phase by phase (see the
-# modernise-roadmap skill); currently pinned at Gradle 7.6 + AGP 7.4.2 +
-# compileSdk 29 + JDK 11. The default java on this machine is JDK 21, on
-# which the current wrapper refuses to start. Never run gradle with an
-# uncontrolled JAVA_HOME — source this script instead. When the toolchain
-# is lifted, update the pin here FIRST.
+# modernise-roadmap skill); currently pinned at Gradle 8.10.2 +
+# AGP 8.7.3 + compileSdk 29 + JDK 17. An uncontrolled JAVA_HOME breaks
+# reproducibility (AGP 8 requires JDK 17; a newer JDK may work today and
+# break tomorrow). Never run gradle with an uncontrolled JAVA_HOME —
+# source this script instead. When the toolchain is lifted, update the
+# pin here FIRST.
 #
 # Resolution order for JAVA_HOME:
 #   1. $SMBSYNC_JAVA_HOME (explicit override — always wins)
-#   2. /usr/lib/jvm/java-11-openjdk-amd64 (phase02+ pin; verified on this host)
+#   2. /usr/lib/jvm/java-17-openjdk-amd64 (phase04+ pin; verified on this host)
 #   3. best-effort discovery of the DEFAULT JVM via jrunscript
 # ANDROID_HOME defaults to ~/Android/Sdk when unset (verified location on
 # this host). local.properties is intentionally absent; the SDK path is
@@ -21,7 +22,7 @@
 
 set -uo pipefail
 
-_smbsync_expected_major=11
+_smbsync_expected_major=17
 
 _smbsync_pin_error() {
     echo "ERROR: no usable JDK ${_smbsync_expected_major} found for the pinned toolchain." >&2
@@ -45,8 +46,8 @@ if [ -n "${SMBSYNC_JAVA_HOME:-}" ]; then
         _smbsync_pin_error
         return 1 2>/dev/null || exit 1
     fi
-elif [ -d /usr/lib/jvm/java-11-openjdk-amd64 ] && _smbsync_check_major /usr/lib/jvm/java-11-openjdk-amd64; then
-    export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+elif [ -d /usr/lib/jvm/java-17-openjdk-amd64 ] && _smbsync_check_major /usr/lib/jvm/java-17-openjdk-amd64; then
+    export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 elif command -v jrunscript >/dev/null 2>&1; then
     _found="$(jrunscript -e 'java.lang.System.out.println(java.lang.System.getProperty("java.home"));' 2>/dev/null || true)"
     if [ -n "${_found}" ] && _smbsync_check_major "${_found%/jre}"; then

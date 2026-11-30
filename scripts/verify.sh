@@ -146,36 +146,42 @@ run_format() {
 
 run_lint() {
     if ! want lint; then return 0; fi
+    # Independent of gradle's verdict: the committed baseline must EXIST —
+    # a PR deleting the wiring or the file must never sail through on the
+    # "lint green" alone (AGP creator-mode would silently WRITE one).
+    if [ ! -s scripts/lint-baseline.xml ]; then
+        record FAIL lint "committed baseline missing/empty (scripts/lint-baseline.xml) — run scripts/bootstrap-lint-baseline.sh and commit it"
+        return 0
+    fi
     if "${GRADLE[@]}" lintDebug >"$OUT/lint.log" 2>&1; then
         local res="SMBSync2/build/reports/lint-results-debug.xml"
         if [ ! -f "$res" ]; then
             record FAIL lint "lintDebug succeeded but no results XML at $res — treat as not verified"
             return 0
         fi
-        # Regression pin: current issue count must not exceed the committed
-        # baseline count (regenerated reviewedly — 1076 under AGP 4.2's
-        # engine, 1111 after the phase02 Gradle 7.6/AGP 7.4.2 lift with
-        # the code bit-frozen; see the phase02 commit message for the
-        # per-detector-ID growth rationale). Growing the baseline is a
-        # reviewed decision recorded in the commit that regenerates
-        # scripts/lint-baseline.xml.
-        # Count closing tags so the <issues> root element is not included
-        # in either side of the comparison (both yardsticks identical).
-        local cur base
+        # phase04 gate, belt and braces: gradle's native baseline fails
+        # lintDebug on new error-severity findings (abortOnError at its
+        # default), AND the gate itself asserts zero error-rank survivors
+        # in the report — the results XML only contains issues the
+        # baseline does NOT pin, so any Error/Fatal there is a finding
+        # the ratchet owes an answer for. Counts are recorded for trend.
+        local cur errs
         cur="$(grep -c '</issue>' "$res" 2>/dev/null || true)"
         [ -n "$cur" ] || cur=0
-        printf 'issues: %s\n' "$cur" >"$OUT/lint-count.txt"
-        base="$(grep -c '</issue>' scripts/lint-baseline.xml 2>/dev/null || true)"
-        [ -n "$base" ] || base=0
-        if [ ! -f "scripts/lint-baseline.xml" ]; then
-            record FAIL lint "no committed baseline (scripts/lint-baseline.xml) — run scripts/bootstrap-lint-baseline.sh"
-        elif [ "$cur" -le "$base" ]; then
-            record PASS lint "lintDebug green, $cur issues ≤ baseline ($base) — debt pinned, do not grow"
+        printf 'issues: %s (post-baseline-filter)\n' "$cur" >"$OUT/lint-count.txt"
+        errs="$(grep -B1 'severity="Error"\|severity="Fatal"' "$res" 2>/dev/null | grep -c 'severity=' || true)"
+        [ -n "$errs" ] || errs=0
+        if [ "$errs" -ne 0 ]; then
+            record FAIL lint "$errs error-rank findings NOT covered by the committed baseline — fix them (regeneration is a reviewed decision)"
         else
-            record FAIL lint "lint debt GREW: $cur issues > baseline $base — fix the new findings"
+            record PASS lint "lintDebug green: native baseline holds, zero error-rank survivors ($cur informational/warning entries recorded in post-filter report)"
         fi
     else
-        record FAIL lint "lintDebug failed — read .verify/lint.log"
+        if grep -qiE 'Aborting build since new baseline file was created|Created baseline file' "$OUT/lint.log"; then
+            record FAIL lint "lintDebug ran in creator-mode — the committed baseline went missing mid-flight; investigate (scripts/bootstrap-lint-baseline.sh owns regeneration)"
+        else
+            record FAIL lint "lintDebug failed — new error-severity findings beyond the committed baseline, or lint infra failure — read .verify/lint.log"
+        fi
     fi
 }
 

@@ -57,7 +57,7 @@ Goal: same app, built by modern tools. Order matters; each step lands via
 | ---------------- | -------- | ---- | ---------- | ---------------------------------------- |
 | from (frozen)     | 6.7.1    | 8    | 4.2        | verified baseline                        |
 | +1 EXECUTED       | 7.6      | 11   | 7.4        | `namespace` required, AndroidX required; landed as phase02-gradle7 (lint re-baselined 1076→1111: newer engine, frozen code; buildTypes DSL restructured for AGP 7 lock) |
-| +2                | 8.x      | 17   | 8.x        | modern floor; CI pin moves JDK 11 → 17    |
+| +2 EXECUTED       | 8.10.2   | 17   | 8.7.3      | modern floor; CI pin moved JDK 11 → 17 in phase04; AGP 8 era-flips restored to legacy semantics explicitly (nonTransitiveRClass/nonFinalResIds=false, buildFeatures buildConfig+aidl); lint baseline wired natively (lint { baseline }, rootProject-anchored) |
 
 ## Phase 2 — Dependency/tech-debt phase
 
@@ -116,8 +116,12 @@ targetSdk 29 → 33 → 36 staged, each with manual device verification:
 
 ## Phase 4 — Security/gates ratchet
 
-- Wire the lint baseline into the AGP 8 build (`lint { baseline }`),
-  drain it deliberately (graceful ratchet: shave issues per step).
+- ~~Wire the lint baseline into the AGP 8 build~~ — EXECUTED in phase04:
+  `lint { baseline }` (rootProject-anchored), abortOnError at its
+  default, baseline regenerated under the 8.7.3 engine (1129→1145,
+  engine drift), verify.sh asserts zero error-rank survivors.
+  Still owned here: drain the baseline deliberately (graceful ratchet:
+  shave issues per step).
 - `make audit` graduates from non-blocking to gate (Byran Step 20
   doctrine: baseline first, ratchet at the end).
 - Play-integrity / signing config hygiene; keystore rotation if the

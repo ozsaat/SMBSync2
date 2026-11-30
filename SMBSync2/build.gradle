@@ -3,7 +3,6 @@ apply plugin: 'com.android.application'
 android {
     namespace 'com.sentaroh.android.SMBSync2'
     compileSdkVersion 29
-    buildToolsVersion '30.0.3'
 
     defaultConfig {
         applicationId "com.sentaroh.android.SMBSync2"
@@ -22,9 +21,25 @@ android {
         }
     }
 
-    lintOptions {
+    // App code reads BuildConfig.APPLICATION_ID (FileProvider grants) —
+    // AGP 8 disables BuildConfig generation by default. AIDL likewise
+    // became opt-in in AGP 8 (ISvcClient/ISvcCallback service binder).
+    buildFeatures {
+        buildConfig true
+        aidl true
+    }
+
+    lint {
         disable 'MissingTranslation'
-        abortOnError false
+        // abortOnError stays at its AGP default (true): with the native
+        // baseline wired below, a NEW error-severity finding must fail
+        // lintDebug — that bite IS the gate. Vintage debt lives in the
+        // reviewed baseline (scripts/lint-baseline.xml), not behind an
+        // abort switch.
+        // Baseline path is rootProject-anchored: a bare `file(...)` in
+        // the module DSL resolves against the consuming process cwd and
+        // once wrote a stray baseline OUTSIDE the repo.
+        baseline = new File(rootProject.projectDir, 'scripts/lint-baseline.xml')
     }
     buildTypes {
         debug {

@@ -1,45 +1,91 @@
 #!/usr/bin/env bash
-# bootstrap-lint-baseline.sh — one-shot: run lintDebug on the frozen codebase
-# and store the issue inventory as the regression baseline (.verify/ is
-# gitignored, so ALSO commit it at scripts/lint-baseline.xml for the team).
+# bootstrap-lint-baseline.sh — regenerate the committed lint baseline
+# (scripts/lint-baseline.xml) under the CURRENT lint engine.
 #
-# Byran doctrine: don't drown in pre-existing lint debt. Bootstrap a TRUE
-# inventory once, then every gate run fails only on NEW issues. Growing the
-# baseline is a reviewed decision, never a silent slip — enforced here by
-# refusing to overwrite with a HIGHER count unless --force is passed and
+# phase04 protocol (AGP 8 native baseline): the module wires
+#   lint { baseline = new File(rootProject.projectDir, 'scripts/lint-baseline.xml') }
+# When that file does NOT exist, lintDebug CREATES it holding the full
+# current inventory and fails the build ("Aborting build since new
+# baseline file was created"). That creator-mode run IS the inventory
+# pass — never copy the (baseline-filtered) results XML over the pin
+# file: it would destroy every matched entry.
+#
+# Byran doctrine: growing the baseline is a reviewed decision, never a
+# silent slip — this script refuses growth unless --force is passed and
 # the growth is documented in the committing change's message.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-FORCE=0
-[ "${1:-}" = "--force" ] && FORCE=1
-
 # shellcheck source=scripts/env.sh
 . scripts/env.sh
 
+FORCE=0
+[ "${1:-}" = "--force" ] && FORCE=1
+
 mkdir -p .verify
-echo "running lintDebug to capture the baseline..."
-bash ./gradlew --no-daemon lintDebug
-
-res="SMBSync2/build/reports/lint-results-debug.xml"
-[ -f "$res" ] || { echo "ERROR: no lint results at $res"; exit 1; }
-
-# Count closing tags so the <issues> root element is excluded (same yardstick
-# as verify.sh's lint gate).
-_new="$(grep -c '</issue>' "$res")"
-echo "baseline issue count: $_new"
-
-if [ -f scripts/lint-baseline.xml ] && [ "$FORCE" = 0 ]; then
-    _old="$(grep -c '</issue>' scripts/lint-baseline.xml)"
-    if [ "$_new" -gt "$_old" ]; then
-        echo "REFUSING: new count $_new > committed baseline count $_old."
-        echo "Growing the baseline is a reviewed decision: fix the findings,"
-        echo "or re-run with --force and document the growth in the commit."
-        exit 1
-    fi
+BASELINE="scripts/lint-baseline.xml"
+WIRING="$(grep -n "baseline = new File(rootProject" SMBSync2/build.gradle || true)"
+if [ -z "$WIRING" ]; then
+    echo "ERROR: lint { baseline = ... } wiring not found in SMBSync2/build.gradle."
+    echo "       Restore the rootProject-anchored wiring before regenerating."
+    exit 1
 fi
 
-cp "$res" scripts/lint-baseline.xml
-cp "$res" .verify/lint-baseline.xml
+restore_previous() {
+    if [ -f .verify/lint-baseline.previous.xml ]; then
+        mv .verify/lint-baseline.previous.xml "$BASELINE"
+        echo "restored the previous committed baseline."
+    fi
+}
+
+_old=0
+[ -f "$BASELINE" ] && _old="$(grep -c '</issue>' "$BASELINE" || true)"
+
+# Detach the committed baseline so AGP creator-mode writes the fresh
+# inventory at the wired (rootProject-anchored, cwd-immune) path.
+[ -f "$BASELINE" ] && mv "$BASELINE" .verify/lint-baseline.previous.xml
+
+echo "running lintDebug — AGP creator-mode will write the fresh full inventory..."
+set +e
+bash ./gradlew --no-daemon lintDebug >.verify/lint-baseline-bootstrap.log 2>&1
+_rc=$?
+set -e
+
+if [ ! -f "$BASELINE" ]; then
+    echo "ERROR: AGP did not create the baseline at the wired path (rc=$_rc) — read .verify/lint-baseline-bootstrap.log"
+    restore_previous
+    exit 1
+fi
+if ! grep -q "Created baseline file" .verify/lint-baseline-bootstrap.log; then
+    echo "UNEXPECTED: lint run did not go through creator-mode (rc=$_rc) — the file at $BASELINE may be a filtered report, not an inventory."
+    echo "            Refusing to trust it. Read .verify/lint-baseline-bootstrap.log"
+    rm -f "$BASELINE"
+    restore_previous
+    exit 1
+fi
+
+_new="$(grep -c '</issue>' "$BASELINE" || true)"
+echo "baseline issue count: $_new (previous: $_old)"
+
+if [ "$_new" -eq 0 ]; then
+    echo "REFUSING: a zero-issue baseline for this codebase means the inventory pass is broken."
+    rm -f "$BASELINE"
+    restore_previous
+    exit 1
+fi
+
+if [ "$_new" -gt "$_old" ] && [ "$FORCE" = 0 ]; then
+    echo "REFUSING: new count $_new > committed baseline count $_old."
+    echo "Growing the baseline is a reviewed decision: fix the findings,"
+    echo "or re-run with --force and document the growth in the commit."
+    mv "$BASELINE" .verify/lint-baseline.proposed.xml
+    echo "fresh inventory parked at .verify/lint-baseline.proposed.xml for inspection."
+    restore_previous
+    exit 1
+fi
+
+cp "$BASELINE" .verify/lint-baseline.xml
 echo "wrote scripts/lint-baseline.xml (committed) + .verify/lint-baseline.xml (working copy)"
-echo "NOTE: the phase02+ toolchain (AGP 7.4, Gradle 7.6) can consume baselines natively via lint { baseline file(...) } — wiring that is a roadmap Phase 4 decision; the count-pin in verify.sh stays the gate until then."
+echo "NOTE: the native baseline is wired in SMBSync2/build.gradle (phase04, rootProject-anchored)."
+echo "      With abortOnError at its default, lintDebug FAILS on any new Error-severity finding;"
+echo "      scripts/verify.sh additionally asserts zero error-rank survivors in the report."

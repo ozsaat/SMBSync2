@@ -19,7 +19,10 @@ SDK_OK=0
 if command -v java >/dev/null 2>&1; then
     _v="$(java -version 2>&1 | head -1)"
     _pin_major="$(grep -oE '_smbsync_expected_major=[0-9]+' "$(dirname "${BASH_SOURCE[0]}")/env.sh" | head -1 | cut -d= -f2)"
-    _pin_major="${_pin_major:-11}"
+    if [ -z "${_pin_major}" ]; then
+        say "BLOCKER java: could not read the JDK pin from scripts/env.sh — fix env.sh before building"
+        _pin_major="unreadable"
+    fi
     if printf '%s' "$_v" | grep -qE "\"${_pin_major}\.|\"1\.${_pin_major}\."; then
         say "GO     java: $(command -v java) ($_v)"
         JAVA_OK=1
@@ -55,8 +58,10 @@ if [ -n "$_bt" ]; then
     if printf '%s' "$_bt" | grep -qw 30.0.3; then
         say "GO     build-tools: $_bt"
     else
-        say "BLOCKER build-tools: 30.0.3 (pinned in SMBSync2/build.gradle) missing — have: $_bt"
-        say "       Fix: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager 'build-tools;30.0.3'"
+        # phase04 dropped the buildToolsVersion pin from build.gradle —
+        # AGP 8 uses its own default; 30.0.3 remains installed for any
+        # legacy need but is no longer load-bearing. Warn, don't block.
+        say "WARN   build-tools: 30.0.3 not present (have: $_bt) — no longer pinned since phase04; AGP 8 uses its default"
     fi
 else
     say "BLOCKER build-tools: none found under \$ANDROID_HOME"
