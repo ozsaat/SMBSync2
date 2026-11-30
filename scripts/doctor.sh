@@ -43,11 +43,11 @@ fi
 
 _plat="$(ls -d "${ANDROID_HOME}"/platforms/android-* 2>/dev/null | sed 's#.*/##' | sort -V | tr '\n' ' ')"
 if [ -n "$_plat" ]; then
-    if printf '%s' "$_plat" | grep -qw android-29; then
+    if printf '%s' "$_plat" | grep -qw android-34; then
         say "GO     platforms: $_plat"
     else
-        say "BLOCKER platforms: android-29 (current compileSdk) missing — have: $_plat"
-        say "       Fix: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager 'platforms;android-29'"
+        say "BLOCKER platforms: android-34 (current compileSdk) missing — have: $_plat"
+        say "       Fix: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34'"
     fi
 else
     say "BLOCKER platforms: none found under \$ANDROID_HOME"

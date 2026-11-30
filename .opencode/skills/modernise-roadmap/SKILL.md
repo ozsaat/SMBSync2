@@ -50,6 +50,14 @@ Goal: same app, built by modern tools. Order matters; each step lands via
    NOT change runtime behaviour, only API visibility + lint strictness).
    Keep **targetSdk 29 until Phase 3** — targetSdk drives runtime
    behaviour (scoped storage!) and must not ride along with compileSdk.
+   — EXECUTED (phase05-compilesdk): 29 → 34; targetSdk stayed 29;
+   baseline re-derived under the 34 engine (1145→1144, the compileSdk
+   self-advisory resolved itself). androidx version bumps UNLOCKED by
+   compileSdk 34 are CONSCIOUSLY DEFERRED to the dependency phase
+   (Step 6/phase06): material/appcompat major jumps shift runtime theme
+   resolution (Utilities-aar themes parent Base.Theme.AppCompat) and
+   demand the device gate; the 5 GradleDependency advisories for the
+   phase03-era pins stay baselined so the deferral stays visible.
 4. Replace `debug_apk` copy-task quirk with modern `applicationVariants`
    `outputFileName` or archive naming cleanly.
 

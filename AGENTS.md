@@ -22,7 +22,7 @@ toolchain or targetSdk work.
 ## Environment pins (the frozen toolchain)
 
 - The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
-  compileSdk 29 · targetSdk 29** (lifted from the upstream-frozen
+  compileSdk 34 · targetSdk 29** (lifted from the upstream-frozen
   JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2). Source `scripts/env.sh`
   before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
   (e.g. the machine default 21) breaks the pinned-build reproducibility.

@@ -2698,23 +2698,12 @@
 
     <issue
         id="GradleDependency"
-        message="A newer version of `compileSdkVersion` than 29 is available: 34"
-        errorLine1="    compileSdkVersion 29"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="build.gradle"
-            line="5"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
         message="A newer version of androidx.appcompat:appcompat than 1.2.0 is available: 1.8.0"
         errorLine1="    implementation &apos;androidx.appcompat:appcompat:1.2.0&apos;"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="96"
+            line="97"
             column="20"/>
     </issue>
 
@@ -2725,7 +2714,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="97"
+            line="98"
             column="20"/>
     </issue>
 
@@ -2736,7 +2725,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="98"
+            line="99"
             column="20"/>
     </issue>
 
@@ -2747,7 +2736,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="99"
+            line="100"
             column="20"/>
     </issue>
 
@@ -2758,7 +2747,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="100"
+            line="101"
             column="20"/>
     </issue>
 
