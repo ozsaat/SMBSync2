@@ -2,86 +2,6 @@
 <issues format="6" by="lint 7.4.2">
 
     <issue
-        id="GradleCompatible"
-        severity="Fatal"
-        message="Version 28 (intended for Android Pie and below) is the last version of the legacy support library, so we recommend that you migrate to AndroidX libraries when using Android Q and moving forward. The IDE can help with this: Refactor > Migrate to AndroidX..."
-        category="Correctness"
-        priority="8"
-        summary="Incompatible Gradle Versions"
-        explanation="There are some combinations of libraries, or tools and libraries, that are incompatible, or can lead to bugs. One such incompatibility is compiling with a version of the Android support libraries that is not the latest version (or in particular, a version lower than your `targetSdkVersion`)."
-        errorLine1="    implementation &apos;com.android.support:support-v4:28.0.0&apos;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
-            line="82"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="GradleCompatible"
-        severity="Fatal"
-        message="Version 28 (intended for Android Pie and below) is the last version of the legacy support library, so we recommend that you migrate to AndroidX libraries when using Android Q and moving forward. The IDE can help with this: Refactor > Migrate to AndroidX..."
-        category="Correctness"
-        priority="8"
-        summary="Incompatible Gradle Versions"
-        explanation="There are some combinations of libraries, or tools and libraries, that are incompatible, or can lead to bugs. One such incompatibility is compiling with a version of the Android support libraries that is not the latest version (or in particular, a version lower than your `targetSdkVersion`)."
-        errorLine1="    implementation &apos;com.android.support:appcompat-v7:28.0.0&apos;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
-            line="83"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="GradleCompatible"
-        severity="Fatal"
-        message="Version 28 (intended for Android Pie and below) is the last version of the legacy support library, so we recommend that you migrate to AndroidX libraries when using Android Q and moving forward. The IDE can help with this: Refactor > Migrate to AndroidX..."
-        category="Correctness"
-        priority="8"
-        summary="Incompatible Gradle Versions"
-        explanation="There are some combinations of libraries, or tools and libraries, that are incompatible, or can lead to bugs. One such incompatibility is compiling with a version of the Android support libraries that is not the latest version (or in particular, a version lower than your `targetSdkVersion`)."
-        errorLine1="    implementation &apos;com.android.support:preference-v7:28.0.0&apos;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
-            line="84"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="GradleCompatible"
-        severity="Fatal"
-        message="Version 28 (intended for Android Pie and below) is the last version of the legacy support library, so we recommend that you migrate to AndroidX libraries when using Android Q and moving forward. The IDE can help with this: Refactor > Migrate to AndroidX..."
-        category="Correctness"
-        priority="8"
-        summary="Incompatible Gradle Versions"
-        explanation="There are some combinations of libraries, or tools and libraries, that are incompatible, or can lead to bugs. One such incompatibility is compiling with a version of the Android support libraries that is not the latest version (or in particular, a version lower than your `targetSdkVersion`)."
-        errorLine1="    implementation &apos;com.android.support:design:28.0.0&apos;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
-            line="86"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="GradleCompatible"
-        severity="Fatal"
-        message="Version 28 (intended for Android Pie and below) is the last version of the legacy support library, so we recommend that you migrate to AndroidX libraries when using Android Q and moving forward. The IDE can help with this: Refactor > Migrate to AndroidX..."
-        category="Correctness"
-        priority="8"
-        summary="Incompatible Gradle Versions"
-        explanation="There are some combinations of libraries, or tools and libraries, that are incompatible, or can lead to bugs. One such incompatibility is compiling with a version of the Android support libraries that is not the latest version (or in particular, a version lower than your `targetSdkVersion`)."
-        errorLine1="    implementation &apos;com.android.support:recyclerview-v7:28.0.0&apos;"
-        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
-            line="88"
-            column="20"/>
-    </issue>
-
-    <issue
         id="DuplicateIds"
         severity="Fatal"
         message="Duplicate id `@+id/edit_sync_folder_dlg_archive_file_name_template_btn_view`, already defined earlier in this layout"
@@ -4133,6 +4053,38 @@
     </issue>
 
     <issue
+        id="UseSwitchCompatOrMaterialCode"
+        severity="Warning"
+        message="Use `SwitchCompat` from AppCompat or `SwitchMaterial` from Material library"
+        category="Correctness"
+        priority="5"
+        summary="Replace usage of `Switch` widget"
+        explanation="Use `SwitchCompat` from AppCompat or `SwitchMaterial` from Material library"
+        errorLine1="        Switch swEnabled;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/AdapterScheduleList.java"
+            line="315"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseSwitchCompatOrMaterialXml"
+        severity="Warning"
+        message="Use `SwitchCompat` from AppCompat or `SwitchMaterial` from Material library"
+        category="Correctness"
+        priority="5"
+        summary="Replace usage of `Switch` widget"
+        explanation="Use `SwitchCompat` from AppCompat or `SwitchMaterial` from Material library"
+        errorLine1="        &lt;Switch"
+        errorLine2="        ^">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/res/layout/schedule_sync_list_item.xml"
+            line="75"
+            column="9"/>
+    </issue>
+
+    <issue
         id="EllipsizeMaxLines"
         severity="Error"
         message="Combining `ellipsize=middle` and `lines=1` can lead to crashes. Use `singleLine=true` instead."
@@ -4174,6 +4126,86 @@
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/res/layout/sync_task_item_view.xml"
             line="132"
             column="29"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.appcompat:appcompat than 1.2.0 is available: 1.8.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation &apos;androidx.appcompat:appcompat:1.2.0&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
+            line="82"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.fragment:fragment than 1.2.5 is available: 1.9.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation &apos;androidx.fragment:fragment:1.2.5&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
+            line="83"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.preference:preference than 1.1.1 is available: 1.2.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation &apos;androidx.preference:preference:1.1.1&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
+            line="84"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of com.google.android.material:material than 1.2.1 is available: 1.14.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation &apos;com.google.android.material:material:1.2.1&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
+            line="85"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.recyclerview:recyclerview than 1.1.0 is available: 1.4.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation &apos;androidx.recyclerview:recyclerview:1.1.0&apos;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/build.gradle"
+            line="86"
+            column="20"/>
     </issue>
 
     <issue
@@ -4259,13 +4291,269 @@
     <issue
         id="PrivateResource"
         severity="Warning"
-        message="Overriding `@layout/preference_widget_seekbar` which is marked as private in com.android.support:preference-v7:28.0.0. If deliberate, use tools:override=&quot;true&quot;, otherwise pick a different name."
+        message="Overriding `@layout/preference_widget_seekbar` which is marked as private in androidx.preference:preference:1.1.1. If deliberate, use tools:override=&quot;true&quot;, otherwise pick a different name."
         category="Correctness"
         priority="3"
         summary="Using private resources"
         explanation="Private resources should not be referenced; the may not be present everywhere, and even where they are they may disappear without notice.&#xA;&#xA;To fix this, copy the resource into your own project instead.">
         <location
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/res/layout/preference_widget_seekbar.xml"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ContextCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="            spinner.setBackground(c.getDrawable(R.drawable.spinner_color_background_light));"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/CommonUtilities.java"
+            line="136"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ContextCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="        else spinner.setBackground(c.getDrawable(R.drawable.spinner_color_background));"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/CommonUtilities.java"
+            line="137"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_mobile, null));"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3102"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3111"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3113"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb_bad, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3123"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3125"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_server, null));"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3137"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_mobile, null));"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3151"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3160"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3162"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb_bad, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3172"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3174"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3184"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_archive, null));"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3186"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        severity="Warning"
+        message="Use `ResourcesCompat.getDrawable()`"
+        category="Correctness"
+        priority="1"
+        summary="Should not call `Context.getDrawable` or `Resources.getDrawable` directly"
+        explanation="Use Compat loading of drawables"
+        errorLine1="            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_server, null));"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/SyncTaskEditor.java"
+            line="3198"
+            column="40"/>
     </issue>
 
     <issue
@@ -4280,7 +4568,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/ActivityMain.java"
-            line="5452"
+            line="5453"
             column="24"/>
         <location
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/res/values-zh/zh_string_resource.xml"
@@ -11863,8 +12151,8 @@
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/res/drawable/ic_48_smbsync_wait.png"/>
         <location
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/NotificationUtil.java"
-            line="76"
-            column="31"
+            line="59"
+            column="45"
             message="Icon used in notification here"/>
     </issue>
 
@@ -15262,7 +15550,7 @@
         errorLine2="                       ~~~~~~~">
         <location
             file="/home/oz/Dev/SMBSync2/SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/ActivityMain.java"
-            line="5691"
+            line="5692"
             column="24"/>
     </issue>
 

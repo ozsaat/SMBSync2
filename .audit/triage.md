@@ -46,7 +46,7 @@ to rotate. Full-history gitleaks run agrees (single FP, below).
 | MarkDownJ 0.4 | 0 vulns | renders bundled help MD (our own assets) only | frozen-OK |
 | juniversalchardet 1.0.3 (inside aar) | 0 vulns | charset detection of filenames | frozen-OK |
 | WrapperForSlf4j 1.0.2 | n/a (not a registry artifact) | 4-class stub REPLACING org.slf4j (Logger/LoggerFactory/LoggerOption/LoggerWriter) → routes slf4j logging to Android logcat; no real-slf4j CVE applies | frozen-OK; TRIPWIRE: it owns the org.slf4j namespace on the classpath — any future dependency pulling real slf4j-api collides (duplicate classes). Must be resolved alongside the SMB-library replacement (jcifs forks declare slf4j-api) |
-| Utilities-1.0.19.aar | see zip4j above | trusted-source-only black box; bundles 4 nested jars; support-era binary keeping jetifier on in Phase 2's AndroidX step | accepted-with-rationale; source-or-reimplement decision recorded for Phase 2 |
+| Utilities-1.0.19.aar | see zip4j above | trusted-source-only black box; bundles 4 nested jars; support-era binary keeping jetifier on in Phase 2's AndroidX step (executed: phase03-androidx) | accepted-with-rationale; source-or-reimplement decision recorded for Phase 2 |
 
 ## Obsolescence grading → Phase-2 (Step 6) replacement recommendation
 
@@ -95,6 +95,12 @@ to rotate. Full-history gitleaks run agrees (single FP, below).
 
 ## Coverage gaps carried forward
 
+0. Manifest FileProvider (res/xml/file_provider_paths.xml) grants
+   external-path "." and root-path /storage/ — the whole external-storage
+   tree is grantable per-URI. Pre-existing upstream posture; gated by
+   exported=false + explicit grant intent semantics. Revisit when the
+   storage-era rework (roadmap Phase 3, targetSdk 30) touches the local
+   side of sync pairs.
 1. osv-scanner + dependency-check: install and re-run before Phase 2's
    dependency work — this file's OSV-API results are the interim basis.
 2. Utilities-1.0.19.aar nested libs are OUTSIDE the libs fingerprint

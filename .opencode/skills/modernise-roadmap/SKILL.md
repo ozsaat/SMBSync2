@@ -64,6 +64,13 @@ Goal: same app, built by modern tools. Order matters; each step lands via
 - **AndroidX migration** (`androidx.appcompat`, `preference`, `material`,
   `recyclerview` replacements for the support-lib): refactoring via
   Android Studio's tool misses things — compile+lint are the gates.
+  — EXECUTED (phase03-androidx): support deps → compileSdk-29-era
+  androidx pins (newer androidx demands compileSdk 31+, so Step 5's
+  compileSdk lift unlocks version bumps); jetifier retained for the
+  sourceless support-era Utilities aar; manifest FileProvider moved to
+  androidx.core (meta-data key must stay the legacy
+  android.support.FILE_PROVIDER_PATHS — verified in androidx.core
+  bytecode).
 - **The binary wall**: replace the five-jar jcifs constellation (four
   re-rooted jcifs-ng forks + patched jcifs 1.3.17, muxed by the
   JcifsFile-1.0.9 wrapper) with ONE modern SMB library decision — smbj

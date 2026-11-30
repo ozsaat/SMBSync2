@@ -109,21 +109,38 @@ run_format() {
     # Delta ratchet, not a whole-tree rule: the inherited codebase has
     # MIXED indentation (24 files use tabs legitimately). A whole-tree
     # tabs ban would demand mass churn; the honest gate is "no NEW tabs
-    # in files this change set touched". When a formatter is adopted
+    # in lines this change set ADDED". A touched file with only vintage
+    # tabs (e.g. commented-out code) therefore stays green — what counts
+    # is what the diff introduces. When a formatter is adopted
     # (roadmap Phase 2) this gate is replaced by it.
     local changed_files tabs
     changed_files="$(changed_files_for \
                       | grep -E '^SMBSync2/src/main/java/.*\.java$' || true)"
     [ -n "$changed_files" ] || { record PASS format "no Java sources touched"; return 0; }
-    # Quote-expansion-safe scan: xargs delimits on newlines and `--`
-    # stops option-parsing, so PR-supplied filenames can't become grep
-    # flags. -r skips empty input; -z safety net for exotic filenames.
-    tabs="$(printf '%s\n' "$changed_files" | xargs -r -d '\n' grep -lP '\t' -- 2>/dev/null | sort -u || true)"
+    local file offenders="" added
+    while IFS= read -r file; do
+        if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+            # Tracked: added lines across committed, staged, unstaged states.
+            added="$({ git diff "$merge_base"...HEAD -- "$file" 2>/dev/null
+                       git diff --cached -- "$file" 2>/dev/null
+                       git diff -- "$file" 2>/dev/null; } \
+                     | grep -E '^\+' | grep -vE '^\+\+\+' || true)"
+        else
+            # Untracked new file: every line is an added line.
+            added="$(cat -- "$file" 2>/dev/null || true)"
+        fi
+        if printf '%s' "$added" | grep -qP '\t'; then
+            offenders="${offenders}${file}
+"
+        fi
+    done < <(printf '%s\n' "$changed_files")
+    tabs="${offenders%"${offenders##*[![:space:]]}"}"
     if [ -n "$tabs" ]; then
         printf '%s\n' "$tabs" >"$OUT/format.log"
-        record FAIL format "tab-indentation INTRODUCED in changed files (project convention is spaces; see .verify/format.log)"
+        record FAIL format "tab-indentation INTRODUCED in added lines (project convention is spaces; see .verify/format.log)"
     else
-        record PASS format "no tabs introduced in changed sources ($(printf '%s\n' "$changed_files" | wc -l) files checked)"
+        : >"$OUT/format.log" # truncate stale evidence from earlier failed runs
+        record PASS format "no tabs introduced in added lines ($(printf '%s\n' "$changed_files" | wc -l) changed files checked)"
     fi
 }
 

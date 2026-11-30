@@ -33,7 +33,7 @@ files moved; `static` for everything else; `build` when nothing changed
 
 | Gate    | Failure means                                             | First response                                                       |
 | ------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
-| format  | tabs introduced in changed Java files                         | fix the files in `.verify/format.log` — inherited tab files are grandfathered until formatter adoption |
+| format  | tab-indentation in lines ADDED by the change set              | fix the added lines (`.verify/format.log` lists offenders); vintage tabs in pre-existing lines are grandfathered until formatter adoption |
 | lint    | `lintDebug` failed or issue count grew past the pinned baseline | read `.verify/lint.log`; fix the finding, never the config          |
 | build   | `assembleDebug` failed or the APK artifact is missing      | read `.verify/build.log` — the artifact must exist, not just exit 0  |
 | libs    | `SMBSync2/libs/*.jar` fingerprints drifted                 | intentional? update `scripts/lib-fingerprints.txt` in the SAME commit |

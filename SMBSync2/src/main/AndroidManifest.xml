@@ -162,8 +162,14 @@
 		    </intent-filter>
         </activity>
 
+        <!-- androidx.core's FileProvider still looks up the LEGACY
+             meta-data key string (META_DATA_FILE_PROVIDER_PATHS =
+             "android.support.FILE_PROVIDER_PATHS", verified in
+             androidx.core 1.3.0 bytecode) — do NOT "complete" this
+             rename to androidx.core.FILE_PROVIDER_PATHS: provider
+             install would throw at every launch. -->
         <provider
-            android:name="android.support.v4.content.FileProvider"
+            android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
             android:exported="false"
             android:grantUriPermissions="true">
