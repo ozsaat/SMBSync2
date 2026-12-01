@@ -11,10 +11,9 @@ toolchain or targetSdk work.
 - A green build log is not success: the APK must exist at
   `release/SMBSync2_debug.apk`, lint must have produced its XML. Assert
   artifacts, not exit codes alone (scripts/verify.sh does exactly this).
-- Zero test suites exist. "Tests pass" is therefore impossible today — the
-  test gate fails honestly (NO TEST SOURCES) until the first suite lands
-  (roadmap Phase 2). `--allow-no-tests` is a conscious downgrade, and CI's
-  use of it must be removed in the same PR that lands the first suite.
+- Zero test suites existed until phase07; the first suite has landed
+  (see Testing posture). `--allow-no-tests` remains a LOCAL conscious
+  downgrade escape hatch only — CI must never pass it again.
 - Never weaken a gate to get green. Fix the finding or triage it in
   writing (`.audit/triage.md` for scanners; commit-message rationale for
   lint-baseline growth).
@@ -93,13 +92,20 @@ toolchain or targetSdk work.
 
 ## Testing posture
 
-- Zero suites today. The first suites target the pure-Java seam of the
-  sync engine (SyncTaskItem serialisation, FileLastModifiedTime lists,
-  filter/path selection logic) — no Robolectric yet. They live at
-  `SMBSync2/src/test/java` and need a junit `testImplementation`
-  dependency added in the same PR.
-- `make verify`'s test gate: NO-SOURCE ⇒ FAIL (no `--allow-no-tests`);
-  CI passes `--allow-no-tests` until the first suite lands.
+- First suite LANDED (phase07-tests): 4 JUnit4 classes at
+  `SMBSync2/src/test/java` on the pure-Java seam — JcifsUtil/
+  JcifsAuth (phase06 clean-room facade oracles, incl. dialect pins
+  byte-verified against the old binary), SyncTaskItem serialisation +
+  clone, FileLastModifiedTime list merge/diff + save/load round-trip
+  (28 tests). junit:junit:4.13.2 testImplementation. The gate counts
+  executions from the results XML (28 executed, 0 skipped enforced).
+- Wave-2 (deferred, pre-authorised in the roadmap): SyncThread filter
+  matching, charset handling, filename sort, the remaining DTO cluster
+  (SyncRequestItem, RemoteAuthInfo, SyncHistoryItem, SyncMessageItem,
+  ScheduleItem) — the helpers are Context-bound inner classes reachable
+  only after a small refactor.
+- `make verify`'s test gate: NO-SOURCE ⇒ FAIL; real suites ⇒ count-
+  asserted (failures>0, skipped>0, executed==0 all FAIL).
 - Device/emulator smoke (install + launch + process-alive) is the only
   behavioural gate for UI-adjacent changes: run `--layer full` with a
   booted emulator attached, else the device gate reports UNVERIFIED.
@@ -120,10 +126,10 @@ toolchain or targetSdk work.
   `.audit/triage.md` is tracked in-repo.
 - CI (`.github/workflows/ci.yml`) runs doctor + full verify on every PR
   with the phase-pinned JDK; the gate set is never trimmed to go green.
-  CI's two conscious downgrades: `--allow-no-tests` (expires when the
-  first suite lands, roadmap Phase 2) and `--allow-no-device` (no
-  emulator on hosted runners). Both are recorded as labeled PASS lines
-  in the verify output, never silent.
+  CI's one conscious downgrade: `--allow-no-device` (no emulator on
+  hosted runners; `--allow-no-tests` EXPIRED when the first suite landed
+  in phase07 — never re-add it). Downgrades are recorded as labeled
+  PASS lines in the verify output, never silent.
 
 ## Known repo quirks (do not "fix" silently)
 

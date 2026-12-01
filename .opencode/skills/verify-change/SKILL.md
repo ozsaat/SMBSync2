@@ -50,9 +50,9 @@ files moved; `static` for everything else; `build` when nothing changed
   produced its results XML. verify.sh asserts the artifacts.
 - **Silent skip = failure.** A gate that cannot run (no device, no tests)
   reports UNVERIFIED and fails — that honesty is the whole point. The
-  `--allow-no-tests` flag exists as a *conscious* downgrade, used while
-  the test debt is being worked off; CI uses it until the first suites
-  land, then it goes away.
+  `--allow-no-tests` flag exists as a LOCAL *conscious* downgrade escape
+  hatch only; the first suite landed in phase07 and CI no longer passes
+  the flag — never re-add it to CI (a NO-SOURCE run must fail there).
 
 ## When a change completes
 

@@ -115,6 +115,20 @@ Goal: same app, built by modern tools. Order matters; each step lands via
   but structurally bound to a Context-carrying inner class, reachable
   only after a small refactor. Remove CI's `--allow-no-tests` in the
   same commit the first suite lands; the test gate then bites for real.
+  — EXECUTED (phase07-tests): 28 tests / 4 JUnit4 classes at
+  SMBSync2/src/test/java. Landed scope: SyncTaskItem serialisation +
+  clone-deep-copy, FileLastModifiedTime merge/diff/save/load (incl. two
+  pinned upstream quirks: the >1000 enter-side merge threshold and the
+  load-wrapper-discard bug), PLUS the phase06 clean-room seam oracles
+  (JcifsUtil.analyzeNtStatusCode/isValidIpAddress recovered-from-binary
+  tables incl. deliberate bug-compat pins, JcifsAuth dialect pins
+  byte-verified vs old binary, null-auth rejection). 8-production-code
+  mutation spot-checks each killed by exactly the targeted test.
+  junit:junit:4.13.2 same-commit; `--allow-no-tests` removed from CI
+  same-commit; gate counts executions from results XML (28/0-skipped
+  enforced); canary negative-control proven red-then-green. Remaining
+  DTO-cluster items, SyncThread filter matching, charset, filename
+  sort = wave-2 as pre-authorised above (Context-bound inner classes).
 - Kotlin conversion: **optional and late** — mechanical conversion of 51
   Java files buys nothing on its own; do it opportunistically per-file
   when a feature demands it. Never a wholesale rewrite step.

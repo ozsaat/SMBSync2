@@ -54,7 +54,9 @@ jobs:
       - name: Verify (DoD gate battery)
         run: |
           chmod +x gradlew
-          bash scripts/verify.sh --layer full --keep-going --allow-no-tests --allow-no-device
+          # phase07: --allow-no-tests REMOVED — the first suite landed
+          # (SMBSync2/src/test/java); the test gate now bites for real.
+          bash scripts/verify.sh --layer full --keep-going --allow-no-device
 
       - name: Upload artifacts on failure
         if: failure()
