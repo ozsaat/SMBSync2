@@ -80,19 +80,38 @@ tasks.register('copyDebugApk1', Copy) {
 tasks.matching { it.name.equals('packageDebug') }.configureEach { finalizedBy tasks.named('copyDebugApk1') }
 
 dependencies {
-    implementation files('libs/jcifs-ng-2.1.0-mod-08.jar')
-    implementation files('libs/jcifs-ng-2.1.1-20190202-03.jar')
-//    implementation files('libs/jcifs-ng-2.1.3-20190427-03.jar')
-    implementation files('libs/jcifs-ng-2.1.3-20190427-05.jar')
-    implementation files('libs/jcifs-ng-2.1.4-20200413-02.jar')
-    implementation files('libs/jcifs-1.3.17_patch.jar')
-//    implementation files('libs/JcifsFile-1.0.6.jar')
-    implementation files('libs/JcifsFile-1.0.9.jar')
-//    implementation files('libs/slf4j-api-1.7.7.jar')
-    implementation files('libs/bcprov-jdk15on-158.jar')
-//    implementation files('libs/WrapperForSlf4j-1.0.2.jar')
+    // phase06 binary-wall consolidation: the five overlapping SMB stacks
+    // (four re-rooted jcifs-ng forks + SMB1-era jcifs 1.3.17, muxed by
+    // the former sourceless JcifsFile-1.0.9 binary) are replaced by ONE
+    // maintained same-lineage backend, org.codelibs:jcifs 2.1.39
+    // (SMB1-SMB311 dialect coverage; decision evidence in
+    // .audit/triage.md). The facade formerly shipped as a binary jar is
+    // now clean-room SOURCE in src/main/java/com/sentaroh/jcifs +
+    // src/main/java/org/slf4j (the old stub couldn't satisfy codelibs'
+    // real-slf4j varargs callsites).
+    implementation files('libs/jcifs-2.1.39.jar')
+    // Vanilla bcprov-jdk18on-1.87 is a multi-release jar whose
+    // META-INF/versions/** overlays (class majors 53-69) crash AGP's JetifyTransform
+    // ("Unsupported class file major version 67"); AGP's jetifier ignorelist
+    // matches Maven coordinates only, so a files()-pinned jar cannot opt out.
+    // Android never consumes the overlays anyway (no MRJAR support in ART and
+    // D8 drops versions-classes above minSdk 21), so the _strip variant is
+    // behavior-identical: upstream jar minus 235 META-INF/versions entries,
+    // all remaining 5764 classes untouched. Upstream sha256 and the rebuild
+    // recipe (the exact bit-for-bit incantation) are recorded in
+    // .audit/triage.md phase06 record; see scripts/lib-fingerprints.txt.
+    implementation files('libs/bcprov-jdk18on-1.87_strip.jar')
 
-    implementation files('libs/Utilities-1.0.19.aar')
+    // phase06 blocking-fix (reviewer-verified): the pristine upstream aar
+    // embeds libs/WrapperForSlf4j-1.0.2.jar whose org.slf4j classes
+    // collide with (and shadow, by multidex order) the in-repo slf4j
+    // interface — a shipped runtime ICCE. Utilities-1.0.19-noslf4j.aar is
+    // the pristine aar repacked by scripts/repackage-utilities-aar.sh:
+    // embedded stub dropped, classes.jar slf4j refs ASM-relinked to the
+    // in-repo com/sentaroh/android/Utilities/Slf4jCompat port, bin/ cruft
+    // dropped, all other entries byte-identical. Regen evidence:
+    // scripts/lib-fingerprints.txt pins BOTH aars.
+    implementation files('libs/Utilities-1.0.19-noslf4j.aar')
 
     implementation 'androidx.appcompat:appcompat:1.2.0'
     implementation 'androidx.fragment:fragment:1.2.5'
@@ -100,7 +119,7 @@ dependencies {
     implementation 'com.google.android.material:material:1.2.1'
     implementation 'androidx.recyclerview:recyclerview:1.1.0'
 
-    implementation files('libs/metadata-extractor-2.11.0.jar')
+    implementation files('libs/metadata-extractor-2.19.0.jar')
 //    implementation files('libs/xmpcore-5.1.3.jar')
     implementation files('libs/MarkDownJ_0.4.jar')
 }

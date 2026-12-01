@@ -87,6 +87,24 @@ Goal: same app, built by modern tools. Order matters; each step lands via
   replace bcprov with a current build; metadata-extractor current;
   decide what to do about the unpublished Utilities aar (source it or
   reimplement the used surface).
+  — EXECUTED (phase06-libs): codelibs/jcifs 2.1.39 won on audit
+  evidence (same-lineage superset, SMB1 retained via jcifs.internal.
+  smb1 — the vendored jcifs/smb1 tree is dead code); JcifsFile facade
+  rebuilt as clean-room source at com/sentaroh/jcifs (surface recovered
+  by javap from the old binary; consumer-relevant methods only);
+  bcprov-jdk18on 1.87 ships as a META-INF/versions-stripped variant
+  (MRJAR overlays crash AGP's jetifier and are dead bytes on Android;
+  exact rebuild recipe in .audit/triage.md); metadata-extractor 2.19.0;
+  WrapperForSlf4j stub retired — BUT the Utilities aar embedded its own
+  stub copy, shipping dual org.slf4j definitions (reviewers caught the
+  launch-path ICCE post-gates; fixed by repacking the aar sans stub with
+  its slf4j refs ASM-relocated to an in-repo
+  Utilities/Slf4jCompat port; scripts/repackage-utilities-aar.sh).
+  lesson recorded: aar-nested libs/*.jar are real dex contributors —
+  scan every dex contributor for namespace ownership, not just new
+  deps. On-device SMB wire verification still REQUIRED (no device this
+  session); treat as build-verified until a real-share smoke passes.
+  jetifier stays ON (Utilities aar remains support-era bytecode).
 - **Test debt**: land the first unit suite (roadmap Step 7 / the step
   queue's first-suite mandate) on the verified pure-Java seam —
   SyncTaskItem (Serializable round-trip), FileLastModifiedTime /

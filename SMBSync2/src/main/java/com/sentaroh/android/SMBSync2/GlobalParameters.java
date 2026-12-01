@@ -79,8 +79,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 
-import jcifs.util.LogStream;
-
 import static android.content.Context.WINDOW_SERVICE;
 import static com.sentaroh.android.SMBSync2.Constants.APPLICATION_TAG;
 import static com.sentaroh.android.SMBSync2.Constants.LOG_FILE_NAME;
@@ -300,7 +298,6 @@ public class GlobalParameters extends CommonGlobalParms {
 
     public SafManager safMgr = null;
 
-    private static LogStream logStream=null;//JCIFS logStream
     private static Logger slf4jLog = LoggerFactory.getLogger(GlobalParameters.class);
 
     public GlobalParameters() {
@@ -358,40 +355,11 @@ public class GlobalParameters extends CommonGlobalParms {
         applicationRootDirectory = c.getFilesDir().toString();
 
         final LogUtil jcifs_ng_lu = new LogUtil(c, "SLF4J", this);
-        final LogUtil jcifs_old_lu = new LogUtil(c, "JCIFS-V1", this);
 
-        PrintStream ps= null;
-        OutputStream os=new OutputStream() {
-            @Override
-            public void write(int b) throws IOException {
-                byte[] buff = ByteBuffer.allocate(4).putInt(b).array();
-//                String msg=new String(buff,"UTF-8");
-//                if (!msg.equals("\n")) jcifs_old_lu.addDebugMsg(0,"I",msg);
-//                Log.v("SMBSync2",StringUtil.getHexString(buff,0,4));
-            }
-            @Override
-            public void write(byte[] buff) throws IOException {
-                if (buff.length==1 && buff[0]!=0x0a) {
-                } else {
-                    String msg=new String(buff,"UTF-8");
-                    if (!msg.equals("\n") && msg.replaceAll(" ","").length()>0) jcifs_old_lu.addDebugMsg(0,"I",msg);
-//                    Log.v("SMBSync2",StringUtil.getHexString(buff,0,buff.length));
-                }
-            }
-            @Override
-            public void write(byte[] buff, int buff_offset, int buff_length) throws IOException {
-                if (buff_length==1 && buff[buff_offset]!=0x0a) {
-                } else {
-                    String msg=new String(buff,buff_offset,buff_length, "UTF-8");
-                    if (!msg.equals("\n") && msg.replaceAll(" ","").length()>0) jcifs_old_lu.addDebugMsg(0,"I",msg);
-//                    Log.v("SMBSync2",StringUtil.getHexString(buff,buff_offset,buff_length));
-                }
-            }
-        };
-        ps=new PrintStream(os);
-        LogStream.setInstance(ps);
-        logStream=LogStream.getInstance();//Initial create JCIFS logStream object
-
+        // phase06: the SMB1-era jcifs.util.LogStream bridge (feeding the
+        // "JCIFS-V1" log) is gone with the jcifs-1.3.17 backend; the
+        // consolidated org.codelibs:jcifs logs through slf4j, routed by
+        // the writer installed below.
         JcifsNgLogWriter jcifs_ng_lw=new JcifsNgLogWriter(jcifs_ng_lu);
         slf4jLog.setWriter(jcifs_ng_lw);
 
@@ -580,16 +548,12 @@ public class GlobalParameters extends CommonGlobalParms {
         settingDebugLevel = Integer.parseInt(prefs.getString(c.getString(R.string.settings_log_level), "0"));
         slf4jLog.setAppendTime(false);
         if (settingDebugLevel==0) {
-            LogStream.setLevel(1);
             slf4jLog.setLogOption(false, true, false, false, false);
         } else if (settingDebugLevel==1) {
-            LogStream.setLevel(2);
             slf4jLog.setLogOption(false, true, true, false, false);
         } else if (settingDebugLevel==2) {
-            LogStream.setLevel(5);
             slf4jLog.setLogOption(true, true, true, false, true);
         } else if (settingDebugLevel==3) {
-            LogStream.setLevel(5);
             slf4jLog.setLogOption(true, true, true, true, true);
         }
         settingExitClean=prefs.getBoolean(c.getString(R.string.settings_exit_clean), true);

@@ -109,3 +109,213 @@ to rotate. Full-history gitleaks run agrees (single FP, below).
    (4038fe19…), so drift is caught at aar granularity — noted as a
    known blind spot at finer granularity.
 3. gitleaks FP allowlist wiring deferred to Phase 4 gate graduation.
+
+## Phase 6 (phase06-libs) execution record — 2026-11-30
+
+The binary wall came down per the recommendation above. What shipped:
+
+1. **jcifs constellation → org.codelibs:jcifs 2.1.39 (single jar).**
+   The four re-rooted jcifs-ng forks (2.1.0/2.1.1/2.1.3/2.1.4) and the
+   patched SMB1-era jcifs 1.3.17 all retired. Wire-behaviour preservation
+   evidence (recovered from the JcifsFile-1.0.9 jar's bytecode, the only
+   authoritative source):
+   - Per-level dialect pins, byte-for-byte from the old binary: SMB1 →
+     min/max = SMB1; SMB201 and SMB211 → SMB210; SMB212 → SMB202/SMB300;
+     SMB214 → SMB202/SMB311. `jcifs.smb.client.ipcSigningEnforced` set
+     on every constructor that takes it. codelibs 2.1.39 retains
+     DialectVersion.SMB1 + the full jcifs.smb1.* tree, so the SMB1
+     compat argument survives consolidation.
+   - One behavioural delta is inherent to the consolidation and ACCEPTED:
+     dialect choice is now ONE negotiated dialect per task, where the old
+     binary could theoretically fall back across re-rooted fork chains.
+     The app's level pinning (users pick a level per task) always
+     collapsed to one fork anyway, so observed behaviour is preserved
+     for every level except hypothetical cross-fork fallbacks the UI
+     never offered.
+2. **JcifsFile-1.0.9 facade → clean-room SOURCE.** The precondition risk
+   materialised: no source artifact exists, so the facade was rebuilt as
+   plain Java in `SMBSync2/src/main/java/com/sentaroh/jcifs/` (public
+   surface verified identical via javap diff of the old binary; the
+   per-fork SmbFile multiplexing collapses to one SmbFile handle behind
+    the same method set; `analyzeNtStatusCode` message format recovered
+    exactly from bytecode — it renders user-facing logon-error text). The JcifsFile-1.0.9.jar and WrapperForSlf4j-1.0.2.jar
+    binaries are deleted from libs/; the facade is now reviewable source
+    code, which is a security-posture improvement over the old opaque jar.
+    Surface caveat (docs-reviewer finding): the per-level getters
+    (getSmb1Auth/getSmb201Auth/.../getSmb1File/.../getSmb212File) were
+    NOT ported — only getSmb214Auth/getSmb214File survive. Zero callers
+    existed in app or aar bytecode (grep-verified); the record originally
+    said "surface identical", which was an overclaim. Consumer-relevant
+    surface is identical.
+    Inherited quirks preserved deliberately: `close()` is a no-op for
+    SMB1 level (historical parity), ctor no longer declares SmbException
+    (codelibs signature — errors surface at first use), `renameTo` null
+    target raises `JcifsException("Null SMB file specified.")` — the
+    old binary's per-level messages ("Null SMB1 file specified." etc.)
+    were collapsed to one string (accepted delta; not user-visible:
+    the string never reaches UI text, only debug logs).
+ 3. **slf4j tripwire — CLOSED by relocation, after the initial
+    resolution was REFUTED by the four-agent review.** History, kept
+    honest: the first pass deleted the top-level
+    libs/WrapperForSlf4j-1.0.2.jar and recorded the duplicate-class
+    risk as retired. That claim was FALSE — the Utilities-1.0.19.aar
+    EMBEDS its own copy of the stub (aar libs/WrapperForSlf4j-1.0.2.jar),
+    AGP dexes aar-nested libs onto the classpath, and multidex order made
+    the aar's class-shaped `org.slf4j.Logger` shadow the in-repo
+    interface: a shipped, launch-path IncompatibleClassChangeError
+    (773 invoke-interface sites in the APK, 99% on the jcifs + app
+    logging path; the aar's own 34 sites were invokevirtual compiled
+    against the stub class — no resolution order can satisfy both
+    sides). Build/lint/duplicate-class gates are structurally blind to
+    aar-nested jars; the finding came from dexdump of the built APK.
+    THE FIX (reviewer-guided, now in place):
+    a. `scripts/repackage-utilities-aar.sh` repacks the pristine aar →
+       `libs/Utilities-1.0.19-noslf4j.aar`: embedded stub dropped,
+       classes.jar's 23 slf4j-referencing classes ASM-relinked
+       (asm-commons Remapper) from org/slf4j to
+       com/sentaroh/android/Utilities/Slf4jCompat, plus 4 dead cruft
+       entries dropped (WrapperForSlf4j-1.0.1.jar, bin/* Eclipse
+       remnants that previously leaked into the APK root as raw
+       resources). All other entries byte-identical.
+    b. The compat classes are IN-REPO SOURCE (clean-room port of the
+       stub's bytecode-recovered semantics — same '[Info ]'-style tags,
+       same convDateTime format, same LoggerOption statics) at
+       SMBSync2/src/main/java/com/sentaroh/android/Utilities/Slf4jCompat/.
+       They share org.slf4j.LoggerOption/LoggerWriter with the in-repo
+       interface impl, so the app's single setWriter/setLogOption knob
+       gates aar log lines exactly as before.
+    c. Dex-level verification of the FIXED apk: org/slf4j defined in
+       exactly ONE dex (classes6: Logger interface, LoggerFactory,
+       LoggerOption, LoggerWriter, Slf4jLoggerImpl); Slf4jCompat in
+       classes8; zero invoke-virtual against Lorg/slf4j/Logger;
+       zero org/slf4j definitions or references in the aar's dex.
+       Tooling note: the compat Logger keeps the stub's
+       <init>(Class, LoggerOption) signature so the aar's pre-compiled
+       invokespecial resolves unmodified.
+    Tripwire status after the fix: the in-repo package is the ONLY
+    org.slf4j on the classpath (aar carries none; jcifs is jarred
+    bytecode linking against the interface; no pom resolution in the
+    files() scheme). The lesson recorded for future steps: an aar's
+    NESTED libs/*.jar are real classpath contributors — every dex
+    contributor must be scanned for namespace ownership, not only the
+    newly-added dependency. The fingerprint gate pins BOTH aars
+    (pristine for provenance, noslf4j as the shipped artifact).
+ 4. **bcprov-jdk15on 1.58 → bcprov-jdk18on 1.87 _strip variant.**
+    RETIRES the accepted-with-rationale row above's CVE family (8 CVEs
+    incl. the reachable ASN.1/DN-injection class). Provenance of the
+    strip: upstream jar downloaded from repo1.maven.org, sha256
+    `12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa`;
+    shipped jar is that jar minus 235 `META-INF/versions/**` entries
+    (the multi-release overlays, class majors 53–69), all 5764 retained
+    classes byte-identical (verified by re-extract comparison), shipped
+    sha256
+    `8ad3d6c95a4bf6d98c02252ecf0b7cd4c72ceb92e5f23b77ac56cf612ca2da60`.
+    Why stripping is correct, not a workaround: Android never loads
+    MRJAR overlays (no versioned-directory support in ART), and D8
+    drops versioned classes above minSdk 21, so the overlays were dead
+    bytes in every APK ever shipped; jetifier (still required for the
+    support-era Utilities aar, mandated for phase03/phase06) crashes on
+    them ("Unsupported class file major version 67", the released-jar
+    vs bytecode-support mismatch AGP documents in issuetracker
+    184622491). AGP's `android.jetifier.ignorelist` matches Maven
+    coordinates only — it cannot exempt a files()-pinned jar — so
+    shipping only the strip variant was the correct clean route.
+    Exact rebuild recipe (bit-for-bit, build-reviewer-verified — this
+    exact incantation reproduces 8ad3d6c9…; variations of it do NOT):
+    ```python
+    import zipfile
+    zin = zipfile.ZipFile('bcprov-jdk18on-1.87.jar')   # upstream sha 12d2d3dd…
+    with zipfile.ZipFile('bcprov-jdk18on-1.87_strip.jar', 'w') as zout:
+        for item in zin.infolist():
+            if item.filename.startswith('META-INF/versions/'):
+                continue                                # 235 entries dropped
+            zout.writestr(item, zin.read(item.filename)) # passthrough ZipInfo:
+                                                          # original order, dates,
+                                                          # attrs, deflate level
+    ```
+    (The load-bearing detail is `writestr(item, …)` — passthrough of the
+    ORIGINAL ZipInfo objects; recreating ZipInfos from scratch yields a
+    different sha256 for the same class content.) The strip jar retains
+    the upstream MANIFEST `Multi-Release: true` header and BC's stale
+    signature files (.SF/.RSA over the reduced entry set) — inert on
+    Android (ART ignores inner-jar signatures; APK signing governs) and
+    deliberate: preserving them keeps the byte diff to upstream strictly
+    entry-set-only.
+ 5. **metadata-extractor 2.11.0 → 2.19.0** — closes CVE-2022-24613/-24614
+    (the archive/image metadata parse of synced, attacker-influenced
+    files in SyncThreadArchiveFile).
+ 6. **Utilities-1.0.19.aar: repacked (noslf4j variant ships), jetifier
+    stays ON.** The pristine aar stays in libs/ as the regeneration
+    source. The shipped `Utilities-1.0.19-noslf4j.aar`'s 221 classes
+    (21 of them
+    bytecode-referencing android/support) keep needing the jetifier
+    transform; its zip4j CVE row stays an accepted-with-rationale item
+    until the source-or-reimplement decision (now a smaller seam: the
+    SMB facade is source, the archive path remains the last opaque
+    binary).
+
+### Phase 6 reviewer findings resolved beyond the blockers
+
+- **SMBv1 "(SMBv1)" settings no-op — INHERITED UPSTREAM BEHAVIOUR,
+  bytecode-proven, recorded (docs-reviewer; verified in fix pass).**
+  The claim that phase06 severed the plumbing is wrong in the other
+  direction: the settings were ALREADY no-ops for SMB1 sessions before
+  this step. Proof chain: the app writes the settings as System
+  properties (GlobalParameters:837-843); old jcifs-1.3.17's
+  `Config.getProperty` reads ONLY `Config.prp`, which static-init
+  fills from an optional `jcifs.properties` FILE (never System
+  properties) — so SMB1 sessions under the old backend ignored the
+  settings too. The SMB1-level JcifsAuth call sites (SyncThread:584/597,
+  ReadSmbFilelist, SyncTaskUtil) are UPSTREAM code paths passing no
+  properties bag in BOTH worlds. The settings' settings-screen strings
+  and the restart prompt therefore over-promise upstream, not a
+  phase06 regression. `disablePlainTextPasswords`: codelibs'
+  PropertyConfiguration defaults it to `true` where old jcifs-1.3.17
+  defaulted `false` — for SMB1 sessions only, and since the setting
+  never reached the old backend either, the ONLY effective-default
+  change is old-default-false → new-default-true, a security-positive
+  shift for SMB1 plaintext-auth scenarios. Recorded as
+  accepted-with-rationale; revisit with the storage-era/settings
+  rework (roadmap Phase 3) if user complaints surface. responseTimeout
+  remains plumbed for SMB2+ levels via SyncThread's prop_new (586/600)
+  as upstream wrote it.
+- **JA/RU help assets name the deleted fork jars** (line ~11-14 of
+  SMBSync2_Help_JA/RU_folder_smb.md: jcifs-ng-2.1.0/2.1.1/"2.1.2"/2.1.4
+  — the 2.1.2 citation never existed even upstream). CONSCIOUSLY
+  DEFERRED to a help-assets pass: md files are GENERATED from xlsm
+  (see assets/!!!Do not edit md file.txt) — hand-editing creates
+  translation drift against the generator; the correct fix is in the
+  source spreadsheet, and help accuracy here is cosmetic (protocol
+  labels, not jar names, drive user choices). Deferral recorded here,
+  not silent.
+- Changelog assets (SMBSync2_Change_*) untouched per fork convention
+  (release-time logs) — the backend consolidation gets a changelog
+  entry at the next release cut.
+
+### Phase 6 residual risks (blocking for any SMB-behaviour trust)
+
+- **On-device verification against a real SMB share is REQUIRED and
+  NOT DONE** — build/lint/unit gates are blind to SMB wire regressions
+  (the prompt's flag; consciously unpaid here: no device attached this
+  session). Until a smoke test against a real share (or containerised
+  Samba) passes, treat this swap as build-verified only. The
+  device-gate FAIL/UNVERIFIED in this step's verify output is the
+  honest marker.
+- jcifs-2.1.39.pom declares transitive deps the flat-file scheme
+  doesn't resolve (bouncycastle, slf4j, org.codelibs:separator?) — none
+  pull binaries into the APK beyond what libs/ pins manually; note the
+  pom never sees classpath resolution in a files() scheme.
+- The in-repo org.slf4j package compiles the app's logging driving
+  (setWriter etc.); any future real-slf4j binding dependency re-opens
+  the namespace question. CAVEAT (build-reviewer): the legacy
+  setWriter/setAppendTime/setLogOption methods sit ON the org.slf4j
+  Logger INTERFACE (app code calls them on Logger-typed fields), so
+  swapping in a stock slf4j-api would break compilation — a future
+  real-slf4j migration must move the app's driving to the impl-side
+  wrapper first. That migration is NOT planned for any current roadmap
+  phase; the in-repo interface is the deliberate single provider.
+- Phase 6 dropped the JcifsFile surface to getSmb214Auth()/getSmb214File()
+  plus the isSmbXXXFile() predicates; the aar's 21 calls resolve against
+  the compat port (verified at dex level). The per-level SmbFile getters
+  the old binary carried were uncalled everywhere and are NOT coming back.
+
