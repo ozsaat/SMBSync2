@@ -1,9 +1,20 @@
 ---
 name: modernise-roadmap
-description: The phased plan for lifting SMBSync2 from its 2020 toolchain (JDK8/Gradle 6.7.1/AGP 4.2/targetSdk 29/support-lib) to modern Android (Gradle 8/AGP 8+/Kotlin/AndroidX/WorkManager/SDK 36), with per-phase DoD. Use when planning or doing modernisation steps, upgrading AGP/Gradle/JDK/targetSdk/libs, migrating to AndroidX, or deciding toolchain strategy.
+description: HISTORICAL RECORD (programme 1, complete on phase07-tests) — the executed plan that lifted SMBSync2 from its 2020 toolchain (JDK8/Gradle 6.7.1/AGP 4.2) to Gradle 8/AGP 8/JDK 17/AndroidX/compileSdk 34. Forward modernisation work (Kotlin, targetSdk, Material 3, security) is governed by .opencode/plans/v2/MISSION_V2.md — read that instead.
 ---
 
 # Modernise roadmap
+
+> **SUPERSEDED for forward work.** Programme 1 (the phases below) is
+> complete on `phase07-tests`. All remaining modernisation work (Kotlin
+> conversion, architecture, Utilities-aar port/jetifier exit, targetSdk
+> 30/31/33, UX simplification, Material 3, security hardening) is governed
+> by `.opencode/plans/v2/MISSION_V2.md` — read that instead. This file
+> remains as the historical record of programme 1 and its executed
+> decisions. Where the two disagree (e.g. this skill's "Kotlin: optional
+> and late, never a wholesale rewrite step" is superseded by MISSION_V2's
+> oracle-first per-cohort conversion waves, phases 13–16; the SDK-36
+> horizon by MISSION_V2's STOP-at-33 posture), MISSION_V2 wins.
 
 Two doctrines govern this (ported from the harness school and proven over
 many Byran steps):

@@ -2,9 +2,22 @@
 
 SMBSync2 is an Android SMB file-sync app, Java, inherited from upstream at
 v2.55 and now maintained independently in this fork. The project is being
-modernised in phases; the governing plan is
-`.opencode/skills/modernise-roadmap/SKILL.md` — read it before any
-toolchain or targetSdk work.
+modernised in phases. Programme 1 (phases 00–07: harness, hygiene,
+Gradle 8.10.2/AGP 8.7.3/JDK 17, AndroidX, compileSdk 34, binary-wall
+demolition, first test suite) is COMPLETE on `phase07-tests`.
+
+**The governing plan for modernisation programme 2 (Kotlin, architecture,
+Utilities-aar port, targetSdk 30/31/33, UX, Material 3, security) is
+`.opencode/plans/v2/MISSION_V2.md` — read it before any toolchain,
+targetSdk, Kotlin, dependency, UI or security work.** Its evidence base is
+`.opencode/plans/v2/RESEARCH_DOSSIER.md`. The roadmap skill
+(`.opencode/skills/modernise-roadmap/SKILL.md`) remains the historical
+record of programme 1; where the two disagree on forward work, MISSION_V2
+wins.
+
+Standing rule: when a landed gate invalidates a claim in this file (e.g.
+the phase09 strings gate retiring "nothing catches locale drift except
+docs-reviewer" below), update the AGENTS.md text in the same commit.
 
 ## Verify, never trust descriptions
 
@@ -48,11 +61,17 @@ toolchain or targetSdk work.
 - **The binary wall is pinned**: `scripts/lib-fingerprints.txt` holds the
   sha256 of every jar in `SMBSync2/libs/`; the verify libs gate fails on
   drift. Any jar swap updates the fingerprints **in the same commit**
-  (`scripts/update-lib-fingerprints.sh`). Four overlapping jcifs-ng
-  versions plus a patched jcifs 1.3.17 (and the JcifsFile wrapper that
-  multiplexes them) coexist — treat the classpath as fragile;
-  consolidation is roadmap Phase 2 with audit evidence first
-  (`make audit`).
+  (`scripts/update-lib-fingerprints.sh`). The five-jar jcifs constellation
+  fell in phase06: `libs/` now holds six pinned binaries — codelibs
+  `jcifs-2.1.39.jar`, `bcprov-jdk18on-1.87_strip.jar` (jetifier MRJAR
+  workaround), `metadata-extractor-2.19.0.jar`, the repacked
+  `Utilities-1.0.19-noslf4j.aar` + pristine regen source, and
+  `MarkDownJ_0.4.jar` — treat the classpath as fragile; MISSION_V2
+  phase10 Maven-ises the jcifs + metadata-extractor jars, phases 17–24
+  port-and-retire the Utilities aar + bcprov strip (jetifier exit), with
+  the fingerprints gate repurposed as an emptiness/allowlist assertion
+  at phase24; `MarkDownJ_0.4.jar` stays a files() pin this programme
+  (swap is a phase33-or-Backlog decision).
 - **Locale parity**: 6 locales (en/fr/it/ja/ru/zh). English strings live in
   `values/en_string_resource.xml` (`values/strings.xml` is an empty
   upstream placeholder carrying no strings); each translated locale is
@@ -98,14 +117,17 @@ toolchain or targetSdk work.
   byte-verified against the old binary), SyncTaskItem serialisation +
   clone, FileLastModifiedTime list merge/diff + save/load round-trip
   (28 tests). junit:junit:4.13.2 testImplementation. The gate counts
-  executions from the results XML (28 executed, 0 skipped enforced).
+  executions from the results XML (the suite landed at 28 and grows;
+  observed count, never a hardcoded constant).
 - Wave-2 (deferred, pre-authorised in the roadmap): SyncThread filter
   matching, charset handling, filename sort, the remaining DTO cluster
   (SyncRequestItem, RemoteAuthInfo, SyncHistoryItem, SyncMessageItem,
-  ScheduleItem) — the helpers are Context-bound inner classes reachable
-  only after a small refactor.
+  ScheduleItem) — the DTO members are Context-free (landable any time,
+  MISSION_V2 phase14); only the SyncThread filter helpers are
+  Context-bound inner classes reachable after a small refactor.
 - `make verify`'s test gate: NO-SOURCE ⇒ FAIL; real suites ⇒ count-
-  asserted (failures>0, skipped>0, executed==0 all FAIL).
+  asserted from the XML (failures>0, all-skipped, executed==0 all FAIL;
+  individual skips are visible but allowed).
 - Device/emulator smoke (install + launch + process-alive) is the only
   behavioural gate for UI-adjacent changes: run `--layer full` with a
   booted emulator attached, else the device gate reports UNVERIFIED.
