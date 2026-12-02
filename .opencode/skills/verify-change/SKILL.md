@@ -35,10 +35,11 @@ files moved; `static` for everything else; `build` when nothing changed
 | ------- | --------------------------------------------------------- | -------------------------------------------------------------------- |
 | format  | tab-indentation in lines ADDED by the change set              | fix the added lines (`.verify/format.log` lists offenders); vintage tabs in pre-existing lines are grandfathered until formatter adoption |
 | lint    | `lintDebug` failed or issue count grew past the pinned baseline | read `.verify/lint.log`; fix the finding, never the config          |
-| build   | `assembleDebug` failed or the APK artifact is missing      | read `.verify/build.log` — the artifact must exist, not just exit 0  |
+| build   | `assembleDebug` failed, the APK artifact is missing, or aapt2 badging drift (targetSdk/minSdk off the pinned 29/21) | read `.verify/build.log` + `.verify/badging.txt`; SDK bumps are their own phase (re-pinned only in phases 27/28/29) |
 | libs    | `SMBSync2/libs/*.jar` fingerprints drifted                 | intentional? update `scripts/lib-fingerprints.txt` in the SAME commit |
-| test    | zero test suites exist, zero tests ran, or tests failed    | real failure: add the first suite (roadmap Phase 2 first-suite mandate) or consciously pass `--allow-no-tests` |
+| test    | zero test suites exist, zero tests ran, or tests failed    | read `.verify/test.log`; a NO-SOURCE run fails unless `--allow-no-tests` (LOCAL conscious downgrade only) |
 | device  | no adb device connected (UNVERIFIED)                      | connect a device, or accept the gap explicitly — it is never silently green |
+| release | full layer only: `assembleRelease` failed, or apksigner finds a missing v1/v2/v3 scheme or a debug cert — SKIPs (battery stays green) when the four SMBSYNC2_* signing env vars are unset | export the signing env; the SKIP row is a recorded downgrade, never silent |
 
 ## Doctrine (ported from the harness school)
 
@@ -53,6 +54,9 @@ files moved; `static` for everything else; `build` when nothing changed
   `--allow-no-tests` flag exists as a LOCAL *conscious* downgrade escape
   hatch only; the first suite landed in phase07 and CI no longer passes
   the flag — never re-add it to CI (a NO-SOURCE run must fail there).
+  The ONE sanctioned non-failing skip is the release gate's SKIP row
+  (signing env unset — CI's permanent posture): it is a labelled
+  downgrade row disclosed in the summary, never a green PASS.
 
 ## When a change completes
 

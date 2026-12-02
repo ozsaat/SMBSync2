@@ -56,6 +56,11 @@ jobs:
           chmod +x gradlew
           # phase07: --allow-no-tests REMOVED — the first suite landed
           # (SMBSync2/src/test/java); the test gate now bites for real.
+          # phase08: the release layer reports a SKIP row here BY DESIGN —
+          # hosted runners hold no signing secrets; the signed-release
+          # oracle (apksigner v1/v2/v3 + non-debug cert) is permanently a
+          # LOCAL-only verification. The SKIP is a labelled downgrade row,
+          # never a silent green.
           bash scripts/verify.sh --layer full --keep-going --allow-no-device
 
       - name: Upload artifacts on failure

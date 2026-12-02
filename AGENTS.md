@@ -151,7 +151,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   CI's one conscious downgrade: `--allow-no-device` (no emulator on
   hosted runners; `--allow-no-tests` EXPIRED when the first suite landed
   in phase07 — never re-add it). Downgrades are recorded as labeled
-  PASS lines in the verify output, never silent.
+  PASS/SKIP rows in the verify output, never silent; the phase08 release
+  layer is the one SKIP case — without signing env vars it reports a
+  loud SKIP row, disclosed again in the ALL GREEN summary line.
 
 ## Known repo quirks (do not "fix" silently)
 

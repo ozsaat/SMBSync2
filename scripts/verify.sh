@@ -10,14 +10,25 @@
 #   format   whitespace sanity (placeholder until a formatter is adopted)
 #   lint     gradle lintDebug vs the committed regression baseline
 #            (scripts/lint-baseline.xml, bootstrapped once, then committed)
-#   build    ./gradlew assembleDebug — the sacred gate
+#   build    ./gradlew assembleDebug — the sacred gate, PLUS the aapt2
+#            badging pin: the built APK must report targetSdk/minSdk as
+#            pinned below (anti-ride-along: SDK changes are their own
+#            phase, never a passenger on an unrelated step)
 #   libs     sha256 fingerprints of SMBSync2/libs/*.jar must match
 #            scripts/lib-fingerprints.txt (binary deps are load-bearing)
-#   test     ./gradlew testDebugUnitTest — ZERO suites exist today, so the
-#            gate fails honestly; --allow-no-tests downgrades while the
-#            test debt is being worked off (roadmap Phase 2)
+#   test     ./gradlew testDebugUnitTest — results XML counted from the
+#            artifact, never trusted from exit codes
 #   device   adb install + launch smoke — only with a connected device;
 #            without one it reports FAIL(skip) — never silently green
+#   release  signing layer (phase08): when the SMBSYNC2_KEYSTORE/
+#            SMBSYNC2_KEYSTORE_PASSWORD/SMBSYNC2_KEY_ALIAS/
+#            SMBSYNC2_KEY_PASSWORD env vars are configured, assembleRelease
+#            + apksigner verify asserting v1 AND v2 AND v3 schemes present
+#            (minSdk 21: API 21-23 devices install ONLY via v1 JAR
+#            signing — AGP keeps it while minSdk < 24; the gate guards it)
+#            and signer cert != Android Debug; when not configured, a
+#            clearly-labelled SKIP line (recorded downgrade, never silent).
+#            Signing env values are never echoed into logs or .verify/.
 #
 # Usage:
 #   scripts/verify.sh                 smart mode (gates chosen by changes)
@@ -42,6 +53,13 @@ mkdir -p "$OUT"
 GRADLE=(bash ./gradlew --no-daemon)
 FINGERPRINTS="scripts/lib-fingerprints.txt"
 
+# phase08 pins, asserted against the BUILT APK (aapt2 badging — the
+# anti-ride-along gate). Deliberately re-pinned inside phases 27/28/29,
+# and NOWHERE ELSE. Editing these values anywhere else is a gate
+# weakening that must fail review.
+PINNED_TARGET_SDK=29
+PINNED_MIN_SDK=21
+
 LAYER=""
 KEEP_GOING=0
 ALLOW_NO_TESTS=0
@@ -52,7 +70,7 @@ while [ $# -gt 0 ]; do
         --keep-going)    KEEP_GOING=1; shift ;;
         --allow-no-tests) ALLOW_NO_TESTS=1; shift ;;
         --allow-no-device) ALLOW_NO_DEVICE=1; shift ;;
-        -h|--help)       sed -n '2,36p' "$0"; exit 0 ;;
+        -h|--help)       sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
     esac
 done
@@ -60,10 +78,17 @@ done
 case "${LAYER:-}" in ""|build|static|full) ;; *) echo "bad layer '$LAYER'" >&2; exit 2 ;; esac
 
 FAILED=0
+SKIPPED=0
 
-record() { # record PASS|FAIL gate detail
-    [ "$1" = PASS ] || FAILED=1
-    printf '%s %-8s %s\n' "$1" "$2" "$3"
+record() { # record PASS|FAIL|SKIP gate detail
+    # SKIP is a clearly-labelled downgrade row: it never sets FAILED (a
+    # missing release layer is not a defect — CI runs without signing
+    # secrets), but it prints loudly so absence is never mistaken for
+    # verification (phase08 contract: "recorded downgrade, never silent"),
+    # and the summary discloses the count.
+    [ "$1" = PASS ] || [ "$1" = SKIP ] || FAILED=1
+    [ "$1" = SKIP ] && SKIPPED=$((SKIPPED+1))
+    printf '%-9s %-8s %s\n' "$1" "$2" "$3"
 }
 
 # --- smart layer detection ----------------------------------------------------
@@ -187,13 +212,24 @@ run_lint() {
 
 run_libs() {
     if ! want libs; then return 0; fi
+    # phase08 hard gate (doctor's BLOCKER row is advisory by design —
+    # doctor always exits 0): a TRACKED keystore must fail the battery
+    # itself. A committed signing key is an irreversible git-history
+    # event; no softer failure mode is acceptable.
+    local ks_tracked
+    ks_tracked="$(git ls-files 2>/dev/null | grep -iE '\.(jks|keystore|pk8|pem|key|p12|pfx|bks)$' || true)"
+    if [ -n "$ks_tracked" ]; then
+        printf '%s\n' "$ks_tracked" >"$OUT/keystore-tracked.log"
+        record FAIL libs "signing material is git-tracked (see .verify/keystore-tracked.log) — REMOVE FROM HISTORY (guidance: .audit/triage.md phase08 record)"
+        return 0
+    fi
     if [ ! -f "$FINGERPRINTS" ]; then
         record FAIL libs "missing $FINGERPRINTS — run scripts/update-lib-fingerprints.sh and commit it"
         return 0
     fi
     if LC_ALL=C sha256sum SMBSync2/libs/* 2>/dev/null | sed 's#  .*/#  #' | sort >"$OUT/libs-current.txt" \
        && diff -u "$FINGERPRINTS" "$OUT/libs-current.txt" >"$OUT/libs.diff"; then
-        record PASS libs "binary deps match committed fingerprints"
+        record PASS libs "binary deps match committed fingerprints; no signing material tracked"
     else
         record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit)"
     fi
@@ -203,10 +239,36 @@ run_build() {
     if ! want build; then return 0; fi
     if "${GRADLE[@]}" assembleDebug >"$OUT/build.log" 2>&1; then
         local apk="release/SMBSync2_debug.apk"
-        if [ -f "$apk" ]; then
-            record PASS build "assembleDebug green, artifact $apk present"
-        else
+        if [ ! -f "$apk" ]; then
             record FAIL build "assembleDebug green but $apk MISSING — a passing build that produces no artifact is not verified"
+            return 0
+        fi
+        # phase08 aapt2-badging pin — the anti-ride-along gate: the built
+        # APK's own manifest must carry the pinned SDK levels. SDK changes
+        # are their own phase (re-pinned deliberately in phases 27/28/29,
+        # nowhere else); a bump riding any other step fails HERE.
+        # NB aapt2's badging key spelling varies by build-tools vintage:
+        # ≤34 prints `sdkVersion:'21'`, ≥35 prints `minSdkVersion:'21'` —
+        # accept both (fail-closed either way: an unparseable line means
+        # an empty value and a FAIL, never a false pass).
+        local bt_dir aapt2 badging sdk_line t_sdk m_sdk
+        bt_dir="$(ls -d "${ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+        aapt2="${bt_dir}/aapt2"
+        if [ ! -x "$aapt2" ]; then
+            record FAIL build "aapt2 not found under ${ANDROID_HOME}/build-tools — badging pin cannot run (gate must not silently pass)"
+            return 0
+        fi
+        badging="$("$aapt2" dump badging "$apk" 2>"$OUT/badging.err")" \
+            || { record FAIL build "aapt2 dump badging failed on $apk — read .verify/badging.err"; return 0; }
+        # tolerate BOTH spellings: old sdkVersion:, new minSdkVersion:
+        sdk_line="$(printf '%s\n' "$badging" | grep -E '^(minSdkVersion|sdkVersion|targetSdkVersion)' || true)"
+        t_sdk="$(printf '%s\n' "$badging" | grep -E '^targetSdkVersion:' | grep -oE "[0-9]+" | head -1 || true)"
+        m_sdk="$(printf '%s\n' "$badging" | grep -E '^(minSdkVersion|sdkVersion):' | grep -oE "[0-9]+" | head -1 || true)"
+        printf 'aapt2 from: %s\n%s\n' "$bt_dir" "$sdk_line" >"$OUT/badging.txt"
+        if [ "$t_sdk" != "$PINNED_TARGET_SDK" ] || [ "$m_sdk" != "$PINNED_MIN_SDK" ]; then
+            record FAIL build "aapt2 badging drift: targetSdk=$t_sdk minSdk=$m_sdk, pinned ${PINNED_TARGET_SDK}/${PINNED_MIN_SDK} — SDK changes are their own phase (see .verify/badging.txt)"
+        else
+            record PASS build "assembleDebug green, $apk present, badging pin holds (targetSdk $t_sdk / minSdk $m_sdk)"
         fi
     else
         record FAIL build "assembleDebug failed — read .verify/build.log"
@@ -223,7 +285,7 @@ run_test() {
     if "${GRADLE[@]}" testDebugUnitTest >"$OUT/test.log" 2>&1; then
         if grep -qE ':SMBSync2:testDebugUnitTest NO-SOURCE' "$OUT/test.log"; then
             if [ "$ALLOW_NO_TESTS" = 1 ]; then
-                record PASS test "NO TEST SOURCES (--allow-no-tests downgrade; adding the first suite is roadmap Phase 2)"
+                record PASS test "NO TEST SOURCES (--allow-no-tests downgrade; a suite exists since phase07 — a NO-SOURCE run now means test sources were DELETED)"
             else
                 record FAIL test "NO TEST SOURCES — zero suites verified. Add tests or pass --allow-no-tests consciously"
             fi
@@ -288,8 +350,97 @@ run_device() {
     fi
 }
 
+run_release() {
+    # phase08 release layer. Honours the want() matrix so it runs in the
+    # full layer (and never in build/static). Env-configured =>
+    # assembleRelease + apksigner assertions; not configured => a
+    # clearly-labelled SKIP row (recorded downgrade, never silent — and
+    # distinguishable at a glance from a PASS, so absence is never
+    # mistaken for verification).
+    if ! want release; then return 0; fi
+    # Readiness predicate mirrors build.gradle EXACTLY: non-blank
+    # KEYSTORE and KEY_ALIAS, merely-present (possibly blank) passwords.
+    # Any divergence would let gradle sign a release the gate then SKIPs
+    # (or vice versa) — the two layers must agree about "ready".
+    if [ -z "${SMBSYNC2_KEYSTORE:-}" ] || [ -z "${SMBSYNC2_KEY_ALIAS:-}" ] \
+       || [ -z "${SMBSYNC2_KEYSTORE_PASSWORD+x}" ] || [ -z "${SMBSYNC2_KEY_PASSWORD+x}" ]; then
+        record SKIP release "signing env not configured (set SMBSYNC2_KEYSTORE/_PASSWORD, SMBSYNC2_KEY_ALIAS/_PASSWORD to enable the release signing layer) — recorded downgrade, not silent"
+        return 0
+    fi
+    # Refuse to even start when the configured keystore file is missing —
+    # clearer than a gradle password-prompt hang deep in the build log.
+    if [ ! -f "${SMBSYNC2_KEYSTORE}" ]; then
+        record FAIL release "SMBSYNC2_KEYSTORE points at a nonexistent file — signing env misconfigured"
+        return 0
+    fi
+    # The keystore must live OUTSIDE the repo: an in-repo keystore is a
+    # `git add -A` away from history (and extensionless files slip past
+    # .gitignore patterns). Documented posture made mechanical.
+    local repo_top ks_real
+    repo_top="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+    ks_real="$(cd "$(dirname "${SMBSYNC2_KEYSTORE}")" && pwd)/$(basename "${SMBSYNC2_KEYSTORE}")"
+    case "$ks_real" in
+        "$repo_top"|"$repo_top"/*)
+            record FAIL release "SMBSYNC2_KEYSTORE resolves INSIDE the repo ($ks_real) — keystores live outside the repo (see .audit/triage.md phase08 record)"
+            return 0
+            ;;
+    esac
+    if ! "${GRADLE[@]}" assembleRelease >"$OUT/release-build.log" 2>&1; then
+        record FAIL release "assembleRelease failed — read .verify/release-build.log (values of signing env vars are never logged)"
+        return 0
+    fi
+    # Locate the artifact AUTHORITATIVELY via output-metadata.json (gradle
+    # refreshes it on every packageRelease; mtime-globbing can pick stale
+    # differently-named leftovers after an UP-TO-DATE no-op build).
+    local outdir="SMBSync2/build/outputs/apk/release"
+    local meta="${outdir}/output-metadata.json"
+    local apk=""
+    if [ -f "$meta" ]; then
+        apk="${outdir}/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["elements"][0]["outputFile"])' "$meta" 2>/dev/null || true)"
+    fi
+    if [ -z "$apk" ] || [ ! -f "$apk" ]; then
+        record FAIL release "assembleRelease green but output-metadata.json unreadable or its APK missing under $outdir — artifact not verified"
+        return 0
+    fi
+    printf 'artifact: %s\n' "$(basename "$apk")" >"$OUT/release-apksigner.log"
+    local bt_dir apksigner out
+    bt_dir="$(ls -d "${ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+    apksigner="${bt_dir}/apksigner"
+    printf 'apksigner from: %s\n' "$bt_dir" >>"$OUT/release-apksigner.log"
+    if [ ! -x "$apksigner" ]; then
+        record FAIL release "apksigner not found under ${ANDROID_HOME}/build-tools — release layer cannot run (gate must not silently pass)"
+        return 0
+    fi
+    # Assert: signed at all, v1+v2+v3 present, signer NOT the Android Debug
+    # cert. --verbose prints "Verified using vN scheme ...: true/false";
+    # --print-certs prints "Signer #N certificate DN: CN=...". The debug-cert
+    # DN is the canonical marker. NEVER echo signing env values; only the
+    # sanitised apksigner output lands in .verify/.
+    out="$("$apksigner" verify --verbose --print-certs "$apk" 2>&1)"
+    # Log-append WITHOUT a pipefail-sensitive if: `head` closing the pipe
+    # early would turn a good run into a spurious FAIL. The substantive
+    # checks below all grep the full in-memory output anyway.
+    printf '%s\n' "$out" | head -60 >>"$OUT/release-apksigner.log" || true
+    if ! printf '%s\n' "$out" | grep -q '^Verifies$'; then
+        record FAIL release "apksigner verify: APK NOT verified as correctly signed — read .verify/release-apksigner.log"
+        return 0
+    fi
+    local s
+    for s in v1 v2 v3; do
+        if ! printf '%s\n' "$out" | grep -qE "^Verified using ${s} scheme .*: *true"; then
+            record FAIL release "apksigner: ${s} scheme signature MISSING (minSdk 21 needs v1 for API 21-23 installs) — read .verify/release-apksigner.log"
+            return 0
+        fi
+    done
+    if printf '%s\n' "$out" | grep -q 'CN=Android Debug'; then
+        record FAIL release "release APK signed with the ANDROID DEBUG cert — a debug-signed release bricks update-in-place; configure the release keystore"
+        return 0
+    fi
+    record PASS release "assembleRelease + apksigner green: v1+v2+v3 present, non-debug signer cert — see .verify/release-apksigner.log"
+}
+
 # --- run ----------------------------------------------------------------------
-RUN_ORDER=(format lint libs build test device)
+RUN_ORDER=(format lint libs build test device release)
 # format is cheap; run it always, others respect the layer matrix.
 for g in "${RUN_ORDER[@]}"; do
     [ "$g" = format ] || want "$g" || continue
@@ -302,7 +453,14 @@ done
 
 echo
 if [ "$FAILED" = 0 ]; then
-    echo "VERIFY: ALL GREEN (layer: $LAYER)"
+    # A SKIP row never fails the battery (absence of the release layer
+    # without signing secrets is CI's configured posture, not a defect)
+    # but is disclosed in the summary so a green can't hide it.
+    if [ "${SKIPPED:-0}" -gt 0 ]; then
+        echo "VERIFY: ALL GREEN (layer: $LAYER) — ${SKIPPED} gate(s) SKIPped, see rows above"
+    else
+        echo "VERIFY: ALL GREEN (layer: $LAYER)"
+    fi
 else
     echo "VERIFY: FAILED (layer: $LAYER) — logs in $OUT/"
 fi

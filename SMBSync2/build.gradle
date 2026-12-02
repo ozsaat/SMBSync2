@@ -1,5 +1,23 @@
 apply plugin: 'com.android.application'
 
+// phase08: release signing is driven ONLY by environment variables —
+// SMBSYNC2_KEYSTORE, SMBSYNC2_KEYSTORE_PASSWORD, SMBSYNC2_KEY_ALIAS,
+// SMBSYNC2_KEY_PASSWORD. All four present => release builds sign with the
+// configured keystore; ANY missing => release stays UNSIGNED. There is
+// deliberately NO fallback to the debug cert (Play Protect blocks
+// debug-cert installs, and an accidental debug-signed release would brick
+// update-in-place for real users). Keystore files live OUTSIDE the repo;
+// scripts/doctor.sh asserts no keystore is ever git-tracked.
+def smbsyncKeystore = System.getenv('SMBSYNC2_KEYSTORE')
+def smbsyncKeystorePassword = System.getenv('SMBSYNC2_KEYSTORE_PASSWORD')
+def smbsyncKeyAlias = System.getenv('SMBSYNC2_KEY_ALIAS')
+def smbsyncKeyPassword = System.getenv('SMBSYNC2_KEY_PASSWORD')
+// Empty-string keystore path / alias count as absent (misconfiguration);
+// passwords may legitimately be blank in some keystore formats.
+def smbsyncReleaseSigningReady = smbsyncKeystore != null && !smbsyncKeystore.isBlank() \
+        && smbsyncKeyAlias != null && !smbsyncKeyAlias.isBlank() \
+        && smbsyncKeystorePassword != null && smbsyncKeyPassword != null
+
 android {
     namespace 'com.sentaroh.android.SMBSync2'
     compileSdkVersion 34
@@ -41,6 +59,30 @@ android {
         // once wrote a stray baseline OUTSIDE the repo.
         baseline = new File(rootProject.projectDir, 'scripts/lint-baseline.xml')
     }
+    signingConfigs {
+        // phase08: see header comment. Passwords flow straight from env
+        // vars into the signing config — never echoed into build logs or
+        // .verify/ output by any script. With any var absent, the
+        // release buildType carries NO signing config at all =>
+        // assembleRelease produces an UNSIGNED apk (never the debug
+        // cert). The debug buildType is left untouched: AGP's default
+        // debug keystore applies automatically.
+        if (smbsyncReleaseSigningReady) {
+            release {
+                storeFile rootProject.file(smbsyncKeystore)
+                storePassword smbsyncKeystorePassword
+                keyAlias smbsyncKeyAlias
+                keyPassword smbsyncKeyPassword
+                // Explicit, not left to AGP heuristics: minSdk 21 means
+                // API 21-23 devices install ONLY via v1 JAR signing, and
+                // the verify.sh release layer asserts all three schemes
+                // present on every signed release artifact.
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
     buildTypes {
         debug {
             minifyEnabled false
@@ -49,6 +91,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+            if (smbsyncReleaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

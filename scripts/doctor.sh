@@ -120,6 +120,18 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         say "WARN   local.properties: git-tracked — machine-specific, must be gitignored"
     fi
 
+    # phase08: release keystores/signing material must NEVER be tracked.
+    # Losability: the release key IS the update channel (losing it bricks
+    # update-in-place permanently) — see .audit/triage.md phase08 record
+    # for generation guidance (RSA 2048+, validity >=25y, offline backup).
+    _ks_tracked="$(git ls-files 2>/dev/null | grep -iE '\.(jks|keystore|pk8|pem|key|p12|pfx|bks)$' || true)"
+    if [ -n "$_ks_tracked" ]; then
+        say "BLOCKER keystore: signing material is git-tracked — REMOVE FROM HISTORY (guidance: .audit/triage.md phase08 record):"
+        printf '%s\n' "$_ks_tracked" | sed 's/^/         /'
+    else
+        say "GO     keystore: no signing material git-tracked"
+    fi
+
     if git status --porcelain | grep -q .; then
         say "WARN   worktree: dirty (uncommitted changes present)"
     fi

@@ -319,3 +319,90 @@ The binary wall came down per the recommendation above. What shipped:
   the compat port (verified at dex level). The per-level SmbFile getters
   the old binary carried were uncalled everywhere and are NOT coming back.
 
+## Phase 8 (phase08-signing) execution record — 2026-12-02
+
+### Release-signing decision (env-var-driven, UNSIGNED-when-absent)
+
+- `SMBSync2/build.gradle` gains a `signingConfigs.release` driven ONLY by
+  the four env vars SMBSYNC2_KEYSTORE / SMBSYNC2_KEYSTORE_PASSWORD /
+  SMBSYNC2_KEY_ALIAS / SMBSYNC2_KEY_PASSWORD. ANY missing (or blank
+  keystore path/alias) ⇒ release builds carry NO signing config ⇒
+  `assembleRelease` yields an UNSIGNED apk. There is deliberately NO
+  debug-cert fallback: the motivation for this step was Play Protect
+  blocking debug-cert installs, and an accidental debug-signed release
+  would brick update-in-place for every existing user.
+- v1+v2+v3 signing explicitly enabled (not left to AGP heuristics):
+  minSdk 21 means API 21-23 devices install ONLY via v1 JAR signing;
+  AGP retains it while minSdk < 24 — the verify release layer asserts it
+  stays that way.
+- `.gitignore` now blocks *.jks/*.keystore/*.pk8/*.pem/*.key/*.p12/*.pfx/
+  *.bks (the PKCS12 spellings matter: keytool defaults to that store type
+  on JDK 9+); doctor.sh blocks (BLOCKER row) on any tracked file matching
+  those extensions, and — because doctor is advisory-only by design —
+  verify.sh's libs gate FAILS the battery outright on tracked signing
+  material (a committed key is an irreversible git-history event). The
+  history add-sweep was RE-RUN in phase08 with the widened eight-extension
+  pattern — clean: no signing material in any commit, ever.
+- Fixture disambiguation (recorded for phases 17/26): the crypto-oracle
+  phases will want *.pem/*.key test fixtures in-repo; the ignore+gate
+  trap above is deliberate — such an addition needs a conscious negation
+  entry here and in .gitignore in the SAME commit, never a silent
+  pattern loosening.
+
+### Keystore-generation guidance (recorded per plan; losability)
+
+- Generate OFFLINE-ish and store OUTSIDE the repo:
+  `keytool -genkeypair -v -keystore <path>.jks -alias smbsync2 -keyalg RSA
+  -keysize 2048 -validity 9125 -storepass:file <sp-file> -keypass:file
+  <kp-file> -dname "CN=..."` (validity ≥ 9125 days ≈ 25 years, RSA ≥ 2048).
+  Prefer `:file` password args or an interactive prompt over inline
+  `-storepass <pw>` (inline puts the secret in shell history and `ps`);
+  `chmod 600` the keystore file. NOTE: with the JDK 17 keytool default
+  (PKCS12) a distinct key password is IGNORED — the key is stored under
+  the STORE password; use the store password as SMBSYNC2_KEY_PASSWORD.
+  Point SMBSYNC2_KEYSTORE at the file and export the other three vars
+  before `make verify`. The verify release layer additionally REFUSES a
+  keystore path that resolves inside the repo.
+- **Losing this key bricks update-in-place PERMANENTLY** (no Play key
+  rotation exists for personal-sideload lineage; users must uninstall
+  + reinstall, losing credential stores tied to the key — Android
+  KeyStore-backed material is unrecoverable across key changes). Keep
+  at least TWO offline backups (different physical media), never in
+  cloud-synced folders, never in this repo. Passwords themselves belong
+  in a password manager.
+- The four env vars are SECRET-BEARING: never echo their values into
+  build logs, .verify/ output, or commit messages. verify.sh logs the
+  apksigner DNs/cert digests (public artifacts of the APK), never env
+  values; assembleRelease gradle output goes to .verify/release-build.log
+  unchecked for accidental secret echo — reviewed: AGP does not print
+  store/key passwords, and no script reads the env values beyond the
+  gradle process itself.
+- Manual `./gradlew assembleRelease` + the gradle daemon: gradle.properties
+  enables the daemon; a long-lived daemon process predating an env export
+  will NOT see the new signing env vars and will silently produce an
+  UNSIGNED artifact. The verify gate is insulated (--no-daemon); for
+  manual signing runs, run `./gradlew --stop` first or use --no-daemon.
+
+### The aapt2-badging pin (anti-ride-along gate)
+
+- verify.sh build gate now asserts, via `aapt2 dump badging` on the
+  BUILT apk, targetSdk=29 and minSdk=21 exactly. These two constants
+  are the phase08 pins, deliberately re-pinned ONLY inside phases 27/28/
+  29 (the SDK ladder) and NOWHERE ELSE. Any step that bumps SDK levels
+  as a passenger fails the build gate — that failure is the gate
+  working, not noise.
+- aapt2 is resolved from the NEWEST installed build-tools dir and its
+  provenance is logged in .verify/badging.txt. The badging key spelling
+  varies by build-tools vintage (≤34 prints `sdkVersion:'21'`, ≥35
+  prints `minSdkVersion:'21'`) — the gate accepts BOTH spellings and
+  fails closed on an unparseable line (empty value ⇒ FAIL, never a
+  false pass).
+- Changelog deferral (S5): the release-signing change is intentionally
+  NOT in SMBSync2_Change_*.md — signing alters the artifact lineage,
+  not the app's user-visible behaviour, and the changelog moves at
+  release cuts (phase06 convention). The 3.0.0 cut (phase27) records
+  two things: the fork-signed lineage (first signed release), and a
+  warning that users coming from a DIFFERENT signature lineage must
+  uninstall+reinstall (update-in-place only survives within one lineage).
+
+
