@@ -480,3 +480,108 @@ The binary wall came down per the recommendation above. What shipped:
   percent instances all on display-only strings).
 - EN is the canon: EN-side drift is caught only when a locale or call
   site disagrees (the :597 case was exactly this).
+
+## Phase 10 (phase10-classpath) execution record — 2026-12-03
+
+### Commit 1 — AndroidX refresh (no SDK moves)
+
+- appcompat 1.2.0→1.7.1, core pinned explicitly 1.13.0 (appcompat-1.7.1
+  transitive; phases 12/29 call ContextCompat APIs — the phase12
+  RECEIVER_NOT_EXPORTED reliance is the recorded rationale),
+  fragment 1.2.5→1.8.9, material 1.2.1→1.13.0, recyclerview 1.1.0→1.3.2,
+  viewpager stays 1.0.0. compileSdk STAYS 34; recyclerview 1.4.0 demands
+  compileSdk 35 (deferred); the late-2026 appcompat 1.8+/material 1.14+/
+  fragment 1.9+ line demands minSdk 23 — blocked at 21 (Backlog).
+- New error-rank lint finding from the appcompat-1.7.1 engine
+  (MissingSuperCall: ActivityMain.java onRequestPermissionsResult must
+  call super) — FIXED, not baselined. PRECISION (test-reviewer): the
+  super chain is not a bare no-op — FragmentActivity does fragment
+  state bookkeeping (noteStateNotSaved) and androidx.activity's
+  ComponentActivity dispatches through ActivityResultRegistry before
+  reaching the empty platform method. For THIS app it is behaviour-
+  neutral: zero registerForActivityResult usages exist, so the registry
+  dispatch always misses. Residual risk, recorded: the callback path is
+  exercised by neither smoke nor tests (the API-35 emulator has
+  WRITE_EXTERNAL_STORAGE pre-granted, so requestPermissions never
+  fires); verified by static analysis only; risk concentrated on API
+  23-28 first-run permission grants.
+- Remaining findings warning-rank only:
+  UseSwitchCompatOrMaterialCode/Xml, GradleDependency nag rows,
+  UseCompatLoadingForDrawables, SimpleDateFormat — baseline NOT
+  regenerated; harvest at the next reviewed re-derivation. COUNT
+  ERRATUM: commit ff39490a's message says "11 informational/warning";
+  the surviving post-swap evidence (.verify/lint-count.txt) reads 12
+  (10 Warning + 2 Information incl. the LintBaseline/LintBaselineFixed
+  bookkeeping rows). No error-rank either way; recorded for the durable
+  ledger.
+
+### Commit 2 — Maven-ise the bit-identical jars
+
+- jcifs-2.1.39.jar → org.codelibs:jcifs:2.1.39 with MANDATORY excludes
+  of org.slf4j:slf4j-api + org.bouncycastle:bcprov-jdk18on (both collide
+  with in-repo pins; the in-repo real-package org.slf4j stub is the
+  permanent decision — slf4j-android would lose the log-file funnel).
+  Verified: dependencies graph shows ZERO slf4j/bcprov transitives;
+  dex contains jcifs classes.
+- metadata-extractor-2.19.0.jar → com.drewnoakes:metadata-extractor:
+  2.19.0 with a NEW exclude of com.adobe.xmp:xmpcore (see the review
+  record below). Bit-identity proven pre-swap: both jars sha256-EQUAL
+  to their Central twins (f189719f.../e51bb454... recorded in the
+  commit).
+- scripts/lib-fingerprints.txt regenerated in the same commit (jar
+  lines drop: 6→4 pins — noslf4j aar, pristine aar, bcprov strip,
+  MarkDownJ). The verify libs gate stayed green through the swap.
+- MarkDownJ_0.4.jar STAYS a files() pin this programme: the
+  org.markdownj:markdownj Central artifact is POM-only (no jar
+  published — note: the markdownj-core cousins at other coordinates
+  DO publish jars; the pin rationale is specific to the GA we use); a
+  commonmark-java swap is a product/docs-reviewed Backlog decision
+  (docs lens + 6-locale visual QA of help rendering) — phase33-or-
+  Backlog.
+
+### Commit 2 review record — the xmpcore finding (all four lenses)
+
+- The Maven-ise initially shipped with metax's POM transitive
+  com.adobe.xmp:xmpcore:6.1.11 (compile scope): 59 new
+  com/adobe/internal/xmp/* classes would have dexed into the APK, an
+  undisclosed parse-surface + dex change the "bit-identical/zero
+  behaviour delta" framing didn't cover. security + build + test lenses
+  converged on it independently.
+- DECISION: EXCLUDED. The files() scheme never shipped xmpcore
+  (upstream's xmpcore jar line is commented out at build.gradle since
+  v2.55), so keeping the classpath exactly at phase09 parity is the
+  minimal-diff mandate of this phase. Consequence, recorded as BACKLOG:
+  metax's XmpReader path raises NoClassDefFoundError for XMP-carrying
+  JPEGs, and the engine's catch clauses intercept Exception, not
+  Error — the NCDFE propagates. That is upstream-v2.55 behaviour,
+  unchanged by phase10. ACCEPTING xmpcore (mooting the latent crash) is
+  a separate product decision: revisit with a device-verified archive
+  pass on a real XMP JPEG (Backlog; deps gate + allowlist entry would
+  encode it if taken).
+- Mechanical control added same-commit: scripts/deps-gate.sh (new
+  verify `deps` gate, static+full layers) asserts (a) ZERO artifact
+  nodes for org.slf4j / org.bouncycastle / com.adobe.xmp in the
+  resolved runtime graph, (b) androidx.core resolves >= 1.13.0 (the
+  phase12 ContextCompat.registerReceiver floor), (c) third-party
+  group allowlist ratchet (scripts/dep-groups-allowlist.txt — new
+  groups are reviewed same-commit additions). Red-first proven: allow-
+  list removal FAILs, floor bump FAILs, and the forbidden-group check
+  fired organically on xmpcore pre-exclusion.
+- KNOWN GAP (recorded, owned): `make audit`'s osv-scanner/dependency-
+  check sweep SMBSync2/libs only — post-swap, jcifs/metax CVE scanning
+  is blind until the audit battery learns to scan the resolved Gradle
+  graph (near-phase step; versions are unchanged from the phase06-
+  triaged pins, so no NEW CVE exposure is believed to exist).
+- Shipped-manifest delta disclosed (security lens): the AndroidX
+  refresh adds InitializationProvider (exported=false),
+  ProfileInstallReceiver (exported=true, signature-level DUMP-guarded),
+  and an app-defined DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION —
+  standard AndroidX boilerplate; ProfileInstallReceiver joins phase11's
+  exported-component inventory.
+- Screenshots (6 help PNGs) not visually re-QA'd against material
+  1.13.0 styling; regen owed at the S4 milestones (plan-conformant
+  deferral).
+- Merged-manifest ProviderSigningContract: the release layer's
+  apksigner assertions ran green in phase08's configured run; commit 2
+  did not re-run the signed path (release SKIP rows in both phase10
+  batteries' evidence are the labelled downgrade).

@@ -1,6 +1,6 @@
 ---
 name: audit-binary-wall
-description: Pinpoint CVEs in the pre-built jars/aar the app depends on (jcifs, bouncycastle, slf4j, metadata-extractor, Utilities aar) — bash prober with sha256 fingerprints, CVE triage in .audit/, obsolescence grading. Use when investigating suspicious jars in libs/, planning the dependency upgrade, or doing a security review of SMBSync2.
+description: Pinpoint CVEs in the pre-built jars/aar the app depends on (jcifs, bouncycastle, slf4j, metadata-extractor, Utilities aar) — bash prober with sha256 fingerprints, CVE triage in .audit/, obsolescence grading. Use when investigating suspicious jars in libs/, planning the dependency upgrade, or doing a security review of SMBSync2. NOTE since phase10: jcifs + metadata-extractor are Maven-resolved (not in libs/) — probe them from the Gradle cache or re-download the pinned Central versions; the deps gate (scripts/deps-gate.sh) is their mechanical control.
 ---
 
 # Audit the binary wall

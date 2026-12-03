@@ -58,20 +58,23 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 
 ## Standing technical rules
 
-- **The binary wall is pinned**: `scripts/lib-fingerprints.txt` holds the
-  sha256 of every jar in `SMBSync2/libs/`; the verify libs gate fails on
-  drift. Any jar swap updates the fingerprints **in the same commit**
-  (`scripts/update-lib-fingerprints.sh`). The five-jar jcifs constellation
-  fell in phase06: `libs/` now holds six pinned binaries — codelibs
-  `jcifs-2.1.39.jar`, `bcprov-jdk18on-1.87_strip.jar` (jetifier MRJAR
-  workaround), `metadata-extractor-2.19.0.jar`, the repacked
-  `Utilities-1.0.19-noslf4j.aar` + pristine regen source, and
-  `MarkDownJ_0.4.jar` — treat the classpath as fragile; MISSION_V2
-  phase10 Maven-ises the jcifs + metadata-extractor jars, phases 17–24
-  port-and-retire the Utilities aar + bcprov strip (jetifier exit), with
-  the fingerprints gate repurposed as an emptiness/allowlist assertion
-  at phase24; `MarkDownJ_0.4.jar` stays a files() pin this programme
-  (swap is a phase33-or-Backlog decision).
+- **The binary wall is pinned, and partially Maven-ised (phase10)**:
+  `scripts/lib-fingerprints.txt` holds the sha256 of every jar/aar in
+  `SMBSync2/libs/`; the verify libs gate fails on drift. `libs/` now
+  holds four pinned binaries — the repacked
+  `Utilities-1.0.19-noslf4j.aar` + pristine regen source, the
+  `bcprov-jdk18on-1.87_strip.jar` jetifier-MRJAR workaround (vanilla
+  Maven swap at phase24's jetifier exit), and `MarkDownJ_0.4.jar` (its
+  `org.markdownj:markdownj` Central artifact is POM-only; swap is a
+  phase33-or-Backlog decision). The former `jcifs-2.1.39.jar` +
+  `metadata-extractor-2.19.0.jar` pins Maven-ised at phase10 (verified
+  bit-identical to their Central twins, mandatory excludes of their
+  slf4j/bcprov/xmpcore transitives) — the resolved-graph
+  `deps` gate (scripts/deps-gate.sh + dep-groups-allowlist.txt) is the
+  mechanical control over those, since the fingerprints gate only sees
+  libs/; phases 17–24 port-and-retire the Utilities aar + bcprov strip
+  with the fingerprints gate repurposed as an emptiness/allowlist
+  assertion at phase24; treat the classpath as fragile.
 - **Locale parity**: 6 locales (en/fr/it/ja/ru/zh). English strings live in
   `values/en_string_resource.xml` (`values/strings.xml` is an empty
   upstream placeholder carrying no strings); each translated locale is

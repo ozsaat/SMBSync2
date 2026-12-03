@@ -16,6 +16,10 @@
 #            phase, never a passenger on an unrelated step)
 #   libs     sha256 fingerprints of SMBSync2/libs/*.jar must match
 #            scripts/lib-fingerprints.txt (binary deps are load-bearing)
+#   deps     resolved runtime classpath graph (phase10): zero slf4j/
+#            bouncycastle/adobe.xmp nodes, androidx.core floor, group
+#            allowlist ratchet (scripts/deps-gate.sh — the Maven-ised
+#            coords are invisible to the libs fingerprints gate)
 #   strings  S0 locale-parity gate (phase09): name parity + placeholder
 #            parity vs EN across all 6 locales, asset-pointer resolution,
 #            orphan-name allowlist ratchet (scripts/strings-gate.sh)
@@ -73,7 +77,7 @@ while [ $# -gt 0 ]; do
         --keep-going)    KEEP_GOING=1; shift ;;
         --allow-no-tests) ALLOW_NO_TESTS=1; shift ;;
         --allow-no-device) ALLOW_NO_DEVICE=1; shift ;;
-        -h|--help)       sed -n '2,43p' "$0"; exit 0 ;;
+        -h|--help)       sed -n '2,47p' "$0"; exit 0 ;;
         *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
     esac
 done
@@ -126,7 +130,7 @@ fi
 want() { # want <gate>
     case "$LAYER" in
         build)  [ "$1" = build ] ;;
-        static) case "$1" in format|lint|libs|strings) return 0 ;; esac; return 1 ;;
+        static) case "$1" in format|lint|libs|deps|strings) return 0 ;; esac; return 1 ;;
         full)   return 0 ;;
     esac
 }
@@ -235,6 +239,22 @@ run_libs() {
         record PASS libs "binary deps match committed fingerprints; no signing material tracked"
     else
         record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit)"
+    fi
+}
+
+run_deps() {
+    # phase10: the Maven-ised coords (org.codelibs:jcifs,
+    # com.drewnoakes:metadata-extractor) live outside libs/, so the
+    # fingerprints gate no longer covers them. Born from the review find
+    # that metax's POM quietly pulled com.adobe.xmp:xmpcore into the dex.
+    # Asserts: zero slf4j/bouncycastle/adobe.xmp nodes, androidx.core
+    # floor 1.13.0 (phase12 reliance), third-party group allowlist
+    # ratchet (scripts/dep-groups-allowlist.txt).
+    if ! want deps; then return 0; fi
+    if bash scripts/deps-gate.sh >"$OUT/deps-gate.stdout" 2>&1; then
+        record PASS deps "resolved runtime graph green — forbidden groups absent, core >= 1.13.0, groups allowlisted (see .verify/deps-gate.log)"
+    else
+        record FAIL deps "resolved dependency graph FAILED — read .verify/deps-gate.log"
     fi
 }
 
@@ -456,7 +476,7 @@ run_release() {
 }
 
 # --- run ----------------------------------------------------------------------
-RUN_ORDER=(format lint libs strings build test device release)
+RUN_ORDER=(format lint libs deps strings build test device release)
 # format is cheap; run it always, others respect the layer matrix.
 for g in "${RUN_ORDER[@]}"; do
     [ "$g" = format ] || want "$g" || continue

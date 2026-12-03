@@ -1,0 +1,16 @@
+# dep-groups-allowlist.txt — third-party groups allowed in the resolved
+# debugRuntimeClasspath (scripts/deps-gate.sh ratchet, phase10).
+# androidx.* / com.google.android.* / com.android.* / org.jetbrains.*
+# / org.codelibs / com.drewnoakes are exempt by the gate's built-in
+# allow-rule (first-party AndroidX + the deliberate Maven-ised pins);
+# this list covers everything ELSE. A new group here is a reviewed
+# decision recorded in the same commit (mirrors the strings orphan
+# allowlist): never widen it to go green — exclude the dependency or
+# triage it in .audit/triage.md instead.
+#
+# Seeded 2026-12-03 (phase10): post-Maven-ise graph census.
+com.google.errorprone
+com.google.guava
+org.jetbrains.kotlin
+org.jetbrains.kotlinx
+org.jspecify
