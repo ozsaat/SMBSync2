@@ -33,21 +33,35 @@
         android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
         >
+        <!-- phase11 IPC split: SyncReceiver keeps ONLY the private scheduler
+             actions and is NOT exported (explicit in-app senders + alarm
+             PendingIntents target it by component; the export closing them
+             to other apps). In-flight alarm PendingIntents created before
+             the split keep resolving to this class unchanged. -->
         <receiver
     	    android:name="com.sentaroh.android.SMBSync2.SyncReceiver"
     	    android:label="SyncReceiver"
-    	    android:exported="true">
+    	    android:exported="false">
+			<intent-filter>
+				<action android:name="com.sentaroh.android.SMBSync2.ACTION_TIMER_EXPIRED" />
+				<action android:name="com.sentaroh.android.SMBSync2.ACTION_SET_TIMER" />
+				<action android:name="com.sentaroh.android.SMBSync2.ACTION_SET_TIMER_IF_NOT_SET" />
+			</intent-filter>
+		</receiver>
+        <!-- phase11 IPC split: system broadcasts moved here. android:exported
+             is false because the system (the only legitimate sender of these
+             protected actions) delivers to unexported receivers; third-party
+             sends of e.g. ACTION_TIME_SET no longer reach app code. -->
+        <receiver
+    	    android:name="com.sentaroh.android.SMBSync2.SystemEventReceiver"
+    	    android:label="SystemEventReceiver"
+    	    android:exported="false">
 			<intent-filter>
 				<action android:name="android.intent.action.BOOT_COMPLETED" />
 				<action android:name="android.intent.action.DATE_CHANGED"/>
  				<action android:name="android.intent.action.TIMEZONE_CHANGED"/>
  				<action android:name="android.intent.action.TIME_SET"/>
  				<action android:name="android.intent.action.PACKAGE_REPLACED" />
-
-				<action android:name="com.sentaroh.android.SMBSync2.ACTION_TIMER_EXPIRED" />
-				<action android:name="com.sentaroh.android.SMBSync2.ACTION_SET_TIMER" />
-				<action android:name="com.sentaroh.android.SMBSync2.ACTION_SET_TIMER_IF_NOT_SET" />
-
 			</intent-filter>
 			
 <!--			<intent-filter>-->
@@ -103,9 +117,16 @@
             android:icon="@drawable/smbsync">
         </activity>
 
+        <!-- The documented external sync-trigger API (Tasker/AutoMagic,
+             ACTION_START_SYNC/ACTION_AUTO_SYNC): a real product feature,
+             deliberately exported. Querying the task list
+             (ACTION_QUERY_SYNC_TASK) was retired in phase11 — it leaked
+             task-name enumeration to any app with zero consumers
+             documented in the help assets. -->
         <activity
             android:label="@string/app_name"
             android:name=".ActivityIntentHandler"
+            android:exported="true"
             android:theme="@android:style/Theme.Translucent"
             android:launchMode="singleTop"
             android:taskAffinity=".ActivityIntentHandler"
@@ -117,8 +138,6 @@
             <intent-filter >
                 <action android:name="com.sentaroh.android.SMBSync2.ACTION_START_SYNC"/>
                 <action android:name="com.sentaroh.android.SMBSync2.ACTION_AUTO_SYNC"/>
-                <action android:name="com.sentaroh.android.SMBSync2.ACTION_QUERY_SYNC_TASK"/>
-                <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

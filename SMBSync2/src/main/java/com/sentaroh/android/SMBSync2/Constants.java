@@ -93,32 +93,17 @@ public class Constants {
 	public final static String SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1="local_file_last_modified_V1";
 	public final static String SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_WAS_FORCE_LASTEST="*";
 
-	public final static String SMBSYNC2_START_SYNC_INTENT="com.sentaroh.android."+APPLICATION_TAG+".ACTION_START_SYNC";
-	public final static String SMBSYNC2_EXTRA_PARM_SYNC_PROFILE="SyncProfile";
-    public final static String START_SYNC_EXTRA_PARM_TASK_NAME ="TaskName";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT ="SYNC_RESULT";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_SUCCESS ="SUCCESS";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_ERROR ="ERROR";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_WARNING ="WARNING";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_CANCEL ="CANCEL";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_NOT_FOUND ="NOT_FOUND";
-    public final static String START_SYNC_EXTRA_PARM_SYNC_RESULT_TASK_NAME ="TASK_NAME";
+    public final static String SMBSYNC2_START_SYNC_INTENT="com.sentaroh.android."+APPLICATION_TAG+".ACTION_START_SYNC";
+    public final static String SMBSYNC2_EXTRA_PARM_SYNC_PROFILE="SyncProfile";
 	public final static String SMBSYNC2_AUTO_SYNC_INTENT="com.sentaroh.android."+APPLICATION_TAG+".ACTION_AUTO_SYNC";
 
-    public final static String QUERY_SYNC_TASK_INTENT ="com.sentaroh.android."+APPLICATION_TAG+".ACTION_QUERY_SYNC_TASK";
-    public final static String QUERY_SYNC_TASK_EXTRA_PARM_TASK_TYPE ="TaskType";
-    public final static String QUERY_SYNC_TASK_EXTRA_PARM_TASK_TYPE_ALL ="All";
-    public final static String QUERY_SYNC_TASK_EXTRA_PARM_TASK_TYPE_AUTO ="Auto";
-    public final static String QUERY_SYNC_TASK_EXTRA_PARM_TASK_TYPE_MANUAL ="Manual";
-    public final static String QUERY_SYNC_TASK_EXTRA_PARM_TASK_TYPE_TEST ="Test";
-    public final static String REPLY_SYNC_TASK_INTENT ="com.sentaroh.android."+APPLICATION_TAG+".ACTION_REPLY_SYNC_TASK";
-    public final static String REPLY_SYNC_TASK_EXTRA_PARM_SYNC_COUNT ="SYNC_COUNT";
-    public final static String REPLY_SYNC_TASK_EXTRA_PARM_SYNC_ARRAY ="SYNC_LIST";
+    // phase11: the QUERY/REPLY sync-task enumeration broadcasts and the
+    // SYNC_STARTED/SYNC_ENDED result broadcasts were retired — no consumer
+    // was documented in any help asset, and both leaked task-name
+    // enumeration to any app. ACTION_START_SYNC/ACTION_AUTO_SYNC (the
+    // documented Tasker/AutoMagic trigger API) remain.
 
-	public final static String SMBSYNC2_SYNC_STARTED="com.sentaroh.android."+APPLICATION_TAG+".ACTION_SYNC_STARTED";
-	public final static String SMBSYNC2_SYNC_ENDED="com.sentaroh.android."+APPLICATION_TAG+".ACTION_SYNC_ENDED";
-
-    public final static String SMBSYNC2_SERVICE_MEDIA_STATUS_CAHNGED="com.sentaroh.android."+APPLICATION_TAG+".ACTION_MEDIA_STATUS_CHANGED";
+    public static final String SMBSYNC2_SERVICE_MEDIA_STATUS_CAHNGED="com.sentaroh.android."+APPLICATION_TAG+".ACTION_MEDIA_STATUS_CHANGED";
 
 
     public final static String SMBSYNC2_SYNC_REQUEST_ACTIVITY="ACTIVITY";

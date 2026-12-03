@@ -89,11 +89,21 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 - **Help/changelog assets ship in the APK**: `SMBSync2/src/main/assets/`
   is user-facing documentation, not developer docs — treat edits there
   as product changes.
-- **Manifest fragility**: several activities declare intent filters
-  without explicit `android:exported` (only 4 components carry it
-  explicitly today); Android 12+ requires explicit exported for
-  components with intent filters. Don't refactor the manifest casually —
-  it is roadmap Phase 3 work with the security lens on.
+- **Manifest fragility**: most components now carry explicit
+  `android:exported` (phase11 IPC hardening raised the count from 4 to
+  6: SyncReceiver + SystemEventReceiver unexported, ActivityIntentHandler
+  + both shortcut activities exported; the FileProvider was already
+  unexported). Remaining debt: `ActivityMain` (MAIN/LAUNCHER, implicit)
+  and the unfiltered activities (ActivitySettings/ActivityPasswordSettings
+  /ActivityNotification — no filter ⇒ exported=false by default, but not
+  yet explicit). Android 12+ install enforcement makes every
+  filter-carrying component need the attribute; don't refactor the
+  manifest casually — the residue is phase28 SDK-31 work with the security
+  lens on. Note: the shortcut activities stay `exported="true"` BY
+  DECISION (legacy INSTALL_SHORTCUT protocol needs launcher-uid
+  startActivity; unexported would break legacy-created shortcuts) —
+  recorded with the phase11 commit; do not "fix" them without re-opening
+  that decision.
 - **Storage-era code paths**: targetSdk 29 today; any storage code
   touched must remain era-consistent (no API calls requiring >29
   guarded incorrectly). targetSdk changes are Phase 3, never ride along.

@@ -364,7 +364,6 @@ public class SyncService extends Service {
                                     mContext.getString(R.string.msgs_svc_received_start_request_from_external_task_not_found) + sp[i]);
                             NotificationUtil.showOngoingMsg(mGp, mUtil, 0,
                                     mContext.getString(R.string.msgs_svc_received_start_request_from_external_task_not_found) + sp[i]);
-                            SyncThread.sendEndNotificationIntent(mContext, mUtil, SMBSYNC2_SYNC_REQUEST_EXTERNAL, sp[i], 9);
                         }
                     }
                     if (pl.size() > 0) {

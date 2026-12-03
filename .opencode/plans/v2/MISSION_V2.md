@@ -302,6 +302,11 @@ product feature (Tasker/MacroDroid) — KEEP it, explicitly
   reach unexported receivers — boot keeps working). Retire the static
   `Context`/`GlobalParameters`/`ArrayList` fields in the same commit (do not
   transplant the antipattern into two receivers).
+  [LANDED phase11 with the orientation refined: SyncReceiver KEPT the
+  private scheduler actions (so in-flight alarm PendingIntents — keyed on
+  component+action — and all explicit senders keep resolving unchanged:
+  zero missed ticks, zero retargets), and the NEW SystemEventReceiver took
+  the system actions. Same closure, better continuity.]
 - **Explicit-sender retarget sweep**: grep EVERY `setClass(..., SyncReceiver
   .class)` / explicit-intent sender (at least `ScheduleUtil.java:596-600`
   — plain explicit broadcasts bypass intent filters, so post-split they
@@ -316,8 +321,17 @@ product feature (Tasker/MacroDroid) — KEEP it, explicitly
   third-party query flow (decide from help-asset intent docs
   `SMBSync2_Help_EN_*.md` — if a documented consumer exists, keep + gate with
   a signature permission; else close).
-- `ShortcutAutoSync`/`ShortcutMakeAutoSync`: `exported="false"` (explicit-
-  component shortcut intents survive unexported).
+- `ShortcutAutoSync`/`ShortcutMakeAutoSync`: **DEVIATION, user-approved
+  (phase11, 2026-12-03): stay `exported="true"`.** The plan's original
+  "explicit-component shortcut intents survive unexported" premise was
+  factually inverted — the LEGACY shortcut protocol activates shortcuts
+  via a launcher-uid `startActivity` on the embedded explicit component,
+  which unexported blocks (SecurityException); CREATE_SHORTCUT pickers
+  likewise require exported resolution. Flipping would break
+  legacy-created auto-sync shortcuts; the exposure is low (tap flow shows
+  a suppressible confirm dialog). Do not "harden" these back without
+  re-opening this decision; revisit only when the shortcut UX is
+  redesigned (phase30+).
 - DoD: `make verify` green; manifest diff reviewed by security lens;
   no locale-visible changes.
 
