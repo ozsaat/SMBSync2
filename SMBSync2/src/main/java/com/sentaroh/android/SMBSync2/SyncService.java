@@ -46,6 +46,8 @@ import com.sentaroh.android.SMBSync2.Log.LogUtil;
 import com.sentaroh.android.Utilities.NotifyEvent;
 import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
 
+import androidx.core.content.ContextCompat;
+
 import java.util.ArrayList;
 import java.util.concurrent.ArrayBlockingQueue;
 
@@ -115,7 +117,7 @@ public class SyncService extends Service {
         int_filter.addAction(Intent.ACTION_SCREEN_OFF);
         int_filter.addAction(Intent.ACTION_SCREEN_ON);
         int_filter.addAction(Intent.ACTION_USER_PRESENT);
-        registerReceiver(mSleepReceiver, int_filter);
+        registerReceiverCompat(mSleepReceiver, int_filter);
 
         IntentFilter media_filter = new IntentFilter();
         media_filter.addAction(Intent.ACTION_MEDIA_MOUNTED);
@@ -123,8 +125,12 @@ public class SyncService extends Service {
         media_filter.addAction(Intent.ACTION_MEDIA_EJECT);
         media_filter.addAction(Intent.ACTION_MEDIA_REMOVED);
         media_filter.addDataScheme("file");
-        registerReceiver(mMediaStatusChangeReceiver, media_filter);
+        registerReceiverCompat(mMediaStatusChangeReceiver, media_filter);
 
+    }
+
+    private void registerReceiverCompat(BroadcastReceiver receiver, IntentFilter filter) {
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     private String getApplVersionName() {

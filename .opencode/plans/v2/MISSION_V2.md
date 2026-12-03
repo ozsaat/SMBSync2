@@ -344,6 +344,11 @@ Mechanical defusing BEFORE the SDK ladder (crashes the moment targetSdk hits
   live sites — SyncReceiver.java:214/240/253, NotificationUtil.java:69-70/274
   plus any grep finds; audit said 7 constructors, count at step time). All
   are fixed-component: immutable is safe.
+  [LANDED phase12: 5 live sites, not 7 — the audit's extra 2 were commented-out
+  code (ShortcutMakeAutoSync.java:67, ActivityMain.java:5554), left untouched.
+  FLAG_IMMUTABLE is SDK>=23-guarded (minSdk 21) via a small piFlags() helper in
+  each touched class; the 2 UnspecifiedImmutableFlag pins for the SyncReceiver
+  sites were drained from scripts/lint-baseline.xml in the same commit.]
 - `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` for the
   runtime receivers at SyncService.java:118/126 (androidx.core 1.13 arrives
   transitively with the phase10 appcompat bump — the reliance is this

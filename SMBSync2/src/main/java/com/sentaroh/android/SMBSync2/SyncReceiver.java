@@ -217,7 +217,7 @@ public class SyncReceiver extends BroadcastReceiver {
                 in.setAction(SCHEDULER_INTENT_TIMER_EXPIRED);
                 in.putExtra(SCHEDULER_SCHEDULE_NAME_KEY, sched_names);
                 in.setClass(c, SyncReceiver.class);
-                PendingIntent pi = PendingIntent.getBroadcast(c, 0, in, PendingIntent.FLAG_UPDATE_CURRENT);
+                PendingIntent pi = PendingIntent.getBroadcast(c, 0, in, piFlags(PendingIntent.FLAG_UPDATE_CURRENT));
                 AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
                 try {
                     if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
@@ -234,7 +234,7 @@ public class SyncReceiver extends BroadcastReceiver {
         Intent iw = new Intent();
         iw.setAction(SCHEDULER_INTENT_TIMER_EXPIRED);
         iw.setClass(c, SyncReceiver.class);
-        PendingIntent pi = PendingIntent.getBroadcast(c, 0, iw, PendingIntent.FLAG_NO_CREATE);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 0, iw, piFlags(PendingIntent.FLAG_NO_CREATE));
         if (pi == null) {
             return false;
         } else {
@@ -242,12 +242,17 @@ public class SyncReceiver extends BroadcastReceiver {
         }
     }
 
+    private static int piFlags(int base_flags) {
+        if (Build.VERSION.SDK_INT >= 23) return base_flags | PendingIntent.FLAG_IMMUTABLE;
+        return base_flags;
+    }
+
     static private void cancelTimer(Context c, GlobalParameters gp, LogUtil log) {
         if (gp.settingDebugLevel > 0) log.addDebugMsg(1, "I", "cancelTimer entered");
         Intent in = new Intent();
         in.setClass(c, SyncReceiver.class);
         in.setAction(SCHEDULER_INTENT_TIMER_EXPIRED);
-        PendingIntent pi = PendingIntent.getBroadcast(c, 0, in, PendingIntent.FLAG_CANCEL_CURRENT);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 0, in, piFlags(PendingIntent.FLAG_CANCEL_CURRENT));
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.cancel(pi);
     }
