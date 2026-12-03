@@ -14,7 +14,7 @@ read-back. CI runs the same battery via `.github/workflows/ci.yml`.
 ```bash
 make verify                              # smart: gates chosen by what changed
 make verify ARGS="--layer build"          # build gate only (format always runs)
-make verify ARGS="--layer static"         # format + lint + libs (no build)
+make verify ARGS="--layer static"         # format + lint + libs + strings (no build)
 make verify ARGS="--layer full"           # everything incl. test + device
 make verify ARGS="--keep-going"           # run all applicable gates, report all
 make verify ARGS="--allow-no-tests"       # conscious downgrade while test debt exists
@@ -37,6 +37,7 @@ files moved; `static` for everything else; `build` when nothing changed
 | lint    | `lintDebug` failed or issue count grew past the pinned baseline | read `.verify/lint.log`; fix the finding, never the config          |
 | build   | `assembleDebug` failed, the APK artifact is missing, or aapt2 badging drift (targetSdk/minSdk off the pinned 29/21) | read `.verify/build.log` + `.verify/badging.txt`; SDK bumps are their own phase (re-pinned only in phases 27/28/29) |
 | libs    | `SMBSync2/libs/*.jar` fingerprints drifted                 | intentional? update `scripts/lib-fingerprints.txt` in the SAME commit |
+| strings | S0 locale drift: a name missing/extra in a locale, placeholder multiset differs, an .md/.png pointer doesn't resolve, or the orphan set diverged from `scripts/strings-orphan-allowlist.txt` | run `bash scripts/strings-gate.sh --report-only`; fix the locale file — never widen the allowlist without rationale in the same commit |
 | test    | zero test suites exist, zero tests ran, or tests failed    | read `.verify/test.log`; a NO-SOURCE run fails unless `--allow-no-tests` (LOCAL conscious downgrade only) |
 | device  | no adb device connected (UNVERIFIED)                      | connect a device, or accept the gap explicitly — it is never silently green |
 | release | full layer only: `assembleRelease` failed, or apksigner finds a missing v1/v2/v3 scheme or a debug cert — SKIPs (battery stays green) when the four SMBSYNC2_* signing env vars are unset | export the signing env; the SKIP row is a recorded downgrade, never silent |

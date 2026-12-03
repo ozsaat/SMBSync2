@@ -58,8 +58,6 @@
         <string name="msgs_help_sync_folder_zip_title">ZIP File Help</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_EN_schedule.md</string>
         <string name="msgs_help_schedule_title">Schedule help</string>
-        <string name="msgs_help_sync_task_picture_file">SMBSync2_Help_EN_task_picture.md</string>
-        <string name="msgs_help_sync_task_picture_title">Sync Task Picture Help</string>
     <!-- Log management -->
         <string name="msgs_log_management_title">Manage Log Files</string>
         <string name="msgs_log_management_label_delete">Delete log file</string>
@@ -594,7 +592,7 @@
         <string name="msgs_menu_show_battery_optimization_screen">Battery optimization</string>
     <!-- Mirror -->
         <string name="msgs_mirror_confirm_archive_date_time_from_file_cancel">[Archive cancelled]</string>
-        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">The image capture time and date cannot be obtained from EXIF data.  Use file update time and date instead?  (Disable the \"Confirm\" archiving option for this sync task to avoid this message in the future)</string>
+        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">The image capture time and date cannot be obtained from EXIF data.  Use the file update time and date (%s) instead?  File=%s\n(Disable the \"Confirm\" archiving option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copy cancelled]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirm overwrite of file \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Delete cancelled]</string>

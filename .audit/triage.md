@@ -406,3 +406,77 @@ The binary wall came down per the recommendation above. What shipped:
   uninstall+reinstall (update-in-place only survives within one lineage).
 
 
+## Phase 9 (phase09-strings) execution record — 2026-12-03
+
+### The S0 strings gate (scripts/strings-gate.sh)
+
+- Enforces, across EN + 5 translated locales: (a) name-set parity
+  (missing AND extra names fail — EN is the name canon), (b) per-string
+  placeholder-multiset parity (%n$X normalised to positional index; %%
+  skipped; %s vs %d type letters compared), (c) every .md/.png-shaped
+  value resolves in assets/, (d) the orphan allowlist ratchet
+  (scripts/strings-orphan-allowlist.txt — new orphan fails, name leaving
+  the set must be removed, same commit both ways).
+- PARSER LESSON (reviewer-found, fixed pre-commit): the first draft
+  parsed with a text regex whose closer `</(?:string|array)>` never
+  matched the corpus's `</string-array >` (trailing space) — each array
+  lazily swallowed the NEXT array + a sibling <string>, leaving 22
+  settings names/locale invisible to every check and misattributing
+  drift diagnostics. ElementTree replaced the regex; the visible name
+  count went 986→1008 and red-first re-proved on the previously-blind
+  zone (settings_log_level_summary placeholder mutation now FAILs with
+  the correct name). ET also removes the quadratic-scan ReDoS the
+  reviewer measured (~69s per crafted 200KB value).
+- Wiring: verify.sh gate order is format·lint·libs·strings·build·test·
+  device·release; strings runs in static AND full layers; smart-layer
+  detection maps res edits to full via the `SMBSync2/src/main` prefix.
+  Integrated mode writes .verify/strings-gate.log (first draft had a
+  `'0'`-is-truthy bug that never wrote the report file — fixed by
+  passing int). doctor.sh now BLOCKs on missing python3 (the gate and
+  the release-layer metadata locator depend on it; CI runners ship it).
+
+### Live bug fixes (all 5 classes, same commit set)
+
+1. About→Change pointer in fr/ru/zh targeted nonexistent
+   SMBSync2_Change_{FR,RU,ZH}.md (empty About tab) — repointed to
+   SMBSync2_Change_EN.md, matching IT's shipped pattern. RATIONALE
+   (MISSION_V2 mandates recording it): only EN/JA changelogs exist;
+   English text beats a blank tab; localised changelogs are a
+   release-cut backlog item (S5), not a repair.
+2. fr SD/USB screenshot pointers at nonexistent *_FR.png — repointed to
+   the _EN.png assets (IT/RU/ZH pattern; JA keeps _JA). EN-mandatory
+   regeneration is owed at the targetSdk-30 step (S4).
+3. msgs_mirror_confirm_archive_date_time_from_file_confirm: EN had
+   LOST both %s (ActivityMain.java:5453 formats date_time + file path —
+   extra args were silently dropped, so EN/fr/it/ru/zh users saw no
+   date/filename). JA was the only correct locale; the fix brought the
+   other 5 in line with JA + the call site, with per-locale grammar
+   (Fichier=/Файл=/文件=/File=). Sweep of the remaining drift: 3 JA
+   filter strings gained their missing %s (call sites format 1 arg:
+   SyncTaskUtil.java:3218/3227/3541/3780/3790/3932, SyncTaskEditor.java
+   :5767); msgs_schedule_sync_enabled_schedule_invalid_schedule_error
+   JA normalised %1$s→%s (call-site-equivalent, cosmetic).
+4. msgs_help_sync_task_picture_file/_title pointed at
+   SMBSync2_Help_EN_task_picture.md which never existed; grep proved
+   ZERO call sites — removed from all 6 locales (delete, not
+   asset-restore).
+5. Orphan allowlist seeded 83 − 2 (the picture pair deleted per item 4)
+   = 81; the gate proves 81==81.
+
+### S9 changelog-bullet DRAFT (ships at the 3.0.0 cut, phase27 — S5)
+
+- EN (SMBSync2_Change_EN.md): "Fixed the confirmation message when EXIF
+  date/time is missing to show the substituted file date and file name;
+  repaired the About 'Change Log' tab in French/Russian/Chinese
+  (previously blank) and the SD/USB setup screenshots in French."
+- JA (SMBSync2_Change_JA.md): "EXIF撮影日時が取得できなかった場合の確認メッセージに代替日時とファイル名を表示するよう修正しました。フランス語/ロシア語/中国語で変更履歴タブが空白になる問題と、フランス語のSD/USB設定ガイド画像を修正しました。"
+
+### Known limits of the gate (deliberate, documented in the script)
+
+- Placeholder parity is a MULTIST — bare-%s ORDER swaps are invisible
+  (legit positional reordering must stay possible).
+- A lone unescaped '%' + prose letter is not counted (runtime
+  Formatter-crash audit is future work; corpus sweep found the prose
+  percent instances all on display-only strings).
+- EN is the canon: EN-side drift is caught only when a locale or call
+  site disagrees (the :597 case was exactly this).

@@ -80,6 +80,13 @@ else
     say "WARN   adb: not found in \$ANDROID_HOME/platform-tools — device-dependent gates unavailable"
 fi
 
+# --- python3 (phase09 strings gate + phase08 release layer) ------------------
+if command -v python3 >/dev/null 2>&1; then
+    say "GO     python3: $(python3 -V 2>&1) (strings gate + release layer)"
+else
+    say "BLOCKER python3: not found — the strings gate and release layer (scripts/strings-gate.sh, verify.sh metadata locator) cannot run without it"
+fi
+
 # --- repo hygiene (safe fixes + truthful warnings) -------------------------
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     # gradlew exec bit: the clone materialised it as 644 (Windows-checked-in

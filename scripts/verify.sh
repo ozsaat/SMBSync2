@@ -16,6 +16,9 @@
 #            phase, never a passenger on an unrelated step)
 #   libs     sha256 fingerprints of SMBSync2/libs/*.jar must match
 #            scripts/lib-fingerprints.txt (binary deps are load-bearing)
+#   strings  S0 locale-parity gate (phase09): name parity + placeholder
+#            parity vs EN across all 6 locales, asset-pointer resolution,
+#            orphan-name allowlist ratchet (scripts/strings-gate.sh)
 #   test     ./gradlew testDebugUnitTest — results XML counted from the
 #            artifact, never trusted from exit codes
 #   device   adb install + launch smoke — only with a connected device;
@@ -70,7 +73,7 @@ while [ $# -gt 0 ]; do
         --keep-going)    KEEP_GOING=1; shift ;;
         --allow-no-tests) ALLOW_NO_TESTS=1; shift ;;
         --allow-no-device) ALLOW_NO_DEVICE=1; shift ;;
-        -h|--help)       sed -n '2,40p' "$0"; exit 0 ;;
+        -h|--help)       sed -n '2,43p' "$0"; exit 0 ;;
         *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
     esac
 done
@@ -123,7 +126,7 @@ fi
 want() { # want <gate>
     case "$LAYER" in
         build)  [ "$1" = build ] ;;
-        static) case "$1" in format|lint|libs) return 0 ;; esac; return 1 ;;
+        static) case "$1" in format|lint|libs|strings) return 0 ;; esac; return 1 ;;
         full)   return 0 ;;
     esac
 }
@@ -232,6 +235,19 @@ run_libs() {
         record PASS libs "binary deps match committed fingerprints; no signing material tracked"
     else
         record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit)"
+    fi
+}
+
+run_strings() {
+    if ! want strings; then return 0; fi
+    # phase09 S0 gate — upstream disabled MissingTranslation lint, so
+    # this gate is the ONLY net catching locale drift. Report + verdict
+    # land in .verify/strings-gate.log (the gate writes it in integrated
+    # mode; --report-only prints to stdout only).
+    if bash scripts/strings-gate.sh >"$OUT/strings-gate.stdout" 2>&1; then
+        record PASS strings "S0 locale parity green — see .verify/strings-gate.log"
+    else
+        record FAIL strings "S0 locale parity FAILED — read .verify/strings-gate.log + .verify/strings-gate.stdout"
     fi
 }
 
@@ -440,7 +456,7 @@ run_release() {
 }
 
 # --- run ----------------------------------------------------------------------
-RUN_ORDER=(format lint libs build test device release)
+RUN_ORDER=(format lint libs strings build test device release)
 # format is cheap; run it always, others respect the layer matrix.
 for g in "${RUN_ORDER[@]}"; do
     [ "$g" = format ] || want "$g" || continue

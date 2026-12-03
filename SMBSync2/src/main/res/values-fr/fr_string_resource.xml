@@ -7,7 +7,7 @@
         <string name="msgs_dlg_title_about">A propos de SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_FR_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_FR.md</string>
-        <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_FR.md</string>
+        <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Sélectionner les tâches et les paramètres à importer</string>
         <string name="msgs_export_import_profile_listing">Afficher les fichiers de configutaion</string>
@@ -58,8 +58,6 @@
         <string name="msgs_help_sync_folder_zip_title">Aide sur Fichier ZIP</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_FR_schedule.md</string>
         <string name="msgs_help_schedule_title">Aide à la planification</string>
-        <string name="msgs_help_sync_task_picture_file">SMBSync2_Help_FR_task_picture.md</string>
-        <string name="msgs_help_sync_task_picture_title">Aide sur Synchronisation de Photos</string>
     <!-- Log management -->
         <string name="msgs_log_management_title">Gestion des fichiers journaux</string>
         <string name="msgs_log_management_label_delete">Supprimer les fichiers journaux</string>
@@ -173,8 +171,8 @@
         <string name="msgs_main_external_sdcard_select_required_cancel_msg">Synchronisation impossible sans autoriser l\'accès en écriture à la carte SD. Tâche=%s</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_api21">Pour accéder à la carte SD, appuyer sur le bouton \"Carte SD\" (1), puis sur \"Sélectionner\" (2).\n\nSi le menu "Ouvrir depuis" n\'apparait pas, appuyer le bouton menu dans le coin gauche en haut.</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">Pour accéder à la carte SD, appuyer sur le bouton \"Carte SD\" (1), puis sur \"Sélectionner\" (2).\n\nSi le menu "Ouvrir depuis" n\'apparait pas, appuyer le bouton menu dans le coin gauche en haut.</string>
-        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_FR.png</string>
-        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_FR.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">Autoriser l\'écriture sur la carte SD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">Le dossier racine de la carte SD n\'a pas été sélectionné. Voulez-vous choisir à nouveau ?</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">Un emplacement de stockage ne pouvant pas être utilisé par SMBSync2 a été sélectionné. Voulez-vous sélectionner l\'emplacement carte SD à sa place.</string>
@@ -185,8 +183,8 @@
         <string name="msgs_main_external_usb_select_path_not_available_msg">Le point de montage /storage/%s n\'a pas pu être trouvé. SMBSync2 ne peut pas utiliser ce dispositif de stockage USB.</string>
         <string name="msgs_main_external_usb_select_required_cancel_msg">%s synchronisation impossible sans autoriser l\'accès en écriture au stockage USB</string>
         <string name="msgs_main_external_usb_select_required_select_msg_api23">Pour accéder au stockage USB, appuyer sur le bouton \"USB\" (1), puis sur \"Sélectionner\" (2).\n\nSi le menu "Ouvrir depuis" n\'apparait pas, appuyer le bouton menu dans le coin gauche en haut. </string>
-        <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_FR.png</string>
-        <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_FR.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Autoriser l\'écriture au stockage USB</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Le dossier racine du stockage USB n\'a pas été sélectionné. Voulez-vous choisir à nouveau ?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">L\'emplacement "carte SD" a été sélectionné. Voulez-vous resélectionner le stockage USB?</string>
@@ -594,7 +592,7 @@
         <string name="msgs_menu_show_battery_optimization_screen">Optimiser la batterie</string>
     <!-- Mirror -->
         <string name="msgs_mirror_confirm_archive_date_time_from_file_cancel">[Archivage annulé]</string>
-        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La date de capture de l\'image ne peut pas être obtenue depuis l\'entête EXIF. Utiliser la date de mise à jour du fichier image? (Désactiver l\'option \"Confirmer\" pour ne plus afficher ce message)</string>
+        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La date de capture de l\'image ne peut pas être obtenue depuis l\'entête EXIF. Utiliser la date de mise à jour du fichier image (%s)? Fichier=%s\n(Désactiver l\'option \"Confirmer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copie annulée]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirmer le remplacement du fichier \n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Suppression annulée]</string>

@@ -58,8 +58,6 @@
         <string name="msgs_help_sync_folder_zip_title">Aiuto file ZIP</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_IT_schedule.md</string>
         <string name="msgs_help_schedule_title">Aiuto pianificazione</string>
-        <string name="msgs_help_sync_task_picture_file">SMBSync2_Help_IT_task_picture.md</string>
-        <string name="msgs_help_sync_task_picture_title">Aiuto Sync Task Foto</string>
     <!-- Log management -->
         <string name="msgs_log_management_title">Gestione file di log</string>
         <string name="msgs_log_management_label_delete">Elimina file log</string>
@@ -594,7 +592,7 @@
         <string name="msgs_menu_show_battery_optimization_screen">Ottimizzazione Batteria</string>
     <!-- Mirror -->
         <string name="msgs_mirror_confirm_archive_date_time_from_file_cancel">[Archiviazione annullata]</string>
-        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La data e l\'ora delle immagini scattate non possono essere ottenute dai dati EXIF.  Utilizzare invece l\'ora e la data di aggiornamento del file?  (Disabilita l\'opzione \"Conferma\" archiviazione per questa sync task per non mostrare questo messaggio in futuro)</string>
+        <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La data e l\'ora delle immagini scattate non possono essere ottenute dai dati EXIF.  Utilizzare invece l\'ora e la data di aggiornamento del file (%s)?  File=%s\n(Disabilita l\'opzione \"Conferma\" archiviazione per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copia annullata]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Conferma sovrascrittura del file \n%s\n(Disabilita l\'opzione \"Conferma prima di sovrascrivere/cancellare\" per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Eliminazione annullata]</string>

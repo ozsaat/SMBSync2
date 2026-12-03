@@ -78,9 +78,11 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   `values-<lc>/<lc>_string_resource.xml` (no strings.xml there either). Help
   assets, privacy/description md follow the same 6-locale pattern.
   Anything user-visible added for EN must reach all locales (or be
-  consciously deferred with rationale) — upstream disabled the
-  MissingTranslation lint, so nothing else catches drift except the
-  docs-reviewer lens.
+  consciously deferred with rationale) — the S0 strings gate
+  (`scripts/strings-gate.sh`, wired into `make verify` since phase09)
+  now enforces name parity, placeholder parity, asset-pointer resolution
+  and the orphan allowlist ratchet (upstream disabled the
+  MissingTranslation lint, so that gate is the net).
 - **Help/changelog assets ship in the APK**: `SMBSync2/src/main/assets/`
   is user-facing documentation, not developer docs — treat edits there
   as product changes.
