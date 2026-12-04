@@ -34,10 +34,11 @@ import org.junit.Test;
  * - SyncMessageItem, FileLastModifiedTimeEntry and
  *   ImportOldProfileList.ProfileListItem are serialisation-SHAPED (they
  *   implement Serializable/Externalizable and their field sets feed their
- *   text/binary codecs — .messages via the \u0000 split, the lflm list.txt
- *   via writeExternal, the old-profile parser) but their PERSISTENCE is
- *   text-codec based, not ObjectOutputStream-based. Pinned here anyway:
- *   the field sets are the codecs' input contracts.
+ *   text codecs — .messages via the \u0000 split, the lflm list.txt via
+ *   hand-built tab columns (the entry's writeExternal/readExternal are
+ *   declared but have ZERO call sites), the old-profile parser) but
+ *   their PERSISTENCE is text-codec based, not ObjectOutputStream-based.
+ *   Pinned here anyway: the field sets are the codecs' input contracts.
  * - SyncRequestItem's ArrayBlockingQueue carries SyncTaskItem clones
  *   (same-process, but serialisation-shaped by the clone() contract).
  *

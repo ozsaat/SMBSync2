@@ -24,9 +24,13 @@ import org.junit.Test;
  * THE fullwidth-k pin: the field `syncTasｋGroup` contains U+FF4B
  * (FULLWIDTH LATIN SMALL LETTER K) at SyncTaskItem.java:43 — visually
  * near-identical to ASCII 'k'. The Java serialisation wire format carries
- * the field NAME bytes, so any Kotlin conversion that "cleans up" the
- * identifier breaks deserialisation of every persisted task list with a
- * NoSuchFieldError-era incompatible-class failure. ObjectStreamClass is
+ * the field NAME bytes, and that wire is observable behaviour here:
+ * clone() round-trips through it (task queueing hands clones across
+ * threads via SyncService's sync_task_list). Honest impact boundary:
+ * persisted task lists are TEXT today (.stf tab columns, the schedule
+ * blob, old-profile parsing) — a rename would NOT corrupt those files;
+ * it silently diverges the serial shape instead, which is precisely the
+ * kind of quiet "cleanup" this pin must make loud. ObjectStreamClass is
  * the byte-level witness.
  *
  * Other pins:

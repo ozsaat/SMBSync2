@@ -29,9 +29,10 @@ import org.junit.Test;
  * - the COMPUTED serialVersionUID 7489232605996823902L: the class declares
  *   NO explicit serialVersionUID, so this number is derived from the exact
  *   field set — any Kotlin conversion that renames/reorders/retypes a
- *   single field changes it and strands previously-written... (schedules
- *   persist as a text blob today, but clone() round-trips through Java
- *   serialisation, so the computed UID is behaviour, not trivia);
+ *   single field changes it. (Schedules persist as a text blob today; the
+ *   computed UID is observable behaviour because clone() round-trips
+ *   through Java serialisation — a changed UID makes old streams
+ *   incompatible, not old blobs.)
  * - the serial FIELD set via ObjectStreamClass (the byte-level witness);
  * - isSame(): positive + which fields participate (the differential
  *   rows below are exhaustive: syncOverrideOptionWifiStatus, the two
