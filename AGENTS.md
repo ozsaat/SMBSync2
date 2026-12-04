@@ -144,11 +144,15 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   (28 tests). junit:junit:4.13.2 testImplementation. The gate counts
   executions from the results XML (the suite landed at 28 and grows;
   observed count, never a hardcoded constant).
-- Wave-2 (deferred, pre-authorised in the roadmap): SyncThread filter
-  matching, charset handling, filename sort, the remaining DTO cluster
-  (SyncRequestItem, RemoteAuthInfo, SyncHistoryItem, SyncMessageItem,
-  ScheduleItem) — the DTO members are Context-free (landable any time,
-  MISSION_V2 phase14); only the SyncThread filter helpers are
+- Wave-2 DTO + facade oracles LANDED (phase14-oracles): behaviour-freeze
+  suite for JcifsFile (URL getters, SMB1-close no-op, renameTo guard),
+  RemoteAuthInfo, the DTO cluster (SyncHistoryItem, SyncMessageItem,
+  SyncRequestItem queue, ScheduleItem incl. its COMPUTED svUID),
+  SyncTaskItem's serial form (U+FF4B fullwidth-k pin) + full isSame
+  differential, the :Notify boundary inventory, and phase17 stage-A prep
+  oracles (MiscUtil/StringUtil/Base64Compat/ThreadCtrl pinned against
+  the live aar). All red-first against mutations. Still deferred from
+  wave-2: SyncThread filter matching, charset handling, filename sort —
   Context-bound inner classes reachable after a small refactor.
 - `make verify`'s test gate: NO-SOURCE ⇒ FAIL; real suites ⇒ count-
   asserted from the XML (failures>0, all-skipped, executed==0 all FAIL;
