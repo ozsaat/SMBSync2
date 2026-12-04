@@ -124,10 +124,18 @@ Corrections from the security-lens audit:
   requestLegacyExternalStorage dies; temp/cache relocation off Android/data;
   storage abstraction = promote existing SafFile dispatch to LocalFileSync
   interface AFTER the 30 step.
-- 31: exported fixes on ActivityMain + ActivityIntentHandler; FLAG_IMMUTABLE
-  on ALL PI sites (7 constructors, not 5 — enumerate at step time);
-  SCHEDULE_EXACT_ALARM flow + inexact fallback; bg-FGS-start fallback.
-- 33: POST_NOTIFICATIONS flow; RECEIVER_NOT_EXPORTED; channels
+- 31: explicit-export pin on ActivityMain (ActivityIntentHandler landed
+  phase11); FLAG_IMMUTABLE on ALL PI sites — LANDED EARLY at phase12
+  (targetSdk 29; step-time count 5 live constructors, not this audit's 7 —
+  the extra 2 were commented-out code: ShortcutMakeAutoSync.java:67,
+  ActivityMain.java:5554); remaining here: SCHEDULE_EXACT_ALARM flow +
+  inexact fallback; bg-FGS-start fallback. [Phase12-review erratum,
+  scratch-mutation-verified on the phase12 tip: UnspecifiedImmutableFlag is
+  Warning-rank while targetSdk<31 (lint 8.7.3 filterIncident demotion), so
+  a bare-flag reintroduction passes today's lint gate; it graduates to
+  error-rank (Fatal default) only at this phase's targetSdk-31 lift.]
+- 33: POST_NOTIFICATIONS flow; RECEIVER_NOT_EXPORTED (landed phase12 for
+  the 2 SyncService runtime receivers); channels
   delete+recreate each launch wipes user edits — fix here; per-app language
   via AppCompatDelegate (needs appcompat 1.6+; lands with androidx refresh).
 - 34+: dataSync FGS type cheap when forced; 35 = 6h FGS timeout redesign —
