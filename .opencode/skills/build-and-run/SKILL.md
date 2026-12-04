@@ -1,18 +1,22 @@
 ---
 name: build-and-run
-description: Build SMBSync2 on the phase-pinned JDK 17 / Gradle 8.10.2 / AGP 8.7.3 toolchain — env.sh pinning, assembleDebug, adb install/launch, logcat, and the doctor. Use when starting work, building or installing the APK, running the app on a device/emulator, or diagnosing "Gradle wont start / Unsupported class file major version / SDK location not found".
+description: Build SMBSync2 on the phase-pinned JDK 17 / Gradle 8.10.2 / AGP 8.7.3 / KGP 2.3.20 toolchain — env.sh pinning, assembleDebug, adb install/launch, logcat, and the doctor. Use when starting work, building or installing the APK, running the app on a device/emulator, or diagnosing "Gradle wont start / Unsupported class file major version / SDK location not found".
 ---
 
 # Build and run the app
 
 ## The one rule: source scripts/env.sh first
 
-The toolchain is phase-pinned (modernise-roadmap): Gradle 8.10.2 +
+The toolchain is phase-pinned (modernise-roadmap; the phase13 Kotlin
+floor per .opencode/plans/v2/MISSION_V2.md): Gradle 8.10.2 +
 AGP 8.7.3 + compileSdk 34 + JDK 17 (lifted to the modern floor in
-phase04 via phase02's 11/7.6/7.4.2). The JDK pin is about
-REPRODUCIBILITY, not survival: AGP 8 requires 17, and Gradle's supported
-window moves — an uncontrolled JAVA_HOME is how builds break subtly.
-Never invoke gradle with an uncontrolled `JAVA_HOME`.
+phase04 via phase02's 11/7.6/7.4.2), plus KGP 2.3.20 with
+`jvmTarget 1.8` — and the ktlint delta-ratchet in scripts/verify.sh
+(ktlint-cli 1.8.0, sha256-pinned) runs on this same pinned JDK. The JDK
+pin is about REPRODUCIBILITY, not survival: AGP 8 requires 17, and
+Gradle's supported window moves — an uncontrolled JAVA_HOME is how
+builds break subtly. Never invoke gradle with an uncontrolled
+`JAVA_HOME`.
 
 ```bash
 . scripts/env.sh        # pins JAVA_HOME to JDK 17, sets ANDROID_HOME

@@ -174,8 +174,8 @@ if bad_pointers == 0:
     say('PASS asset-pointers: every .md/.png pointer resolves to a real asset')
 
 # --- (d) orphan allowlist ratchet ----------------------------------------------
-# Referenced = R.string.X / R.array.X in Java, or @string/X / @array/X in
-# ANY res xml including the manifest. The corpus has no getIdentifier /
+# Referenced = R.string.X / R.array.X in Java or Kotlin, or @string/X /
+# @array/X in ANY res xml including the manifest. The corpus has no getIdentifier /
 # reflection / dynamic string lookups (audited phase09); if one ever
 # appears, its string is a false orphan and the call site needs a gate
 # exemption — consciously, in writing.
@@ -187,7 +187,13 @@ for f in glob.glob(f'{res}/values/*.xml') + glob.glob(f'{res}/values-*/*.xml'):
         say(f'FAIL orphan-scan: {f} is not parseable XML ({e})', True)
 
 refs = set()
-for f in glob.glob('SMBSync2/src/main/java/**/*.java', recursive=True):
+# phase13-review fix: the scan must see Kotlin sources too — .kt files live
+# under src/main/java by decision (same pin as the format/ktlint gates), and
+# a .java-only glob was a silent-skip hole: a .kt R.string.* call site was
+# invisible, corrupting the ratchet both ways (a converted file dropping a
+# Java reference mints a fake orphan; gaining one hides a real orphan).
+for f in (glob.glob('SMBSync2/src/main/java/**/*.java', recursive=True)
+          + glob.glob('SMBSync2/src/main/java/**/*.kt', recursive=True)):
     for m in re.finditer(r'\bR\.(?:string|array)\.([A-Za-z0-9_]+)', open(f, encoding='utf-8', errors='replace').read()):
         refs.add(m.group(1))
 for f in glob.glob(f'{res}/**/*.xml', recursive=True) + ['SMBSync2/src/main/AndroidManifest.xml']:

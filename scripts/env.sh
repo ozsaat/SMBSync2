@@ -6,7 +6,9 @@
 #
 # Why this exists: the toolchain moves phase by phase (see the
 # modernise-roadmap skill); currently pinned at Gradle 8.10.2 +
-# AGP 8.7.3 + compileSdk 34 + JDK 17. An uncontrolled JAVA_HOME breaks
+# AGP 8.7.3 + KGP 2.3.20 (the Kotlin floor, phase13) + compileSdk 34 +
+# JDK 17, and the ktlint delta-ratchet in scripts/verify.sh runs on
+# this same pinned JDK. An uncontrolled JAVA_HOME breaks
 # reproducibility (AGP 8 requires JDK 17; a newer JDK may work today and
 # break tomorrow). Never run gradle with an uncontrolled JAVA_HOME —
 # source this script instead. When the toolchain is lifted, update the
