@@ -1,4 +1,8 @@
 apply plugin: 'com.android.application'
+// phase13 Kotlin floor: KGP 2.3.20 applied to the app module. Kotlin
+// sources live under the EXISTING src/main/java tree (no src/main/kotlin
+// move — verify.sh's layer detection + format gate key on that path).
+apply plugin: 'org.jetbrains.kotlin.android'
 
 // phase08: release signing is driven ONLY by environment variables —
 // SMBSYNC2_KEYSTORE, SMBSYNC2_KEYSTORE_PASSWORD, SMBSYNC2_KEY_ALIAS,
@@ -36,6 +40,14 @@ android {
         compileOptions {
             sourceCompatibility JavaVersion.VERSION_1_8
             targetCompatibility JavaVersion.VERSION_1_8
+        }
+
+        // phase13: jvmTarget MUST equal the Java VERSION_1_8 pins above —
+        // Gradle 8 jvm-target validation mode errors on a mismatch, and a
+        // joint lift to 17 would re-dex the world for zero benefit here
+        // (dossier: "lift later as deliberate step").
+        kotlinOptions {
+            jvmTarget = '1.8'
         }
     }
 
@@ -125,6 +137,11 @@ tasks.register('copyDebugApk1', Copy) {
 tasks.matching { it.name.equals('packageDebug') }.configureEach { finalizedBy tasks.named('copyDebugApk1') }
 
 dependencies {
+    // phase13 Kotlin floor: the explicit BOM silences stdlib-alignment
+    // noise from material/appcompat POMs (they import older kotlin-boms
+    // that would otherwise fight the KGP 2.3.20-pinned stdlib). Version
+    // matches the KGP classpath pin in the ROOT build.gradle exactly.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.3.20')
     // phase06 binary-wall consolidation (backend) + phase10 Maven-ise:
     // org.codelibs:jcifs 2.1.39 — the one maintained same-lineage SMB
     // backend replacing the five-jar constellation; its POM transitives

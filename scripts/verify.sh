@@ -23,6 +23,13 @@
 #   strings  S0 locale-parity gate (phase09): name parity + placeholder
 #            parity vs EN across all 6 locales, asset-pointer resolution,
 #            orphan-name allowlist ratchet (scripts/strings-gate.sh)
+#   ktlint   Kotlin style delta-ratchet (phase13): ktlint-cli runs ONLY
+#            on .kt files ADDED/TOUCHED by this change set — new Kotlin
+#            code is born style-clean; pre-existing Java is untouched
+#            (whole-tree ktlint + detekt are Backlog at the 3.0 cut).
+#            Tool is fetched on demand into .verify/tools/ (sha256-pinned
+#            supply-chain guard); a fetch/checksum failure FAILS the
+#            gate — style verification never silently passes.
 #   test     ./gradlew testDebugUnitTest — results XML counted from the
 #            artifact, never trusted from exit codes
 #   device   adb install + launch smoke — only with a connected device;
@@ -130,7 +137,7 @@ fi
 want() { # want <gate>
     case "$LAYER" in
         build)  [ "$1" = build ] ;;
-        static) case "$1" in format|lint|libs|deps|strings) return 0 ;; esac; return 1 ;;
+        static) case "$1" in format|lint|libs|deps|strings|ktlint) return 0 ;; esac; return 1 ;;
         full)   return 0 ;;
     esac
 }
@@ -145,10 +152,14 @@ run_format() {
     # tabs (e.g. commented-out code) therefore stays green — what counts
     # is what the diff introduces. When a formatter is adopted
     # (roadmap Phase 2) this gate is replaced by it.
+    # phase13: the net widened .java → .java|.kt — Kotlin files live under
+    # src/main/java by decision (verify.sh layer detection + this gate
+    # key on that path), and a .kt escaping the format net would be a
+    # silent-skip doctrine violation (dossier: ".kt silently escapes").
     local changed_files tabs
     changed_files="$(changed_files_for \
-                      | grep -E '^SMBSync2/src/main/java/.*\.java$' || true)"
-    [ -n "$changed_files" ] || { record PASS format "no Java sources touched"; return 0; }
+                      | grep -E '^SMBSync2/src/main/java/.*\.(java|kt)$' || true)"
+    [ -n "$changed_files" ] || { record PASS format "no Java/Kotlin sources touched"; return 0; }
     local file offenders="" added
     while IFS= read -r file; do
         if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
@@ -268,6 +279,59 @@ run_strings() {
         record PASS strings "S0 locale parity green — see .verify/strings-gate.log"
     else
         record FAIL strings "S0 locale parity FAILED — read .verify/strings-gate.log + .verify/strings-gate.stdout"
+    fi
+}
+
+run_ktlint() {
+    # phase13: ktlint delta-ratchet. Java-only house until now; new .kt
+    # files must be born style-clean. Scoped to .kt files ADDED or
+    # TOUCHED by this change set only (no mass churn over vintage Java).
+    # Whole-tree ktlint + detekt-with-baseline are Backlog items; the
+    # 3.0 cut graduates ktlint to full-tree.
+    # No .baseline argument EVER: a style finding in NEW Kotlin code is
+    # a finding to fix, not to pin. Fail-closed: missing/failed tooling
+    # FAILS the gate — style verification never silently passes.
+    if ! want ktlint; then return 0; fi
+    local kt_files
+    kt_files="$(changed_files_for | grep -E '^SMBSync2/src/main/java/.*\.kt$' || true)"
+    if [ -z "$kt_files" ]; then
+        record PASS ktlint "no Kotlin sources in the change set"
+        return 0
+    fi
+    # Tool acquisition is fail-closed and supply-chain-pinned: ktlint-cli
+    # fat jar fetched on demand into .verify/tools/ (gitignored, cached
+    # across runs); sha256 checked against the pin BELOW, never trusted
+    # from the wire. A pre-placed jar at the pinned path still undergoes
+    # the checksum check (unchanged file ⇒ same digest, near-zero cost).
+    local ver="1.8.0"
+    local jar_sha="369ad2b789f95a011f807e1fcb690ccef80bd7cd014fd139e73ae82dcc0baeab"
+    local jar_url="https://repo1.maven.org/maven2/com/pinterest/ktlint/ktlint-cli/${ver}/ktlint-cli-${ver}-all.jar"
+    local tools_dir="${OUT}/tools"
+    local jar="${tools_dir}/ktlint-cli-${ver}-all.jar"
+    mkdir -p "$tools_dir"
+    if [ ! -f "$jar" ] || ! printf '%s  %s\n' "$jar_sha" "$jar" | sha256sum -c - >/dev/null 2>&1; then
+        rm -f "$jar"
+        if ! curl -fsSL -o "${jar}.part" "$jar_url" >"$OUT/ktlint-fetch.log" 2>&1; then
+            rm -f "${jar}.part"
+            record FAIL ktlint "ktlint-cli ${ver} download failed — read $OUT/ktlint-fetch.log (offline? the tool is sha256-pinned and cached under $tools_dir)"
+            return 0
+        fi
+        if ! printf '%s  %s\n' "$jar_sha" "${jar}.part" | sha256sum -c - >"$OUT/ktlint-fetch.log" 2>&1; then
+            rm -f "${jar}.part"
+            record FAIL ktlint "ktlint-cli ${ver} sha256 MISMATCH — supply-chain guard tripped, read $OUT/ktlint-fetch.log"
+            return 0
+        fi
+        mv -f "${jar}.part" "$jar"
+        printf 'ktlint-cli %s fetched (sha256 verified against the in-script pin)\n' "$ver" >>"$OUT/ktlint-fetch.log"
+    fi
+    # Paths with spaces would be pathological for this repo (no such
+    # source paths exist); word-split the newline list deliberately.
+    # shellcheck disable=SC2086
+    if "${JAVA_HOME}/bin/java" -jar "$jar" --reporter=plain --relative --log-level=none \
+            $kt_files >"$OUT/ktlint.log" 2>&1; then
+        record PASS ktlint "ktlint ${ver} green on $(printf '%s\n' "$kt_files" | wc -l) changed .kt file(s) (delta ratchet; see .verify/ktlint.log)"
+    else
+        record FAIL ktlint "ktlint findings — read .verify/ktlint.log (delta ratchet: fix the finding, never pin a baseline for NEW Kotlin)"
     fi
 }
 
@@ -476,7 +540,7 @@ run_release() {
 }
 
 # --- run ----------------------------------------------------------------------
-RUN_ORDER=(format lint libs deps strings build test device release)
+RUN_ORDER=(format lint libs deps strings ktlint build test device release)
 # format is cheap; run it always, others respect the layer matrix.
 for g in "${RUN_ORDER[@]}"; do
     [ "$g" = format ] || want "$g" || continue

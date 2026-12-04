@@ -39,6 +39,9 @@ captures/
 *.iml
 .idea/
 
+# Kotlin build session data (phase13 floor)
+.kotlin/
+
 # Keystore files
 # phase08: the release keystore is the update channel — it lives OUTSIDE
 # the repo (path via SMBSYNC2_KEYSTORE env var), is never committed, and
