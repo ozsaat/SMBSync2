@@ -30,6 +30,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 0
+          # phase13-review fix (test-lens finding): fetch the full history
+          # so the verify delta-ratchet gates (format, ktlint) have a
+          # resolvable merge base. Shallow checkout (depth 1 default)
+          # leaves neither origin/2.55 nor 2.55 resolvable, which — before
+          # the paired verify.sh fail-closed guard — silently emptied the
+          # change-set diff and minted vacuous PASS rows. fetch-depth 0 is
+          # the whole-repo mirror; the fork lineage lives on 2.55.
 
       - name: Set up JDK 17 (phase04 toolchain pin)
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
@@ -61,7 +69,17 @@ jobs:
           # oracle (apksigner v1/v2/v3 + non-debug cert) is permanently a
           # LOCAL-only verification. The SKIP is a labelled downgrade row,
           # never a silent green.
-          bash scripts/verify.sh --layer full --keep-going --allow-no-device
+          # phase13-review fix: VERIFY_BASE pinned — the delta-ratchet
+          # gates diff against this ref, which full-history checkout makes
+          # resolvable. PRs and first-push-of-a-branch (github.event.before
+          # is empty/all-zeros) diff against the fork base (2.55); push
+          # events use the pre-push commit so the base is never == HEAD —
+          # on push-to-2.55 runs origin/2.55 already points AT the pushed
+          # tip, and an empty three-dot diff is the same vacuity the
+          # fail-closed guard exists to prevent.
+          VERIFY_BASE="${{ github.event.before }}"
+          case "$VERIFY_BASE" in ''|0000000000000000000000000000000000000000) VERIFY_BASE=2.55 ;; esac
+          VERIFY_BASE="$VERIFY_BASE" bash scripts/verify.sh --layer full --keep-going --allow-no-device
 
       - name: Upload artifacts on failure
         if: failure()

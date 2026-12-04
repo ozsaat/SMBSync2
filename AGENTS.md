@@ -34,10 +34,13 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 ## Environment pins (the frozen toolchain)
 
 - The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
-  compileSdk 34 · targetSdk 29** (lifted from the upstream-frozen
-  JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2). Source `scripts/env.sh`
+  KGP 2.3.20 · compileSdk 34 · targetSdk 29** (lifted from the upstream-frozen
+  JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2; the Kotlin floor is
+  phase13). Source `scripts/env.sh`
   before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
   (e.g. the machine default 21) breaks the pinned-build reproducibility.
+  Kotlin verification tooling: ktlint-cli 1.8.0 (sha256-pinned inside
+  `scripts/verify.sh run_ktlint`, fetched on demand).
 - `scripts/doctor.sh` (`make check`) verifies environment + repo hygiene;
   run it at session start.
 - `local.properties` is intentionally absent — SDK location flows through
@@ -110,6 +113,13 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the
   quirk somewhere durable (skill/AGENTS.md).
+- **Kotlin style** (since phase13): `.kt` sources live under
+  `src/main/java` (no separate kotlin dir — layer detection + gates key
+  on that path); the format tabs-ratchet and the ktlint delta-ratchet
+  gate cover them — new/touched Kotlin must be ktlint-clean, findings
+  are fixed, never baselined; conversions follow the oracle-first
+  doctrine (MISSION_V2 test posture), one trivial class proves the
+  pipeline per wave.
 
 ## Contracts that regenerate (never hand-edit)
 

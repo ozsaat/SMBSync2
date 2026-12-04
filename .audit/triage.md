@@ -585,3 +585,47 @@ The binary wall came down per the recommendation above. What shipped:
   apksigner assertions ran green in phase08's configured run; commit 2
   did not re-run the signed path (release SKIP rows in both phase10
   batteries' evidence are the labelled downgrade).
+
+## Phase 13 (phase13-kotlin) execution record — 2026-12-04
+
+### D8 Kotlin-metadata rewrite warnings (build-reviewer finding, ACCEPTED)
+
+Observation: every clean build since the KGP 2.3.20 floor floods the
+log with `WARNING: D8: Unexpected error during rewriting of Kotlin
+metadata` — reviewer-measured ~947 distinct warned classes (spanning
+the whole kotlin.* stdlib) on a clean checkout; incremental builds
+warn only for the classes the step touched (2 here: JcifsException +
+its Companion). Pre-phase13 build at 8f4d4a29: 0 such warnings. An A/B
+with KGP 2.2.20 produced ~932 — the cause is the AGP-8.7.3-bundled
+D8's inability to rewrite Kotlin 2.x `@Metadata` annotations, NOT
+anything specific to 2.3.20.
+
+Assessment: BENIGN TODAY. Nothing in this app reads Kotlin metadata at
+runtime — no kotlin-reflect anywhere (deps gate graph), all callers of
+the single converted class are Java (metadata is for Kotlin tooling:
+IDEs, kotlinx-serialization, compilers); D8 leaves the stale
+annotation bytes in place and ships on. The signal risk is log noise
+burying real warnings in .verify/build.log (mitigated by reading the
+build gate's exit + artifact assertions, which are the gate's contract
+anyway).
+
+Revisit triggers (either closes it):
+- phase25 (R8/minify): re-check whether minified builds behave under
+  stale metadata; if anything breaks, this record is the root cause.
+- Any AGP lift past a D8 that understands Kotlin 2.x metadata (expected
+  in the AGP line newer than 8.7.3; then the warnings vanish and this
+  record is moot).
+- First kotlin-reflect/kotlinx dependency introduction (none planned
+  this programme — M2M conversions are plain classes).
+
+Not a CVE vector (no runtime consumer); not surfaced to users.
+
+### APK size delta (disclosure, build-reviewer finding)
+
+The floor dexes kotlin-stdlib 2.3.20 + org.jetbrains:annotations 13.0
+into the APK: clean A/B builds measured 13,469,366 → 13,625,218 bytes
+(+156,852, +1.2%). Deliberate payload of the Kotlin floor (plan
+phase13); the stdlib was ALREADY on the runtime classpath graph via
+androidx transitives (material/appcompat POMs), the floor pins its
+resolution to 2.3.20 and (after phase15/16 conversions) starts
+replacing Java code.

@@ -109,6 +109,26 @@ record() { # record PASS|FAIL|SKIP gate detail
 BASE_BRANCH="${VERIFY_BASE:-2.55}"
 merge_base="origin/${BASE_BRANCH}"
 git rev-parse --verify --quiet "$merge_base" >/dev/null 2>&1 || merge_base="$BASE_BRANCH"
+# phase13-review BLOCKING fix (test-lens finding): an unresolvable merge
+# base must FAIL CLOSED, never silently empty the delta set. Before this
+# guard, a shallow checkout with neither origin/2.55 nor 2.55 (the CI PR
+# case — actions/checkout@v4 defaults to fetch-depth 1) or an uncontrolled
+# local base made changed_files_for() return [] via swallowed git-diff
+# errors, minting vacuous PASS rows for the format/ktlint delta ratchets
+# ("no Kotlin sources in the change set") and pushing smart detection to
+# the build layer. That is precisely the silent-skip doctrine violation
+# this battery exists to prevent. Local runs and CI (once it sets
+# VERIFY_BASE per the same-commit ci.yml change) both resolve the base;
+# if NEITHER spelling exists, STOP LOUDLY and demand one.
+if ! git rev-parse --verify --quiet "$merge_base" >/dev/null 2>&1; then
+    printf 'VERIFY: FAILED — merge base %s unresolvable (%s or %s not found).\n' \
+        "$BASE_BRANCH" "origin/${BASE_BRANCH}" "$BASE_BRANCH" >&2
+    printf '        The delta-ratchet gates (format, ktlint) diff against this\n' >&2
+    printf '        base; an empty base would mint false PASS rows. Fix: fetch the\n' >&2
+    printf '        branch (git fetch origin %s) or set VERIFY_BASE to a resolvable\n' >&2
+    printf '        ref (CI sets it explicitly since phase13).\n' "$BASE_BRANCH" >&2
+    exit 1
+fi
 
 changed_files_for() { # union of committed, staged, unstaged, untracked changes
     { git diff --name-only "$merge_base"...HEAD 2>/dev/null
@@ -294,10 +314,9 @@ run_ktlint() {
     if ! want ktlint; then return 0; fi
     local kt_files
     kt_files="$(changed_files_for | grep -E '^SMBSync2/src/main/java/.*\.kt$' || true)"
-    if [ -z "$kt_files" ]; then
-        record PASS ktlint "no Kotlin sources in the change set"
-        return 0
-    fi
+    # (the per-path readability + empty-set guards live below, after the
+    # tool acquisition, so the PASS row prints only after the file list
+    # is validated element-by-element)
     # Tool acquisition is fail-closed and supply-chain-pinned: ktlint-cli
     # fat jar fetched on demand into .verify/tools/ (gitignored, cached
     # across runs); sha256 checked against the pin BELOW, never trusted
@@ -324,11 +343,30 @@ run_ktlint() {
         mv -f "${jar}.part" "$jar"
         printf 'ktlint-cli %s fetched (sha256 verified against the in-script pin)\n' "$ver" >>"$OUT/ktlint-fetch.log"
     fi
-    # Paths with spaces would be pathological for this repo (no such
-    # source paths exist); word-split the newline list deliberately.
-    # shellcheck disable=SC2086
+    # phase13-review fix (security-lens finding): the file list flows into
+    # ktlint's argv — it must be an ARRAY (one element per path, quoted),
+    # never an unquoted string expansion. Word-splitting would let a
+    # space-carrying path split in two, and a token-shaped hostile path
+    # (e.g. "--baseline=...") would be parsed as a FLAG — empirically,
+    # that flips a real finding to a silent exit-0 (suppressed PASS).
+    # Git-derived paths can never mint flags once each is a discrete
+    # quoted argv element. Existence is also asserted per path: ktlint
+    # exits 0 on unreadable inputs, which would otherwise mint a PASS
+    # row for files never linted (false assurance).
+    local -a kt_args=()
+    local p
+    while IFS= read -r p; do
+        [ -n "$p" ] || continue
+        if [ ! -r "$p" ]; then
+            printf 'ktlint target not readable: %s\n' "$p" >>"$OUT/ktlint.log"
+            record FAIL ktlint "change-set .kt path exists in the diff but not readable on disk ($p) — investigate (deleted in-worktree? rename?)"
+            return 0
+        fi
+        kt_args+=("$p")
+    done < <(printf '%s\n' "$kt_files")
+    [ "${#kt_args[@]}" -gt 0 ] || { record PASS ktlint "no Kotlin sources in the change set"; return 0; }
     if "${JAVA_HOME}/bin/java" -jar "$jar" --reporter=plain --relative --log-level=none \
-            $kt_files >"$OUT/ktlint.log" 2>&1; then
+            "${kt_args[@]}" >"$OUT/ktlint.log" 2>&1; then
         record PASS ktlint "ktlint ${ver} green on $(printf '%s\n' "$kt_files" | wc -l) changed .kt file(s) (delta ratchet; see .verify/ktlint.log)"
     else
         record FAIL ktlint "ktlint findings — read .verify/ktlint.log (delta ratchet: fix the finding, never pin a baseline for NEW Kotlin)"

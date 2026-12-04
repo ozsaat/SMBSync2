@@ -14,7 +14,7 @@ read-back. CI runs the same battery via `.github/workflows/ci.yml`.
 ```bash
 make verify                              # smart: gates chosen by what changed
 make verify ARGS="--layer build"          # build gate only (format always runs)
-make verify ARGS="--layer static"         # format + lint + libs + strings (no build)
+make verify ARGS="--layer static"         # format + lint + libs + deps + strings + ktlint (no build)
 make verify ARGS="--layer full"           # everything incl. test + device
 make verify ARGS="--keep-going"           # run all applicable gates, report all
 make verify ARGS="--allow-no-tests"       # conscious downgrade while test debt exists
@@ -27,7 +27,10 @@ Classifies the change set vs `VERIFY_BASE` (default `origin/2.55` → `2.55`)
 as the union of committed diff, staged, uncommitted modifications, and
 untracked files: `full` if app sources/resources/test sources/assets/build
 files moved; `static` for everything else; `build` when nothing changed
-(still proves the baseline).
+(still proves the baseline). Since phase13 the merge base must RESOLVE —
+an unresolvable base aborts the battery (exit 1) rather than diffing an
+empty set, so the delta ratchets (format/ktlint) can never mint vacuous
+PASS rows; CI exports VERIFY_BASE accordingly (pre-push SHA or 2.55).
 
 ## Gate table
 
@@ -39,6 +42,7 @@ files moved; `static` for everything else; `build` when nothing changed
 | libs    | `SMBSync2/libs/*` fingerprints drifted (4 files() pins)  | intentional? update `scripts/lib-fingerprints.txt` in the SAME commit |
 | deps    | resolved runtime graph: a forbidden group (slf4j/bouncycastle/adobe.xmp) appeared, androidx.core dropped below 1.13.0, or an unlisted third-party group entered | read `.verify/deps-gate.log`; exclude the dependency or add the group to `scripts/dep-groups-allowlist.txt` as a reviewed same-commit decision |
 | strings | S0 locale drift: a name missing/extra in a locale, placeholder multiset differs, an .md/.png pointer doesn't resolve, or the orphan set diverged from `scripts/strings-orphan-allowlist.txt` | run `bash scripts/strings-gate.sh --report-only`; fix the locale file — never widen the allowlist without rationale in the same commit |
+| ktlint   | style findings in a `.kt` file added/touched by the change set (ktlint-cli 1.8.0, delta ratchet — new Kotlin is born clean) | read `.verify/ktlint.log`; fix the finding — never pin a baseline for NEW Kotlin. Merge base unresolvable = hard FAIL (no vacuous PASS; CI sets VERIFY_BASE) |
 | test    | zero test suites exist, zero tests ran, or tests failed    | read `.verify/test.log`; a NO-SOURCE run fails unless `--allow-no-tests` (LOCAL conscious downgrade only) |
 | device  | no adb device connected (UNVERIFIED)                      | connect a device, or accept the gap explicitly — it is never silently green |
 | release | full layer only: `assembleRelease` failed, or apksigner finds a missing v1/v2/v3 scheme or a debug cert — SKIPs (battery stays green) when the four SMBSYNC2_* signing env vars are unset | export the signing env; the SKIP row is a recorded downgrade, never silent |
