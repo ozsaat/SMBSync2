@@ -121,5 +121,31 @@ public class JcifsUtilTest {
         // the UI feeds this validator user-entered host fields
         assertTrue("'+5' parses (Java parseInt grammar quirk)",
                 JcifsUtil.isValidIpAddress("192.168.1.+5"));
+        // phase15-review pin: the split MUST stay java.util.regex.Pattern
+        // based (Java regex split discards trailing empties, limit 0 —
+        // "1.2.3.4." yields 4 parts and validates; Kotlin's split keeps
+        // the trailing empty → 5 parts → INVALID). Discriminates the
+        // two implementations; guards the recovered behaviour at its 2
+        // production call sites (SyncTaskUtil host validation).
+        assertTrue("trailing empty octet discarded by Java regex split",
+                JcifsUtil.isValidIpAddress("192.168.1.5."));
+    }
+
+    @Test
+    public void analyzeNtStatus_nullUserNameRendersUserNull() {
+        // phase15-review pin: guest-auth profiles carry a null user name
+        // (SyncTaskUtil stores empty username as null; ReadSmbFilelist
+        // assigns mRemoteUserNameForLog=null in that case and passes it
+        // here from inside catch handlers). The old Java surface
+        // rendered "User=null" by concat; a non-null Kotlin param would
+        // mint an Intrinsics NPE check that crashes the caller inside
+        // its catch block instead of rendering the logon error.
+        String[] r = JcifsUtil.analyzeNtStatusCode(denied(),
+                "smb://192.168.1.5/share/file.txt", null);
+        assertTrue("null username must render 'User=null', not throw",
+                r[0].contains("User=null"));
+        assertEquals("192.168.1.5", r[1]);
+        assertEquals("share", r[2]);
+        assertEquals("file.txt", r[3]);
     }
 }

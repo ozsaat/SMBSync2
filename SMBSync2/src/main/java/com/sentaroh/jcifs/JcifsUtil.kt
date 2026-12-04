@@ -24,6 +24,29 @@ import java.net.UnknownHostException
  * before the swap; the upstream implicit public no-arg ctor therefore
  * disappears). Behaviour is pinned by JcifsUtilTest (recovered-format
  * + IP-validator tables): load-bearing pins below.
+ *
+ * phase15-review nullability triage (three-lens consensus, security
+ * BLOCKING): every String param that production callers can legally
+ * pass null to is `String?` — Kotlin non-null params mint
+ * Intrinsics.checkNotNullParameter boundary NPEs the Java surface
+ * never had. `un` is null for guest-auth profiles (SyncTaskUtil
+ * stores empty usernames as null; ReadSmbFilelist passes
+ * mRemoteUserNameForLog=null into the catch-handler call sites) —
+ * pinned by analyzeNtStatus_nullUserNameRendersUserNull (red-first:
+ * NPE reproduced pre-fix). `hn`/`address` keep `String?` for strict
+ * surface parity: the name-resolver trio absorbed every failure via
+ * their catch (Exception) arms and returned false/""/null gracefully,
+ * and isIpAddressAndPortConnected(null) probed the LOOPBACK (Java's
+ * InetSocketAddress(null,port) resolves via getByName(null)) — a
+ * quirky-but-real upstream behaviour the boundary check would have
+ * replaced with an NPE one statement earlier.
+ *
+ * Triaged as NON-nullable deliberately (written triage, review-
+ * consensus): `in_addr`/`wu`/`e` — Java NPE'd IN THE BODY on null
+ * (substring(0,indexOf)/getMessage fired uncaught; no internal catch
+ * would absorb it), so the Kotlin boundary check fires one statement
+ * earlier with the same observable NPE propagation to every caller;
+ * zero callers pass null at any of these sites.
  */
 object JcifsUtil {
     private val log: Logger = LoggerFactory.getLogger(JcifsUtil::class.java)
@@ -31,7 +54,7 @@ object JcifsUtil {
     @JvmStatic
     fun isNetbiosAddress(
         smb_level: Int,
-        hn: String,
+        hn: String?,
     ): Boolean {
         var result = false
         try {
@@ -93,7 +116,7 @@ object JcifsUtil {
     @JvmStatic
     fun getSmbHostIpAddressByHostName(
         smb_level: Int,
-        hn: String,
+        hn: String?,
     ): String? {
         var ipAddress: String? = null
         try {
@@ -111,7 +134,7 @@ object JcifsUtil {
 
     @JvmStatic
     fun isIpAddressAndPortConnected(
-        address: String,
+        address: String?,
         port: Int,
         timeout: Int,
     ): Boolean {
@@ -135,7 +158,7 @@ object JcifsUtil {
     @JvmStatic
     fun getSmbHostNameByAddress(
         smb_level: Int,
-        address: String,
+        address: String?,
     ): String {
         var srvName = ""
         try {
@@ -177,7 +200,7 @@ object JcifsUtil {
     fun analyzeNtStatusCode(
         e: JcifsException,
         wu: String,
-        un: String,
+        un: String?,
     ): Array<String> {
         val result = arrayOf("", "", "", "")
         val allDir = wu.replace("smb://", "")

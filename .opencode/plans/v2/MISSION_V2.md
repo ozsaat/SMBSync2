@@ -427,6 +427,15 @@ wait on the engine decoupling — Backlog):
   identifier is preserved byte-for-byte (the ObjectStreamClass pin test
   catches any "cleanup" — do not rename it, ever).
 - `SyncRequestItem` keeps its `ArrayBlockingQueue` field.
+- [phase15-review standing rule for inherited files:] upstream-authored
+  files carry a per-file MIT notice — CONVERSIONS CARRY IT FORWARD (do
+  not strip on Java→Kotlin swap; wave-2 DTOs all carry it). Phase06
+  clean-room files have none to carry.
+- [phase15-review nullability rule:] audit EVERY Kotlin conversion's
+  public params against the Java callers' null reachability — a
+  non-null param mints an Intrinsics boundary NPE the Java surface
+  never had (phase15's analyzeNtStatusCode `un` crash was the case
+  study: guest-auth null username, NPE inside catch handlers).
 - DoD: oracles unchanged and green; serialisation round-trip against
   pre-conversion fixtures; device smoke. A test-source NO-SOURCE blip at
   any point is a RED to fix — never a flag to pass.
