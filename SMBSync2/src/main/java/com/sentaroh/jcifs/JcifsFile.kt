@@ -1,12 +1,11 @@
 package com.sentaroh.jcifs
 
+import jcifs.smb.SmbException
+import jcifs.smb.SmbFile
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.MalformedURLException
-
-import jcifs.smb.SmbException
-import jcifs.smb.SmbFile
 
 /**
  * Clean-room reimplementation of the former binary-only JcifsFile-1.0.9
@@ -86,11 +85,12 @@ class JcifsFile {
     fun getSmb214File(): SmbFile? = this.mSmbFile
 
     @Throws(JcifsException::class)
-    fun exists(): Boolean = try {
-        this.mSmbFile!!.exists()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun exists(): Boolean =
+        try {
+            this.mSmbFile!!.exists()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
     fun delete() {
@@ -120,29 +120,32 @@ class JcifsFile {
     }
 
     @Throws(JcifsException::class)
-    fun getAttributes(): Int = try {
-        this.mSmbFile!!.getAttributes()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun getAttributes(): Int =
+        try {
+            this.mSmbFile!!.getAttributes()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun getInputStream(): InputStream? = try {
-        this.mSmbFile!!.getInputStream()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    } catch (e: IOException) {
-        throw JcifsException(e, -1, e.cause)
-    }
+    fun getInputStream(): InputStream? =
+        try {
+            this.mSmbFile!!.getInputStream()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        } catch (e: IOException) {
+            throw JcifsException(e, -1, e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun getOutputStream(): OutputStream? = try {
-        this.mSmbFile!!.getOutputStream()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    } catch (e: IOException) {
-        throw JcifsException(e, -1, e.cause)
-    }
+    fun getOutputStream(): OutputStream? =
+        try {
+            this.mSmbFile!!.getOutputStream()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        } catch (e: IOException) {
+            throw JcifsException(e, -1, e.cause)
+        }
 
     @Throws(JcifsException::class)
     fun close() {
@@ -183,64 +186,72 @@ class JcifsFile {
     fun getShare(): String? = this.mSmbFile!!.getShare()
 
     @Throws(JcifsException::class)
-    fun getType(): Int = try {
-        this.mSmbFile!!.getType()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun getType(): Int =
+        try {
+            this.mSmbFile!!.getType()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     fun getUncPath(): String? = this.mSmbFile!!.getUncPath()
 
     fun getParent(): String? = this.mSmbFile!!.getParent()
 
     @Throws(JcifsException::class)
-    fun canRead(): Boolean = try {
-        this.mSmbFile!!.canRead()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun canRead(): Boolean =
+        try {
+            this.mSmbFile!!.canRead()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun canWrite(): Boolean = try {
-        this.mSmbFile!!.canWrite()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun canWrite(): Boolean =
+        try {
+            this.mSmbFile!!.canWrite()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun isDirectory(): Boolean = try {
-        this.mSmbFile!!.isDirectory()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun isDirectory(): Boolean =
+        try {
+            this.mSmbFile!!.isDirectory()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun isFile(): Boolean = try {
-        this.mSmbFile!!.isFile()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun isFile(): Boolean =
+        try {
+            this.mSmbFile!!.isFile()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun isHidden(): Boolean = try {
-        this.mSmbFile!!.isHidden()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun isHidden(): Boolean =
+        try {
+            this.mSmbFile!!.isHidden()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun length(): Long = try {
-        this.mSmbFile!!.length()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun length(): Long =
+        try {
+            this.mSmbFile!!.length()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
-    fun list(): Array<String>? = try {
-        this.mSmbFile!!.list()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun list(): Array<String>? =
+        try {
+            this.mSmbFile!!.list()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 
     @Throws(JcifsException::class)
     fun listFiles(): Array<JcifsFile>? {
@@ -276,9 +287,10 @@ class JcifsFile {
     }
 
     @Throws(JcifsException::class)
-    fun getLastModified(): Long = try {
-        this.mSmbFile!!.lastModified()
-    } catch (e: SmbException) {
-        throw JcifsException(e, e.getNtStatus(), e.cause)
-    }
+    fun getLastModified(): Long =
+        try {
+            this.mSmbFile!!.lastModified()
+        } catch (e: SmbException) {
+            throw JcifsException(e, e.getNtStatus(), e.cause)
+        }
 }

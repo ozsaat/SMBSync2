@@ -1,12 +1,11 @@
 package com.sentaroh.jcifs
 
-import java.util.Properties
-
 import jcifs.CIFSContext
 import jcifs.CIFSException
 import jcifs.config.PropertyConfiguration
 import jcifs.context.BaseContext
 import jcifs.smb.NtlmPasswordAuthentication
+import java.util.Properties
 
 /**
  * Clean-room reimplementation of the former binary-only JcifsAuth-1.0.9
@@ -73,20 +72,36 @@ class JcifsAuth {
         this.mSmbContext = createContext(Properties(), ipc_signing_enforced, use_smb2_nego)
     }
 
-    constructor(smb_level: Int, domain: String?, user: String?, pass: String?, ipc_signing_enforced: Boolean, use_smb2_nego: Boolean, prop: Properties) {
+    constructor(
+        smb_level: Int,
+        domain: String?,
+        user: String?,
+        pass: String?,
+        ipc_signing_enforced: Boolean,
+        use_smb2_nego: Boolean,
+        prop: Properties,
+    ) {
         this.mSmbLevel = smb_level
         this.mDomain = domain
         this.mUserName = user
         this.mUserPass = pass
-        val prop_new = Properties(prop)
-        this.mSmbContext = createContext(prop_new, ipc_signing_enforced, use_smb2_nego)
+        val propNew = Properties(prop)
+        this.mSmbContext = createContext(propNew, ipc_signing_enforced, use_smb2_nego)
     }
 
     // min/max_version stay String? (nullable): the old Java surface
     // accepted null and fell back to the level-based dialect pins —
     // a non-null Kotlin param would insert an Intrinsics NPE check
     // that turns a legitimate null into a crash for Java callers.
-    constructor(smb_level: Int, domain: String?, user: String?, pass: String?, ipc_signing_enforced: Boolean, min_version: String?, max_version: String?) {
+    constructor(
+        smb_level: Int,
+        domain: String?,
+        user: String?,
+        pass: String?,
+        ipc_signing_enforced: Boolean,
+        min_version: String?,
+        max_version: String?,
+    ) {
         this.mSmbLevel = smb_level
         this.mDomain = domain
         this.mUserName = user
@@ -94,11 +109,20 @@ class JcifsAuth {
         this.mSmbContext = createContext(Properties(), ipc_signing_enforced, null, min_version, max_version)
     }
 
-    private fun createContext(prop: Properties, ipc_signing_enforced: Boolean?, use_smb2_nego: Boolean?): CIFSContext? =
-        createContext(prop, ipc_signing_enforced, use_smb2_nego, null, null)
+    private fun createContext(
+        prop: Properties,
+        ipc_signing_enforced: Boolean?,
+        use_smb2_nego: Boolean?,
+    ): CIFSContext? = createContext(prop, ipc_signing_enforced, use_smb2_nego, null, null)
 
-    private fun createContext(prop: Properties, ipc_signing_enforced: Boolean?, use_smb2_nego: Boolean?, min_override: String?, max_override: String?): CIFSContext? {
-        return try {
+    private fun createContext(
+        prop: Properties,
+        ipc_signing_enforced: Boolean?,
+        use_smb2_nego: Boolean?,
+        min_override: String?,
+        max_override: String?,
+    ): CIFSContext? =
+        try {
             if (ipc_signing_enforced != null) {
                 prop.setProperty("jcifs.smb.client.ipcSigningEnforced", if (ipc_signing_enforced) "true" else "false")
             }
@@ -113,14 +137,17 @@ class JcifsAuth {
                         min = "SMB1"
                         max = "SMB1"
                     }
+
                     JCIFS_FILE_SMB201, JCIFS_FILE_SMB211 -> {
                         min = "SMB210"
                         max = "SMB210"
                     }
+
                     JCIFS_FILE_SMB212 -> {
                         min = "SMB202"
                         max = "SMB300"
                     }
+
                     else -> {
                         min = "SMB202"
                         max = "SMB311"
@@ -136,7 +163,6 @@ class JcifsAuth {
             e.printStackTrace()
             null
         }
-    }
 
     fun getSmbLevel(): Int = this.mSmbLevel
 

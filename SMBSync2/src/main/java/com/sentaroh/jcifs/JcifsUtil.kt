@@ -1,16 +1,14 @@
 package com.sentaroh.jcifs
 
+import jcifs.CIFSException
+import jcifs.config.PropertyConfiguration
+import jcifs.context.BaseContext
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.UnknownHostException
-
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
-
-import jcifs.CIFSException
-import jcifs.config.PropertyConfiguration
-import jcifs.context.BaseContext
 
 /**
  * Clean-room reimplementation of the former binary-only JcifsUtil-1.0.9
@@ -31,7 +29,10 @@ object JcifsUtil {
     private val log: Logger = LoggerFactory.getLogger(JcifsUtil::class.java)
 
     @JvmStatic
-    fun isNetbiosAddress(smb_level: Int, hn: String): Boolean {
+    fun isNetbiosAddress(
+        smb_level: Int,
+        hn: String,
+    ): Boolean {
         var result = false
         try {
             val bc = BaseContext(PropertyConfiguration(System.getProperties()))
@@ -50,15 +51,18 @@ object JcifsUtil {
     @JvmStatic
     fun isValidIpAddress(in_addr: String): Boolean {
         var result = false
-        var strip_addr = in_addr
+        var stripAddr = in_addr
         if (in_addr.indexOf(":") >= 0) {
-            strip_addr = in_addr.substring(0, in_addr.indexOf(":"))
+            stripAddr = in_addr.substring(0, in_addr.indexOf(":"))
         }
         // java.util.regex.Pattern.split, NOT Kotlin's split: Kotlin's
         // split keeps TRAILING empty components where Java's regex
         // split(limit=0) discards them — "1.2.3.4." must stay a 4-part
         // (valid) address exactly as upstream behaved.
-        val addr = java.util.regex.Pattern.compile("\\.").split(strip_addr)
+        val addr =
+            java.util.regex.Pattern
+                .compile("\\.")
+                .split(stripAddr)
         if (addr.size == 4) {
             var error = false
             for (i in 0..3) {
@@ -87,7 +91,10 @@ object JcifsUtil {
     }
 
     @JvmStatic
-    fun getSmbHostIpAddressByHostName(smb_level: Int, hn: String): String? {
+    fun getSmbHostIpAddressByHostName(
+        smb_level: Int,
+        hn: String,
+    ): String? {
         var ipAddress: String? = null
         try {
             val bc = BaseContext(PropertyConfiguration(System.getProperties()))
@@ -103,7 +110,11 @@ object JcifsUtil {
     }
 
     @JvmStatic
-    fun isIpAddressAndPortConnected(address: String, port: Int, timeout: Int): Boolean {
+    fun isIpAddressAndPortConnected(
+        address: String,
+        port: Int,
+        timeout: Int,
+    ): Boolean {
         var reachable = false
         val socket = Socket()
         try {
@@ -122,8 +133,11 @@ object JcifsUtil {
     }
 
     @JvmStatic
-    fun getSmbHostNameByAddress(smb_level: Int, address: String): String {
-        var srv_name = ""
+    fun getSmbHostNameByAddress(
+        smb_level: Int,
+        address: String,
+    ): String {
+        var srvName = ""
         try {
             val bc = BaseContext(PropertyConfiguration(System.getProperties()))
             val uax = bc.nameServiceClient.getNbtAllByAddress(address)
@@ -131,7 +145,7 @@ object JcifsUtil {
                 for (ua in uax) {
                     val hn = ua.firstCalledName()
                     if (ua.nameType == 32) {
-                        srv_name = hn
+                        srvName = hn
                         break
                     }
                 }
@@ -141,7 +155,7 @@ object JcifsUtil {
         } catch (e: Exception) {
             log.error("getSmbHostNameByAddress Exception", e)
         }
-        return srv_name
+        return srvName
     }
 
     /**
@@ -160,15 +174,19 @@ object JcifsUtil {
      * Int == its value, negative renders 0xffffffff).
      */
     @JvmStatic
-    fun analyzeNtStatusCode(e: JcifsException, wu: String, un: String): Array<String> {
+    fun analyzeNtStatusCode(
+        e: JcifsException,
+        wu: String,
+        un: String,
+    ): Array<String> {
         val result = arrayOf("", "", "", "")
-        val all_dir = wu.replace("smb://", "")
-        var host: String = all_dir
+        val allDir = wu.replace("smb://", "")
+        var host: String = allDir
         var share = ""
         var path = ""
-        if (all_dir.indexOf("/") >= 0) {
-            host = all_dir.substring(0, all_dir.indexOf("/"))
-            val s8 = all_dir.replace("$host/", "")
+        if (allDir.indexOf("/") >= 0) {
+            host = allDir.substring(0, allDir.indexOf("/"))
+            val s8 = allDir.replace("$host/", "")
             if (s8.indexOf("/") >= 0) {
                 share = s8.substring(0, s8.indexOf("/"))
                 path = s8.replace("$share/", "")

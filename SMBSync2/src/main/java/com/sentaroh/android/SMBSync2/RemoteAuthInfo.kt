@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:package-name")
+
 package com.sentaroh.android.SMBSync2
 
 /**
@@ -14,7 +16,17 @@ package com.sentaroh.android.SMBSync2
  *   "1" (Integer.parseInt + equals() both consume it downstream);
  * - NO data class: auto-generated equals would silently diverge;
  *   identity semantics preserved (plain class, no equals/hashCode).
+ *
+ * ktlint suppressions (reviewed, load-bearing):
+ * - package-name: the uppercase SMBSync2 package segment is the
+ *   inherited Java package — renaming the package is a whole-app
+ *   migration, never a wave-1 rider;
+ * - property-naming: the six snake_case PUBLIC FIELD names are the
+ *   binary-compat surface (Java callers + the oracle access them
+ *   directly; renaming mints getters/setters and breaks every
+ *   caller silently).
  */
+@Suppress("ktlint:standard:property-naming")
 class RemoteAuthInfo {
     @JvmField
     var smb_smb_protocol: String = "1"
