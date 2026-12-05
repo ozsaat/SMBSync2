@@ -68,6 +68,22 @@ public class JcifsAuthTest {
     }
 
     @Test
+    public void ctor_nullPropertiesBagBuildsContextAsJavaDid() {
+        // phase15-review pin: the old Java surface TOLERATED a null prop
+        // here (new Properties(null) is a defaults-less bag; the context
+        // built normally — no in-body NPE anywhere on that path). A
+        // non-null Kotlin param mints an Intrinsics boundary NPE the
+        // Java surface never had, contradicting the written nullability
+        // triage (non-null is reserved for params where Java NPE'd in
+        // the body). Same strict-parity standard the resolver trio was
+        // nullable-ized under.
+        JcifsAuth a = new JcifsAuth(5, null, "u", "pw", true, true, null);
+        assertNotNull("null prop bag must build the context, not throw",
+                a.getSmb214Auth());
+        assertEquals(DialectVersion.SMB202, a.getSmb214Auth().getConfig().getMinimumVersion());
+    }
+
+    @Test
     public void fileName_ctorRejectsNullAuth() throws java.net.MalformedURLException {
         try {
             new JcifsFile("smb://host/share/", null);

@@ -72,6 +72,11 @@ class JcifsAuth {
         this.mSmbContext = createContext(Properties(), ipc_signing_enforced, use_smb2_nego)
     }
 
+    // prop stays Properties? (nullable): the old Java surface TOLERATED
+    // null here — new Properties(null) is a defaults-less bag and the
+    // context built normally (phase15-review strict parity, same
+    // standard as the JcifsUtil resolver trio; red-first pin:
+    // ctor_nullPropertiesBagBuildsContextAsJavaDid).
     constructor(
         smb_level: Int,
         domain: String?,
@@ -79,7 +84,7 @@ class JcifsAuth {
         pass: String?,
         ipc_signing_enforced: Boolean,
         use_smb2_nego: Boolean,
-        prop: Properties,
+        prop: Properties?,
     ) {
         this.mSmbLevel = smb_level
         this.mDomain = domain
