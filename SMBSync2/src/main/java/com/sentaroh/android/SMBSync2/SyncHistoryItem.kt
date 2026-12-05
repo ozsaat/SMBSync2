@@ -25,8 +25,6 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2
 
 /**
- * Created by sentaroh on 2018/03/21.
- *
  * phase16: converted Java → Kotlin. Pins (SyncHistoryItemTest +
  * SerializableBoundaryInventoryTest):
  * - fields stay PUBLIC FIELDS (@JvmField): history.txt's text codec and

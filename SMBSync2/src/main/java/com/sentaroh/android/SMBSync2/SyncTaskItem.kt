@@ -46,15 +46,22 @@ import java.util.TimeZone
  * - syncTaskIsRunning IS a serialised field (despite the "//Not save
  *   variables" comment it rides the stream — pinned);
  * - clone() is the serialisation-based deep copy, public, typed return;
- * - the two static *ValueArray helpers + getSyncFilter*ByIndex keep
+ * - the three static *ValueArray helpers + getSyncFilter*ByIndex keep
  *   exact sentinel behaviour (out-of-range falls to the SIZE type's
- *   "NONE" — an upstream copy-paste quirk, pinned verbatim);
+ *   "NONE" for SizeUnit+DateType — an upstream copy-paste quirk, pinned
+ *   verbatim; SizeType's else is its own legit NONE default);
  * - @JvmField on the public static String[]/int[] arrays: Java callers
- *   index them directly (SYNC_TASK_TYPE_LIST[i]);
+ *   consume them directly, indexed positionally
+ *   (SYNC_OPTION_OFFSET_OF_DST_LIST[i] in SyncTaskEditor) — element
+ *   order is spinner-position-load-bearing (pinned by
+ *   SyncTaskItemValueArrayOrderTest);
  * - public constants: companion `const val` exposes real static fields the
  *   Java callers bind to (SyncTaskItem.SYNC_TASK_TYPE_MIRROR etc.);
  * - the status aliases to SyncHistoryItem's constants are kept as
  *   compile-time references;
+ * - isSame() keeps its exact participant set, including the
+ *   commented-out isSyncTaskNameError discriminator preserved verbatim
+ *   in the body (vintage upstream quirk);
  * - NO data class: auto equals diverges from isSame()/serialisation.
  */
 @Suppress("ktlint:standard:property-naming")

@@ -18,8 +18,10 @@ import java.util.Comparator;
  * pure-Java seam (roadmap Phase-2 target). Covers the diff core
  * (isCurrentListWasDifferent), membership, merge-at-1000 growth, the
  * save/load ZIP round-trip through a temp dir, and duplicate-line
- * corruption detection on load. Entry class is package-private — tests
- * live in the same package deliberately.
+ * corruption detection on load. Entry class was package-private in the
+ * phase07 era; the phase16 Kotlin conversion widened it to public
+ * (disclosed with the javap surface diff in commit c35640b8) — tests
+ * stay in the same package regardless.
  */
 public class FileLastModifiedTimeTest {
 

@@ -30,13 +30,15 @@ import java.io.ObjectInput
 import java.io.ObjectOutput
 
 /**
- * Created by sentaroh on 2018/03/21.
- *
  * phase16: converted Java → Kotlin. Pins (FileLastModifiedTimeTest +
  * FileLastModifiedTimeEntryFixtureTest + SerializableBoundaryInventoryTest):
- * - private field names + the Externalizable wire (UTF path + long +
- *   long, serialVersionUID 1L) — byte-identical against the committed
- *   pre-conversion fixture;
+ * - the Externalizable wire (UTF path + long + long, serialVersionUID 1L)
+ *   — byte-identical against the committed pre-conversion fixture. NOTE:
+ *   an Externalizable stream carries NO field names (descriptor = name +
+ *   svUID + flags + zero fields), so the fixture witnesses the wire
+ *   bytes, not the field names — the names are kept verbatim but rely on
+ *   accessor-shape compilation (FileLastModifiedTime's codec calls
+ *   them), not on the serial fixture, to stay pinned;
  * - the ctor KEEPS all-required parameters: giving them defaults would
  *   make KGP emit a synthetic PUBLIC no-arg constructor and silently
  *   change Java deserialisation of this class from

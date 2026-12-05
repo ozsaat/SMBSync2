@@ -30,7 +30,8 @@ import org.junit.Test;
  * Honest quirk pinned: the Java class has NO no-arg constructor, so
  * DESERIALIZATION of these bytes throws InvalidClassException
  * ("no valid constructor") — verified against the pre-conversion class
- * (probe log .verify/flme-deser-quirk.log). A Kotlin conversion that
+ * (probe result: a package-private no-arg ctor also fails the read;
+ * only a PUBLIC one flips failure to success). A Kotlin conversion that
  * "helpfully" gives all constructor parameters default values would
  * make KGP emit a synthetic no-arg constructor and silently TURN THIS
  * READ FAILURE INTO A READ SUCCESS — a wire-behaviour change. The pin
