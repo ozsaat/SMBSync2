@@ -45,8 +45,8 @@ with two instruments:
 | CommonGlobalParms| 2     | —                 | —         | extended by GlobalParameters (log plumbing) |
 | ThemeUtil        | 6     | 5                 | —         | isLightThemeUsed (4), getThemeColorList (1) |
 | ThemeColorList   | 6     | field reads       | —         | title/text colour fields |
-| SerializeUtil    | 0     | 0                 | —         | used only INSIDE the aar (SyncTaskItem profile codec does not use it); ported for completeness of the leaf set |
-| EncryptUtil      | 3     | 33                | —         | decrypt (11), initDecryptEnv (12), encrypt (9), initEncryptEnv (1), makeSHA1Hash (2 in ApplicationPasswordUtil) |
+| SerializeUtil    | 0     | 0                 | —         | ZERO call sites anywhere (app AND surviving aar bytecode — binary-verified); ported only to complete the plan's 13-leaf set; its wire format matters if phase19+ ports adopt it |
+| EncryptUtil      | 3     | 35                | —         | decrypt (11), initDecryptEnv (12), encrypt (9), initEncryptEnv (1), makeSHA1Hash (2 in ApplicationPasswordUtil) |
 
 ## Survivor-aar incoming references (javap census, distinct members)
 

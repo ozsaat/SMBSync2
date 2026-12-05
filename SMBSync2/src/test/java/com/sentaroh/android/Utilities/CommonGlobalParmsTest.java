@@ -60,6 +60,9 @@ public class CommonGlobalParmsTest {
         p.setLogDirName("/storage/emulated/0/SMBSync2/");
         assertEquals("one trailing slash is trimmed", "/storage/emulated/0/SMBSync2",
                 p.getLogDirName());
+        p.setLogDirName("/x//");
+        assertEquals("EXACTLY ONE trailing slash is trimmed (double keeps its last)",
+                "/x/", p.getLogDirName());
         p.setLogDirName("");
         assertEquals("", p.getLogDirName());
     }

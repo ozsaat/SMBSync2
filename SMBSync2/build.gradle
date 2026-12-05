@@ -51,6 +51,21 @@ android {
         }
     }
 
+    // phase17: the ported v9 crypto freeze (EncryptUtil) and its
+    // committed-fixture oracles use platform-charset String<->bytes
+    // conversions — the exact freeze the aar bytecode shipped with.
+    // Android guarantees UTF-8; a forked host JVM can default to
+    // something else (e.g. POSIX/US-ASCII in CI containers), which
+    // would turn correct, frozen behaviour into spurious failures.
+    // Pin every test worker to UTF-8 so the JVM mirrors the device.
+    testOptions {
+        unitTests {
+            all {
+                it.jvmArgs '-Dfile.encoding=UTF-8'
+            }
+        }
+    }
+
     // App code reads BuildConfig.APPLICATION_ID (FileProvider grants) —
     // AGP 8 disables BuildConfig generation by default. AIDL likewise
     // became opt-in in AGP 8 (ISvcClient/ISvcCallback service binder).

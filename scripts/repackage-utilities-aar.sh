@@ -7,7 +7,7 @@
 # Utilities-1.0.19-noslf4j.aar:
 #
 #   1. classes.jar entries are ASM-relinked: every org/slf4j member and
-#      class reference is REMAPPED to the in-repo compat package
+#      class reference are REMAPPED to the in-repo compat package
 #      com/sentaroh/android/Utilities/Slf4jCompat (a faithful source port
 #      of the WrapperForSlf4j-1.0.2 stub the aar shipped against), so the
 #      aar's invokevirtual sites resolve against a class-shaped Logger
@@ -21,6 +21,18 @@
 #   4. everything else (manifest, R.txt, res/, embedded jars
 #      ImageViewTouch / juniversalchardet / zip4j) is copied through
 #      byte-identical.
+#
+# PHASE17 STAGE A' STRIP: the 13 pure-Java leaves ported to in-repo
+# source (same FQCN) are REMOVED from classes.jar — the same-FQCN
+# atomic cluster swap (MISSION_V2 phase17 rule). 18 class files:
+# NotifyEvent(+nested listener), ThreadCtrl, CallBackListener,
+# StringUtil, MiscUtil, Base64Compat(+nested Coder/Encoder/Decoder),
+# SystemInfo, ZipFileListItem, CommonGlobalParms, ThemeUtil,
+# ThemeColorList, SerializeUtil, EncryptUtil(+nested CipherParms).
+# The surviving aar bytecode keeps its ~200 incoming REFERENCES (they
+# re-link onto the in-repo source classes at dex time); the strip only
+# removes the DEFINITIONS. Duplicate FQCNs must never ship — phase06
+# ICCE lesson.
 #
 # Reproducibility: ASM remap output is deterministic given the ASM
 # version pinned below; the archive is assembled in entry order with
@@ -95,7 +107,13 @@ public class RelinkSlf4j {
     public static void main(String[] args) throws IOException {
         Path in = Paths.get(args[0]);
         Path out = Paths.get(args[1]);
-        long remapped = 0, copied = 0, dropped = 0;
+        // phase17 stage-A' strip set (one internal name per line)
+        java.util.Set<String> strip = new java.util.HashSet<>();
+        if (args.length > 2) {
+            strip.addAll(Files.readAllLines(Paths.get(args[2])).stream()
+                    .map(String::trim).filter(s -> !s.isEmpty()).toList());
+        }
+        long remapped = 0, copied = 0, dropped = 0, stripped = 0;
         // dead build cruft shipped inside the aar's classes.jar: the 1.0.1
         // stub (superseded twice over — never on the dex path) and Eclipse
         // bin/ remnants. These files previously leaked into the APK root as
@@ -114,6 +132,13 @@ public class RelinkSlf4j {
                 String name = e.getName();
                 if (drop.contains(name)) {
                     dropped++;
+                    continue;
+                }
+                if (strip.contains(name)) {
+                    // phase17 stage-A': definition removed — in-repo source
+                    // owns the FQCN now. Survivors' references re-link at
+                    // dex time.
+                    stripped++;
                     continue;
                 }
                 if (!name.endsWith(".class")) {
@@ -145,9 +170,13 @@ public class RelinkSlf4j {
             }
         }
         System.out.println("relinked classes: " + remapped + ", passthrough entries: " + copied
-                + ", dropped cruft entries: " + dropped);
+                + ", dropped cruft entries: " + dropped + ", stripped stage-A' classes: " + stripped);
         if (remapped == 0) {
             throw new IllegalStateException("expected org/slf4j references in input; found none — wrong artifact?");
+        }
+        if (stripped != strip.size()) {
+            throw new IllegalStateException("strip set mismatch: expected " + strip.size()
+                    + " removals, made " + stripped + " — aar contents drifted from the phase17 contract");
         }
     }
 
@@ -165,6 +194,28 @@ public class RelinkSlf4j {
 }
 EOF
 
+# phase17 Stage A' strip set — the 13 ported leaf FQCNs (18 class files:
+# nested members counted). In-repo source now defines these; the aar
+# must not, or the APK ships duplicate classes shadowed by dex order.
+STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
+com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
+com/sentaroh/android/Utilities/ThreadCtrl.class
+com/sentaroh/android/Utilities/CallBackListener.class
+com/sentaroh/android/Utilities/StringUtil.class
+com/sentaroh/android/Utilities/MiscUtil.class
+com/sentaroh/android/Utilities/Base64Compat.class
+com/sentaroh/android/Utilities/Base64Compat\$Coder.class
+com/sentaroh/android/Utilities/Base64Compat\$Encoder.class
+com/sentaroh/android/Utilities/Base64Compat\$Decoder.class
+com/sentaroh/android/Utilities/SystemInfo.class
+com/sentaroh/android/Utilities/ZipFileListItem.class
+com/sentaroh/android/Utilities/CommonGlobalParms.class
+com/sentaroh/android/Utilities/ThemeUtil.class
+com/sentaroh/android/Utilities/ThemeColorList.class
+com/sentaroh/android/Utilities/SerializeUtil.class
+com/sentaroh/android/Utilities/EncryptUtil.class
+com/sentaroh/android/Utilities/EncryptUtil\$CipherParms.class"
+
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
 "$JAVA/bin/javac" -version >/dev/null 2>&1 || JAVA="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
@@ -176,8 +227,9 @@ python3 - "$SRC_AAR" "$WORK/classes.orig.jar" <<'PYX'
 import sys, zipfile
 open(sys.argv[2],'wb').write(zipfile.ZipFile(sys.argv[1]).read('classes.jar'))
 PYX
+printf '%s\n' $STRIP_CLASSES > "$WORK/strip-set.txt"
 "$JAVA/bin/java" -cp "$WORK/classes:$ASM_CORE:$ASM_COMMONS" com.sentaroh.tools.RelinkSlf4j \
-    "$WORK/classes.orig.jar" "$WORK/out/classes.jar"
+    "$WORK/classes.orig.jar" "$WORK/out/classes.jar" "$WORK/strip-set.txt"
 
 echo "repacking aar (without embedded stub + cruft)..."
 python3 - "$SRC_AAR" "$DST_AAR" "$WORK/out/classes.jar" "$WORK" <<'PYEOF'
@@ -224,6 +276,32 @@ print('org/slf4j referencing classes:', len(refs), '(should be 0)')
 print('non-class entries remaining:', bad_root or 'NONE')
 assert not defs and not refs, 'slf4j contamination survived'
 assert not bad_root, 'cruft entries survived inside classes.jar'
+# phase17 stage-A': the ported leaf FQCNs must have NO surviving
+# DEFINITION inside the aar (in-repo source owns them; duplicate
+# definitions ship the phase06 ICCE trap)
+STRIP = [
+ 'com/sentaroh/android/Utilities/NotifyEvent.class',
+ 'com/sentaroh/android/Utilities/NotifyEvent$NotifyEventListener.class',
+ 'com/sentaroh/android/Utilities/ThreadCtrl.class',
+ 'com/sentaroh/android/Utilities/CallBackListener.class',
+ 'com/sentaroh/android/Utilities/StringUtil.class',
+ 'com/sentaroh/android/Utilities/MiscUtil.class',
+ 'com/sentaroh/android/Utilities/Base64Compat.class',
+ 'com/sentaroh/android/Utilities/Base64Compat$Coder.class',
+ 'com/sentaroh/android/Utilities/Base64Compat$Encoder.class',
+ 'com/sentaroh/android/Utilities/Base64Compat$Decoder.class',
+ 'com/sentaroh/android/Utilities/SystemInfo.class',
+ 'com/sentaroh/android/Utilities/ZipFileListItem.class',
+ 'com/sentaroh/android/Utilities/CommonGlobalParms.class',
+ 'com/sentaroh/android/Utilities/ThemeUtil.class',
+ 'com/sentaroh/android/Utilities/ThemeColorList.class',
+ 'com/sentaroh/android/Utilities/SerializeUtil.class',
+ 'com/sentaroh/android/Utilities/EncryptUtil.class',
+ 'com/sentaroh/android/Utilities/EncryptUtil$CipherParms.class',
+]
+leftover = [n for n in cj.namelist() if n in set(STRIP)]
+print('stage-A strip leftovers:', leftover or 'NONE')
+assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
 kept = [n for n in z.namelist() if n.startswith('libs/')]
 print('embedded libs kept:', kept)
 PYEOF

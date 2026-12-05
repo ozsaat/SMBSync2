@@ -85,10 +85,15 @@ public class ThemeUtilTest {
             assertEquals("delete aliases error", t.text_color_error, t.text_color_file_delete);
             assertEquals("replace aliases warning", t.text_color_warning, t.text_color_file_replace);
         } catch (java.lang.reflect.InvocationTargetException e) {
-            if (!(e.getCause() instanceof RuntimeException)) {
+            Throwable cause = e.getCause();
+            String msg = cause == null ? "" : String.valueOf(cause.getMessage());
+            // accept ONLY the android.jar mock signature — anything else
+            // (a real port bug reaching into stubbed APIs) must fail loud
+            if (!(cause instanceof RuntimeException)
+                    || !(msg.contains("Stub!") || msg.contains("not mocked"))) {
                 throw e;
             }
-            // JVM stub (android.jar methods throw "not mocked") — the
+            // JVM stub (android.jar methods throw "Stub!") — the
             // aar-only path; the light table is pinned at port time.
         }
     }
