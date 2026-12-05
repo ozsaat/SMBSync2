@@ -63,6 +63,14 @@ import java.util.TimeZone
  *   commented-out isSyncTaskNameError discriminator preserved verbatim
  *   in the body (vintage upstream quirk);
  * - NO data class: auto equals diverges from isSame()/serialisation.
+ *
+ * ktlint suppression (reviewed, load-bearing):
+ * - property-naming: the private field names are the serialisation
+ *   wire (all 104, incl. the fullwidth-k field), and a few vintage
+ *   upstream non-camelCase identifiers are kept verbatim (the capital-S
+ *   SyncOptionEnsureTargetIsExactMirror field; clone()'s ba_buff and
+ *   isSame()'s ff_/df_/wap_/wad_cmp1/2 locals) — renaming mints
+ *   serial-form drift or rewrites the serialisation deep-copy body.
  */
 @Suppress("ktlint:standard:property-naming")
 class SyncTaskItem :

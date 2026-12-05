@@ -50,6 +50,14 @@ import java.io.ObjectOutput
  * - accessor method names/shapes unchanged (FileLastModifiedTime's
  *   tab-column codec calls them);
  * - NO data class: no equals minting.
+ *
+ * ktlint suppression (reviewed, load-bearing):
+ * - property-naming: the private snake_case field names (file_path,
+ *   local_last_modified_time, remote_last_modified_time) are kept
+ *   verbatim from the Java class — they are the class's data identity,
+ *   and Kotlin private properties emit no accessors, so the bytecode
+ *   fields stay identical. Makes c35640b8's "recorded in the class
+ *   KDoc" claim true in-tree.
  */
 @Suppress("ktlint:standard:property-naming")
 class FileLastModifiedTimeEntry(

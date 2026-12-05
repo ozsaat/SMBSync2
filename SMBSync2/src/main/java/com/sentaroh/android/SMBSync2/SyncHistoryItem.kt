@@ -39,6 +39,12 @@ package com.sentaroh.android.SMBSync2
  * - deliberately NOT Serializable — pinned (converting "by tidying"
  *   changes the boundary inventory);
  * - NO data class: identity semantics, no equals minting.
+ *
+ * ktlint suppression (reviewed, load-bearing):
+ * - property-naming: the snake_case PUBLIC FIELD names are the
+ *   binary-compat surface (history.txt's text codec and the adapter
+ *   access them directly via @JvmField) — renaming mints accessors and
+ *   breaks every caller silently.
  */
 @Suppress("ktlint:standard:property-naming")
 class SyncHistoryItem {

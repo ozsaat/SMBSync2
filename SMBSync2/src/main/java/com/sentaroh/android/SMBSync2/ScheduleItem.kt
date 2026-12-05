@@ -56,6 +56,12 @@ import java.io.Serializable
  *   ScheduleItem — covariance via the Java bridge, public as pinned;
  * - NO data class: auto-generated equals would silently diverge from
  *   isSame() semantics.
+ *
+ * ktlint suppression (reviewed, load-bearing):
+ * - property-naming: the Java body's clone() snake_case LOCALS
+ *   (new_si/ba_buff) are kept verbatim — the public fields themselves
+ *   are camelCase-conforming; the suppressed findings are the two
+ *   locals only.
  */
 @Suppress("ktlint:standard:property-naming")
 class ScheduleItem :

@@ -45,6 +45,12 @@ import java.util.concurrent.ArrayBlockingQueue
  *   directly; Kotlin properties otherwise mint get/set pairs the Java
  *   surface never had);
  * - NO data class: no equals minting.
+ *
+ * ktlint suppression (reviewed, load-bearing):
+ * - property-naming: the snake_case PUBLIC FIELD names are the
+ *   binary-compat surface (SyncService/SyncThread read/write them
+ *   directly via @JvmField) — renaming mints accessors and breaks every
+ *   caller silently.
  */
 @Suppress("ktlint:standard:property-naming")
 class SyncRequestItem {
