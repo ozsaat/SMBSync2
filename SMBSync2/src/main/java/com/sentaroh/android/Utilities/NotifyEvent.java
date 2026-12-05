@@ -7,8 +7,9 @@ import java.util.EventListener;
 /**
  * Clean-room port of the Utilities-1.0.19 aar's NotifyEvent
  * (bytecode-recovered semantics, phase17 Stage A' leaf). Same FQCN,
- * same members: ~35 aar-internal setListener/notifyToListener sites and
- * 149 app ctor sites resolve against this class after the strip.
+ * same members: 43 aar-internal setListener/notifyToListener sites
+ * (19+24, measured post-strip) and 149 app ctor sites resolve against
+ * this class after the strip.
  *
  * The Context ctor parameter is stored and handed back to the listener
  * — never dereferenced by this class's own logic — so JVM tests can

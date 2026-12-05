@@ -7,8 +7,8 @@ import org.junit.Test;
 
 /**
  * phase17 behaviour-freeze oracle for CommonGlobalParms (com.sentaroh.
- * android.Utilities — today inside the Utilities-1.0.19-noslf4j.aar
- * binary; phase17 ports it to source). Written RED-FIRST against a
+ * android.Utilities — an aar-binary class until phase17 ported it to
+ * source). Written RED-FIRST against a
  * classpath-shadowing mutant (scratch CommonGlobalParms with a
  * DEFAULT-flags copy of setLogDirName — the trailing-slash test failed
  * as designed; transcript in the phase17 commit message).

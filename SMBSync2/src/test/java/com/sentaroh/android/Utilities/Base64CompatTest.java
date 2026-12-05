@@ -9,9 +9,8 @@ import org.junit.Test;
 
 /**
  * phase14 Stage-A prep oracle for Base64Compat (com.sentaroh.android.
- * Utilities — today inside the Utilities-1.0.19-noslf4j.aar binary;
- * phase17 ports it to source). Written RED-FIRST against a
- * classpath-shadowing mutant.
+ * Utilities — an aar-binary class until phase17 ported it to source).
+ * Written RED-FIRST against a classpath-shadowing mutant.
  *
  * Why this matters: EVERY credential-bearing codec in the app flows
  * through this class with the NO_WRAP flag (SyncTaskUtil's profile

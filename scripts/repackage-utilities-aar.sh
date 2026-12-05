@@ -29,18 +29,28 @@
 # StringUtil, MiscUtil, Base64Compat(+nested Coder/Encoder/Decoder),
 # SystemInfo, ZipFileListItem, CommonGlobalParms, ThemeUtil,
 # ThemeColorList, SerializeUtil, EncryptUtil(+nested CipherParms).
-# The surviving aar bytecode keeps its ~200 incoming REFERENCES (they
+# The surviving aar bytecode keeps its ~230 incoming REFERENCES (they
 # re-link onto the in-repo source classes at dex time); the strip only
 # removes the DEFINITIONS. Duplicate FQCNs must never ship — phase06
 # ICCE lesson.
 #
 # Reproducibility: ASM remap output is deterministic given the ASM
-# version pinned below; the archive is assembled in entry order with
-# passthrough ZipInfos (the same discipline as bcprov's strip jar) and
-# passthrough bytes for untouched entries.
+# version; the OUTER aar is assembled in entry order with passthrough
+# ZipInfos (the same discipline as bcprov's strip jar) and passthrough
+# bytes for untouched entries. KNOWN GAP (phase17-review, deferred):
+# the INNER classes.jar rebuilt by the Java tool uses new ZipEntry(name)
+# WITHOUT the source ZipInfo, so its 203 entry timestamps are regen-
+# time stamps — content-deterministic but NOT byte-deterministic, and
+# a content-neutral re-run flips the aar's sha256 in
+# scripts/lib-fingerprints.txt. The fingerprints gate turns that loud.
+# Fix at the next INTENTIONAL rebuild (phase18 stage B): pass the source
+# ZipInfo (or a fixed epoch) through in the Java tool, mirroring the
+# outer passthrough at the python stage.
 #
 # Requires on the classpath: ASM 9.x core+commons. The gradle cache
-# holds org.ow2.asm:asm:9.2/9.6; the script locates them automatically.
+# holds org.ow2.asm:asm:9.2/9.6; the script locates them automatically
+# (newest asm-9* — pin an exact version when this script is next
+# touched, per build-review note).
 # Requires JDK for javac-produced tool class + kotlin-free operation.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

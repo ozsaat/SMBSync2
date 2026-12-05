@@ -3,7 +3,8 @@ package com.sentaroh.android.Utilities;
 /**
  * Clean-room port of the Utilities-1.0.19 aar's ThemeColorList
  * (bytecode-recovered semantics, phase17 Stage A' leaf). Same FQCN,
- * same public int fields (ARGB, default white): 128 app sites and the
+ * same public int fields (ARGB, default white): ~120 app field-read
+ * sites across 11 app files and the
  * surviving aar dialogs read them by field access — descriptor pinned.
  */
 public class ThemeColorList {

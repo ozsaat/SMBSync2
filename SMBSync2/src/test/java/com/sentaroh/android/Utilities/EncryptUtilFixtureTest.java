@@ -20,8 +20,8 @@ import org.junit.Test;
 
 /**
  * phase17 behaviour-freeze oracle for EncryptUtil (com.sentaroh.android
- * .Utilities — today inside the Utilities-1.0.19-noslf4j.aar binary;
- * phase17 ports it to source). Written RED-FIRST against a
+ * .Utilities — an aar-binary class until phase17 ported it to source).
+ * Written RED-FIRST against a
  * classpath-shadowing mutant (scratch EncryptUtil with a different PBE
  * iteration count and a 12-hex time prefix; every decrypt/fixture test
  * failed as designed — transcript in the phase17 commit message).
@@ -30,10 +30,11 @@ import org.junit.Test;
  * MD5(currentTimeMillis)-derived hex, so a write-then-read test is a
  * tautology that would pass against ANY self-consistent crypto. The
  * committed bytes under fixtures/encryptutil-v9/ were produced by the
- * CURRENT aar implementation (scripts/gen-encryptutil-v9-fixtures.sh —
- * generator + fixtures are the evidence). The port must decrypt THESE
- * bytes; phase26 will re-use them to prove the v9→v10 migration keeps
- * the old-format read path alive.
+ * PRE-PORT aar bytecode (the pristine Utilities-1.0.19.aar writer of
+ * record — see scripts/gen-encryptutil-v9-fixtures.sh; generator +
+ * fixtures are the evidence). The port must decrypt THESE bytes;
+ * phase26 will re-use them to prove the v9→v10 migration keeps the
+ * old-format read path alive.
  *
  * Freeze pins (recovered from aar bytecode, javap -c):
  * - key derivation: PBEWithSHAAnd256BitAES-CBC-BC, KEY_PREFIX salt
@@ -169,6 +170,11 @@ public class EncryptUtilFixtureTest {
             String decHex = hex(dec.getBytes(StandardCharsets.UTF_8));
             assertTrue("tail of " + e.getKey() + " must survive a wrong-IV decrypt",
                     expectedHex.endsWith(decHex.substring(decHex.length() - 8)));
+            // the OTHER half of the CBC pin: the head IS corrupted — a
+            // decrypt that ignored the IV would return the plaintext
+            // whole and slip past the tail assertion alone
+            assertTrue("head of " + e.getKey() + " must be corrupted by the wrong IV",
+                    !decHex.equals(expectedHex));
         }
     }
 

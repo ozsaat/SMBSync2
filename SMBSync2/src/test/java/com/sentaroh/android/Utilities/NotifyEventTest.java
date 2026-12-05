@@ -13,14 +13,14 @@ import org.junit.Test;
 /**
  * phase17 behaviour-freeze oracle for NotifyEvent + its nested
  * NotifyEventListener interface (com.sentaroh.android.Utilities —
- * today inside the Utilities-1.0.19-noslf4j.aar binary; phase17 ports
- * it to source). Written RED-FIRST against a classpath-shadowing mutant
+ * an aar-binary class until phase17 ported it to source).
+ * Written RED-FIRST against a classpath-shadowing mutant
  * (scratch NotifyEvent that SWAPPED positive/negative dispatch — all
  * dispatch tests failed as designed; transcript in the phase17 commit
  * message).
  *
  * Freezes the dialog-notification plumbing: 149 app ctor sites +
- * ~35 aar-internal setListener/notifyToListener sites ride on the
+ * 43 aar-internal setListener/notifyToListener sites (19+24) ride on the
  * exact dispatch contract.
  *
  * JVM-testability note (plan rule): the ctor takes a Context — the

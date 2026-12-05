@@ -9,8 +9,7 @@ import org.junit.Test;
 
 /**
  * phase14 Stage-A prep oracle for ThreadCtrl (com.sentaroh.android.Utilities
- * — today inside the Utilities-1.0.19-noslf4j.aar binary; phase17 ports it
- * to source). Written RED-FIRST against a classpath-shadowing mutant.
+ * — an aar-binary class until phase17 ported it to source). Written RED-FIRST against a classpath-shadowing mutant.
  *
  * This is the engine's cancellation/status token: SyncService, SyncThread
  * workers and GlobalParameters all share instances, and the monitor-based

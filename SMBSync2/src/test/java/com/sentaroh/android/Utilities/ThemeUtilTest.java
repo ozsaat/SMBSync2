@@ -9,9 +9,9 @@ import org.junit.Test;
 
 /**
  * phase17 behaviour-freeze oracle for ThemeUtil + ThemeColorList
- * (com.sentaroh.android.Utilities — today inside the
- * Utilities-1.0.19-noslf4j.aar binary; phase17 ports them to source).
- * Written RED-FIRST against a classpath-shadowing mutant (scratch
+ * (com.sentaroh.android.Utilities — aar-binary classes until phase17
+ * ported them to source). Written RED-FIRST against a
+ * classpath-shadowing mutant (scratch
  * ThemeUtil with Light/Black tables SWAPPED — every table pin failed as
  * designed; transcript in the phase17 commit message).
  *
@@ -20,22 +20,24 @@ import org.junit.Test;
  * (getThemeColorList) needs a themed Context, unavailable on the JVM
  * (stubbed android.jar throws). Reflecting the private setters pins
  * every ARGB of all three themes + the derived-field aliases
- * (cancel:=warning, delete:=error, replace:=warning) that 128 app
- * sites + every surviving aar dialog consume.
+ * (cancel:=warning, delete:=error, replace:=warning) that ~120 app
+ * field-read sites (11 app files) + every surviving aar dialog consume.
  *
  * ARGB values recovered from aar bytecode (javap ldc constants) and
  * cross-checked against the dossier (11 hardcoded ints).
  *
- * KNOWN-JVM LIMITATION (recorded, live-aar-observed): the AAR's
- * setLightTheme computes its warning colour via
- * android.graphics.Color.argb(...) — stubbed to throw on the JVM, so
- * the LIGHT table cannot be reflection-invoked against the aar
- * bytecode here. The light-theme pins are therefore enforced on the
- * PORT's table method directly at port time (same reflection, port
- * uses a literal ARGB computed from the argb(255,192,0,255) call —
- * pure-function equivalence verified by constant folding), and the
- * red-first ceremony for the light table runs against the port-class
- * mutant. Default/black tables ARE aar-live-pinned below.
+ * KNOWN-JVM LIMITATION (HISTORIC, pre-port): the AAR's setLightTheme
+ * computed its warning colour via android.graphics.Color.argb(...) —
+ * stubbed to throw on the JVM, so the LIGHT table could not be
+ * reflection-invoked against the aar bytecode; its pins were enforced
+ * on the port's table method (literal 0xFFC000FF, pure-function
+ * equivalent of the argb(255,192,0,255) call — constant folding) and
+ * its red-first ran against the port-class mutant. Since the phase17
+ * swap the port is the ONLY definition and the table is pure literals:
+ * lightTheme_isTheExactAarTable runs all eleven pins with NO stub
+ * tolerance — a stubbed-API throw inside any table method is a
+ * regression and fails the test. Default/black tables were
+ * aar-live-pinned pre-port and are source-pinned now.
  */
 public class ThemeUtilTest {
 
@@ -65,37 +67,25 @@ public class ThemeUtilTest {
 
     @Test
     public void lightTheme_isTheExactAarTable() throws Exception {
-        // the aar's setLightTheme dies on the JVM (Color.argb stub);
-        // when this oracle runs against the PORT (its table uses the
-        // literal 0xFFC000FF), every pin applies. Against the aar the
-        // invocation throws — the test documents that and pins the
-        // aar-independent literals via the port-facing arm below.
-        try {
-            ThemeColorList t = table("setLightTheme");
-            // port path (aar path never reaches here on the JVM)
-            assertEquals(0xFF888888, t.text_color_disabled);
-            assertEquals(0xFFC0C0C0, t.text_background_color);
-            assertEquals(0xFFC000FF, t.text_color_warning);
-            assertEquals(0xFFFF0000, t.text_color_error);
-            assertEquals(0xFFFFFFFF, t.title_text_color);
-            assertEquals(0xFF202020, t.title_background_color);
-            assertEquals(0xFF0088FF, t.text_color_sync_started); // DKCYAN
-            assertEquals(0xFF228B22, t.text_color_sync_success); // FOREST_GREEN
-            assertEquals("cancel aliases warning", t.text_color_warning, t.text_color_sync_cancel);
-            assertEquals("delete aliases error", t.text_color_error, t.text_color_file_delete);
-            assertEquals("replace aliases warning", t.text_color_warning, t.text_color_file_replace);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            String msg = cause == null ? "" : String.valueOf(cause.getMessage());
-            // accept ONLY the android.jar mock signature — anything else
-            // (a real port bug reaching into stubbed APIs) must fail loud
-            if (!(cause instanceof RuntimeException)
-                    || !(msg.contains("Stub!") || msg.contains("not mocked"))) {
-                throw e;
-            }
-            // JVM stub (android.jar methods throw "Stub!") — the
-            // aar-only path; the light table is pinned at port time.
-        }
+        // Post-swap (phase17 commit 2) ThemeUtil is IN-REPO SOURCE and
+        // setLightTheme is a pure literal table — it must run to
+        // completion on the JVM. A stubbed android.jar API exception
+        // ("Stub!" / "not mocked") here means the table REGRESSED to
+        // calling Android framework methods (the aar-era shape that
+        // made this oracle un-runnable pre-port) — that is a FAILURE,
+        // never a tolerated skip.
+        ThemeColorList t = table("setLightTheme");
+        assertEquals(0xFF888888, t.text_color_disabled);
+        assertEquals(0xFFC0C0C0, t.text_background_color);
+        assertEquals(0xFFC000FF, t.text_color_warning);
+        assertEquals(0xFFFF0000, t.text_color_error);
+        assertEquals(0xFFFFFFFF, t.title_text_color);
+        assertEquals(0xFF202020, t.title_background_color);
+        assertEquals(0xFF0088FF, t.text_color_sync_started); // DKCYAN
+        assertEquals(0xFF228B22, t.text_color_sync_success); // FOREST_GREEN
+        assertEquals("cancel aliases warning", t.text_color_warning, t.text_color_sync_cancel);
+        assertEquals("delete aliases error", t.text_color_error, t.text_color_file_delete);
+        assertEquals("replace aliases warning", t.text_color_warning, t.text_color_file_replace);
     }
 
     @Test

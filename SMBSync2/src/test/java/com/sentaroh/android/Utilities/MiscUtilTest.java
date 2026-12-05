@@ -7,8 +7,8 @@ import org.junit.Test;
 
 /**
  * phase14 Stage-A prep oracle for MiscUtil (com.sentaroh.android.Utilities
- * — today inside the Utilities-1.0.19-noslf4j.aar binary; phase17 ports
- * it to source). Written RED-FIRST against a classpath-shadowing mutant
+ * — an aar-binary class until phase17 ported it to source).
+ * Written RED-FIRST against a classpath-shadowing mutant
  * (a scratch MiscUtil with '*'→' .' and a 1000-divisor size ladder placed
  * ahead of the aar on a JUnitCore classpath; all four tests failed as
  * designed — the run transcript is recorded in the phase14 commit

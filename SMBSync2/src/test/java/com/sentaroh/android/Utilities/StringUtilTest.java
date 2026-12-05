@@ -12,8 +12,7 @@ import org.junit.Test;
 
 /**
  * phase14 Stage-A prep oracle for StringUtil (com.sentaroh.android.Utilities
- * — today inside the Utilities-1.0.19-noslf4j.aar binary; phase17 ports it
- * to source). Written RED-FIRST against a classpath-shadowing mutant.
+ * — an aar-binary class until phase17 ported it to source). Written RED-FIRST against a classpath-shadowing mutant.
  *
  * These are behaviour-freeze pins for the exact outputs the phase17 port
  * must reproduce: the five timestamp renderers (consumed throughout the
