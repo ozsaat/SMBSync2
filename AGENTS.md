@@ -154,6 +154,16 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   the live aar). All red-first against mutations. Still deferred from
   wave-2: SyncThread filter matching, charset handling, filename sort —
   Context-bound inner classes reachable after a small refactor.
+- Stage-B SAF oracles LANDED (phase18-util-saf): behaviour-freeze pins
+  for SafManager's pure helpers (getUuidFromUri 3-char-strip + swallow,
+  getFileNameFromPath split-guard AIOOBE quirk, persisted uuid-key
+  constants), SafFile's DocumentsContract constant table + SafFileListInfo
+  7-field surface, LocalMountPoint probes/sentinels (JVM-host-assumption
+  documented in-file), + name-constant equivalence pins for the lint-fix
+  substitutions. Red-first via classpath-shadowing mutants (24 tests;
+  20 targeted failures replayed; 4 honestly reported never-red). The
+  DocumentsProvider surface itself is device-gated: T1 smoke + labelled
+  T3-UNVERIFIED row for physical SD/USB.
 - `make verify`'s test gate: NO-SOURCE ⇒ FAIL; real suites ⇒ count-
   asserted from the XML (failures>0, all-skipped, executed==0 all FAIL;
   individual skips are visible but allowed).

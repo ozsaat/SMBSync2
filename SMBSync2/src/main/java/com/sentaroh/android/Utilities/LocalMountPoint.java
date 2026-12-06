@@ -24,11 +24,12 @@ import android.os.Environment;
  * - isExternal2MountPioint is MISSPELLED public API (sic) — a
  *   load-bearing surface; do not rename.
  * - LocalMountPointListItem.isSynbolicLink is likewise a misspelled
- *   load-bearing public field (consumed by the aar-surviving
- *   CommonLogFileListDialogFragment$31).
+ *   public field kept for descriptor parity with the pre-strip binary
+ *   (its producer is the in-repo getLocalMountPointListWithLink;
+ *   post-strip javap sweep: zero surviving-aar consumers).
  * - The sentinel is "/usb_unknown" here vs SafManager's
- *   "/unknown_usb" — two DIFFERENT frozen constants, consumed as-is by
- *   app code; do not unify.
+ *   "/unknown_usb" — two DIFFERENT frozen constants from the same
+ *   upstream; descriptor parity pins both; do not unify.
  * - The "/sdcard"-prefixed branch of isMountPointAvailable never touches
  *   Context (JVM-null-safe — the NotifyEvent keep-param-unused
  *   precedent, pinned by LocalMountPointTest).

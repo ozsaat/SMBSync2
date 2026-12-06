@@ -2,7 +2,6 @@ package com.sentaroh.android.Utilities;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -46,9 +45,11 @@ public class LocalMountPointTest {
 
     @Test
     public void unknownUsbSentinelConstant_isFrozen() {
-        // SafManager pins "/unknown_usb"; LocalMountPoint's own sentinel
-        // is "/usb_unknown" (different string — do NOT unify them; both
-        // are consumed as-is by app code).
+        // SafManager pins "/unknown_usb" (≈15 app call sites); this
+        // class's own sentinel is "/usb_unknown" (zero app call sites
+        // — getUsbStorageDir's default return; kept for descriptor
+        // parity with the pre-strip binary). Two DISTINCT frozen
+        // upstream constants; do NOT unify them.
         assertEquals("/usb_unknown", LocalMountPoint.UNKNOWN_USB_DIRECTORY);
     }
 
@@ -107,23 +108,38 @@ public class LocalMountPointTest {
     // ---- isAppSpecificDirectory: Android/data containment rule ----------
 
     @Test
-    public void isAppSpecificDirectory_androidDataUnderPrimaryIsAppSpecific() {
-        // Branch needs Context only to derive the mount-point list; on a
-        // JVM host getLocalMountPointList(null) would NPE at
-        // c.getClass() — NOT callable; pinned instead via its pure
-        // overload identity: isAppSpecificDirectory(c, lmp, "") ==
-        // isAppSpecificDirectory(c, lmp). Shape pin only (Context-bound
-        // rows are device-gated); asserted via compile-time reference.
-        assertNotNull(LocalMountPoint.class); // keeps the pin honest
+    public void isAppSpecificDirectory_overloadDescriptorsArePinned() throws Exception {
+        // Context-bound members are device-gated (branch rows need a real
+        // mount-point list, unprovable on the JVM); what IS pinnable is
+        // the OVERLOAD SURFACE the port must keep descriptor-exact: the
+        // 3-arg (Context,String,String)Z convenience overload that routes
+        // dir="" to the 2-arg member, per the pre-strip aar member table.
+        Class<?> cls = LocalMountPoint.class;
+        java.lang.reflect.Method m3 = cls.getMethod(
+                "isAppSpecificDirectory",
+                android.content.Context.class, String.class, String.class);
+        Class<?>[] params = m3.getParameterTypes();
+        assertEquals(3, params.length);
+        assertEquals(android.content.Context.class, params[0]);
+        assertEquals(String.class, params[1]);
+        assertEquals(String.class, params[2]);
+        assertEquals(boolean.class, m3.getReturnType());
+        java.lang.reflect.Method m2 = cls.getMethod(
+                "isAppSpecificDirectory",
+                android.content.Context.class, String.class);
+        assertEquals(boolean.class, m2.getReturnType());
     }
 
     // ---- LocalMountPointListItem: public field surface (descriptor pin) -
 
     @Test
     public void localMountPointListItem_fieldsArePublicAndNamedExactly() throws Exception {
-        // The misspelled `isSynbolicLink` is a load-bearing public field
-        // (aar survivor CommonLogFileListDialogFragment$31 reads it);
-        // reflection pins the EXACT field set the port must keep.
+        // The misspelled `isSynbolicLink` is a public-field descriptor
+        // surface the port must not reshape (parity with the pre-strip
+        // binary + the in-repo producer getLocalMountPointListWithLink;
+        // post-strip javap sweep: zero surviving-aar consumers — the
+        // phase18 census records the pre-landing mis-attribution and
+        // its correction); reflection pins the EXACT field set.
         Class<?> cls = Class.forName(
                 "com.sentaroh.android.Utilities.LocalMountPoint$LocalMountPointListItem");
         Object inst = cls.getDeclaredConstructor().newInstance();

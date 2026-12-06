@@ -43,18 +43,20 @@
 # ZipInfos (the same discipline as bcprov's strip jar) and passthrough
 # bytes for untouched entries. PHASE18: the KNOWN GAP from phase17-
 # review is CLOSED — the INNER classes.jar rebuilt by the Java tool now
-# carries the SOURCE entry's ZipInfo (timestamp + attrs) through on
+# carries the SOURCE entry timestamp + size through on
 # every putNextEntry (fixed-epoch fallback only for genuinely-new
 # entries, of which there are none), so a content-neutral re-run is
 # BYTE-IDENTICAL; only an intentional content change flips the sha256
 # in scripts/lib-fingerprints.txt, and the fingerprints gate turns
 # unintended drift loud.
 #
-# Requires on the classpath: ASM 9.x core+commons. The gradle cache
-# holds org.ow2.asm:asm:9.2/9.6; the script locates them automatically
-# (newest asm-9* — pin an exact version when this script is next
-# touched, per build-review note).
-# Requires JDK for javac-produced tool class + kotlin-free operation.
+# Requires on the classpath: ASM core+commons. PHASE18 REVIEW PIN:
+# ASM 9.6 exactly (the version that manufactured the committed aar —
+# a different ASM can emit different remapped bytes for the 21 remapped
+# entries and silently flip the sha; the fingerprints gate catches it
+# loudly, the pin prevents the churn). The script verifies BOTH jar
+# sha256s against the pinned digests and refuses to run on drift.
+# Requires JDK 16+ for the embedded tool (Stream.toList/Set.of/var).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -68,10 +70,18 @@ if [ ! -f "$SRC_AAR" ]; then
     exit 1
 fi
 
-ASM_CORE="$(find ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm -name 'asm-9*.jar' 2>/dev/null | sort -V | tail -1)"
-ASM_COMMONS="$(find ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons -name 'asm-commons-9*.jar' 2>/dev/null | sort -V | tail -1)"
-[ -n "$ASM_CORE" ] && [ -n "$ASM_COMMONS" ] || { echo "ERROR: ASM 9.x not found in gradle cache" >&2; exit 1; }
-echo "using $(basename "$ASM_CORE") + $(basename "$ASM_COMMONS")"
+# phase18-review: pinned ASM (was "newest asm-9*", unpinned)
+ASM_PIN_VERSION="9.6"
+ASM_CORE_SHA256="3c6fac2424db3d4a853b669f4e3d1d9c3c552235e19a319673f887083c2303a1"
+ASM_COMMONS_SHA256="7aefd0d5c0901701c69f7513feda765fb6be33af2ce7aa17c5781fc87657c511"
+ASM_CORE="$(find ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/${ASM_PIN_VERSION} -name "asm-${ASM_PIN_VERSION}.jar" 2>/dev/null | sort -V | tail -1)"
+ASM_COMMONS="$(find ~/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/${ASM_PIN_VERSION} -name "asm-commons-${ASM_PIN_VERSION}.jar" 2>/dev/null | sort -V | tail -1)"
+[ -n "$ASM_CORE" ] && [ -n "$ASM_COMMONS" ] || { echo "ERROR: pinned ASM ${ASM_PIN_VERSION} not found in gradle cache" >&2; exit 1; }
+core_actual="$(sha256sum "$ASM_CORE" | cut -d' ' -f1)"
+commons_actual="$(sha256sum "$ASM_COMMONS" | cut -d' ' -f1)"
+[ "$core_actual" == "$ASM_CORE_SHA256" ] || { echo "ERROR: asm-${ASM_PIN_VERSION} sha256 mismatch (got $core_actual)" >&2; exit 1; }
+[ "$commons_actual" == "$ASM_COMMONS_SHA256" ] || { echo "ERROR: asm-commons-${ASM_PIN_VERSION} sha256 mismatch (got $commons_actual)" >&2; exit 1; }
+echo "using pinned $(basename "$ASM_CORE") + $(basename "$ASM_COMMONS") (sha256-verified)"
 
 mkdir -p "$WORK/src/com/sentaroh/tools" "$WORK/out" "$WORK/classes"
 cat > "$WORK/src/com/sentaroh/tools/RelinkSlf4j.java" <<'EOF'
@@ -120,7 +130,9 @@ public class RelinkSlf4j {
     public static void main(String[] args) throws IOException {
         Path in = Paths.get(args[0]);
         Path out = Paths.get(args[1]);
-        // phase17 stage-A' strip set (one internal name per line)
+        // stage-A'+B strip set (one internal name per line; written to
+        // strip-set.txt and consumed by BOTH the relink tool and the
+        // python verifier — single-sourced)
         java.util.Set<String> strip = new java.util.HashSet<>();
         if (args.length > 2) {
             strip.addAll(Files.readAllLines(Paths.get(args[2])).stream()
@@ -140,7 +152,7 @@ public class RelinkSlf4j {
         java.util.function.BiFunction<ZipEntry, String, ZipEntry> entryFor =
                 (e, name) -> {
                     // phase18 reproducibility: carry the SOURCE entry's
-                    // timestamp + attrs through (mirrors the outer aar
+                    // timestamp + size through (mirrors the outer aar
                     // python passthrough), so a content-neutral rerun is
                     // byte-identical. Fixed-epoch 1980-01-01 fallback for
                     // an entry with no source (none exist today).
@@ -199,7 +211,7 @@ public class RelinkSlf4j {
             }
         }
         System.out.println("relinked classes: " + remapped + ", passthrough entries: " + copied
-                + ", dropped cruft entries: " + dropped + ", stripped stage-A' classes: " + stripped);
+                + ", dropped cruft entries: " + dropped + ", stripped stage-A'+B classes: " + stripped);
         if (remapped == 0) {
             throw new IllegalStateException("expected org/slf4j references in input; found none — wrong artifact?");
         }
@@ -304,9 +316,15 @@ print('repacked', dst_aar)
 PYEOF
 
 echo "verifying repacked aar..."
-python3 - "$DST_AAR" <<'PYEOF'
+# phase18 review: single-source the strip set — the verifier reads the
+# SAME strip-set.txt the relink tool consumed (written from bash
+# STRIP_CLASSES at repack time), eliminating the duplicated hand list
+# (a one-sided phase-19 addition silently skipped verification).
+python3 - "$DST_AAR" "$WORK/strip-set.txt" <<'PYEOF'
 import sys, zipfile, io
 z = zipfile.ZipFile(sys.argv[1])
+strip = set(l.strip() for l in open(sys.argv[2]) if l.strip())
+print('strip set entries:', len(strip))
 assert 'libs/WrapperForSlf4j-1.0.2.jar' not in z.namelist(), 'embedded stub still present!'
 assert 'classes.jar' in z.namelist(), 'missing classes.jar'
 cj = zipfile.ZipFile(io.BytesIO(z.read('classes.jar')))
@@ -323,44 +341,12 @@ assert not defs and not refs, 'slf4j contamination survived'
 assert not bad_root, 'cruft entries survived inside classes.jar'
 # phase17 stage-A'/phase18 stage-B' FQCN ownership: the ported classes
 # must have NO surviving DEFINITION inside the aar (in-repo source owns
-# them; duplicate definitions ship the phase06 ICCE trap)
-STRIP = [
- 'com/sentaroh/android/Utilities/NotifyEvent.class',
- 'com/sentaroh/android/Utilities/NotifyEvent$NotifyEventListener.class',
- 'com/sentaroh/android/Utilities/ThreadCtrl.class',
- 'com/sentaroh/android/Utilities/CallBackListener.class',
- 'com/sentaroh/android/Utilities/StringUtil.class',
- 'com/sentaroh/android/Utilities/MiscUtil.class',
- 'com/sentaroh/android/Utilities/Base64Compat.class',
- 'com/sentaroh/android/Utilities/Base64Compat$Coder.class',
- 'com/sentaroh/android/Utilities/Base64Compat$Encoder.class',
- 'com/sentaroh/android/Utilities/Base64Compat$Decoder.class',
- 'com/sentaroh/android/Utilities/SystemInfo.class',
- 'com/sentaroh/android/Utilities/ZipFileListItem.class',
- 'com/sentaroh/android/Utilities/CommonGlobalParms.class',
- 'com/sentaroh/android/Utilities/ThemeUtil.class',
- 'com/sentaroh/android/Utilities/ThemeColorList.class',
- 'com/sentaroh/android/Utilities/SerializeUtil.class',
- 'com/sentaroh/android/Utilities/EncryptUtil.class',
- 'com/sentaroh/android/Utilities/EncryptUtil$CipherParms.class',
- 'com/sentaroh/android/Utilities/SafFile.class',
- 'com/sentaroh/android/Utilities/SafFile$SafFileListInfo.class',
- 'com/sentaroh/android/Utilities/SafManager.class',
- 'com/sentaroh/android/Utilities/LocalMountPoint.class',
- 'com/sentaroh/android/Utilities/LocalMountPoint$LocalMountPointListItem.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$1.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$2.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$3.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$4.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$5.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$5$1.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$MySavedState.class',
- 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$MySavedState$1.class',
-]
-leftover = [n for n in cj.namelist() if n in set(STRIP)]
-print('stage-A strip leftovers:', leftover or 'NONE')
+# them; duplicate definitions ship the phase06 ICCE trap). The strip
+# list is single-sourced from strip-set.txt above.
+leftover = [n for n in cj.namelist() if n in strip]
+print('stage-A/B strip leftovers:', leftover or 'NONE')
 assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
+assert len(strip) == 32, 'strip-set.txt must carry the 32 A\'+B entries (18+14) — drift from the phase17/18 contract'
 kept = [n for n in z.namelist() if n.startswith('libs/')]
 print('embedded libs kept:', kept)
 PYEOF

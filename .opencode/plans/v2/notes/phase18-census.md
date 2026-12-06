@@ -114,8 +114,10 @@ references. Parents/classes:
   explicit serialVersionUID (grep of javap -v output: zero
   `serialVersionUID` entries; zero java/io/Serializable interfaces).
   `LocalMountPoint` and its `LocalMountPointListItem` do NOT serialise
-  into user data (census: LocalMountPointListItem's only external
-  consumer is the in-memory CommonLogFileListDialogFragment$31 tree).
+  into user data (post-landing constant-pool sweep over all 189
+  survivors: LocalMountPointListItem has ZERO aar consumers; its only
+  producers/consumers are in-repo source —
+  LocalMountPoint.getLocalMountPointListWithLink — and app code).
 - DirectorySelectPreference$MySavedState extends
   android.preference.Preference$BaseSavedState (Parcelable, framework
   AbsSavedState chain) — its Parcel wire format (byte[] via Java
@@ -125,8 +127,13 @@ references. Parents/classes:
   in phase18 beyond descriptor parity.
 - Public-field surfaces kept verbatim: SafFile$SafFileListInfo
   (7 public fields), LocalMountPointListItem (3 public fields,
-  INCLUDING the misspelled `isSynbolicLink` — load-bearing public
-  API consumed by CommonLogFileListDialogFragment$31; do not fix),
+  INCLUDING the misspelled `isSynbolicLink` — a public nested-class
+  descriptor-parity surface the port must not reshape; the PRE-LANDING
+  draft of this census attributed its consumption to
+  CommonLogFileListDialogFragment$31, which the post-landing javap
+  sweep DISPROVED — zero survivor references; the pin is kept for
+  descriptor parity with the pre-strip binary and the in-repo
+  producer, not for a surviving consumer; do not fix the misspelling),
   MySavedState (3 public fields + CREATOR).
 
 ## Bytecode-verified quirks (CFR-reconstruction deltas, ported faithfully)
