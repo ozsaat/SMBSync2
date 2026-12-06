@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr format="integer" name="AppUsedTheme"/>
+    <color name="colorPrimaryBlack">#000000</color>
+    <color name="colorPrimaryDarkBlack">#000000</color>
+    <color name="navigationBarColorBlack">#000000</color>
+    <color name="textColorLight">#404040</color>
+    <color name="windowBackgroundBlack">#000000</color>
+    <dimen name="context_button_height">48dp</dimen>
+    <dimen name="context_button_width">48dp</dimen>
+    <style name="Main" parent="Base.Theme.AppCompat">
+        <item name="android:spinnerStyle">@style/spinner_normal</item>
+        <item name="android:navigationBarColor">@color/navigationBarColorBlack</item>
+        <item name="AppUsedTheme">0</item>
+    </style>
+    <style name="MainBlack" parent="Base.Theme.AppCompat">
+        <item name="android:spinnerStyle">@style/spinner_normal</item>
+        <item name="colorPrimary">@color/colorPrimaryBlack</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDarkBlack</item>
+        <!--<item name="colorAccent">@color/colorAccentBlack</item>-->
+        <item name="android:windowBackground">@color/windowBackgroundBlack</item>
+        <item name="android:navigationBarColor">@color/navigationBarColorBlack</item>
+        <item name="AppUsedTheme">2</item>
+    </style>
+    <style name="MainLight" parent="Base.Theme.AppCompat.Light.DarkActionBar">
+        <item name="android:textColor">@color/textColorLight</item>
+        <item name="android:spinnerStyle">@style/spinner_light</item>
+        <item name="AppUsedTheme">1</item>
+    </style>
+    <style name="spinner_light" parent="@android:style/Widget.Spinner"> 
+        <item name="android:background">@drawable/spinner_color_background_light</item>
+    </style>
+    <style name="spinner_normal" parent="@android:style/Widget.Spinner">
+        <item name="android:background">@drawable/spinner_color_background</item>
+    </style>
+    <declare-styleable name="CustomTextView">
+	    <attr format="dimension" name="textSize"/>
+	
+	    <attr format="string" name="text"/>
+	    
+	    
+	</declare-styleable>
+    <declare-styleable name="OverscrollEffectViewPager">
+	    <!--
+	    determines the maximum amount of translation along the z-axis during the overscroll. 
+	    Default is 150.
+	    -->
+	    <attr format="dimension" name="translation"/>
+	
+	    <!-- Duration of animation when user releases the over scroll. Default is 400 ms. -->
+	    <attr format="integer" name="animation_duration"/>
+	    
+	    <!-- Angle of Image rotation. Default is 60 degree. -->
+	    <attr format="integer" name="rotation_angle">
+	    </attr>
+	    
+	    <!-- Overscroll effect mode. Default is rotate. -->
+	    <attr format="integer" name="effect_mode">
+		    <enum name="bounce" value="0"/>  
+	        <enum name="rotate" value="1"/>  
+		</attr>	        
+	</declare-styleable>
+</resources>

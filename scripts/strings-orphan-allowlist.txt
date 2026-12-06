@@ -7,16 +7,46 @@
 # Seeded 2026-12-03 (phase09) with the audit's 83 known-orphan names
 # MINUS msgs_help_sync_task_picture_file/_title, deleted in the same
 # change set (dangling help-asset pointers, zero call sites) => 81.
+# phase19 (Stage C) reviewed decision — S7 1:1 port vs the orphan gate:
+# the Utilities aar's 102 translated strings moved into app res under their
+# EXISTING names in all 6 locales. The gate only sees app-source + app-res
+# references; 22 of the additions are consumed by SURVIVING AAR BYTECODE
+# (javap census, /tmp scratch; e.g. msgs_log_file_list_label_* in
+# CommonLogFileListDialogFragment) whose R indirection is invisible to the
+# gate — they leave this list at phases 20-22 when those classes port to
+# app source. The other 30 are referenced by NOTHING (app code, app res,
+# aar bytecode, pristine aar bytecode — all censused dead); S7 mandates the
+# 1:1 port anyway (phase20-22 dialog/widget ports + phase24's zero-aar-names
+# assertion + phase30 UX sweep will consume or sweep them). Net +43:
+# +52 added, -9 swept (dead msgs_log_management_* duplicates of the live
+# aar msgs_log_file_list_* family, S7 one-family-per-concept).
+
 app_name_for_notice_message
 msgs_audit_hostname_not_spec
 msgs_audit_hostport_not_spec
 msgs_audit_msgs_local_dir
 msgs_audit_share_not_spec
 msgs_clear_log_message
+msgs_common_dialog_canceling
+msgs_common_dialog_danger
+msgs_common_dialog_error
+msgs_common_dialog_information
+msgs_common_dialog_search
+msgs_common_dialog_warning
 msgs_cont_button_diabled_by_sync
 msgs_create_profile_error
+msgs_dlg_hardkey_back_button
 msgs_edit_sync_task_list_add_sync_task_btn_title
 msgs_export_import_pswd_btn_cancel
+msgs_file_select_edit_confirm_create_file
+msgs_file_select_edit_dlg_dir_create_file
+msgs_file_select_edit_dlg_dir_created
+msgs_file_select_edit_dlg_dir_not_created
+msgs_file_select_edit_dlg_directory_not_selected
+msgs_file_select_edit_dlg_directory_not_specified
+msgs_file_select_edit_dlg_filename_not_specified
+msgs_file_select_select_this_entry
+msgs_file_select_unselect_this_entry
 msgs_filelist_cancel
 msgs_filter_edit_dlg_title
 msgs_filter_list_dlg_filter_hint
@@ -25,16 +55,31 @@ msgs_import_prof_fail_no_valid_item
 msgs_info_storage_title
 msgs_ip_address_range_dlg_begin
 msgs_ip_address_range_dlg_end
-msgs_log_management_delete_confirm_msg
-msgs_log_management_dlg_close
-msgs_log_management_dlg_send_zip_file_cancelled
-msgs_log_management_dlg_send_zip_file_creating
-msgs_log_management_label_delete
-msgs_log_management_label_select_all
-msgs_log_management_label_share
-msgs_log_management_label_unselect_all
+msgs_log_file_list_confirm_log_delete
+msgs_log_file_list_confirm_log_disable
+msgs_log_file_list_confirm_log_enable
+msgs_log_file_list_confirm_log_enable_msg
+msgs_log_file_list_confirm_log_save
+msgs_log_file_list_confirm_send_log_confirm_password_not_specified
+msgs_log_file_list_confirm_send_log_description
+msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched
+msgs_log_file_list_confirm_send_log_password_length_error
+msgs_log_file_list_confirm_send_log_password_not_specified
+msgs_log_file_list_confirm_send_log_send_password_message
+msgs_log_file_list_confirm_send_log_send_password_title
+msgs_log_file_list_delete_confirm_msg
+msgs_log_file_list_empty_can_not_send
+msgs_log_file_list_label_delete
+msgs_log_file_list_label_select_all
+msgs_log_file_list_label_share
+msgs_log_file_list_label_unselect_all
+msgs_log_file_list_log_toggle_disabled
+msgs_log_file_list_log_toggle_enabled
+msgs_log_file_list_manage_logfile
+msgs_log_file_list_no_log_files
+msgs_log_file_list_title
+msgs_log_file_send_app_can_not_found
 msgs_log_management_log_file_switched
-msgs_log_management_no_log_file
 msgs_main_external_sdcard_mp_changed_title
 msgs_main_external_usb_mp_changed_title
 msgs_main_external_usb_select_required_select_msg_file_api21
@@ -52,6 +97,18 @@ msgs_mirror_whole_directory_filter_error
 msgs_no_profile_entry
 msgs_notification_smbsync_active
 msgs_notification_sync_active
+msgs_ntstatus_access_denied
+msgs_ntstatus_bad_network_name
+msgs_ntstatus_common_info
+msgs_ntstatus_logon_failure_account_currently_disabled
+msgs_ntstatus_logon_failure_account_logon_time_restriction_violation
+msgs_ntstatus_logon_failure_the_specified_account_password_has_expired
+msgs_ntstatus_logon_failure_unknown_user_name_or_bad_password
+msgs_ntstatus_logon_failure_user_account_restriction
+msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer
+msgs_ntstatus_unsuccesful
+msgs_password_input_preference_less_than_min_length
+msgs_password_input_preference_specify_new_password
 msgs_prof_cont_label_sync
 msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal
 msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal
