@@ -16,16 +16,26 @@ Port set (4 top-level FQCNs, 14 class files incl. nested):
 
 POST-LANDING MEMBER-DIFF RESULT (the "member-diff javap -p: 14/14
 class files" line promised by the "see commit 2" note in the
-survivor section — fulfilled at this port's landing): 12/14 entries
-byte-descriptor-identical on their full declared surface; the 2
-remaining ($1, $5) differ ONLY in the javac-17-vs-upstream emission of
-the SYNTHETIC anonymous-class constructor (javac --release 8 now emits
-the captured-args ctor without declaring them in the constructor's
-descriptor; the capture fields val$filename/val$context/this$0 and
-their putfields ARE present, and both classes are instantiated only at
-their own single creation site inside the same compilation unit) — a
-cosmetic emission delta invisible to dex linking, with zero linkage
-surface (anonymous classes have no external referencers).
+survivor section — fulfilled at this port's landing; wording CORRECTED
+by the independent phase18 review, which diffed javap -v on both
+sides): ALL 14 entries are DESCRIPTOR-IDENTICAL, nest included —
+including $1 and $5, whose synthetic-ctor descriptors are byte-for-byte
+equal old/new ($1: (Lcom/...DirectorySelectPreference;Landroid/widget/
+EditText;)V; $5: (...;Landroid/content/Context;)V; capture fields
+val$filename/val$context/this$0 and their putfields present both
+sides; each class instantiated only at its own single creation site
+inside its compilation unit). The javap -p HEADER on $1/$5 renders
+differently old/new — but that is a display artifact, not a descriptor
+delta: javac-17 (--release 8) emits a `Signature: ()V` ATTRIBUTE on
+these synthetic ctors, and javap brief prints that attribute's text in
+the header line instead of the descriptor-derived parameter list. The
+two real binary deltas on $1/$5 are that Signature attribute plus the
+class-file major version (51 in the aar's Java-7-era bytecode, 52 from
+the port's jvmTarget 1.8) — both invisible to dex linking, zero
+linkage surface (anonymous classes have no external referencers).
+METHOD LESSON for the phase19+ member-diff waves: judge descriptor
+equality from `javap -v` `descriptor:` lines, never from the javap -p
+header signature text.
 
 ## App call-site heat (grep census, *.java + *.kt)
 
