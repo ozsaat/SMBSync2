@@ -22,14 +22,18 @@
 #      ImageViewTouch / juniversalchardet / zip4j) is copied through
 #      byte-identical.
 #
-# PHASE17 STAGE A' STRIP: the 13 pure-Java leaves ported to in-repo
+# PHASE17 STAGE A' + PHASE18 STAGE B STRIP: classes ported to in-repo
 # source (same FQCN) are REMOVED from classes.jar — the same-FQCN
-# atomic cluster swap (MISSION_V2 phase17 rule). 18 class files:
-# NotifyEvent(+nested listener), ThreadCtrl, CallBackListener,
-# StringUtil, MiscUtil, Base64Compat(+nested Coder/Encoder/Decoder),
-# SystemInfo, ZipFileListItem, CommonGlobalParms, ThemeUtil,
-# ThemeColorList, SerializeUtil, EncryptUtil(+nested CipherParms).
-# The surviving aar bytecode keeps its ~230 incoming REFERENCES (they
+# atomic cluster swap (MISSION_V2 aar-port rule). Stage A' (phase17):
+# 13 pure-Java leaves, 18 class files — NotifyEvent(+nested listener),
+# ThreadCtrl, CallBackListener, StringUtil, MiscUtil, Base64Compat
+# (+nested Coder/Encoder/Decoder), SystemInfo, ZipFileListItem,
+# CommonGlobalParms, ThemeUtil, ThemeColorList, SerializeUtil,
+# EncryptUtil(+nested CipherParms). Stage B (phase18): the SAF cluster,
+# 14 class files — SafFile(+nested SafFileListInfo), SafManager,
+# LocalMountPoint(+nested LocalMountPointListItem),
+# Preference.DirectorySelectPreference(+its 9-file anonymous/nest set).
+# The surviving aar bytecode keeps its incoming REFERENCES (they
 # re-link onto the in-repo source classes at dex time); the strip only
 # removes the DEFINITIONS. Duplicate FQCNs must never ship — phase06
 # ICCE lesson.
@@ -37,15 +41,14 @@
 # Reproducibility: ASM remap output is deterministic given the ASM
 # version; the OUTER aar is assembled in entry order with passthrough
 # ZipInfos (the same discipline as bcprov's strip jar) and passthrough
-# bytes for untouched entries. KNOWN GAP (phase17-review, deferred):
-# the INNER classes.jar rebuilt by the Java tool uses new ZipEntry(name)
-# WITHOUT the source ZipInfo, so its 203 entry timestamps are regen-
-# time stamps — content-deterministic but NOT byte-deterministic, and
-# a content-neutral re-run flips the aar's sha256 in
-# scripts/lib-fingerprints.txt. The fingerprints gate turns that loud.
-# Fix at the next INTENTIONAL rebuild (phase18 stage B): pass the source
-# ZipInfo (or a fixed epoch) through in the Java tool, mirroring the
-# outer passthrough at the python stage.
+# bytes for untouched entries. PHASE18: the KNOWN GAP from phase17-
+# review is CLOSED — the INNER classes.jar rebuilt by the Java tool now
+# carries the SOURCE entry's ZipInfo (timestamp + attrs) through on
+# every putNextEntry (fixed-epoch fallback only for genuinely-new
+# entries, of which there are none), so a content-neutral re-run is
+# BYTE-IDENTICAL; only an intentional content change flips the sha256
+# in scripts/lib-fingerprints.txt, and the fingerprints gate turns
+# unintended drift loud.
 #
 # Requires on the classpath: ASM 9.x core+commons. The gradle cache
 # holds org.ow2.asm:asm:9.2/9.6; the script locates them automatically
@@ -134,6 +137,22 @@ public class RelinkSlf4j {
                 "bin/imageviewtouch.jar",
                 "bin/jarlist.cache");
         List<String> written = new ArrayList<>();
+        java.util.function.BiFunction<ZipEntry, String, ZipEntry> entryFor =
+                (e, name) -> {
+                    // phase18 reproducibility: carry the SOURCE entry's
+                    // timestamp + attrs through (mirrors the outer aar
+                    // python passthrough), so a content-neutral rerun is
+                    // byte-identical. Fixed-epoch 1980-01-01 fallback for
+                    // an entry with no source (none exist today).
+                    ZipEntry ne = new ZipEntry(name);
+                    if (e != null) {
+                        ne.setTime(e.getTime());
+                        ne.setSize(e.getSize());
+                    } else {
+                        ne.setTime(315532800000L); // 1980-01-01T00:00:00Z, zip epoch floor
+                    }
+                    return ne;
+                };
         try (ZipFile zin = new ZipFile(in.toFile());
              ZipOutputStream zout = new ZipOutputStream(Files.newOutputStream(out))) {
             var entries = zin.entries();
@@ -145,15 +164,15 @@ public class RelinkSlf4j {
                     continue;
                 }
                 if (strip.contains(name)) {
-                    // phase17 stage-A': definition removed — in-repo source
-                    // owns the FQCN now. Survivors' references re-link at
-                    // dex time.
+                    // phase17 stage-A'/phase18 stage-B': definition removed —
+                    // in-repo source owns the FQCN now. Survivors' references
+                    // re-link at dex time.
                     stripped++;
                     continue;
                 }
                 if (!name.endsWith(".class")) {
                     // passthrough non-class entries (incl. nested jars — verified clean of slf4j)
-                    zout.putNextEntry(new ZipEntry(name));
+                    zout.putNextEntry(entryFor.apply(e, name));
                     try (InputStream is = zin.getInputStream(e)) {
                         is.transferTo(zout);
                     }
@@ -163,7 +182,7 @@ public class RelinkSlf4j {
                 }
                 byte[] orig = zin.getInputStream(e).readAllBytes();
                 if (!containsBytes(orig, FROM)) {
-                    zout.putNextEntry(new ZipEntry(name));
+                    zout.putNextEntry(entryFor.apply(e, name));
                     zout.write(orig);
                     copied++;
                     written.add(name);
@@ -173,7 +192,7 @@ public class RelinkSlf4j {
                 ClassWriter cw = new ClassWriter(0); // no frames recomputation needed: same-pool mapping, D8 recomputes anyway
                 cr.accept(new ClassRemapper(cw, SLF4J_REMAPPER), 0);
                 byte[] outb = cw.toByteArray();
-                zout.putNextEntry(new ZipEntry(name));
+                zout.putNextEntry(entryFor.apply(e, name));
                 zout.write(outb);
                 remapped++;
                 written.add(name);
@@ -207,6 +226,8 @@ EOF
 # phase17 Stage A' strip set — the 13 ported leaf FQCNs (18 class files:
 # nested members counted). In-repo source now defines these; the aar
 # must not, or the APK ships duplicate classes shadowed by dex order.
+# phase18 Stage B strip set — the 4 SAF-cluster FQCNs (14 class files
+# incl. the DirectorySelectPreference nest) joins the same mechanism.
 STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
 com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
 com/sentaroh/android/Utilities/ThreadCtrl.class
@@ -224,7 +245,21 @@ com/sentaroh/android/Utilities/ThemeUtil.class
 com/sentaroh/android/Utilities/ThemeColorList.class
 com/sentaroh/android/Utilities/SerializeUtil.class
 com/sentaroh/android/Utilities/EncryptUtil.class
-com/sentaroh/android/Utilities/EncryptUtil\$CipherParms.class"
+com/sentaroh/android/Utilities/EncryptUtil\$CipherParms.class
+com/sentaroh/android/Utilities/SafFile.class
+com/sentaroh/android/Utilities/SafFile\$SafFileListInfo.class
+com/sentaroh/android/Utilities/SafManager.class
+com/sentaroh/android/Utilities/LocalMountPoint.class
+com/sentaroh/android/Utilities/LocalMountPoint\$LocalMountPointListItem.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$1.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$2.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$3.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$4.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$5.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$5\$1.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$MySavedState.class
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$MySavedState\$1.class"
 
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
@@ -286,9 +321,9 @@ print('org/slf4j referencing classes:', len(refs), '(should be 0)')
 print('non-class entries remaining:', bad_root or 'NONE')
 assert not defs and not refs, 'slf4j contamination survived'
 assert not bad_root, 'cruft entries survived inside classes.jar'
-# phase17 stage-A': the ported leaf FQCNs must have NO surviving
-# DEFINITION inside the aar (in-repo source owns them; duplicate
-# definitions ship the phase06 ICCE trap)
+# phase17 stage-A'/phase18 stage-B' FQCN ownership: the ported classes
+# must have NO surviving DEFINITION inside the aar (in-repo source owns
+# them; duplicate definitions ship the phase06 ICCE trap)
 STRIP = [
  'com/sentaroh/android/Utilities/NotifyEvent.class',
  'com/sentaroh/android/Utilities/NotifyEvent$NotifyEventListener.class',
@@ -308,6 +343,20 @@ STRIP = [
  'com/sentaroh/android/Utilities/SerializeUtil.class',
  'com/sentaroh/android/Utilities/EncryptUtil.class',
  'com/sentaroh/android/Utilities/EncryptUtil$CipherParms.class',
+ 'com/sentaroh/android/Utilities/SafFile.class',
+ 'com/sentaroh/android/Utilities/SafFile$SafFileListInfo.class',
+ 'com/sentaroh/android/Utilities/SafManager.class',
+ 'com/sentaroh/android/Utilities/LocalMountPoint.class',
+ 'com/sentaroh/android/Utilities/LocalMountPoint$LocalMountPointListItem.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$1.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$2.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$3.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$4.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$5.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$5$1.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$MySavedState.class',
+ 'com/sentaroh/android/Utilities/Preference/DirectorySelectPreference$MySavedState$1.class',
 ]
 leftover = [n for n in cj.namelist() if n in set(STRIP)]
 print('stage-A strip leftovers:', leftover or 'NONE')
