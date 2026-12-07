@@ -55,9 +55,17 @@ CommonLogUtil:
 CommonLogFileListDialogFragment:
 - `APPLICATION_TAG = "LogFileManagement"` (ConstantValue; acc static final)
 - `MAIL_TO = "gm.developer.fhoshino@gmail.com"`
-- int consts: 131073 (input type multiline|cap...), 262144 (?), 268435456
-  (0x10000000 window flag) — resolve semantics when porting.
-- `\n` in createTempLogFile/confirmDeleteLogFilerequires raw newline literal.
+- int consts: 131073 (0x20001 = TYPE_CLASS_TEXT |
+  TYPE_TEXT_FLAG_MULTI_LINE — EditText.setInputType,
+  getProblemDescription), 262144 (createTempLogFile copy-buffer
+  byte[] size), 268435456 = 0x10000000 (Intent.setFlags
+  FLAG_ACTIVITY_NEW_TASK at 4 sites (sendPasswordMail,
+  sendLogFileToDeveloper, showLogFile, the $31 thread's zip-send) —
+  post-landing review correction: NOT a window flag; the census
+  guessed "window flag" and never resolved it — the port sites +
+  zero-divergence ldc pins settle the semantics).
+- raw `\n` ldc literals in createTempLogFile (file-path separator
+  lines) and confirmDeleteLogFile (delete_list `sep`).
 
 CommonLogConstants:
 - `LOG_FILE_BUFFER_SIZE` int 1048576 — the only member.
