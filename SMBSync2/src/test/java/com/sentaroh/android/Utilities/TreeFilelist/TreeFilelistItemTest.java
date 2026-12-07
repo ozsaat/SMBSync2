@@ -2,7 +2,6 @@ package com.sentaroh.android.Utilities.TreeFilelist;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -147,7 +146,6 @@ public class TreeFilelistItemTest {
         assertFalse(it.isTriState());
         assertTrue(it.isEnableItem());
         assertFalse(it.isEncrypted());
-        assertNotNull(it);
         // setLastModified round trip
         it.setLastModified(123L);
         assertEquals(123L, it.getLastModified());

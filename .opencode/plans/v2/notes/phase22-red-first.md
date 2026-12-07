@@ -38,10 +38,18 @@ change; these were my census-prose errors, not aar surprises.
 | NsdSmbNameResolution (test-set shadow) | SMB_SERVICE_TYPE "_smb._tcp." → "_smb._tcp" (trailing dot dropped) | nsdServiceTypeIsTheFullyQualifiedSmbType | RED |
 | CustomContextMenu (test-set shadow, with verbatim CustomContextMenuItem dependency copy) | addMenuItem(int,int) overload removed | menuBuilderHasTheSixAddMenuItemOverloads | RED |
 
-Gradle red run: 9 targeted failures across the 4 suites
-(TEST-*.xml in .verify/phase22/red-first/). Green-on-old re-verified
-immediately after mutant removal (BUILD SUCCESSFUL, 35 tests, same
-skips).
+Gradle red run: 9 failures across the 4 suites (TEST-*.xml in
+.verify/phase22/red-first/) — 7 TARGETED (2+3+1+1 per the table) + 2
+COLLATERAL from the coarse-shadow nature of two mutants: the NSD and
+CustomContextMenu test-set shadows were hand-stubbed minimum sources
+(only the pin-relevant members), so unrelated surface pins
+(nsdListenerNestKeepsTheFrozenDiscoveryShape — NoSuchFieldException:
+discoveryListener; menuBuilderCtorTakesResourcesAndSupportFragmentManager
+— NoSuchMethodException on the stub's ctor) also went red. Post-landing
+test-review correction: those 2 reds prove the SHADOWING mechanism (the
+test classpath picked the mutant over the aar), not the specific
+constant/overload pins; the targeted reds the table names are the
+mutations' own pins. Notes amended; retained XMLs unchanged.
 
 ## Never-red pins (honestly reported)
 

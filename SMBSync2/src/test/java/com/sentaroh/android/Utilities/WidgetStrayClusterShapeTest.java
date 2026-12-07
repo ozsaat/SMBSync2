@@ -34,7 +34,7 @@ import org.junit.Test;
  *   contract + WebView canScroll carve-out (structural pins; motion
  *   behaviour is device-gated).
  * - CustomSpinnerAdapter: ArrayAdapter<String> subclass with the
- *   frozen getView override; 17301506 (0x01080022 =
+ *   frozen getView override; 17301506 (0x01080002 =
  *   android.R.drawable.arrow_down_float) + compound padding 10 are
  *   ldc-census pins (rendering device-gated).
  * - NonWordwrap{TextView,Button}: identical state shape, protected

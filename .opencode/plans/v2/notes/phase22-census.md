@@ -232,9 +232,11 @@ census + phase section reference below.
   black, enabled) / -7829368 (0xFF888888 grey, disabled) — TEXT colour
   ints, not window flags (phase20 precedent family).
 - ContextButtonUtil: gravity literals 80 (BOTTOM), 83
-  (BOTTOM|CENTER_HORIZONTAL), 100-dip y-offset in Toast.setGravity
-  (80, 0, 100) label-toast; offsetY 0; popup anchor int 2 at
-  showPopupMessageAsUpAnchorView.
+  (BOTTOM|LEFT — docs-lens correction: bottom=80 | left=3; NOT
+  BOTTOM|CENTER_HORIZONTAL which is 81), 100-px y-offset in
+  Toast.setGravity(80, 0, 100) label-toast (Toast.setGravity offsets
+  are PIXELS — docs-lens correction: not dips); offsetY 0; popup
+  anchor int 2 at showPopupMessageAsUpAnchorView.
 - CustomViewPager: reflection field name literal `"mScroller"`;
   WebView special-case returns false in canScroll.
 - NsdSmbNameResolution: SMB_SERVICE_TYPE = **"_smb._tcp."** (trailing
@@ -260,7 +262,8 @@ census + phase section reference below.
   line 134 then `return tlf==null?...`) — latent NPE for unrecognized
   URIs (freeze verbatim; a fix would be a behaviour change).
 - CustomSpinnerAdapter: hardcoded drawable int **17301506**
-  (0x01080022 = android.R.drawable.arrow_down_float) + compound
+  (0x01080002 = android.R.drawable.arrow_down_float — docs-lens
+  correction on the hex; name verified against android.jar) + compound
   padding 10 px.
 - CustomTextViewFilter: width<=0 returns source unchanged;
   Layout.getDesiredWidth measure loop; appends "\n" on wrap break;

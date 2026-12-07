@@ -45,20 +45,41 @@ public class ShellCommandUtilTest {
     }
 
     @Test
-    public void executeShellCommandJoinsMultiLineStdoutVerbatim()
+    public void executeShellCommandKeepsLineSuffixOnSingleLineOutput()
             throws Exception {
         // the aar's exec(String) tokenizes on whitespace with NO
         // shell interpretation — multi-line producers must be single
-        // commands. On POSIX, `yes` is a stream; `head` needs args.
-        // Use a multi-line-producing single token: the JVM's own
-        // java is overkill — `date` yields ONE line. Portable pick:
-        // the harness's `uname` kernel banner: single token, one
-        // line with predictable trailing newline only.
+        // commands or executable scripts. `uname` is the portable
+        // single-line producer: one line, trailing newline kept.
         String out = ShellCommandUtil.executeShellCommand("uname");
         assertTrue(out != null);
-        assertTrue("multi-line join keeps the trailing \\n: " + out,
+        assertTrue("line suffix keeps the trailing \\n: " + out,
                 out.endsWith("\n"));
         assertTrue("non-empty kernel name expected", out.trim().length() > 0);
+    }
+
+    @Test
+    public void executeShellCommandJoinsMultiLineStdoutVerbatim()
+            throws Exception {
+        // exec(String) tokenizes on whitespace (no shell) — a multi-
+        // line producer must be a single executable token: a
+        // shebang script in a temp dir (test-review finding: the
+        // old `uname`-only pin overstated "multi-line").
+        File dir = java.nio.file.Files.createTempDirectory(
+                "smbsync2-shelltest2").toFile();
+        File script = new File(dir, "multi-line.sh");
+        java.nio.file.Files.write(script.toPath(),
+                "#!/bin/sh\nprintf 'a\\nb\\n'\n".getBytes(
+                        java.nio.charset.StandardCharsets.US_ASCII));
+        script.setExecutable(true);
+        try {
+            String out = ShellCommandUtil
+                    .executeShellCommand(script.getAbsolutePath());
+            assertEquals("a\nb\n", out);
+        } finally {
+            script.delete();
+            dir.delete();
+        }
     }
 
     @Test
@@ -103,7 +124,11 @@ public class ShellCommandUtilTest {
         // PATH that answers `id` — the aar contract returns/throws
         // rather than hanging. Guard: only meaningful when su is
         // ABSENT; a desktop /usr/bin/su would prompt (interactive),
-        // so skip when any su binary is resolvable.
+        // so skip when any su binary is resolvable. Probe list:
+        // PATH lookup cannot use `command -v` (a shell BUILTIN —
+        // Runtime.exec needs a binary) — walk the PATH for an `su`
+        // executable instead (test-review finding: the old probe
+        // threw IOException on exactly the su-less hosts it guarded).
         Assume.assumeTrue("host has an su on PATH — cannot pin the"
                 + " no-root branch deterministically",
                 new File("/usr/bin/su").exists() == false
@@ -130,10 +155,20 @@ public class ShellCommandUtilTest {
         assertFalse(ShellCommandUtil.isSuperUserAvailable());
     }
 
-    private static String whichSu() throws Exception {
-        String path = ShellCommandUtil
-                .executeShellCommand("command -v su");
-        path = path == null ? "" : path.trim();
-        return path.isEmpty() ? null : path;
+    // PATH walk for a resolvable `su` executable — Runtime.exec-safe
+    // (no shell builtins), catches the /usr/local/su-style installs
+    // the hardcoded /usr/bin check misses.
+    private static String whichSu() {
+        String path = System.getenv("PATH");
+        if (path == null) {
+            return "/usr/bin/su";
+        }
+        for (String dir : path.split(":")) {
+            File f = new File(dir, "su");
+            if (f.exists() && f.canExecute()) {
+                return f.getPath();
+            }
+        }
+        return null;
     }
 }

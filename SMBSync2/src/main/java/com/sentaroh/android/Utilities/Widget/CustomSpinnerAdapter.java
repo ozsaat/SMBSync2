@@ -16,9 +16,10 @@ import android.widget.TextView;
  * class's ArrayAdapter parent, keep the surface).
  *
  * Upstream quirks FROZEN verbatim:
- * - hardcoded drawable int 17301506 (0x01080022 =
- *   android.R.drawable.arrow_down_float) — drawn on EVERY getView
- *   bind, left slot only;
+ * - hardcoded drawable int 17301506 (0x01080002 =
+ *   android.R.drawable.arrow_down_float — docs-lens correction on
+ *   the hex expansion; the name is verified against android.jar)
+ *   — drawn on EVERY getView bind, left slot only;
  * - compound drawable padding 10 (px, not dip);
  * - the getView convertView branch REUSES the incoming view when
  *   non-null WITHOUT re-binding text — only the null-branch calls

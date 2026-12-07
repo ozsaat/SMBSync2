@@ -26,9 +26,10 @@ import com.sentaroh.android.Utilities.Dialog.CommonDialog;
  *
  * Upstream quirks FROZEN verbatim:
  * - gravity literals are raw ints: 80 (Gravity.BOTTOM), 83
- *   (BOTTOM|CENTER_HORIZONTAL) with the 100-dip y-offset in
- *   setGravity(80, 0, 100) — the toast family sits 100 dips below
- *   top, anchored by the label toast contract;
+ *   (BOTTOM|LEFT — docs-lens correction: NOT BOTTOM|CENTER_HORIZONTAL,
+ *   which is 81) with the 100-px y-offset in setGravity(80, 0, 100)
+ *   — Toast.setGravity offsets are PIXELS (docs-lens correction: not
+ *   dips); the label toast anchors bottom-left 100 px below;
  * - the showPopupMessageAsUpAnchorView position argument is the raw
  *   int 2 (WrongConstant-suppressed shape);
  * - positionToast computes viewHeight * 2 as the Y base — the
@@ -74,8 +75,8 @@ public class ContextButtonUtil {
     }
 
     // raw 0s = MeasureSpec.UNSPECIFIED for both axes + gravity ints
-    // 80/83 (BOTTOM / BOTTOM|CENTER_HORIZONTAL) — verbatim aar
-    // bytecode-literals (phase20 family)
+    // 80/83 (BOTTOM / BOTTOM|LEFT) — verbatim aar bytecode-literals
+    // (phase20 family)
     @SuppressLint("WrongConstant")
     public static void positionToast(Toast toast, View view, Window window, int offsetX, int offsetY) {
         Rect rect = new Rect();
