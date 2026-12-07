@@ -250,7 +250,16 @@ EOF
 # files incl. anonymous/nest members) joins the same mechanism.
 # phase21 Stage E strip set — the 6 log-cluster FQCNs (47 class files
 # incl. the dialog's 33 anonymous + 2 nested-listener pairs) joins the
-# same mechanism.
+# same mechanism. phase22 Stage F strip set — the widget + stray
+# cluster joins too: 33 PORTED defs (Widget live nine: CustomSpinnerAdapter,
+# CustomTextView(+Filter), CustomViewPager(+$1+MyScroller),
+# CustomViewPagerAdapter, NonWordwrapButton, NonWordwrapTextView;
+# TreeFilelist seven; ContextButton three; ContextMenu nine; strays
+# five: NsdSmbNameResolution(+$1+$1$1), ShellCommandUtil,
+# ContentProviderUtil) + 8 DEAD defs stripped-without-port
+# (OverScrollEffectViewPager nest x5, CustomTabContentView,
+# ExtendImageViewTouch(+$1) — zero-reference corpses, census
+# .opencode/plans/v2/notes/phase22-census.md).
 STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
 com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
 com/sentaroh/android/Utilities/ThreadCtrl.class
@@ -410,7 +419,48 @@ com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$31.class
 com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$31\$1.class
 com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$32.class
 com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$33.class
-com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$SaveViewContents.class"
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$SaveViewContents.class
+com/sentaroh/android/Utilities/Widget/CustomSpinnerAdapter.class
+com/sentaroh/android/Utilities/Widget/CustomTextView.class
+com/sentaroh/android/Utilities/Widget/CustomTextViewFilter.class
+com/sentaroh/android/Utilities/Widget/CustomViewPager.class
+com/sentaroh/android/Utilities/Widget/CustomViewPager\$1.class
+com/sentaroh/android/Utilities/Widget/CustomViewPager\$MyScroller.class
+com/sentaroh/android/Utilities/Widget/CustomViewPagerAdapter.class
+com/sentaroh/android/Utilities/Widget/NonWordwrapButton.class
+com/sentaroh/android/Utilities/Widget/NonWordwrapTextView.class
+com/sentaroh/android/Utilities/Widget/OverScrollEffectViewPager.class
+com/sentaroh/android/Utilities/Widget/OverScrollEffectViewPager\$1.class
+com/sentaroh/android/Utilities/Widget/OverScrollEffectViewPager\$MyOnPageChangeListener.class
+com/sentaroh/android/Utilities/Widget/OverScrollEffectViewPager\$OverscrollEffect.class
+com/sentaroh/android/Utilities/Widget/OverScrollEffectViewPager\$OverscrollEffect\$1.class
+com/sentaroh/android/Utilities/Widget/CustomTabContentView.class
+com/sentaroh/android/Utilities/Widget/ExtendImageViewTouch.class
+com/sentaroh/android/Utilities/Widget/ExtendImageViewTouch\$1.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistItem.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter\$1.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter\$2.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter\$3.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter\$4.class
+com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter\$ViewHolder.class
+com/sentaroh/android/Utilities/ContextButton/ContextButtonUtil.class
+com/sentaroh/android/Utilities/ContextButton/ContextButtonUtil\$1.class
+com/sentaroh/android/Utilities/ContextButton/ContextButtonUtil\$2.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenu.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuAdapter.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuAdapter\$ViewHolder.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuFragment.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuFragment\$1.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuFragment\$2.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem\$CustomContextMenuOnClickListener.class
+com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem\$CustomContextMenuOnCleanupListener.class
+com/sentaroh/android/Utilities/NsdSmbNameResolution.class
+com/sentaroh/android/Utilities/NsdSmbNameResolution\$1.class
+com/sentaroh/android/Utilities/NsdSmbNameResolution\$1\$1.class
+com/sentaroh/android/Utilities/ShellCommandUtil.class
+com/sentaroh/android/Utilities/ContentProviderUtil.class"
 
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
@@ -486,7 +536,7 @@ assert not bad_root, 'cruft entries survived inside classes.jar'
 leftover = [n for n in cj.namelist() if n in strip]
 print('stage-A/B/E strip leftovers:', leftover or 'NONE')
 assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
-assert len(strip) == 160, 'strip-set.txt must carry the 160 A\'+B+D+E entries (18+14+81+47) — drift from the phase17/18/20/21 contract'
+assert len(strip) == 201, 'strip-set.txt must carry the 201 A\'+B+D+E+F entries (18+14+81+47+41) — drift from the phase17/18/20/21/22 contract'
 kept = [n for n in z.namelist() if n.startswith('libs/')]
 print('embedded libs kept:', kept)
 PYEOF

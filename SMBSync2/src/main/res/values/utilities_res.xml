@@ -27,37 +27,17 @@
         <item name="android:spinnerStyle">@style/spinner_light</item>
         <item name="AppUsedTheme">1</item>
     </style>
-    <style name="spinner_light" parent="@android:style/Widget.Spinner"> 
+    <style name="spinner_light" parent="@android:style/Widget.Spinner">
         <item name="android:background">@drawable/spinner_color_background_light</item>
     </style>
     <style name="spinner_normal" parent="@android:style/Widget.Spinner">
         <item name="android:background">@drawable/spinner_color_background</item>
     </style>
-    <declare-styleable name="CustomTextView">
-	    <attr format="dimension" name="textSize"/>
-	
-	    <attr format="string" name="text"/>
-	    
-	    
-	</declare-styleable>
-    <declare-styleable name="OverscrollEffectViewPager">
-	    <!--
-	    determines the maximum amount of translation along the z-axis during the overscroll. 
-	    Default is 150.
-	    -->
-	    <attr format="dimension" name="translation"/>
-	
-	    <!-- Duration of animation when user releases the over scroll. Default is 400 ms. -->
-	    <attr format="integer" name="animation_duration"/>
-	    
-	    <!-- Angle of Image rotation. Default is 60 degree. -->
-	    <attr format="integer" name="rotation_angle">
-	    </attr>
-	    
-	    <!-- Overscroll effect mode. Default is rotate. -->
-	    <attr format="integer" name="effect_mode">
-		    <enum name="bounce" value="0"/>  
-	        <enum name="rotate" value="1"/>  
-		</attr>	        
-	</declare-styleable>
+    <!-- phase22: the CustomTextView and OverscrollEffectViewPager
+         declare-styleables were consumed from AAR CODE ONLY via
+         obtainStyledAttributes (phase19 census); the OverScroll
+         consumer was a zero-reference corpse stripped this phase,
+         and the CustomTextView port (CFR+javap-verified) reads no
+         styleables — both declarations removed with the last
+         consumers. -->
 </resources>
