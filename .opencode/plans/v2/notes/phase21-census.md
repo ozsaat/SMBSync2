@@ -110,6 +110,12 @@ verified against R.txt (all present).
   zip) — $31 Thread shapes; CommonDialog/showCommonDialog/getSupportFragmentManager
   references are androidx (post-phase20 sources).
 - rotate name: log_dir+logFileName+"_"+SDF(now)+".txt".
+- default log_limit_size = Integer.MIN_VALUE ⇒ `rotateLogFileConditional`
+  (logFile.length() >= limit) fires on EVERY putLogMsg until the app sets a
+  real limit — the app always does; tests/harness set 1 GiB. Quirk frozen.
+- ROTATE-after-CLOSE takes the `printWriter==null` branch (bare rename, NO
+  reopen); the full rotate (flush/close/rename/OPEN/housekeep) needs an open
+  writer. Reset-before-rotate in tests/harness.
 - LogFileListDialogFragment bundle keys: theme_id/retainInstance/
   showSaveButton/title/msgtext/enableMsg/subject (paired put/get tests land
   with port commit per phase20 precedent).
