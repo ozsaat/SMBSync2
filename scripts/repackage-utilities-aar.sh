@@ -240,6 +240,8 @@ EOF
 # must not, or the APK ships duplicate classes shadowed by dex order.
 # phase18 Stage B strip set — the 4 SAF-cluster FQCNs (14 class files
 # incl. the DirectorySelectPreference nest) joins the same mechanism.
+# phase20 Stage D strip set — the 9 dialog-cluster FQCNs (81 class
+# files incl. anonymous/nest members) joins the same mechanism.
 STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
 com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
 com/sentaroh/android/Utilities/ThreadCtrl.class
@@ -271,7 +273,88 @@ com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$4.class
 com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$5.class
 com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$5\$1.class
 com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$MySavedState.class
-com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$MySavedState\$1.class"
+com/sentaroh/android/Utilities/Preference/DirectorySelectPreference\$MySavedState\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonDialog.class
+com/sentaroh/android/Utilities/Dialog/CommonDialog\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonDialog\$2.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$2.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$3.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$4.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$5.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$6.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$7.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$7\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$8.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$9.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$9\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$10.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$10\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$11.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$11\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$12.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$12\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$13.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$14.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$15.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$15\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$15\$1\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$16.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$17.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$17\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$18.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$19.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$19\$1.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$20.class
+com/sentaroh/android/Utilities/Dialog/CommonFileSelector\$SavedViewContentsValue.class
+com/sentaroh/android/Utilities/Dialog/DialogBackKeyListener.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$3.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$4.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$5.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$6.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$7.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$8.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$9.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$10.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$10\$1.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$11.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$12.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$13.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$14.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$14\$1.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$14\$1\$1.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$15.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$16.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$16\$1.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$17.class
+com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment\$SavedViewContentsValue.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogAppFragment.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogAppFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogAppFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogAppFragment\$3.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogFragment.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/MessageDialogFragment\$3.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment\$3.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment\$4.class
+com/sentaroh/android/Utilities/Dialog/PasswordInputDialogFragment\$5.class
+com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment.class
+com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment\$3.class
+com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment\$4.class
+com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment.class
+com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$1.class
+com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$2.class
+com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$3.class"
 
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
@@ -339,14 +422,14 @@ print('org/slf4j referencing classes:', len(refs), '(should be 0)')
 print('non-class entries remaining:', bad_root or 'NONE')
 assert not defs and not refs, 'slf4j contamination survived'
 assert not bad_root, 'cruft entries survived inside classes.jar'
-# phase17 stage-A'/phase18 stage-B' FQCN ownership: the ported classes
-# must have NO surviving DEFINITION inside the aar (in-repo source owns
-# them; duplicate definitions ship the phase06 ICCE trap). The strip
-# list is single-sourced from strip-set.txt above.
+# phase17 stage-A'/phase18 stage-B/phase20 stage-D' FQCN ownership: the
+# ported classes must have NO surviving DEFINITION inside the aar
+# (in-repo source owns them; duplicate definitions ship the phase06
+# ICCE trap). The strip list is single-sourced from strip-set.txt above.
 leftover = [n for n in cj.namelist() if n in strip]
 print('stage-A/B strip leftovers:', leftover or 'NONE')
 assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
-assert len(strip) == 32, 'strip-set.txt must carry the 32 A\'+B entries (18+14) — drift from the phase17/18 contract'
+assert len(strip) == 113, 'strip-set.txt must carry the 113 A\'+B+D entries (18+14+81) — drift from the phase17/18/20 contract'
 kept = [n for n in z.namelist() if n.startswith('libs/')]
 print('embedded libs kept:', kept)
 PYEOF

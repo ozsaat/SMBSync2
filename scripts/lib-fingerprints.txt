@@ -1,4 +1,4 @@
 4038fe194bea8f095e6e7e1b0b7c4ddbe037601e35ff40b77bc595c023416f5c  Utilities-1.0.19.aar
 8ad3d6c95a4bf6d98c02252ecf0b7cd4c72ceb92e5f23b77ac56cf612ca2da60  bcprov-jdk18on-1.87_strip.jar
 9f9c83770a3666f702e1e62d26f8c3a128ebc91a0ee5714f55e82f40a2c9df26  MarkDownJ_0.4.jar
-ab1fc01cb8bf5acf7bdd95acee0abcfdc56c5e1b1c6a4e28cc19223796b0247b  Utilities-1.0.19-noslf4j.aar
+a6e871dc13db94950bb70309a7491c460e74b79df2332378908338d77b3d46e3  Utilities-1.0.19-noslf4j.aar

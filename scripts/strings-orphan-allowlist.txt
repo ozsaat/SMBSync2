@@ -21,6 +21,15 @@
 # +52 added, -9 swept (dead msgs_log_management_* duplicates of the live
 # aar msgs_log_file_list_* family, S7 one-family-per-concept).
 
+# phase20 (Stage D) ratchet-down — predicted and delivered: the 6 names
+# above graduated off this list the moment their aar-bytecode consumers
+# ported to app source (DialogBackKeyListener ->
+# msgs_dlg_hardkey_back_button; CommonFileSelector/FileSelectDialog
+# Fragment -> msgs_file_select_edit_dlg_{dir_not_created,directory_
+# not_selected,filename_not_specified}; PasswordInputDialogFragment ->
+# msgs_password_input_preference_{less_than_min_length,specify_new_
+# password}). 124 -> 118.
+# 
 app_name_for_notice_message
 msgs_audit_hostname_not_spec
 msgs_audit_hostport_not_spec
@@ -35,16 +44,12 @@ msgs_common_dialog_search
 msgs_common_dialog_warning
 msgs_cont_button_diabled_by_sync
 msgs_create_profile_error
-msgs_dlg_hardkey_back_button
 msgs_edit_sync_task_list_add_sync_task_btn_title
 msgs_export_import_pswd_btn_cancel
 msgs_file_select_edit_confirm_create_file
 msgs_file_select_edit_dlg_dir_create_file
 msgs_file_select_edit_dlg_dir_created
-msgs_file_select_edit_dlg_dir_not_created
-msgs_file_select_edit_dlg_directory_not_selected
 msgs_file_select_edit_dlg_directory_not_specified
-msgs_file_select_edit_dlg_filename_not_specified
 msgs_file_select_select_this_entry
 msgs_file_select_unselect_this_entry
 msgs_filelist_cancel
@@ -107,8 +112,6 @@ msgs_ntstatus_logon_failure_unknown_user_name_or_bad_password
 msgs_ntstatus_logon_failure_user_account_restriction
 msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer
 msgs_ntstatus_unsuccesful
-msgs_password_input_preference_less_than_min_length
-msgs_password_input_preference_specify_new_password
 msgs_prof_cont_label_sync
 msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal
 msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal
