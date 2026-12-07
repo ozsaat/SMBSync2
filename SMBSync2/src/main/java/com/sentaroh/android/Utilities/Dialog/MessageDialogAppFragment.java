@@ -49,7 +49,10 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  *
  * Upstream quirks FROZEN verbatim: no button-text bundle keys in
  * newInstance (unlike the support twin); the BUG-19917 workaround key;
- * terminateRequired-defaults-true self-cancel.
+ * terminateRequired-defaults-true self-cancel; the APPLICATION_TAG
+ * string is the WRONG class name ("MessageDialogFragment", no "App"
+ * — aar bytecode ldc, javap-verified; observable logcat surface,
+ * kept verbatim).
  */
 public class MessageDialogAppFragment extends DialogFragment {
     private static final boolean DEBUG_ENABLE = false;

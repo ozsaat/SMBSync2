@@ -1208,7 +1208,8 @@ public class CommonFileSelector extends DialogFragment {
         // WrongConstant: raw visibility ints (0=VISIBLE etc.) are the
         // verbatim aar bytecode-literals, family-wide in this port —
         // see the initViewWidget rationale above.
-        dlg_msg.setVisibility(0);        TextView dlg_cmp =
+        dlg_msg.setVisibility(0);
+        TextView dlg_cmp =
                 (TextView) this.mCreateDirDialog.findViewById(R.id.single_item_input_name);
         final Button btnOk =
                 (Button) this.mCreateDirDialog.findViewById(R.id.single_item_input_ok_btn);

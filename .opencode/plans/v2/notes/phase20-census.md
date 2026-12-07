@@ -67,7 +67,9 @@ ProgressBarDialog, all source by then).
   `com.sentaroh.android.SMBSync2.CustomDirectorySelectPreference`, a
   phase18-ported subclass).
 - ZERO survivor-aar references from outside the Preference package
-  (javap sweep over all 166 non-Dialog/non-Preference survivors).
+  (javap sweep over all 101 non-Dialog survivor class files
+  post-A/B, equivalently "all 189 pre-strip entries minus the
+  81 Dialog + 7 Preference strips").
   `PasswordInputPreference` does NOT reference
   `PasswordInputDialogFragment` (constant-pool verified) — the name
   similarity notwithstanding, they are independent implementations of
@@ -135,8 +137,11 @@ LogFileListDialogFragment, ActivitySettings-adjacent flows);
 `MessageDialogAppFragment` 3 (ActivitySettings, ShortcutAutoSync,
 ActivityIntentHandler — all FRAMEWORK-FragmentManager hosts);
 `ProgressBarDialogFragment` 1 (ActivityMain:2986 newInstance — but 14
-aar-survivor references: ZipUtil updateMsgText/updateProgress +
-CommonLogFileListDialogFragment dismiss); `ProgressSpinDialogFragment` 0
+aar-survivor references (member-REFERENCE count across the survivor
+classes' javap output: ~17 Methodref instructions, 12 unique member
+descriptors — ZipUtil updateMsgText/updateProgress +
+CommonLogFileListDialogFragment(+nests) newInstance/showDialog/
+dismiss)); `ProgressSpinDialogFragment` 0
 app (aar-internal only); `PasswordInputDialogFragment` 0 app;
 `FileSelectDialogFragment` 0 app (aar-internal only);
 `DialogBackKeyListener` 1 (SyncTaskUtil import + constructor use in
@@ -258,14 +263,18 @@ aar-internal consumers are CommonDialog (in-strip) and themselves.
    (double-invocation guard), sets cancellable AFTER showDialog
    (`showDialog` assigns mDialogCancellable post-commit — a benign race
    the original shipped with; kept).
-4. `ProgressBarDialogFragment.reInitViewWidget`: the cancel-button
-   re-enable branch assigns `setEnabled(true)` on BOTH arms (an upstream
-   copy-paste bug; byte-frozen — the else arm literally re-enables the
-   disabled button on config change. Ported verbatim, KDoc'd; fix is
-   phase30 progress-consolidation territory, not a port rider).
-   Ditto the dead `if (outState.isEmpty())` workaround body pattern —
-   it guards against the support-lib BUG-19917 empty-bundle crash and
-   costs nothing; kept (may be revisited in phase30's dialog rewrite).
+ 4. `ProgressBarDialogFragment.reInitViewWidget`: the cancel-button
+    re-enable branch assigns `setEnabled(true)` on BOTH arms (an upstream
+    copy-paste bug; byte-frozen — the else arm literally re-enables the
+    disabled button on config change. Ported verbatim, KDoc'd; fix is
+    phase30 progress-consolidation territory, not a port rider).
+    The SAME both-arms pattern exists in the Spin twin's $1 listener
+    (javap: 2x setEnabled in ProgressSpinDialogFragment$1) — frozen
+    there too, KDoc'd in the port. (Review-pass correction: quirk
+    list originally titled this under ProgressBar only.)
+    Ditto the dead `if (outState.isEmpty())` workaround body pattern —
+    it guards against the support-lib BUG-19917 empty-bundle crash and
+    costs nothing; kept (may be revisited in phase30's dialog rewrite).
 5. `MessageDialogFragment.onCancel` order: buttons looked up THEN
    performClick, AFTER terminateRequired guard — straightforward.
 6. `CommonFileSelector.putDlgMsg`: unlike the FileSelect twin it does
@@ -283,13 +292,19 @@ aar-internal consumers are CommonDialog (in-strip) and themselves.
 9. `CommonDialog.setDlgBoxSizeCompact`: nested ternary `w>h ? (w>800 ?
    (w>=1200 ? w/3*2 : 800) : -1) : -1` produces width=-1 for narrow/
    portrait windows (MATCH_PARENT) — frozen.
-10. `CommonDialog.showProgressSpinIndicator` uses theme-agnostic
-    framework `Dialog(a, 16973839)` — that raw int IS
-    `android.R.style.Theme_DeviceDefault_Dialog_NoTitle`-family
-    (`Theme.Dialog` era constant) — kept as raw int with named-constant
-    comment (framework jar proves 16973839 = Theme_DeviceDefault_Dialog_
-    NoTitle? VERIFY at port time via android.jar javap; keep raw-int
-    fidelity otherwise).
+ 10. `CommonDialog.showProgressSpinIndicator` uses theme-agnostic
+     framework `Dialog(a, 16973839)` — that raw int IS
+     `android.R.style.Theme_DeviceDefault_Dialog_NoTitle`-family
+     (`Theme.Dialog` era constant) — kept as raw int with named-constant
+     comment. VERIFY status (review-pass close-out): the android.jar
+     javap check was NOT executed — compile-time platform-jar access is
+     out of bounds for the port session (same posture as the phase18
+     AndroidResourceConstantEquivalenceTest: resource-id equality is
+     JVM-unprovable, the unit-test framework jar reassigns ids
+     sequentially; the named constant stays a DOCUMENTATION COMMENT,
+     never a substitution). CONSCIOUSLY OPEN, re-verifiable cheaply
+     by anyone with the compile-34 android.jar: `javap -constants`
+     the `android.R$style` entry and compare to 16973839.
 
 ## Device gates (stage-honest)
 
@@ -306,18 +321,30 @@ aar-internal consumers are CommonDialog (in-strip) and themselves.
   FileSelect's mp-limit branch are hardware-shaped); printed, never
   silently green.
 - JVM-pinnable oracles (land BEFORE the ports, red-first via
-  classpath-shadowing mutants, phase17/18 precedent):
-  - DialogBackKeyListener throttle-window state machine (pure decision
-    logic made testable via package-private seam? NO — keep 1:1; pin the
-    CONSTANT table + the onKey truth-table via a shadowing subclass
-    mutant instead).
-  - CommonFileSelector category constants (0/1/2).
-  - MessageDialog*(Bundle-key surface via newInstance round-trip on the
-    JVM — getArguments() is android-free; the support-era Bundle is
-    mocked by the unit-test android.jar — CAVEAT: getArguments()
-    triggers stub-only android.os.Bundle; NOT JVM-pinnable → constants
-    pinned as raw strings in the oracle (the descriptor freeze), the
-    Bundle behaviour is device-gated).
+  classpath-shadowing mutants, phase17/18 precedent). DELIVERED-AS
+  (review-pass amendments, honestly recorded — the mutant replay
+  transcript at .verify/phase20/red-first/transcript.md is the
+  authoritative account of what was actually red):
+  - DialogBackKeyListener throttle-window state machine: planned as
+    CONSTANT-table + onKey truth-table via shadowing subclass.
+    DELIVERED AS SHAPE-ONLY (signature + OnKeyListener impl + field
+    names/types): the ctor needs a live Context for Toast.makeText,
+    so no detached instance exists on the JVM; body mutants
+    (keycode 5, inverted action, 1500L->1501L) stayed GREEN — the
+    1500ms value and the decision body are member-diff +
+    device-gated surface, not oracle surface. LESSON for phase21+:
+    reflection oracles see shape, not bodies; only plan body pins
+    where a Context-free construction exists.
+  - CommonFileSelector category constants (0/1/2). DELIVERED
+    (genuine value pin via getField().getInt(null); proven red
+    against the rename/value mutant).
+  - MessageDialog*(Bundle-key surface): getArguments() triggers
+    stub-only android.os.Bundle; NOT JVM-pinnable via round-trip →
+    the key constants pinned as PAIRED put/get LITERALS in the
+    ported source text (bundleKeyLiterals_roundTripInSameFile —
+    added in the review pass when the original prose-only
+    "delivery" was flagged), the Bundle behaviour is device-gated.
   - FileSelect/CommonFileSelector SavedViewContentsValue field-name
     surfaces (reflection shape pin, package-private — pins the
     misspelled `mainDailog*` names, ports must not "fix" them).
+    DELIVERED (proven red against the typo-"fix" mutant).

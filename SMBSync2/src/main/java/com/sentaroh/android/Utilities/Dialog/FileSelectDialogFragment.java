@@ -80,9 +80,10 @@ import java.util.Locale;
  * - the misspelled SavedViewContentsValue fields mainDailog*
  *   (package-private shape surface, pinned by
  *   DialogClusterConstantsTest);
- * - ApplicationTag string is the WRONG class name
- *   ("FileSelectDialogFragment" on the CommonFileSelector twin and
- *   vice versa is aar-wide) — kept;
+ * - ApplicationTag string is the WRONG class name on the
+ *   CommonFileSelector twin only ("FileSelectDialogFragment" there,
+ *   javap-verified; this class's own tag is correct-for-itself —
+ *   both twins' tags read the same 24-char literal, kept verbatim);
  * - the empty-if mRestartStatus block in onResume — kept;
  * - KeyEvent raw 66 (KEYCODE_ENTER) swallow in the filename field.
  *

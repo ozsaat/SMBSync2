@@ -281,6 +281,78 @@ public class DialogClusterConstantsTest {
         }
     }
 
+    /**
+     * Bundle-key literal table, pinned as PAIRED write/read literals in
+     * the ported SOURCE TEXT (the census's "constants pinned as raw
+     * strings in the oracle" promise, mechanically delivered — the
+     * review pass that landed phase20 found the original delivery was
+     * KDoc prose only). Rationale: the keys are inline ldc-equivalent
+     * string literals in the class bodies — invisible to reflection and
+     * to the stubbed android.os.Bundle (getArguments()/getString throw
+     * "not mocked" on the JVM, so a newInstance round-trip oracle is
+     * impossible without Robolectric — phase21+ decision). A put/get
+     * LITERAL MISMATCH (a future edit forking the write/read pair, e.g.
+     // "cleanup"-renaming one side of "cacelTitleInit") is exactly the
+     * silent-drift this oracle catches: the literal must appear at
+     * least once in a putX and once in a getX call inside the SAME
+     * file. Source-location: Gradle runs unit tests with the MODULE
+     * dir as working dir, so the source tree is at
+     * src/main/java/com/sentaroh/android/Utilities/Dialog/.
+     */
+    @Test
+    public void bundleKeyLiterals_roundTripInSameFile() throws Exception {
+        String dir = "src/main/java/com/sentaroh/android/Utilities/Dialog";
+        // key -> files that must carry BOTH a putLiteral and getLiteral
+        String[][] pairs = {
+            { "MessageDialogFragment.java", "title", "msgtext", "type",
+                "negative", "button_text_ok", "button_text_cancel" },
+            { "MessageDialogAppFragment.java", "title", "msgtext", "type",
+                "negative" },
+            { "ProgressBarDialogFragment.java", "cacelTitleInit",
+                "cacelTitlePressed" },
+            { "ProgressSpinDialogFragment.java", "cacelTitleInit",
+                "cacelTitlePressed" },
+            { "PasswordInputDialogFragment.java", "min_length" },
+            { "FileSelectDialogFragment.java", "lurl", "ldir", "filename",
+                "title", "enableCreate", "fileOnly", "directoryOnly",
+                "includeRoot", "hideMp", "singleSelect",
+                "selectedFilePathWithMountPoint", "hideHiddenDirsFiles",
+                "debug" },
+            { "CommonFileSelector.java", "lmp", "ldir", "filename",
+                "title", "selectCat", "enableCreate", "hideMp",
+                "singleSelect", "includeMp",
+                "selectedFilePathWithMountPoint", "hideHiddenDirsFiles",
+                "debug" },
+        };
+        for (String[] row : pairs) {
+            String src = new String(java.nio.file.Files.readAllBytes(
+                    java.nio.file.Paths.get(dir, row[0])), "UTF-8");
+            for (int i = 1; i < row.length; i++) {
+                String key = "\"" + row[i] + "\"";
+                assertTrue(row[0] + ": put*(" + key + ") literal missing",
+                        src.matches("(?s).*put[A-Za-z]+\\(" + "\\Q"
+                                + key + "\\E" + ".*"));
+                assertTrue(row[0] + ": get*(" + key + ") literal missing",
+                        src.matches("(?s).*get[A-Za-z]+\\(" + "\\Q"
+                                + key + "\\E" + ".*"));
+            }
+        }
+        // the 19917 workaround key: written in 7 files (the instance
+        // state holders), verbatim everywhere
+        for (String cn : new String[] { "MessageDialogFragment.java",
+                "MessageDialogAppFragment.java",
+                "ProgressBarDialogFragment.java",
+                "ProgressSpinDialogFragment.java",
+                "PasswordInputDialogFragment.java",
+                "FileSelectDialogFragment.java",
+                "CommonFileSelector.java" }) {
+            String src = new String(java.nio.file.Files.readAllBytes(
+                    java.nio.file.Paths.get(dir, cn)), "UTF-8");
+            assertTrue(cn + ": WORKAROUND_FOR_BUG_19917_KEY literal missing",
+                    src.contains("\"WORKAROUND_FOR_BUG_19917_KEY\""));
+        }
+    }
+
     // ---- SavedViewContentsValue field-name surfaces ------------------------
 
     @Test
@@ -397,16 +469,11 @@ public class DialogClusterConstantsTest {
     }
 
     @Test
-    public void commonDialog_toPixelReturnsFloatAppliesDimension()
+    public void commonDialog_toPixelKeepsStaticFinalFloatShape()
             throws Exception {
-        Class<?> klass = Class.forName(
-                "com.sentaroh.android.Utilities.Dialog.CommonDialog");
-        Method tp = null;
-        for (Method m : klass.getMethods()) {
-            if (m.getName().equals("toPixel")) {
-                tp = m;
-            }
-        }
+        Method tp = findAny(Class.forName(
+                "com.sentaroh.android.Utilities.Dialog.CommonDialog"),
+                "toPixel");
         assertEquals(float.class, tp.getReturnType());
         assertTrue(Modifier.isStatic(tp.getModifiers()));
         assertTrue(Modifier.isFinal(tp.getModifiers()));
