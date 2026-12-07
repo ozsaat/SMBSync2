@@ -59,4 +59,7 @@ NOT exercised end-to-end this session (disclosed, not silent):
   census). No app call sites today.
 
 Gate rows at commit time: ALL GREEN (verify full layer), device row
-alive, 297 tests / 0 failures / 2 disclosed su-probe skips.
+alive, 297 tests / 0 failures / 2 disclosed su-probe skips. (Count
+at commit c994bdc4; the e355f453 review commit added one more oracle —
+executeShellCommandJoinsMultiLineStdoutVerbatim — so the final phase22
+state is 298 executed / 0 failures / 2 skips.)

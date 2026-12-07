@@ -53,6 +53,22 @@ Dispositions (census decisions on evidence):
   net effect identical to MISSION_V2's phase23 intent, no interaction.
 - CustomTextViewFilter: port (live, CustomTextView-referenced).
 
+Post-landing-review S9 disclosure (fresh-eyes re-derivation): the
+sweep removed the APP copies of tab_widget1.xml (+ layout-large-v4
+twin) and both declare-styleables, but the AAR'S OWN `res/` directory
+(still ships through the phase19-documented passthrough) continues to
+bundle `res/layout/tab_widget1.xml` + `res/layout-large-v4/
+tab_widget1.xml` into the merged APK resource table until phase24
+deletes the aar wholesale (verified post-landing: `aapt2 dump
+resources` on the phase22 APK lists layout/tab_widget1 +
+id/tab_widget1_textview; `javap` over all 20 SURVIVOR aar classes
+shows the only R-symbols they touch are the password_input_preference*
+family — tab_widget1 is referenced by NOTHING, app or aar bytecode;
+the classes.jar strip cannot touch aar res/, same boundary as the
+embedded ImageViewTouch jar at phase23). Expected state for phase24's
+zero-aar-names assertion: these two layout names (and the aar's other
+res/ baggage) vanish when the aar does — not before.
+
 ### TreeFilelist cluster — 7 defs, ALL port
 
 TreeFilelistItem (serializable, serialVersionUID=1L pinned),
