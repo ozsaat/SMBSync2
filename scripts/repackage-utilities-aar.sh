@@ -33,6 +33,12 @@
 # 14 class files — SafFile(+nested SafFileListInfo), SafManager,
 # LocalMountPoint(+nested LocalMountPointListItem),
 # Preference.DirectorySelectPreference(+its 9-file anonymous/nest set).
+# Stage D (phase20): the Dialog cluster, 81 class files. Stage E
+# (phase21): the LogUtil cluster, 47 class files — CommonLogConstants,
+# CommonLogFileListItem, CommonLogUtil(+comparator), CommonLogWriter
+# (+thread+comparator), CommonLogFileListAdapter(+listener+ViewHolder),
+# CommonLogFileListDialogFragment(+33 anonymous, 2 nested-listener
+# pairs, SaveViewContents).
 # The surviving aar bytecode keeps its incoming REFERENCES (they
 # re-link onto the in-repo source classes at dex time); the strip only
 # removes the DEFINITIONS. Duplicate FQCNs must never ship — phase06
@@ -242,6 +248,9 @@ EOF
 # incl. the DirectorySelectPreference nest) joins the same mechanism.
 # phase20 Stage D strip set — the 9 dialog-cluster FQCNs (81 class
 # files incl. anonymous/nest members) joins the same mechanism.
+# phase21 Stage E strip set — the 6 log-cluster FQCNs (47 class files
+# incl. the dialog's 33 anonymous + 2 nested-listener pairs) joins the
+# same mechanism.
 STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
 com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
 com/sentaroh/android/Utilities/ThreadCtrl.class
@@ -354,7 +363,54 @@ com/sentaroh/android/Utilities/Dialog/ProgressBarDialogFragment\$4.class
 com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment.class
 com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$1.class
 com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$2.class
-com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$3.class"
+com/sentaroh/android/Utilities/Dialog/ProgressSpinDialogFragment\$3.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogConstants.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListItem.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogUtil.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogUtil\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogWriter.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogWriter\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogWriter\$2.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListAdapter.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListAdapter\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListAdapter\$ViewHolder.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$2.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$3.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$4.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$5.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$6.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$7.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$8.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$9.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$10.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$11.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$12.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$13.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$14.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$15.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$16.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$17.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$18.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$19.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$20.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$21.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$22.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$23.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$24.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$24\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$25.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$26.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$27.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$28.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$29.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$30.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$31.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$31\$1.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$32.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$33.class
+com/sentaroh/android/Utilities/LogUtil/CommonLogFileListDialogFragment\$SaveViewContents.class"
 
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
@@ -422,14 +478,15 @@ print('org/slf4j referencing classes:', len(refs), '(should be 0)')
 print('non-class entries remaining:', bad_root or 'NONE')
 assert not defs and not refs, 'slf4j contamination survived'
 assert not bad_root, 'cruft entries survived inside classes.jar'
-# phase17 stage-A'/phase18 stage-B/phase20 stage-D' FQCN ownership: the
-# ported classes must have NO surviving DEFINITION inside the aar
-# (in-repo source owns them; duplicate definitions ship the phase06
-# ICCE trap). The strip list is single-sourced from strip-set.txt above.
+# phase17 stage-A'/phase18 stage-B/phase20 stage-D/phase21
+# stage-E FQCN ownership: the ported classes must have NO surviving
+# DEFINITION inside the aar (in-repo source owns them; duplicate
+# definitions ship the phase06 ICCE trap). The strip list is
+# single-sourced from strip-set.txt above.
 leftover = [n for n in cj.namelist() if n in strip]
-print('stage-A/B strip leftovers:', leftover or 'NONE')
+print('stage-A/B/E strip leftovers:', leftover or 'NONE')
 assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
-assert len(strip) == 113, 'strip-set.txt must carry the 113 A\'+B+D entries (18+14+81) — drift from the phase17/18/20 contract'
+assert len(strip) == 160, 'strip-set.txt must carry the 160 A\'+B+D+E entries (18+14+81+47) — drift from the phase17/18/20/21 contract'
 kept = [n for n in z.namelist() if n.startswith('libs/')]
 print('embedded libs kept:', kept)
 PYEOF

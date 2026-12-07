@@ -1,0 +1,303 @@
+package com.sentaroh.android.Utilities.LogUtil;
+
+import android.content.Context;
+import android.util.Log;
+
+import com.sentaroh.android.Utilities.CommonGlobalParms;
+import com.sentaroh.android.Utilities.StringUtil;
+import com.sentaroh.android.Utilities.ThreadCtrl;
+
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.Writer;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.concurrent.ArrayBlockingQueue;
+
+public class CommonLogWriter {
+    private static PrintWriter printWriter = null;
+    private static String log_dir = null;
+    private static int debug_level = 1;
+    private static File logFile = null;
+    private static boolean log_enabled = true;
+    private static CommonGlobalParms mCgp = null;
+    private static String log_id = "";
+    private static ArrayBlockingQueue<String[]> mLogMessageQueue = new ArrayBlockingQueue<String[]>(5000);
+    private static int queueHighWaterMark = 0;
+    private static Thread logThread = null;
+    private static ThreadCtrl threadCtrl = new ThreadCtrl();
+    private static boolean mLogWriterStopped = false;
+    private static Context mContext = null;
+    private static long mLastWriteTime = 0L;
+    private static boolean mThreadIsActive = false;
+
+    public static void enqueue(CommonGlobalParms cgp, Context c, String action, String msg, boolean force_notify) {
+        mCgp = cgp;
+        debug_level = cgp.getDebugLevel();
+        mContext = c;
+        if (log_id.equals("")) {
+            CommonLogWriter.setLogId("LogReceiver");
+        }
+        if (action != null) {
+            if (!mLogWriterStopped) {
+                if (logThread == null) {
+                    logThread = new Thread() {
+
+                        @Override
+                        public void run() {
+                            if (!mThreadIsActive) {
+                                mThreadIsActive = true;
+                                if (debug_level >= 2) {
+                                    CommonLogWriter.writeLogDirect("CommonLogWriter thread was created. TID=" + Thread.currentThread().getId());
+                                }
+                                CommonLogWriter.processMessageQueue();
+                            } else if (debug_level >= 2) {
+                                CommonLogWriter.writeLogDirect("CommonLogWriter thread was terminated, because already active.");
+                            }
+                        }
+                    };
+                    logThread.setName("CommonLogWriter");
+                    logThread.setPriority(1);
+                    logThread.start();
+                }
+                String[] msg_item = new String[]{action, msg};
+                try {
+                    mLogMessageQueue.put(msg_item);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                if (mLogMessageQueue.size() > 500 || force_notify) {
+                    ThreadCtrl threadCtrl = CommonLogWriter.threadCtrl;
+                    synchronized (threadCtrl) {
+                        CommonLogWriter.threadCtrl.notify();
+                    }
+                }
+            } else {
+                mLogMessageQueue.clear();
+            }
+        }
+    }
+
+    private static void processMessageQueue() {
+        while (logThread != null) {
+            if (mLogMessageQueue.size() == 0) {
+                ThreadCtrl threadCtrl = CommonLogWriter.threadCtrl;
+                synchronized (threadCtrl) {
+                    try {
+                        CommonLogWriter.threadCtrl.wait(1000L);
+                        if (mLogMessageQueue.size() == 0) {
+                            if (printWriter != null) {
+                                printWriter.flush();
+                            }
+                            if (System.currentTimeMillis() - mLastWriteTime > 30000L) {
+                                if (printWriter != null) {
+                                    printWriter.flush();
+                                }
+                                if (debug_level >= 2) {
+                                    CommonLogWriter.writeLogDirect("CommonLogWriter Thread was ended by idle timer. TID=" + Thread.currentThread().getId() + ", HWM=" + queueHighWaterMark);
+                                }
+                                queueHighWaterMark = 0;
+                                mThreadIsActive = false;
+                                logThread = null;
+                            }
+                        }
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                        CommonLogWriter.writeLogDirect("CommonLogWriter Wait error. error=" + e.getMessage());
+                        mLogWriterStopped = true;
+                        logThread = null;
+                    }
+                    continue;
+                }
+            }
+            if (queueHighWaterMark < mLogMessageQueue.size()) {
+                queueHighWaterMark = mLogMessageQueue.size();
+            }
+            while (mLogMessageQueue.size() > 0) {
+                String[] msg_item = mLogMessageQueue.poll();
+                CommonLogWriter.writeLog(mContext, msg_item);
+            }
+            mLastWriteTime = System.currentTimeMillis();
+        }
+    }
+
+    private static void writeLogDirect(String line) {
+        if (debug_level > 0 && mCgp.isLogEnabled()) {
+            if (mCgp.isLogcatEnabled()) {
+                Log.v(mCgp.getApplicationTag(), "I " + log_id + line);
+            }
+            CommonLogWriter.writeLog(mContext, new String[]{mCgp.getLogIntentSend(),
+                    "D I " + StringUtil.convDateTimeTo_YearMonthDayHourMinSecMili(System.currentTimeMillis()) + " " + log_id + line});
+        }
+    }
+
+    public static void writeLog(Context c, String[] msg_item) {
+        if (log_dir == null) {
+            CommonLogWriter.setLogId("LogReceiver");
+            CommonLogWriter.initParms(c);
+            if (debug_level > 0) {
+                String line = "initialized dir=" + log_dir + ", debug=" + debug_level + ", logEnabled=" + log_enabled;
+                Log.v(mCgp.getApplicationTag(), "I " + log_id + line);
+                CommonLogWriter.putLogMsg(c, "M I " + StringUtil.convDateTimeTo_YearMonthDayHourMinSecMili(System.currentTimeMillis()) + " " + log_id + line);
+            }
+        }
+        String msg_action = msg_item[0];
+        String msg_data = msg_item[1];
+        if (msg_action.equals(mCgp.getLogIntentSend())) {
+            if (msg_data != null) {
+                CommonLogWriter.putLogMsg(c, msg_data);
+            }
+        } else if (msg_action.equals(mCgp.getLogIntentClose())) {
+            if (printWriter != null) {
+                printWriter.flush();
+                CommonLogWriter.closeLogFile();
+            }
+        } else if (msg_action.equals(mCgp.getLogIntentReset())) {
+            CommonLogWriter.initParms(c);
+            CommonLogWriter.closeLogFile();
+            if (log_enabled) {
+                CommonLogWriter.openLogFile(c);
+                if (debug_level > 0) {
+                    String line = "re-initialized dir=" + log_dir + ", debug=" + debug_level + ", log_enabled=" + log_enabled;
+                    Log.v(mCgp.getApplicationTag(), "I " + log_id + line);
+                    CommonLogWriter.putLogMsg(c, "M I " + StringUtil.convDateTimeTo_YearMonthDayHourMinSecMili(System.currentTimeMillis()) + " " + log_id + line);
+                }
+            } else {
+                CommonLogWriter.rotateLogFileForce(c);
+            }
+        } else if (msg_action.equals(mCgp.getLogIntentDelete())) {
+            if (printWriter != null) {
+                CommonLogWriter.closeLogFile();
+                logFile.delete();
+            }
+        } else if (msg_action.equals(mCgp.getLogIntentRotate())) {
+            CommonLogWriter.rotateLogFileForce(c);
+        } else if (msg_action.equals(mCgp.getLogIntentFlush()) && printWriter != null) {
+            printWriter.flush();
+        }
+    }
+
+    private static void setLogId(String li) {
+        log_id = (li + "                 ").substring(0, 16) + " ";
+    }
+
+    private static void putLogMsg(Context c, String msg) {
+        CommonLogWriter.rotateLogFileConditional(c);
+        if (printWriter == null) {
+            CommonLogWriter.openLogFile(c);
+            if (printWriter != null) {
+                PrintWriter printWriter = CommonLogWriter.printWriter;
+                synchronized (printWriter) {
+                    CommonLogWriter.printWriter.println(msg);
+                }
+            }
+        } else {
+            PrintWriter printWriter = CommonLogWriter.printWriter;
+            synchronized (printWriter) {
+                CommonLogWriter.printWriter.println(msg);
+            }
+        }
+    }
+
+    private static void initParms(Context context) {
+        log_dir = mCgp.getLogDirName() + "/";
+        debug_level = mCgp.getDebugLevel();
+        log_enabled = mCgp.isLogEnabled();
+        logFile = new File(log_dir + mCgp.getLogFileName() + ".txt");
+    }
+
+    private static void rotateLogFileConditional(Context c) {
+        if (printWriter != null && logFile.length() >= (long) mCgp.getLogLimitSize()) {
+            CommonLogWriter.rotateLogFileForce(c);
+        }
+    }
+
+    private static void rotateLogFileForce(Context c) {
+        File tlf;
+        if (printWriter != null) {
+            printWriter.flush();
+            CommonLogWriter.closeLogFile();
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS");
+            File lf = new File(log_dir + mCgp.getLogFileName() + "_" + sdf.format(System.currentTimeMillis()) + ".txt");
+            logFile.renameTo(lf);
+            CommonLogWriter.openLogFile(c);
+            logFile = new File(log_dir + mCgp.getLogFileName() + ".txt");
+            if (debug_level > 0) {
+                String line = "Logfile was rotated " + log_dir + mCgp.getLogFileName() + "_" + sdf.format(System.currentTimeMillis()) + ".txt";
+                Log.v(mCgp.getApplicationTag(), "I " + log_id + line);
+                CommonLogWriter.putLogMsg(c, "M I " + StringUtil.convDateTimeTo_YearMonthDayHourMinSecMili(System.currentTimeMillis()) + " " + log_id + line);
+            }
+        } else if (printWriter == null
+                && (tlf = new File(log_dir + mCgp.getLogFileName() + ".txt")).exists()) {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS");
+            File lf = new File(log_dir + mCgp.getLogFileName() + "_" + sdf.format(System.currentTimeMillis()) + ".txt");
+            tlf.renameTo(lf);
+        }
+    }
+
+    private static void closeLogFile() {
+        if (printWriter != null) {
+            printWriter.flush();
+            printWriter.close();
+            printWriter = null;
+        }
+    }
+
+    private static void openLogFile(Context c) {
+        if (printWriter == null && log_enabled) {
+            BufferedWriter bw = null;
+            try {
+                File lf = new File(log_dir);
+                if (!lf.exists()) {
+                    lf.mkdirs();
+                }
+                FileWriter fw = new FileWriter(log_dir + mCgp.getLogFileName() + ".txt", true);
+                bw = new BufferedWriter(fw, CommonLogConstants.LOG_FILE_BUFFER_SIZE);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            if (bw != null) {
+                printWriter = new PrintWriter((Writer) bw, false);
+                CommonLogWriter.houseKeepLogFile(c);
+            } else {
+                log_enabled = false;
+            }
+        }
+    }
+
+    private static void houseKeepLogFile(Context c) {
+        ArrayList<CommonLogFileListItem> lfml = CommonLogUtil.createLogFileList(mCgp);
+        Collections.sort(lfml, new Comparator<CommonLogFileListItem>() {
+
+            @Override
+            public int compare(CommonLogFileListItem arg0, CommonLogFileListItem arg1) {
+                int result = 0;
+                long comp = arg0.log_file_last_modified - arg1.log_file_last_modified;
+                if (comp == 0L) {
+                    result = 0;
+                } else if (comp < 0L) {
+                    result = -1;
+                } else if (comp > 0L) {
+                    result = 1;
+                }
+                return result;
+            }
+        });
+        int l_epos = lfml.size() - (mCgp.getLogMaxFileCount() + 1);
+        if (l_epos > 0) {
+            for (int i = 0; i < l_epos; ++i) {
+                String line = "Logfile was deleted " + lfml.get((int) 0).log_file_path;
+                Log.v(mCgp.getApplicationTag(), "I " + log_id + line);
+                CommonLogWriter.putLogMsg(c, "M I " + StringUtil.convDateTimeTo_YearMonthDayHourMinSecMili(System.currentTimeMillis()) + " " + log_id + line);
+                File lf = new File(lfml.get((int) 0).log_file_path);
+                lf.delete();
+                lfml.remove(0);
+            }
+        }
+    }
+}

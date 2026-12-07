@@ -40,10 +40,11 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  * since phase19 under the same names — accessed through the
  * com.sentaroh.android.Utilities.R transitive table (phase17 ThemeUtil
  * precedent). The showDialog(FragmentManager, Fragment, NotifyEvent)
- * descriptor is invoked by surviving aar bytecode
- * (CommonLogFileListDialogFragment$11/$31 — jetifier rewrites those
- * call sites' android.support references to androidx at build time;
- * the ports' source now defines the androidx surface).
+ * descriptor was formerly invoked by surviving aar bytecode
+ * (CommonLogFileListDialogFragment$11/$31 — jetifier rewrote those
+ * call sites' android.support references to androidx at build time).
+ * Since the phase21 LogUtil cluster port those callers are in-repo
+ * source under the same FQCNs, compiled directly against this class.
  *
  * Upstream quirks FROZEN verbatim (census quirk list):
  * - the BUG-19917 empty-bundle workaround key written on empty outState;
