@@ -182,11 +182,13 @@ census + phase section reference below.
 ## Frozen constants + quirks (byte-level, from clsdiff dumps)
 
 - NonWordwrap{TextView,Button} share IDENTICAL private state shape and
-  near-identical bodies (12-space `dump`-family: not present here; the
-  classes' `buildSplitText` uses `(id2 + "            ").substring(0, 12)`
-  in TreeFilelistItem.dump — label constants precisely: it is a
-  **12-space pad truncated at 12** in dump(), and a 17-space one does
-  not exist here (that's the phase21 LogUtil family)).
+  near-identical bodies: 7 declared fields each (6 instance + the
+  private static Slf4jCompat.Logger log); live-oracle corrections:
+  ContentProviderUtil has ONE declared field (its private static
+  slf4j log), NOT zero. The 12-space `(id2+"            ")
+  .substring(0, 12)` pad lives in TreeFilelistItem.dump — label
+  constants precisely: **12-space pad truncated at 12** in dump();
+  the 17-space pad is the phase21 LogUtil family, NOT here.
 - TreeFilelistItem: serialVersionUID = **1L** (ConstantValue long 1);
   dump() tag literal `"TreeFileListItem"` (WRONG-case-family log tag,
   class is TreeFilelistItem — freeze verbatim) vs adapter's `"TreeFilelist"`
@@ -213,7 +215,11 @@ census + phase section reference below.
     hide-child semantics subtle — frozen verbatim, tested via data
     contract oracles not exhaustive UI state.
   - mPrimayTextColor TYPO field name (public? private) — private; the
-    typo survives javap: `mPrimayTextColor` — freeze the typo.
+    typo survives javap: `mPrimayTextColor` — freeze the typo. Adapter
+    surface correction (live-oracle discovery): the ADAPTER has NO
+    isSubDirLoaded()/setSubDirLoaded() — those live on TreeFilelistItem;
+    the adapter's sub-dir surface is only via items. Adapter declared
+    fields: 17 (incl. mPrimayTextColor typo + mIconImage array).
   - ViewHolder 13 fields incl. tv_spacer, ll_view (ll_view is
     declared-but-UNUSED inflate target? no: only assigned in ViewHolder
     decl; getView assigns all EXCEPT ll_view — freeze).
