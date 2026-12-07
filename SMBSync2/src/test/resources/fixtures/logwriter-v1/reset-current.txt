@@ -1,0 +1,2 @@
+M I 2026/12/07 09:15:42.123 FixtureHarness  pre-reset line
+M I 2026/12/07 09:15:42.123 FixtureHarness  post-reset line

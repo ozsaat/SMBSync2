@@ -95,6 +95,26 @@ verified against R.txt (all present).
 
 ## Quirks frozen (from javap/CFR + dumps)
 
+- NEW (live-oracle discovery): buildPrintLogMsg(String id, String cat,
+  String... msg) — the explicit-id overload — uses the id RAW (no
+  setLogId padding). Callers pass pre-padded 17-char ids; the overload
+  appends verbatim. The instance-id overload (cat, msg...) uses
+  mLogIdent (padded). Bytecode-verified: aload_1 straight to append.
+- NEW (live-oracle discovery): createLogFileList does NOT filter
+  directories — `startsWith` filter only; `File.listFiles()` returns
+  dirs, `length()` on a dir is FS-dependent (4096 typical), and the
+  item enters the list+sort. Consequence: houseKeepLogFile may attempt
+  `File.delete()` on a matching DIRECTORY (succeeds only if empty).
+  Port must keep this verbatim.
+- NEW: the adapter's raw 15-method count includes the javac BRIDGE
+  method `getItem(I)Ljava/lang/Object;` (covariant override) — the
+  JVM-reflection-visible declared count is 14 (bridges hidden from
+  getDeclaredMethods by the test-runtime's handling); the raw census
+  count 15 remains the clsdiff.py pin at swap time.
+- NEW: SaveViewContents is PACKAGE-PRIVATE, NON-STATIC (carries
+  this$0), 2 fields (log_enabled + this$0), single ctor taking the
+  outer instance — CFR renders it misleadingly plain.
+
 - createLogFileList filter: keep only files `startsWith(logFileName)` AND
   `startsWith(logFileName+"_20")` — current log file excluded from rotation
   candidates; empty-list branch appends one blank CommonLogFileListItem.

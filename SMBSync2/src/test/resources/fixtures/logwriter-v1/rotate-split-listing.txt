@@ -1,0 +1,2 @@
+smbsync2.txt 61
+smbsync2_<DATE>.txt 60
