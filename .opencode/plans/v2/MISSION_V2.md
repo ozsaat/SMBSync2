@@ -855,6 +855,14 @@ committed. Ordered ladder from the dossier (each sub-step gated):
 - gitleaks `--config scripts/gitleaks.toml` FP-allowlist wiring when audit
   graduates to a Phase-4 gate; history-purge decision if the fork's git
   history is ever published.
+- MAIL_TO / sendPasswordMail (phase21-review, security lens): the log
+  cluster's "send log to developer" leg mails the USER-CHOSEN zip
+  password + log contents (hostnames/paths) to the UPSTREAM author's
+  address (`gm.developer.fhoshino@gmail.com`, frozen verbatim in the
+  port + pinned by LogUtilClusterConstantsTest). Decide at the phase24
+  freeze-lift (or phase30 UX sweep): repoint at the fork maintainer or
+  drop the password-mail leg; the constants oracle forces the change
+  to be conscious.
 - zip4j 3.x watch-item (no 3.x published on Central as of 2026-12;
   2.11.6 is the 2.x terminus); KGP/baseline lifts; lint-baseline draining
   ratchet (Phase-4).

@@ -29,6 +29,11 @@
 # not_selected,filename_not_specified}; PasswordInputDialogFragment ->
 # msgs_password_input_preference_{less_than_min_length,specify_new_
 # password}). 124 -> 118.
+# phase21 (Stage E) ratchet-down — closes the phase19 prediction: the
+# remaining 16 aar-bytecode-consumed names (all log-file-list UI,
+# CommonLogFileListDialogFragment + CommonLogFileListAdapter)
+# graduated when the LogUtil cluster ported to app source. 118 -> 102.
+# zero aar-consumed names remain outstanding.
 # 
 app_name_for_notice_message
 msgs_audit_hostname_not_spec

@@ -35,7 +35,7 @@
 #                        reopen; final current log holds the tail line
 # - delete-current.txt:  SEND + DELETE (closes writer, deletes current)
 # - reset.txt:           SEND + RESET (close+reopen; append-only content)
-# - sequence dir listing snapshot (list-files.txt): the _20 names
+# - sequence dir listing snapshot (<family>-listing.txt): the _20 names
 #                        present after rotate, proving the filter shape
 #
 # Re-run: `. scripts/env.sh && bash scripts/gen-logwriter-fixtures.sh`
@@ -63,6 +63,26 @@ trap 'rm -rf "$WORK"' EXIT
 python3 - "$AAR" "$WORK/classes.jar" <<'PY'
 import sys, zipfile
 open(sys.argv[2],'wb').write(zipfile.ZipFile(sys.argv[1]).read('classes.jar'))
+PY
+
+# PROVENANCE GUARD (phase21-review, build/test lens): the committed
+# fixtures' writer of record is the PRE-STRIP aar bytecode. Since the
+# phase21 strip the LogUtil classes are gone from the aar — a re-run
+# would silently resolve CommonLogWriter from $APPCLASSES (the in-repo
+# port), turning the old-writer->new-reader evidence into a
+# self-round-trip tautology. Fail loudly instead.
+python3 - "$WORK/classes.jar" <<'PY'
+import sys, zipfile
+names = zipfile.ZipFile(sys.argv[1]).namelist()
+need = 'com/sentaroh/android/Utilities/LogUtil/CommonLogWriter.class'
+if need not in names:
+    sys.stderr.write("ERROR: %s absent from the aar classes.jar — the "
+        "LogUtil cluster has been stripped, so a re-run can no longer "
+        "produce aar-era fixtures (the in-repo port would be the "
+        "writer). Regenerating fixtures would erase the committed "
+        "old-writer evidence. Refusing.\n" % need)
+    sys.exit(1)
+print("provenance OK: CommonLogWriter resolves from the aar classes.jar")
 PY
 
 mkdir -p "$WORK/src/com/sentaroh/tools" "$WORK/classes" "$OUTDIR"

@@ -73,9 +73,14 @@ CommonLogConstants:
 ## Static-init facts (javap-confirmed earlier, carried in dumps)
 
 CommonLogWriter `<clinit>`: ArrayBlockingQueue(5000), debug_level=1,
-log_enabled=true, threadCtrl=new ThreadCtrl(). CommonLogUtil: notify threshold
->500 (see buildPrintLogMsg `if buffer.length()>500`), writer thread
-"CommonLogWriter" @ MIN_PRIORITY (1), `setLogId("LogReceiver")` on empty id.
+log_enabled=true, threadCtrl=new ThreadCtrl(). Notify threshold
+`mLogMessageQueue.size() > 500` lives in CommonLogWriter.ENQUEUE
+(:74), NOT in CommonLogUtil (phase21-review correction: original
+census mis-attributed it to buildPrintLogMsg — javap of the old-aar
+CommonLogUtil shows no 500 constant; all its sipush are 512
+StringBuilder capacities). Writer thread
+"CommonLogWriter" @ MIN_PRIORITY (1), `setLogId("LogReceiver")` on
+empty id.
 
 ## Call-site heat (app source, grep)
 
@@ -106,11 +111,13 @@ verified against R.txt (all present).
   item enters the list+sort. Consequence: houseKeepLogFile may attempt
   `File.delete()` on a matching DIRECTORY (succeeds only if empty).
   Port must keep this verbatim.
-- NEW: the adapter's raw 15-method count includes the javac BRIDGE
-  method `getItem(I)Ljava/lang/Object;` (covariant override) — the
-  JVM-reflection-visible declared count is 14 (bridges hidden from
-  getDeclaredMethods by the test-runtime's handling); the raw census
-  count 15 remains the clsdiff.py pin at swap time.
+- NEW: the adapter's raw 15 javap entries = 1 ctor + 14 declared
+  methods, and the 14 INCLUDE the javac BRIDGE
+  `getItem(I)Ljava/lang/Object;` (covariant override) plus both
+  `access$` synthetics — getDeclaredMethods does NOT hide bridges
+  (phase21-review probe: the original "bridges hidden in the test
+  runtime" rationale was wrong; the 14 pin and the raw 15 clsdiff
+  count are both correct, the ctor is the 15th entry).
 - NEW: SaveViewContents is PACKAGE-PRIVATE, NON-STATIC (carries
   this$0), 2 fields (log_enabled + this$0), single ctor taking the
   outer instance — CFR renders it misleadingly plain.

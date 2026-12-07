@@ -196,6 +196,11 @@ public class CommonLogWriterFixtureTest {
         byte[] actual = Files.readAllBytes(
                 new File(dir, "smbsync2.txt").toPath());
         assertBytesEqual("reset append-only content", expected, actual);
+        // also pin the reset family's committed listing snapshot
+        // (generator exhaust previously unconsumed by any test —
+        // phase21-review)
+        assertEquals("reset listing shape",
+                readFixtureText("reset-listing.txt"), listing(dir));
     }
 
     @Test
@@ -216,7 +221,7 @@ public class CommonLogWriterFixtureTest {
     }
 
     @Test
-    public void sendAfterPrime_writesToPrimedDirWithoutExplicitReset()
+    public void resetThenSend_writesSingleLateLineInPrimedDir()
             throws Exception {
         // the harness "prime" itself (enqueue with null action) leaves
         // log_dir NULL — writeLog's init branch then reads the PRIMED

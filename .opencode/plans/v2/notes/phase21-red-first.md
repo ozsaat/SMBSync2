@@ -31,7 +31,9 @@ Mutants deployed (scratch copy: /tmp/opencode/p21b/mutants/):
 - LogUtilClusterConstantsTest: 2/4 red (buffer size, APPLICATION_TAG+MAIL_TO)
 - CommonLogUtilBehaviourTest: 11/11 red (all pad/shape/filter/list pins)
 - CommonLogWriterFixtureTest: 5/7 red (sendBasic/rotateSplit/reset/
-  deleteCurrent/sendAfterPrime byte-identity all broke)
+  deleteCurrent/sendAfterPrime byte-identity all broke — sendAfterPrime
+  was RENAMED resetThenSend_writesSingleLateLineInPrimedDir in the
+  phase21 review pass; same test body, mutant-run history predates it)
 - CommonLogFileListDialogFragmentShapeTest: 5/5 red (super, overloads,
   showDialog signature, SaveViewContents static-drift, adapter 7-field)
 

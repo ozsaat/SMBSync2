@@ -33,9 +33,10 @@ import org.junit.Test;
  * - SaveViewContents nested class: package-private, NON-static (inner
  *   class carrying this$0), 2 fields (log_enabled + synthetic this$0),
  *   ctor taking the outer instance — CFR renders it misleadingly plain;
- * - adapter: BaseAdapter subclass, 6 fields, 15 raw declared methods
- *   (14 reflection-visible + the javac covariant bridge
- *   getItem(I)Object), ViewHolder with 5 fields;
+ * - adapter: BaseAdapter subclass, 6 fields, 15 raw javap entries
+ *   (1 ctor + 14 declared methods; the 14 INCLUDE the javac covariant
+ *   bridge getItem(I)Object and both access$ synthetics), ViewHolder
+ *   with 5 fields;
  * - R access via com.sentaroh.android.Utilities.R (transitive-R
  *   table; symbols verified in census).
  */
@@ -123,10 +124,13 @@ public class CommonLogFileListDialogFragmentShapeTest {
         // BaseAdapter subclass, not an interface proxy
         assertTrue(android.widget.BaseAdapter.class.isAssignableFrom(a));
         assertEquals(6, a.getDeclaredFields().length);
-        // raw census: 15 declared methods INCLUDING the javac covariant
-        // BRIDGE getItem(I)Object — getDeclaredMethods hides bridges in
-        // the test runtime, so the reflection-visible count is 14.
-        // The clsdiff.py raw count (15) is pinned at swap time.
+        // raw census: 15 javap entries = 1 ctor + 14 declared methods.
+        // getDeclaredMethods includes the covariant BRIDGE getItem(I)
+        // Object and both access$ synthetics, so the reflection-visible
+        // declared-method count is 14 — the ctor accounts for the 15th
+        // javap entry (phase21-review probe: bridge-hiding rationale in
+        // the original census was wrong). The clsdiff.py raw count (15)
+        // is pinned at swap time.
         assertEquals(14, a.getDeclaredMethods().length);
         // ViewHolder inner class with the 5-field census shape
         Class<?> vh = Class.forName(a.getName() + "$ViewHolder");
