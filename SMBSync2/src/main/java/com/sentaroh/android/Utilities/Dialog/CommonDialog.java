@@ -179,10 +179,12 @@ public class CommonDialog {
     private static void setToastMessageView(Activity a, View custom_toast_view,
             TextView toast_message) {
         int fg_color = 0xFF000000;
-        int bg_color = CommonDialog.getColorWithAlpha(0xFFDC1414, 0.9f);
+        int bg_color = CommonDialog.getColorWithAlpha(TOAST_MESSAGE_BG_COLOR,
+                TOAST_MESSAGE_OPACITY_90);
         if (ThemeUtil.isLightThemeUsed(a)) {
             fg_color = 0xFFFFFFFF;
-            bg_color = CommonDialog.getColorWithAlpha(0xFF669900, 0.9f);
+            bg_color = CommonDialog.getColorWithAlpha(TOAST_MESSAGE_BG_COLOR_LIGHT,
+                    TOAST_MESSAGE_OPACITY_90);
         }
         toast_message.setTextColor(fg_color);
         GradientDrawable drawable2 = new GradientDrawable();

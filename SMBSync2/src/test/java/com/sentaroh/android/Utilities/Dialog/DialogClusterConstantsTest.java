@@ -292,7 +292,7 @@ public class DialogClusterConstantsTest {
      * "not mocked" on the JVM, so a newInstance round-trip oracle is
      * impossible without Robolectric — phase21+ decision). A put/get
      * LITERAL MISMATCH (a future edit forking the write/read pair, e.g.
-     // "cleanup"-renaming one side of "cacelTitleInit") is exactly the
+     * a "cleanup"-renaming one side of "cacelTitleInit") is exactly the
      * silent-drift this oracle catches: the literal must appear at
      * least once in a putX and once in a getX call inside the SAME
      * file. Source-location: Gradle runs unit tests with the MODULE

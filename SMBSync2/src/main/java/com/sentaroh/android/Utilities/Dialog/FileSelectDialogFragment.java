@@ -1007,6 +1007,13 @@ public class FileSelectDialogFragment extends DialogFragment {
                         if (!li.isChecked()) {
                             continue;
                         }
+                        // the aar shipped a dead both-arms isDir branch
+                        // here (both arms add path+name identically) —
+                        // kept verbatim per the port doctrine.
+                        if (li.isDir()) {
+                            sl.add(li.getPath() + li.getName());
+                            continue;
+                        }
                         sl.add(li.getPath() + li.getName());
                     }
                     Object[] sl_array = new String[sl.size()];

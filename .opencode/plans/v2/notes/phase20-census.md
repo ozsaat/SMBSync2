@@ -292,19 +292,40 @@ aar-internal consumers are CommonDialog (in-strip) and themselves.
 9. `CommonDialog.setDlgBoxSizeCompact`: nested ternary `w>h ? (w>800 ?
    (w>=1200 ? w/3*2 : 800) : -1) : -1` produces width=-1 for narrow/
    portrait windows (MATCH_PARENT) — frozen.
- 10. `CommonDialog.showProgressSpinIndicator` uses theme-agnostic
-     framework `Dialog(a, 16973839)` — that raw int IS
-     `android.R.style.Theme_DeviceDefault_Dialog_NoTitle`-family
-     (`Theme.Dialog` era constant) — kept as raw int with named-constant
-     comment. VERIFY status (review-pass close-out): the android.jar
-     javap check was NOT executed — compile-time platform-jar access is
-     out of bounds for the port session (same posture as the phase18
-     AndroidResourceConstantEquivalenceTest: resource-id equality is
-     JVM-unprovable, the unit-test framework jar reassigns ids
-     sequentially; the named constant stays a DOCUMENTATION COMMENT,
-     never a substitution). CONSCIOUSLY OPEN, re-verifiable cheaply
-     by anyone with the compile-34 android.jar: `javap -constants`
-     the `android.R$style` entry and compare to 16973839.
+  10. `CommonDialog.showProgressSpinIndicator` uses theme-agnostic
+      framework `Dialog(a, 16973839)` — that raw int IS
+      `android.R.style.Theme_DeviceDefault_Dialog_NoTitle`-family
+      (`Theme.Dialog` era constant) — kept as raw int with named-constant
+      comment. VERIFY status (review-pass close-out): the android.jar
+      javap check was NOT executed — compile-time platform-jar access is
+      out of bounds for the port session (same posture as the phase18
+      AndroidResourceConstantEquivalenceTest: resource-id equality is
+      JVM-unprovable, the unit-test framework jar reassigns ids
+      sequentially; the named constant stays a DOCUMENTATION COMMENT,
+      never a substitution). CONSCIOUSLY OPEN, re-verifiable cheaply
+      by anyone with the compile-34 android.jar: `javap -constants`
+      the `android.R$style` entry and compare to 16973839.
+  11. `CommonDialog.setToastMessageView` colour literals — POST-LANDING
+      REVIEW CORRECTION (2026-12-07): the port as committed transcribed
+      the dark-theme bg as 0xFFDC1414 and the light-theme bg as
+      0xFF669900; the pre-strip aar bytecode loads 0xFFDCDCDC and
+      0xFF666666 (ldc -2302756/-10066330 — identical to the class's own
+      TOAST_MESSAGE_BG_COLOR(_LIGHT) field constants, which the ECJ build
+      had inlined). The corrupted red/green values are NOT shipped
+      behaviour; caught by the reviewer's full-package numeric-ldc
+      sweep (the only literal divergence in the 81-class port). FIXED by
+      rebinding the method to the TOAST_MESSAGE_BG_COLOR(_LIGHT)/
+      OPACITY_90 constants (javac re-inlines them to the exact aar
+      values). LESSON for phase21+: the census's "reconciled against
+      javap" claim covered MEMBERS and control flow, not every ldc —
+      future stages must add a constant-pool ldc diff (int/float/String)
+      to the member-diff instrument, exactly the tool that caught this.
+  12. `FileSelectDialogFragment` multi-select btnOk listener ($12 in the
+      aar): the aar shipped a DEAD both-arms `if (li.isDir())` branch
+      (both arms add `path+name` identically). The port simplified it
+      to one add; the POST-LANDING review restored the verbatim shape
+      (semantics unchanged either way — restored for doctrine
+      consistency, so the port is once again instruction-faithful).
 
 ## Device gates (stage-honest)
 
