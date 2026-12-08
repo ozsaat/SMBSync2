@@ -18,9 +18,11 @@
 #      relinked aar no longer needs).
 #   3. classes.jar cruft entries (WrapperForSlf4j-1.0.1.jar at archive
 #      root, bin/ Eclipse build remnants) are dropped.
-#   4. everything else (manifest, R.txt, res/, embedded jars
-#      ImageViewTouch / juniversalchardet / zip4j) is copied through
-#      byte-identical.
+#   4. everything else (manifest, R.txt, res/) is copied through
+#      byte-identical. PHASE23 Stage G: the embedded libs/ jars
+#      (zip4j / juniversalchardet / ImageViewTouch) are DROPPED, not
+#      copied — the zip engine moved to Maven pins and the dead image
+#      viewer lost its only consumer at phase22.
 #
 # PHASE17 STAGE A' + PHASE18 STAGE B STRIP: classes ported to in-repo
 # source (same FQCN) are REMOVED from classes.jar — the same-FQCN
@@ -38,7 +40,11 @@
 # CommonLogFileListItem, CommonLogUtil(+comparator), CommonLogWriter
 # (+thread+comparator), CommonLogFileListAdapter(+listener+ViewHolder),
 # CommonLogFileListDialogFragment(+33 anonymous, 2 nested-listener
-# pairs, SaveViewContents).
+# pairs, SaveViewContents). Stage G (phase23): the zip cluster —
+# ZipUtil(+nest), BufferedZipFile(+nest) ported; BufferedZipFile2(+nest)
+# dead-stripped; the embedded zip4j/juniversalchardet/ImageViewTouch
+# jars dropped from the aar's libs/ (their Maven successors live in
+# the module's build.gradle).
 # The surviving aar bytecode keeps its incoming REFERENCES (they
 # re-link onto the in-repo source classes at dex time); the strip only
 # removes the DEFINITIONS. Duplicate FQCNs must never ship — phase06
@@ -153,8 +159,7 @@ public class RelinkSlf4j {
                 "WrapperForSlf4j-1.0.1.jar",
                 "bin/AndroidManifest.xml",
                 "bin/imageviewtouch.jar",
-                "bin/jarlist.cache");
-        List<String> written = new ArrayList<>();
+                "bin/jarlist.cache");        List<String> written = new ArrayList<>();
         java.util.function.BiFunction<ZipEntry, String, ZipEntry> entryFor =
                 (e, name) -> {
                     // phase18 reproducibility: carry the SOURCE entry's
@@ -218,9 +223,13 @@ public class RelinkSlf4j {
         }
         System.out.println("relinked classes: " + remapped + ", passthrough entries: " + copied
                 + ", dropped cruft entries: " + dropped + ", stripped stage-A'+B classes: " + stripped);
-        if (remapped == 0) {
-            throw new IllegalStateException("expected org/slf4j references in input; found none — wrong artifact?");
-        }
+        // phase23: with the zip cluster in the strip set, the ONLY
+        // slf4j-referencing classes the aar ever carried are all
+        // stripped — the survivor set (BuildConfig + the android.preference
+        // cluster) references no slf4j. The relink pass then legitimately
+        // remaps zero classes; the remap>=1 guard would false-fail. The
+        // pass-through assertion below (references must be ZERO in the
+        // OUTPUT) is the real invariant; the verifier asserts it too.
         if (stripped != strip.size()) {
             throw new IllegalStateException("strip set mismatch: expected " + strip.size()
                     + " removals, made " + stripped + " — aar contents drifted from the phase17 contract");
@@ -260,6 +269,16 @@ EOF
 # (OverScrollEffectViewPager nest x5, CustomTabContentView,
 # ExtendImageViewTouch(+$1) — zero-reference corpses, census
 # .opencode/plans/v2/notes/phase22-census.md).
+# phase23 Stage G strip set — the zip cluster: 9 PORTED defs
+# (ZipUtil(+$1..$4+$DirectoryListItem), BufferedZipFile(+$1+
+# $BzfFileHeaderItem) — in-repo source on the zip4j 2.11.6 engine)
+# + 3 DEAD defs stripped-without-port (BufferedZipFile2(+$1+
+# $BzfFileHeaderItem) — zero-reference corpse, never referenced by app
+# code in any commit, census .opencode/plans/v2/notes/phase23-census.md)
+# + the embedded libs/ jars DROP (zip4j-1.3.2-mod-01.jar,
+# juniversalchardet-1.0.3.jar — replaced by Maven pins in the same
+# atomic commit; ImageViewTouch-1.0.1-Mod.jar — dead since phase22's
+# ExtendImageViewTouch strip, no successor).
 STRIP_CLASSES="com/sentaroh/android/Utilities/NotifyEvent.class
 com/sentaroh/android/Utilities/NotifyEvent\$NotifyEventListener.class
 com/sentaroh/android/Utilities/ThreadCtrl.class
@@ -460,7 +479,19 @@ com/sentaroh/android/Utilities/NsdSmbNameResolution.class
 com/sentaroh/android/Utilities/NsdSmbNameResolution\$1.class
 com/sentaroh/android/Utilities/NsdSmbNameResolution\$1\$1.class
 com/sentaroh/android/Utilities/ShellCommandUtil.class
-com/sentaroh/android/Utilities/ContentProviderUtil.class"
+com/sentaroh/android/Utilities/ContentProviderUtil.class
+com/sentaroh/android/Utilities/ZipUtil.class
+com/sentaroh/android/Utilities/ZipUtil\$1.class
+com/sentaroh/android/Utilities/ZipUtil\$2.class
+com/sentaroh/android/Utilities/ZipUtil\$3.class
+com/sentaroh/android/Utilities/ZipUtil\$4.class
+com/sentaroh/android/Utilities/ZipUtil\$DirectoryListItem.class
+com/sentaroh/android/Utilities/BufferedZipFile.class
+com/sentaroh/android/Utilities/BufferedZipFile\$1.class
+com/sentaroh/android/Utilities/BufferedZipFile\$BzfFileHeaderItem.class
+com/sentaroh/android/Utilities/BufferedZipFile2.class
+com/sentaroh/android/Utilities/BufferedZipFile2\$1.class
+com/sentaroh/android/Utilities/BufferedZipFile2\$BzfFileHeaderItem.class"
 
 echo "compiling tool (pinned JDK)..."
 JAVA="${SMBSYNC_JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
@@ -477,7 +508,7 @@ printf '%s\n' $STRIP_CLASSES > "$WORK/strip-set.txt"
 "$JAVA/bin/java" -cp "$WORK/classes:$ASM_CORE:$ASM_COMMONS" com.sentaroh.tools.RelinkSlf4j \
     "$WORK/classes.orig.jar" "$WORK/out/classes.jar" "$WORK/strip-set.txt"
 
-echo "repacking aar (without embedded stub + cruft)..."
+echo "repacking aar (without embedded stub + cruft + retired zip/embedded jars)..."
 python3 - "$SRC_AAR" "$DST_AAR" "$WORK/out/classes.jar" "$WORK" <<'PYEOF'
 import sys, zipfile, io, os
 src_aar, dst_aar, new_cj, work = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
@@ -487,6 +518,17 @@ DROP = {
     'bin/AndroidManifest.xml',
     'bin/imageviewtouch.jar',
     'bin/jarlist.cache',
+    # phase23 Stage G: the embedded engine jars are retired in the same
+    # atomic commit that swaps the app onto the Maven successors
+    # (net.lingala.zip4j:zip4j:2.11.6 + com.github.albfernandez:
+    # juniversalchardet:2.5.2). Keeping either would ship duplicate
+    # FQCNs (net.lingala.zip4j.**, org.mozilla.universalchardet.**)
+    # shadowed by dex order — the phase06 ICCE lesson.
+    # ImageViewTouch-1.0.1-Mod.jar is dead: its only consumer
+    # (ExtendImageViewTouch) was stripped at phase22.
+    'libs/zip4j-1.3.2-mod-01.jar',
+    'libs/juniversalchardet-1.0.3.jar',
+    'libs/ImageViewTouch-1.0.1-Mod.jar',
 }
 new_cj_bytes = open(new_cj, 'rb').read()
 with zipfile.ZipFile(dst_aar, 'w', zipfile.ZIP_DEFLATED) as zout:
@@ -536,9 +578,21 @@ assert not bad_root, 'cruft entries survived inside classes.jar'
 leftover = [n for n in cj.namelist() if n in strip]
 print('stage-A/B/E strip leftovers:', leftover or 'NONE')
 assert not leftover, 'stripped FQCNs still defined in aar — duplicate-class ship risk'
-assert len(strip) == 201, 'strip-set.txt must carry the 201 A\'+B+D+E+F entries (18+14+81+47+41) — drift from the phase17/18/20/21/22 contract'
-kept = [n for n in z.namelist() if n.startswith('libs/')]
-print('embedded libs kept:', kept)
+assert len(strip) == 213, 'strip-set.txt must carry the 213 A\'+B+D+E+F+G entries (18+14+81+47+41+12: zip cluster = ZipUtil nest x6 + BufferedZipFile nest x3 + dead BufferedZipFile2 nest x3) — drift from the phase17/18/20/21/22/23 contract'
+kept = [n for n in z.namelist() if n.startswith('libs/') and n != 'libs/']
+print('embedded libs kept:', kept or 'NONE (dir entry only)')
+assert not kept, 'phase23: the aar must carry NO embedded libs/ jar entries anymore (zip engine moved to Maven pins)'
+# duplicate-FQCN guard for the successor jars: nothing inside the aar
+# may define or reference net/lingala or org/mozilla/universalchardet
+post_strip_pkgs = [n for n in cj.namelist() if n.endswith('.class')
+                   and (n.startswith('net/lingala') or n.startswith('org/mozilla/universalchardet'))]
+assert not post_strip_pkgs, 'aar classes.jar still references the retired engine namespaces'
+for n in cj.namelist():
+    if n.endswith('.class'):
+        b = cj.read(n)
+        assert b'net/lingala/zip4j' not in b and b'org/mozilla/universalchardet' not in b, \
+            'aar class %s still references the retired engine namespaces' % n
+print('retired-namespace scan of survivors: CLEAN')
 PYEOF
 
 sha256sum "$DST_AAR" | tee -a "$WORK/sha.txt"

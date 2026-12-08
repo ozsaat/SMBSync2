@@ -195,6 +195,20 @@ dependencies {
     // scripts/lib-fingerprints.txt pins BOTH aars.
     implementation files('libs/Utilities-1.0.19-noslf4j.aar')
 
+    // phase23 Stage G zip engine swap: zip4j 1.3.2-mod-01 (embedded in
+    // the Utilities aar's libs/) + juniversalchardet 1.0.3 are replaced
+    // by the maintained Maven successors in the SAME ATOMIC COMMIT as
+    // the aar strip + the ZipUtil/BufferedZipFile source port (the old
+    // jars share FQCNs with these — a half-swapped state cannot dex).
+    // zip4j pinned at the 2.x terminus (no 3.x exists on Central; the
+    // project javac/kotlin jvmTarget is 1.8 and 2.11.6 is major-52 —
+    // the newest line that honours that pin). juniversalchardet 2.5.2
+    // is the maintained continuation of 1.0.3 (same prober engine).
+    // Groups allowlisted in scripts/dep-groups-allowlist.txt (reviewed
+    // gate maintenance, not gate weakening).
+    implementation 'net.lingala.zip4j:zip4j:2.11.6'
+    implementation 'com.github.albfernandez:juniversalchardet:2.5.2'
+
     // phase10 AndroidX refresh (compileSdk STAYS 34; recyclerview stays
     // 1.3.2 — 1.4.0 demands compileSdk 35; the late-2026 appcompat 1.8+ /
     // material 1.14+ / fragment 1.9+ line demands minSdk 23, blocked at 21

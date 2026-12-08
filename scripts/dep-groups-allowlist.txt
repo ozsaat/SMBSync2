@@ -9,8 +9,15 @@
 # triage it in .audit/triage.md instead.
 #
 # Seeded 2026-12-03 (phase10): post-Maven-ise graph census.
+# phase23 (2026-12-08): net.lingala.zip4j + com.github.albfernandez join
+# with the zip4j 2.11.6 / juniversalchardet 2.5.2 swap (aar-embedded jars
+# stripped to Maven pins in the same atomic commit — MISSION_V2
+# phase23; reviewed gate maintenance, recorded in the swap commit).
+# NB the zip4j groupId is net.lingala.zip4j (not net.lingala).
+com.github.albfernandez
 com.google.errorprone
 com.google.guava
+net.lingala.zip4j
 org.jetbrains.kotlin
 org.jetbrains.kotlinx
 org.jspecify

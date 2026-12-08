@@ -33,12 +33,15 @@ import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.ZipFileListItem;
 import com.sentaroh.android.Utilities.ZipUtil;
 
-import net.lingala.zip4j.core.ZipFile;
+import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.AesKeyStrength;
+import net.lingala.zip4j.model.enums.CompressionLevel;
+import net.lingala.zip4j.model.enums.CompressionMethod;
+import net.lingala.zip4j.model.enums.EncryptionMethod;
 import net.lingala.zip4j.progress.ProgressMonitor;
-import net.lingala.zip4j.util.Zip4jConstants;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -47,6 +50,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.List;
 
 import static com.sentaroh.android.SMBSync2.Constants.APP_SPECIFIC_DIRECTORY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_COPY;
@@ -71,44 +75,53 @@ public class SyncThreadSyncZip {
         }
 
         ZipFile zf = null;
+        String zip_password = null;
         try {
             zf = new ZipFile(dest_path);
-            zf.setFileNameCharset(ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING);
+            zf.setCharset(java.nio.charset.Charset.forName(ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING));
 //			stwa.zipFileNameEncoding=ZipUtil.getFileNameEncoding(dest_path);
             if (from_path.startsWith(stwa.gp.internalRootDirectory)) zp.setDefaultFolderPath(stwa.gp.internalRootDirectory);
             else zp.setDefaultFolderPath(stwa.gp.safMgr.getSdcardRootPath());
-            zp.setRootFolderInZip("");
+            zp.setRootFolderNameInZip("");
 
             if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FASTEST))
-                zp.setCompressionLevel(Zip4jConstants.DEFLATE_LEVEL_FASTEST);
+                zp.setCompressionLevel(CompressionLevel.FASTEST);
             else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FAST))
-                zp.setCompressionLevel(Zip4jConstants.DEFLATE_LEVEL_FAST);
+                zp.setCompressionLevel(CompressionLevel.FAST);
             else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_NORMAL))
-                zp.setCompressionLevel(Zip4jConstants.DEFLATE_LEVEL_NORMAL);
+                zp.setCompressionLevel(CompressionLevel.NORMAL);
             else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_MAXIMUM))
-                zp.setCompressionLevel(Zip4jConstants.DEFLATE_LEVEL_MAXIMUM);
+                zp.setCompressionLevel(CompressionLevel.MAXIMUM);
             else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_ULTRA))
-                zp.setCompressionLevel(Zip4jConstants.DEFLATE_LEVEL_ULTRA);
+                zp.setCompressionLevel(CompressionLevel.ULTRA);
 
-            zp.setCompressionMethod(Zip4jConstants.COMP_DEFLATE);
+            zp.setCompressionMethod(CompressionMethod.DEFLATE);
 
             if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_STANDARD)) {
-                zp.setEncryptionMethod(Zip4jConstants.ENC_METHOD_STANDARD);
+                zp.setEncryptionMethod(EncryptionMethod.ZIP_STANDARD);
                 zp.setEncryptFiles(true);
-                zp.setPassword(sti.getTargetZipPassword());
+                zip_password = sti.getTargetZipPassword();
             } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES128)) {
-                zp.setEncryptionMethod(Zip4jConstants.ENC_METHOD_AES);
-                zp.setAesKeyStrength(Zip4jConstants.AES_STRENGTH_128);
+                zp.setEncryptionMethod(EncryptionMethod.AES);
+                zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_128);
                 zp.setEncryptFiles(true);
-                zp.setPassword(sti.getTargetZipPassword());
+                zip_password = sti.getTargetZipPassword();
             } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES256)) {
-                zp.setEncryptionMethod(Zip4jConstants.ENC_METHOD_AES);
-                zp.setAesKeyStrength(Zip4jConstants.AES_STRENGTH_256);
+                zp.setEncryptionMethod(EncryptionMethod.AES);
+                zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256);
                 zp.setEncryptFiles(true);
-                zp.setPassword(sti.getTargetZipPassword());
+                zip_password = sti.getTargetZipPassword();
+            }
+            if (zip_password != null) {
+                // 2.x: password lives on the ZipFile (1.x carried it in
+                // ZipParameters); addFile picks it up from there.
+                zf.setPassword(zip_password.toCharArray());
             }
 
-        } catch (ZipException e) {
+        } catch (RuntimeException e) {
+            // 1.x: setFileNameCharset threw checked ZipException here
+            // (unsupported charset); 2.x surfaces IllegalArgumentException
+            // from setCharset — same degradation path, unchecked now.
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + dest_path);
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
@@ -527,7 +540,6 @@ public class SyncThreadSyncZip {
 
                     if (!error) {
                         if (fh == null) {
-                            zf.setFileNameCharset(ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING);
                             zf.addFile(mf, zp);
                             stwa.zipFileCopyBackRequired = true;
                             stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory created, dir=" + to_dir);
@@ -536,8 +548,7 @@ public class SyncThreadSyncZip {
                         }
                     } else {
                         zf.getFile().delete();
-                        zf.setFileNameCharset(ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING);
-                        zf.createZipFile(mf, zp);
+                        zf.addFile(mf, zp);
                         stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory created, dir=" + to_dir);
                     }
                     result=true;
@@ -717,7 +728,7 @@ public class SyncThreadSyncZip {
                     }
 
                     if (remove_zfli) {
-                        ArrayList<FileHeader> fhl = (ArrayList<FileHeader>) zf.getFileHeaders();
+                        List<FileHeader> fhl = zf.getFileHeaders();
                         String del = "";
                         if (is_directory) del = "/";
                         for (FileHeader dfh : fhl) {
@@ -780,14 +791,14 @@ public class SyncThreadSyncZip {
         try {
             String to_name = to_dir + "/" + dest_path;
 
-            ZipParameters n_zp = (ZipParameters) zp.clone();
+            ZipParameters n_zp = new ZipParameters(zp); // 2.x copy ctor replaces 1.x clone()
             n_zp.setFileNameInZip(to_name);
             if (stwa.gp.settingNoCompressFileType.length() > 0) {
                 String[] no_comp_array = stwa.gp.settingNoCompressFileType.split(";");
                 if (no_comp_array != null && no_comp_array.length > 0) {
                     for (String no_comp_type : no_comp_array) {
                         if (mf.getName().toLowerCase().endsWith("." + no_comp_type)) {
-                            n_zp.setCompressionMethod(Zip4jConstants.COMP_STORE);
+                            n_zp.setCompressionMethod(CompressionMethod.STORE);
                             break;
                         }
                     }
@@ -797,11 +808,11 @@ public class SyncThreadSyncZip {
             zf.setRunInThread(true);
             zf.addFile(mf, n_zp);
 
-            int rx=zf.getProgressMonitor().getState();
-            while (zf.getProgressMonitor().getState() == ProgressMonitor.STATE_BUSY) {
+            int rx=zf.getProgressMonitor().getState().ordinal();
+            while (zf.getProgressMonitor().getState() == ProgressMonitor.State.BUSY) {
                 if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                    zf.getProgressMonitor().cancelAllTasks();
-                    while (zf.getProgressMonitor().getState() == ProgressMonitor.STATE_BUSY) {
+                    zf.getProgressMonitor().setCancelAllTasks(true);
+                    while (zf.getProgressMonitor().getState() == ProgressMonitor.State.BUSY) {
                         SystemClock.sleep(100);
                     }
                     break;
@@ -813,7 +824,7 @@ public class SyncThreadSyncZip {
             }
             zf.setRunInThread(false);
 
-            if (zf.getProgressMonitor().getResult()==ProgressMonitor.RESULT_ERROR) {//Check ZIP result
+            if (zf.getProgressMonitor().getResult()==ProgressMonitor.Result.ERROR) {//Check ZIP result
                 Throwable e=zf.getProgressMonitor().getException();
                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                         CommonUtilities.getExecutedMethodName() + " master=" + from_dir + ", target=" + to_dir);
@@ -840,14 +851,9 @@ public class SyncThreadSyncZip {
             SyncThread.printStackTraceElement(stwa, e.getStackTrace());
             stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
             return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (CloneNotSupportedException e) {
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
-                    CommonUtilities.getExecutedMethodName() + " master=" + from_dir + ", target=" + to_dir);
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return SyncTaskItem.SYNC_STATUS_ERROR;
         }
+        // (CloneNotSupportedException arm retired with 1.x ZipParameters.clone();
+        //  the 2.x copy ctor cannot throw it)
 
         return sync_result;
     }
