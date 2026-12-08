@@ -22,7 +22,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
 
@@ -43,9 +43,9 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  * phase30/32 decision, never a port rider. The parent pin is enforced
  * by DialogClusterConstantsTest.
  *
- * Resources resolve through the com.sentaroh.android.Utilities.R
- * transitive table (phase19 moved common_dialog/dialog_* into app res
- * under the same names — phase17 ThemeUtil precedent).
+ * Resources resolve through the app R table (aar-namespace transitive
+ * table retired with the aar at phase24; phase19 moved
+ * common_dialog/dialog_* into app res under the same names).
  *
  * Upstream quirks FROZEN verbatim: no button-text bundle keys in
  * newInstance (unlike the support twin); the BUG-19917 workaround key;

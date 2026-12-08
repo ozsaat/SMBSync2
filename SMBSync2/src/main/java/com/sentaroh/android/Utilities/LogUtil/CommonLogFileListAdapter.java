@@ -11,7 +11,7 @@ import android.widget.CompoundButton;
 import android.widget.TextView;
 
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
 

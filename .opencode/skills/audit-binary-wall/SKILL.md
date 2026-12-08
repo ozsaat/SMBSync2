@@ -5,6 +5,18 @@ description: Pinpoint CVEs in the pre-built jars/aar the app depends on (jcifs, 
 
 # Audit the binary wall
 
+> **PHASE24 STATUS NOTE (2026-12-08)**: the binary wall is DOWN. The
+> Utilities-1.0.19 aar, the bcprov strip jar, and every libs/ pin except
+> MarkDownJ_0.4.jar are deleted; the classpath is fully
+> Gradle-graph-resolved (deps gate is the mechanical control; libs gate
+> is now an emptiness/allowlist assertion). The five-jcifs-fork wall
+> described below was already demolished at phase06 (single
+> org.codelibs:jcifs:2.1.39); this document is retained as the HISTORICAL
+> method guide for auditing era-correct binaries (the probe recipes work
+> on the Gradle cache / Maven Central pins) and for post-phase24 CVE
+> sweeps of the resolved graph (osv-scanner over the gradle lockfile is
+> the successor battery).
+
 SMBSync2's runtime dependency posture is unusual and load-bearing: the
 classpath mixes **four overlapping versions of jcifs-ng** (2.1.0-mod-08,
 2.1.1-20190202, 2.1.3-20190427, 2.1.4-20200413, plus a patched jcifs

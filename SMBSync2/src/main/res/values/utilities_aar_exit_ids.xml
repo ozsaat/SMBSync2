@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- phase24 jetifier-exit companion: id declarations that previously
+     existed ONLY in the Utilities aar's R.txt (synthesized by AGP from
+     the aar's res/layout/password_input_dlg.xml — the aar-side twin
+     of the app's same-named export/import password dialog, whose app
+     copy has won the merger overlay since phase19 and carries
+     DIFFERENT view ids). The aar's deletion retired the R.txt symbol
+     table these three lived in; PasswordInputDialogFragment (the
+     zero-app-call-site dialog-cluster completion port, phase20)
+     still references them by name, so the SYMBOLS must exist in the
+     app resource table for compilation. They bind to no view in the
+     surviving layout — the fragment's findViewById path returns null
+     there — which matches the fragment's post-phase19 effective
+     behaviour (the aar copy it read was already overlaid away) and is
+     dead-code-only: zero call sites (phase20-census boundary
+     decision; the class dies or revives at phase32 with the
+     android.preference cluster). Sweep candidate: if the phase32
+     settings rewrite deletes PasswordInputDialogFragment, delete
+     this file with it. -->
+<resources>
+    <item type="id" name="password_input_dlg_icon"/>
+    <item type="id" name="password_input_dlg_title"/>
+    <item type="id" name="password_input_dlg_title_view"/>
+</resources>

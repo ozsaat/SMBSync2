@@ -33,7 +33,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.Slf4jCompat.Logger;

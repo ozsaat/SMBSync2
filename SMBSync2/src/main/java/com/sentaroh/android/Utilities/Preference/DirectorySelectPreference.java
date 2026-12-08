@@ -33,7 +33,7 @@ import android.widget.Spinner;
 import com.sentaroh.android.Utilities.Dialog.CommonDialog;
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
 import com.sentaroh.android.Utilities.TreeFilelist.TreeFilelistAdapter;
@@ -49,11 +49,12 @@ import com.sentaroh.android.Utilities.Widget.CustomSpinnerAdapter;
  * pre-strip aar bytecode (CFR + javap -c; census at
  * .opencode/plans/v2/notes/phase18-census.md).
  *
- * Aar-resident collaborators (TreeFilelist{Adapter,Item},
- * Widget.CustomSpinnerAdapter, Dialog.CommonDialog, and the
- * com.sentaroh.android.Utilities.R resource jar) remain aar-resident
- * until phases 19–22 and are resolvable from app-source at dex time —
- * the phase17 ThemeUtil→aar-R precedent.
+ * Aar-resident collaborators were resolvable from app-source at dex
+ * time (TreeFilelist{Adapter,Item}, Widget.CustomSpinnerAdapter,
+ * Dialog.CommonDialog — the phase17 ThemeUtil→aar-R precedent) until
+ * phase22 ported them all and phase24 deleted the aar outright; the
+ * com.sentaroh.android.Utilities.R resource jar it names died with
+ * the aar (this class imports the app R since phase24).
  *
  * Upstream quirks FROZEN verbatim (bytecode-verified):
  * - initViewWidget's writable-mountpoint probe DISCARDS createNewFile's

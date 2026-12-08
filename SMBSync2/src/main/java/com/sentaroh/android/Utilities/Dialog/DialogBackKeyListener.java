@@ -6,7 +6,7 @@ import android.content.DialogInterface;
 import android.view.KeyEvent;
 import android.widget.Toast;
 
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 
 /**
  * Source port of the Utilities-1.0.19 aar's DialogBackKeyListener
@@ -17,8 +17,8 @@ import com.sentaroh.android.Utilities.R;
  *
  * The toast message string lives in app res since phase19 under the
  * same name (msgs_dlg_hardkey_back_button) and resolves through the
- * com.sentaroh.android.Utilities.R transitive table (phase17 ThemeUtil
- * precedent). Raw ints kept as bytecode (framework constants pinned by
+ * app R table (aar-namespace transitive table retired with the aar
+ * at phase24). Raw ints kept as bytecode (framework constants pinned by
  * DialogClusterConstantsTest: KEYCODE_BACK==4, ACTION_DOWN==0).
  *
  * Upstream quirks FROZEN verbatim:

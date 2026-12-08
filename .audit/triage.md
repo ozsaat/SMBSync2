@@ -629,3 +629,61 @@ phase13); the stdlib was ALREADY on the runtime classpath graph via
 androidx transitives (material/appcompat POMs), the floor pins its
 resolution to 2.3.20 and (after phase15/16 conversions) starts
 replacing Java code.
+
+## Phase 24 (phase24-jetifier-exit) execution record — 2026-12-08
+
+### Binary-wall retirement (the phase06 records above are now history)
+
+- **Utilities-1.0.19.aar + Utilities-1.0.19-noslf4j.aar DELETED** from
+  libs/ (and with them `scripts/repackage-utilities-aar.sh`, retired).
+  Phases 17-23 ported every class the app consumes to in-repo source
+  under the same FQCNs; the two aar-survivor preference classes the
+  phase20 census deferred to phase32 (framework
+  `android.preference.DialogPreference` parents, ZERO app call sites
+  — `Preference/PasswordInputPreference`, `Preference/
+  CustomDialogPreference`, the aar's `BuildConfig`) ship dead bytecode
+  today and die with the aar by the census disposition; phase32's
+  settings rewrite revives them as androidx preferences if it needs
+  them. The phase06 ICCE-era slf4j-collision concern (record 2) is
+  structurally gone: no embedded WrapperForSlf4j jar exists anymore,
+  the in-repo Slf4jCompat port remains the org.slf4j provider.
+- **bcprov-jdk18on-1.87_strip.jar → vanilla
+  org.bouncycastle:bcprov-jdk18on:1.87 (Maven).** The strip existed
+  ONLY for the jetifier MRJAR crash (record 4 above); with
+  `android.enableJetifier=false` the JetifyTransform no longer runs
+  and the vanilla jar resolves. Same CVE posture as the strip: the
+  5764 retained classes were byte-identical to upstream then and are
+  the same bytes now — REPROVED AT PHASE24: every one of the strip
+  jar's 5764 classes is byte-identical inside the resolved vanilla
+  jar (verified class-by-class, evidence
+  `.verify/phase24/bcprov-byte-proof.txt`); the vanilla jar's extras
+  are exactly the 235 META-INF/versions entries the strip deleted
+  (160 classes), all excluded from the APK by the
+  `packaging.resources.excludes` added in the same commit (the
+  javares path collision "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+  made the exclude mandatory, not just tidy). Upstream sha
+  12d2d3dd… re-confirmed on the Gradle-cache artifact.
+- **`scripts/lib-fingerprints.txt` repurposed**: now an
+  EMPTINESS/ALLOWLIST pin holding only MarkDownJ_0.4.jar (Central
+  artifact POM-only; commonmark swap remains a phase33/Backlog
+  decision). The verify libs gate now ALSO asserts the allowlist
+  (any non-allowlisted name in the fingerprints FAILS even after a
+  fingerprint regen) — the gate guards against silent binary
+  re-introduction instead of binary drift within a populated wall.
+- Edge sweep (compile-level) riding the same commit because the aar's
+  R.txt/res were load-bearing until now: `@drawable/
+  abc_ic_ab_back_mtrl_am_alpha` (the only support-era res FILE the
+  aar shipped; referenced by both log_file_list_dlg.xml layouts —
+  phase19-census recorded the swap obligation, phase21's edge sweep
+  missed it) is exfiltrated to app res byte-identically under the
+  same name; the 15 ported Utilities classes' R imports repoint from
+  the dead `com.sentaroh.android.Utilities.R` to the app R
+  (`com.sentaroh.android.SMBSync2.R` — same merged-table ids;
+  nonTransitiveRClass stays false this phase); the 3
+  `password_input_dlg_{icon,title,title_view}` id symbols (aar-R.txt
+  -only, read by the zero-call-site PasswordInputDialogFragment port)
+  are declared in `values/utilities_aar_exit_ids.xml` to keep the
+  dead path compiling (sweep candidate at phase32 with the class).
+  jetifier's `.transforms` cache is invalidate-on-flag-change — the
+  first clean build re-runs the graph without the transform (verified
+  in this phase's build gate).

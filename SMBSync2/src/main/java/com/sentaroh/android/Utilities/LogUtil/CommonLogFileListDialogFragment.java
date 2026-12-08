@@ -43,7 +43,7 @@ import com.sentaroh.android.Utilities.Dialog.MessageDialogFragment;
 import com.sentaroh.android.Utilities.Dialog.ProgressBarDialogFragment;
 import com.sentaroh.android.Utilities.LocalMountPoint;
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.Slf4jCompat.Logger;
 import com.sentaroh.android.Utilities.Slf4jCompat.LoggerFactory;
 import com.sentaroh.android.Utilities.ThemeColorList;

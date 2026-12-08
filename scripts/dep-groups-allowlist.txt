@@ -14,10 +14,18 @@
 # stripped to Maven pins in the same atomic commit — MISSION_V2
 # phase23; reviewed gate maintenance, recorded in the swap commit).
 # NB the zip4j groupId is net.lingala.zip4j (not net.lingala).
+# phase24 (2026-12-08): org.bouncycastle joins with the jetifier exit —
+# the bcprov-jdk18on-1.87_strip.jar files() pin (invisible to this
+# resolved-graph gate) is replaced by the explicit vanilla
+# org.bouncycastle:bcprov-jdk18on:1.87 Maven pin; the deps-gate
+# org.bouncycastle forbidden-group rule is retired in the same commit
+# (bcprov is now the deliberate node, presence+version asserted by the
+# gate's new (a2) check).
 com.github.albfernandez
 com.google.errorprone
 com.google.guava
 net.lingala.zip4j
+org.bouncycastle
 org.jetbrains.kotlin
 org.jetbrains.kotlinx
 org.jspecify

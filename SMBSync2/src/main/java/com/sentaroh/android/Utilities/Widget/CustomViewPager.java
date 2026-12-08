@@ -33,7 +33,8 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
  * Parent reparent: android/support/v4/view/ViewPager becomes
  * androidx.viewpager.widget.ViewPager; the interpolator import comes
  * from androidx.interpolator (support-era FastOutSlowInInterpolator
- * relocates identically under jetifier — for the remaining aar).
+ * relocated identically under jetifier while the aar lived; the aar
+ * and jetifier both exited at phase24).
  *
  * Upstream quirks FROZEN verbatim:
  * - setMyScroller reflects the PRIVATE ViewPager.mScroller field by

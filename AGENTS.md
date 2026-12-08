@@ -61,23 +61,29 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 
 ## Standing technical rules
 
-- **The binary wall is pinned, and partially Maven-ised (phase10)**:
-  `scripts/lib-fingerprints.txt` holds the sha256 of every jar/aar in
-  `SMBSync2/libs/`; the verify libs gate fails on drift. `libs/` now
-  holds four pinned binaries — the repacked
-  `Utilities-1.0.19-noslf4j.aar` + pristine regen source, the
-  `bcprov-jdk18on-1.87_strip.jar` jetifier-MRJAR workaround (vanilla
-  Maven swap at phase24's jetifier exit), and `MarkDownJ_0.4.jar` (its
-  `org.markdownj:markdownj` Central artifact is POM-only; swap is a
-  phase33-or-Backlog decision). The former `jcifs-2.1.39.jar` +
-  `metadata-extractor-2.19.0.jar` pins Maven-ised at phase10 (verified
-  bit-identical to their Central twins, mandatory excludes of their
-  slf4j/bcprov/xmpcore transitives) — the resolved-graph
-  `deps` gate (scripts/deps-gate.sh + dep-groups-allowlist.txt) is the
-  mechanical control over those, since the fingerprints gate only sees
-  libs/; phases 17–24 port-and-retire the Utilities aar + bcprov strip
-  with the fingerprints gate repurposed as an emptiness/allowlist
-  assertion at phase24; treat the classpath as fragile.
+- **The binary wall is DOWN (phase24 jetifier exit)**: the
+  support-era Utilities-1.0.19 aar pins (pristine + noslf4j) and the
+  bcprov-jdk18on-1.87_strip.jar jetifier-MRJAR workaround are DELETED;
+  jetifier is off (`android.enableJetifier=false`); every class the
+  app consumes from the aar is in-repo source under the same FQCNs
+  (phases 17–23 staged port). `SMBSync2/libs/` holds ONE binary —
+  `MarkDownJ_0.4.jar` (`org.markdownj:markdownj` Central artifact is
+  POM-only; swap is a phase33-or-Backlog decision). The fingerprints
+  gate (`scripts/lib-fingerprints.txt`, verify `libs` gate) is now an
+  EMPTINESS/ALLOWLIST assertion — the gate itself is never deleted: it
+  fails on any non-allowlisted binary re-introduced to libs/, even
+  after a fingerprint regen, and pins MarkDownJ's sha256. All other
+  binaries live in the resolved Gradle graph — the `deps` gate
+  (scripts/deps-gate.sh + dep-groups-allowlist.txt) is the primary
+  mechanical control (bcprov PRESENCE at pinned 1.87 is asserted by
+  its (a2) check; jcifs's slf4j/bcprov + metax's xmpcore excludes
+  stay mandatory); treat the classpath as fragile.
+  Jetifier-era residues: `values/utilities_aar_exit_ids.xml` carries
+  aar-R.txt-only id symbols the dead PasswordInputDialogFragment port
+  still compiles against (sweep at phase32);
+  `drawable/abc_ic_ab_back_mtrl_am_alpha.png` is the exfiltrated
+  last support-era res file (log_file_list_dlg.xml layouts read it;
+  sweep candidate at phase30's drawable cull).
 - **Locale parity**: 6 locales (en/fr/it/ja/ru/zh). English strings live in
   `values/en_string_resource.xml` (`values/strings.xml` is an empty
   upstream placeholder carrying no strings); each translated locale is

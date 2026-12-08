@@ -23,7 +23,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
 
@@ -37,14 +37,16 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  * standing rule.
  *
  * Resources (common_dialog layout, dialog_* icons) live in app res
- * since phase19 under the same names — accessed through the
- * com.sentaroh.android.Utilities.R transitive table (phase17 ThemeUtil
- * precedent). The showDialog(FragmentManager, Fragment, NotifyEvent)
- * descriptor was formerly invoked by surviving aar bytecode
+ * since phase19 under the same names — accessed through the app R
+ * table since phase24 (the aar-namespace transitive table this class
+ * read through phase23 died with the Utilities aar's deletion). The
+ * showDialog(FragmentManager, Fragment, NotifyEvent) descriptor was
+ * formerly invoked by surviving aar bytecode
  * (CommonLogFileListDialogFragment$11/$31 — jetifier rewrote those
- * call sites' android.support references to androidx at build time).
- * Since the phase21 LogUtil cluster port those callers are in-repo
- * source under the same FQCNs, compiled directly against this class.
+ * call sites' android.support references to androidx at build time;
+ * jetifier itself exited at phase24). Since the phase21 LogUtil
+ * cluster port those callers are in-repo source under the same FQCNs,
+ * compiled directly against this class.
  *
  * Upstream quirks FROZEN verbatim (census quirk list):
  * - the BUG-19917 empty-bundle workaround key written on empty outState;

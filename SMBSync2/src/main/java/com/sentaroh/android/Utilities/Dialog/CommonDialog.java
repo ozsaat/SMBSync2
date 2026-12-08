@@ -27,7 +27,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeUtil;
 
 /**
@@ -42,8 +42,9 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  *
  * Resources (custom_toast_view, progress_spin_indicator_dlg) live in
  * app res since phase19 under the same names — accessed through the
- * com.sentaroh.android.Utilities.R transitive table (phase17 ThemeUtil
- * precedent; the app copy of progress_spin_indicator_dlg.xml wins the
+ * app R table since phase24 (the aar-namespace transitive table this
+ * class read through phase23 died with the Utilities aar's deletion;
+ * the app copy of progress_spin_indicator_dlg.xml wins the
  * merger overlay, phase19-census).
  *
  * Upstream quirks FROZEN verbatim (bytecode-verified, census quirks

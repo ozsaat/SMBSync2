@@ -662,6 +662,17 @@
 
     <issue
         id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                if (fileName.toLowerCase().endsWith(&quot;.&quot; + nc_item)) {"
+        errorLine2="                             ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/BufferedZipFile.java"
+            line="308"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
         errorLine1="        String date=String.format(&quot;%4d/%02d/%02d %02d:%02d:%02d&quot;, yyyy, month, day, hours, minutes, second);"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -746,6 +757,39 @@
             file="src/main/java/com/sentaroh/android/SMBSync2/EditUsbUuidList.java"
             line="307"
             column="48"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="            log.trace(String.format(&quot;Failed to stop discovery serviceType=%s, errorCode=%d&quot;, serviceType, errorCode));"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/NsdSmbNameResolution.java"
+            line="60"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="            log.trace(String.format(&quot;Failed to start discovery serviceType=%s, errorCode=%d&quot;, serviceType, errorCode));"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/NsdSmbNameResolution.java"
+            line="64"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="                        log.trace(String.format(&quot;Failed to resolve serviceInfo=%s, errorCode=%d&quot;, serviceInfo, errorCode));"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/NsdSmbNameResolution.java"
+            line="88"
+            column="35"/>
     </issue>
 
     <issue
@@ -1327,7 +1371,7 @@
         errorLine2="                                         ~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="789"
+            line="800"
             column="42"/>
     </issue>
 
@@ -2049,6 +2093,17 @@
     <issue
         id="SdCardPath"
         message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="                                                    .equals(&quot;/sdcard_unknown&quot;)) {"
+        errorLine2="                                                            ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="1023"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
         errorLine1="    public static final String UNKNOWN_SDCARD_DIRECTORY = &quot;/sdcard_unknown&quot;;"
         errorLine2="                                                          ~~~~~~~~~~~~~~~~~">
         <location
@@ -2113,6 +2168,28 @@
     </issue>
 
     <issue
+        id="ShowToast"
+        message="Expected duration `Toast.LENGTH_SHORT` or `Toast.LENGTH_LONG`, a custom duration value is not supported"
+        errorLine1="                Toast toast = Toast.makeText(c, label, 0);"
+        errorLine2="                                                       ~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextButton/ContextButtonUtil.java"
+            line="51"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="ShowToast"
+        message="Expected duration `Toast.LENGTH_SHORT` or `Toast.LENGTH_LONG`, a custom duration value is not supported"
+        errorLine1="                c.getString(R.string.msgs_dlg_hardkey_back_button), 0);"
+        errorLine2="                                                                    ~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/DialogBackKeyListener.java"
+            line="45"
+            column="69"/>
+    </issue>
+
+    <issue
         id="SimpleDateFormat"
         message="To get local formatting use `getDateInstance()`, `getDateTimeInstance()`, or `getTimeInstance()`, or use `new SimpleDateFormat(String template, Locale locale)` with for example `Locale.US` for ASCII dates."
         errorLine1="                SimpleDateFormat sdf=new SimpleDateFormat(&quot;yyyy/MM/dd HH:mm:ss&quot;);"
@@ -2121,6 +2198,28 @@
             file="src/main/java/com/sentaroh/android/SMBSync2/ActivitySettings.java"
             line="655"
             column="38"/>
+    </issue>
+
+    <issue
+        id="SimpleDateFormat"
+        message="To get local formatting use `getDateInstance()`, `getDateTimeInstance()`, or `getTimeInstance()`, or use `new SimpleDateFormat(String template, Locale locale)` with for example `Locale.US` for ASCII dates."
+        errorLine1="            SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd_HH-mm-ss-SSS&quot;);"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/LogUtil/CommonLogWriter.java"
+            line="225"
+            column="36"/>
+    </issue>
+
+    <issue
+        id="SimpleDateFormat"
+        message="To get local formatting use `getDateInstance()`, `getDateTimeInstance()`, or `getTimeInstance()`, or use `new SimpleDateFormat(String template, Locale locale)` with for example `Locale.US` for ASCII dates."
+        errorLine1="            SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd_HH-mm-ss-SSS&quot;);"
+        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/LogUtil/CommonLogWriter.java"
+            line="237"
+            column="36"/>
     </issue>
 
     <issue
@@ -2524,6 +2623,50 @@
     </issue>
 
     <issue
+        id="InflateParams"
+        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)"
+        errorLine1="                (LinearLayout) inflater.inflate(R.layout.custom_toast_view, null);"
+        errorLine2="                                                                            ~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonDialog.java"
+            line="112"
+            column="77"/>
+    </issue>
+
+    <issue
+        id="InflateParams"
+        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)"
+        errorLine1="                (LinearLayout) inflater.inflate(R.layout.custom_toast_view, null);"
+        errorLine2="                                                                            ~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonDialog.java"
+            line="145"
+            column="77"/>
+    </issue>
+
+    <issue
+        id="InflateParams"
+        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)"
+        errorLine1="            v = this.mLayoutInflater.inflate(R.layout.custom_context_menu_item, null);"
+        errorLine2="                                                                                ~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuAdapter.java"
+            line="64"
+            column="81"/>
+    </issue>
+
+    <issue
+        id="InflateParams"
+        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)"
+        errorLine1="            v = vi.inflate(R.layout.tree_file_list_item, null);"
+        errorLine2="                                                         ~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/TreeFilelist/TreeFilelistAdapter.java"
+            line="431"
+            column="58"/>
+    </issue>
+
+    <issue
         id="NonConstantResourceId"
         message="Resource IDs will be non-final by default in Android Gradle Plugin version 8.0, avoid using them in switch case statements"
         errorLine1="            case R.id.menu_top_sync:"
@@ -2813,7 +2956,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="207"
+            line="250"
             column="20"/>
     </issue>
 
@@ -2824,7 +2967,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="208"
+            line="251"
             column="20"/>
     </issue>
 
@@ -2835,7 +2978,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="209"
+            line="252"
             column="20"/>
     </issue>
 
@@ -2846,7 +2989,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="210"
+            line="253"
             column="20"/>
     </issue>
 
@@ -2857,7 +3000,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="211"
+            line="254"
             column="20"/>
     </issue>
 
@@ -2868,7 +3011,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle"
-            line="212"
+            line="255"
             column="20"/>
     </issue>
 
@@ -2995,6 +3138,28 @@
 
     <issue
         id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="                    c.getResources().getDrawable(R.drawable.spinner_color_background_light));"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="394"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="                    c.getResources().getDrawable(R.drawable.spinner_color_background));"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="397"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
         message="Use `AppCompatResources.getDrawable()`"
         errorLine1="            spinner.setBackground(c.getDrawable(R.drawable.spinner_color_background_light));"
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -3018,11 +3183,66 @@
     <issue
         id="UseCompatLoadingForDrawables"
         message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="        this.image = imageResourceId != -1 ? res.getDrawable(imageResourceId) : null;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem.java"
+            line="23"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="        this.image = imageResourceId != -1 ? res.getDrawable(imageResourceId) : null;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem.java"
+            line="28"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="        this.image = imageResourceId != -1 ? res.getDrawable(imageResourceId) : null;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem.java"
+            line="33"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="        this.image = imageResourceId != -1 ? res.getDrawable(imageResourceId) : null;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContextMenu/CustomContextMenuItem.java"
+            line="39"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="        view.setCompoundDrawablesWithIntrinsicBounds(this.mContext.getResources().getDrawable(17301506), null, null, null);"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Widget/CustomSpinnerAdapter.java"
+            line="47"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
         errorLine1="            spinner.setBackgroundDrawable(c.getResources().getDrawable(R.drawable.spinner_color_background_light));"
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.java"
-            line="209"
+            line="210"
             column="43"/>
     </issue>
 
@@ -3033,8 +3253,30 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.java"
-            line="211"
+            line="212"
             column="43"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="                    c.getResources().getDrawable(R.drawable.spinner_color_background_light));"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="546"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UseCompatLoadingForDrawables"
+        message="Use `ResourcesCompat.getDrawable()`"
+        errorLine1="                    c.getResources().getDrawable(R.drawable.spinner_color_background));"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="549"
+            column="21"/>
     </issue>
 
     <issue
@@ -5310,7 +5552,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values-fr/fr_string_resource.xml"
@@ -5326,7 +5568,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values-it/it_string_resource.xml"
@@ -5342,7 +5584,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values-ja/ja_string_resource.xml"
@@ -5358,7 +5600,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values-ru/ru_string_resource.xml"
@@ -5374,7 +5616,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values-zh/zh_string_resource.xml"
@@ -5390,7 +5632,7 @@
         errorLine2="                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="139"
+            line="152"
             column="106"/>
         <location
             file="src/main/res/values/en_string_resource.xml"
@@ -5406,7 +5648,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values-fr/fr_string_resource.xml"
@@ -5422,7 +5664,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values-it/it_string_resource.xml"
@@ -5438,7 +5680,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values-ja/ja_string_resource.xml"
@@ -5454,7 +5696,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values-ru/ru_string_resource.xml"
@@ -5470,7 +5712,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values-zh/zh_string_resource.xml"
@@ -5486,7 +5728,7 @@
         errorLine2="                                                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/SyncThreadSyncZip.java"
-            line="199"
+            line="212"
             column="117"/>
         <location
             file="src/main/res/values/en_string_resource.xml"
@@ -5960,6 +6202,17 @@
     <issue
         id="Recycle"
         message="This `InputStream` should be freed up after use with `#close()`"
+        errorLine1="                        InputStream is = c.getContentResolver().openInputStream(content_uri);"
+        errorLine2="                                                                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/ContentProviderUtil.java"
+            line="131"
+            column="65"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `InputStream` should be freed up after use with `#close()`"
         errorLine1="                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());"
         errorLine2="                                                                                        ~~~~~~~~~~~~~~~">
         <location
@@ -6118,6 +6371,17 @@
         message="This folder configuration (`v4`) is unnecessary; `minSdkVersion` is 21. Merge all the resources in this folder into `values-xlarge`.">
         <location
             file="src/main/res/values-xlarge-v4"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private static Context mContext = null;"
+        errorLine2="            ~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/LogUtil/CommonLogWriter.java"
+            line="35"
+            column="13"/>
     </issue>
 
     <issue
@@ -6339,88 +6603,6 @@
         errorLine2="^">
         <location
             file="src/main/res/drawable/button_bg_color_selector_unselected.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_blank` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_blank.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_collapsed` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_collapsed.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_collapsed_dark` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_collapsed_dark.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_expanded` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_expanded.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_expanded_dark` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_expanded_dark.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_folder` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_folder.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.cc_sheet` appears to be unused">
-        <location
-            file="src/main/res/drawable/cc_sheet.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.confirm_send_log_dlg` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/confirm_send_log_dlg.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.confirm_send_log_dlg_ok_cancel` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/confirm_send_log_dlg_ok_cancel.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.confirm_send_log_option_dlg` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/confirm_send_log_option_dlg.xml"
             line="2"
             column="1"/>
     </issue>
@@ -6661,17 +6843,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.layout.custom_context_menu_item` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/custom_context_menu_item.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.layout.custom_popup_menu_item` appears to be unused"
         errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
@@ -6686,24 +6857,6 @@
         message="The resource `R.drawable.custom_spinner_down_arrow` appears to be unused">
         <location
             file="src/main/res/drawable/custom_spinner_down_arrow.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.custom_toast_view` appears to be unused"
-        errorLine1="&lt;LinearLayout"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/custom_toast_view.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.dialog_error` appears to be unused">
-        <location
-            file="src/main/res/drawable/dialog_error.png"/>
     </issue>
 
     <issue
@@ -7731,17 +7884,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.msgs_dlg_hardkey_back_button` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_dlg_hardkey_back_button&quot;>“Back key“ cannot be used, press the button on the screen.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1157"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.msgs_file_select_edit_confirm_create_file` appears to be unused"
         errorLine1="        &lt;string name=&quot;msgs_file_select_edit_confirm_create_file&quot;>Do you want to create a file?&lt;/string>"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -7775,67 +7917,12 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.msgs_file_select_edit_dlg_dir_not_created` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_dir_not_created&quot;>failed to create %s&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1166"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_file_select_edit_dlg_directory_not_selected` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_directory_not_selected&quot;>Directory was not selected&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1167"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.msgs_file_select_edit_dlg_directory_not_specified` appears to be unused"
         errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_directory_not_specified&quot;>Directory was not specified&lt;/string>"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/en_string_resource.xml"
             line="1168"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_file_select_edit_dlg_filename_not_specified` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_filename_not_specified&quot;>File name was not specified&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1170"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_file_select_edit_dlg_home_dir` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_home_dir&quot;>Home&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1171"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_file_select_edit_dlg_refresh` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_file_select_edit_dlg_refresh&quot;>Refresh&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1173"
             column="17"/>
     </issue>
 
@@ -7874,17 +7961,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_log_disable` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_log_disable&quot;>Do you want to disable the log?&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1180"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.msgs_log_file_list_confirm_log_enable` appears to be unused"
         errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_log_enable&quot;>Do you want to enable the log?&lt;/string>"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -7913,303 +7989,6 @@
         <location
             file="src/main/res/values/en_string_resource.xml"
             line="1183"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_confirm_password` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_confirm_password&quot;>Confirmation Password&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1184"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_confirm_password_not_specified` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_confirm_password_not_specified&quot;>No confirmation password was entered.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1185"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_description` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_description&quot;>Please describe your problem or question below.\n\n\n&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1186"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_msg` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_msg&quot;>Send log file to the developer by E-Mail.\n1.Press the Preview button to see the temp_log.txt, then please check the contents.(If the selection screen of the application is displayed, select the FAVORIT application to display the text file.)\n2.If you agree to the file contents to be sent, select the E-Mail in EMail selection dialog.\n3.Please enter a problem/question in the E-Mail body and send an E-Mail (the log file is compressed into zip and sent as an attachement).&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1187"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_password` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_password&quot;>password&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1188"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched&quot;>Password and confirmation password do not match.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1189"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_password_desc` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_password_desc&quot;>When you protect your log files with a password, please send the password to the developer in a separate email.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1190"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_password_length_error` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_password_length_error&quot;>Your password must be between 6 and 20 characters long.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1191"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_password_not_specified` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_password_not_specified&quot;>No password was entered.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1192"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_preview` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_preview&quot;>Preview&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1193"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_send` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_send&quot;>Send&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1194"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_send_password_button_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_send_password_button_title&quot;>Send ZIP file password&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1195"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_send_password_message` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_send_password_message&quot;>Do you want to send the log file password to the developer?&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1196"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_send_password_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_send_password_title&quot;>Sending log file passwords&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1197"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_title&quot;>Send log file to the developer.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1198"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_confirm_send_log_use_password` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_confirm_send_log_use_password&quot;>Password protect your ZIP files&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1199"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_delete_confirm_msg` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_delete_confirm_msg&quot;>Delete the following log files ?&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1200"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_empty_can_not_send` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_empty_can_not_send&quot;>The log file is empty and can not be sent to the developer. Tap &quot;Send logs to developers&quot; after performing operations and recording errors.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1203"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_label_delete` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_label_delete&quot;>Delete log item&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1204"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_label_select_all` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_label_select_all&quot;>Select all log items&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1205"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_label_share` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_label_share&quot;>Share log item&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1206"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_label_unselect_all` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_label_unselect_all&quot;>Unselect all log items&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1207"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_log_archive_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_log_archive_title&quot;>Archived log files&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1208"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_log_enable_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_log_enable_title&quot;>Enable Logging&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1209"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_log_save` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_log_save&quot;>Save&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1210"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_log_send_dev` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_log_send_dev&quot;>Send to developer&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1211"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_log_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_log_title&quot;>Events log&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1212"
             column="17"/>
     </issue>
 
@@ -8248,45 +8027,12 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_list_no_log_files` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_list_no_log_files&quot;>No log files&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1216"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.msgs_log_file_list_title` appears to be unused"
         errorLine1="        &lt;string name=&quot;msgs_log_file_list_title&quot;>Log management&lt;/string>"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/en_string_resource.xml"
             line="1217"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_prob_question_desc_title` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_prob_question_desc_title&quot;>App Problem or question&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1218"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_log_file_send_app_can_not_found` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_log_file_send_app_can_not_found&quot;>No application was found to send the log.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1219"
             column="17"/>
     </issue>
 
@@ -8424,61 +8170,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.msgs_password_input_preference_less_than_min_length` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_password_input_preference_less_than_min_length&quot;>Please specify at least a %s characters password.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1233"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_password_input_preference_specify_new_password` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_password_input_preference_specify_new_password&quot;>Specify new password&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1236"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.msgs_progress_spin_dlg_processing` appears to be unused"
-        errorLine1="        &lt;string name=&quot;msgs_progress_spin_dlg_processing&quot;>Processing... please wait.&lt;/string>"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/en_string_resource.xml"
-            line="1238"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.file_select_edit_dlg` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/file_select_edit_dlg.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.file_select_edit_dlg_ok_cancel` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/file_select_edit_dlg_ok_cancel.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.drawable.folder` appears to be unused">
         <location
             file="src/main/res/drawable/folder.png"/>
@@ -8584,17 +8275,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.layout.log_context_button_delete` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_context_button_delete.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.layout.log_context_button_rotate_log` appears to be unused"
         errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
@@ -8606,89 +8286,9 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.layout.log_context_button_select_all` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_context_button_select_all.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.log_context_button_share` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_context_button_share.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.log_context_button_unselect_all` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_context_button_unselect_all.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.drawable.log_context_rotate_log` appears to be unused">
         <location
             file="src/main/res/drawable/log_context_rotate_log.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.log_context_share` appears to be unused">
-        <location
-            file="src/main/res/drawable/log_context_share.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.log_context_trash` appears to be unused">
-        <location
-            file="src/main/res/drawable/log_context_trash.png"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.log_context_view` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_context_view.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.log_file_list_dlg` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_file_list_dlg.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.log_file_list_item` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/log_file_list_item.xml"
-            line="2"
-            column="1"/>
     </issue>
 
     <issue
@@ -8725,33 +8325,11 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.layout.progress_bar_dlg_fragment` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/progress_bar_dlg_fragment.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.layout.progress_spin_dlg` appears to be unused"
         errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
         <location
             file="src/main/res/layout/progress_spin_dlg.xml"
-            line="3"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.progress_spin_dlg_fragment` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/progress_spin_dlg_fragment.xml"
             line="3"
             column="1"/>
     </issue>
@@ -8821,17 +8399,6 @@
         errorLine2="^">
         <location
             file="src/main/res/drawable/tab_under_line_unselected.xml"
-            line="2"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.layout.tree_file_list_item` appears to be unused"
-        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="src/main/res/layout/tree_file_list_item.xml"
             line="2"
             column="1"/>
     </issue>
@@ -9900,6 +9467,13 @@
             file="src/main/res/drawable/smbsync.png"/>
         <location
             file="src/main/res/drawable-hdpi/smbsync.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/abc_ic_ab_back_mtrl_am_alpha.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/abc_ic_ab_back_mtrl_am_alpha.png"/>
     </issue>
 
     <issue
@@ -12685,12 +12259,34 @@
     <issue
         id="ClickableViewAccessibility"
         message="`onTouch` should call `View#performClick` when a click is detected"
+        errorLine1="            public boolean onTouch(View v, MotionEvent event) {"
+        errorLine2="                           ~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonDialog.java"
+            line="152"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="`onTouch` should call `View#performClick` when a click is detected"
         errorLine1="                    public boolean onTouch(View v, MotionEvent event) {"
         errorLine2="                                   ~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/SMBSync2/CustomTabLayout.java"
             line="104"
             column="36"/>
+    </issue>
+
+    <issue
+        id="ClickableViewAccessibility"
+        message="Custom view `CustomViewPager` overrides `onTouchEvent` but not `performClick`"
+        errorLine1="    public boolean onTouchEvent(MotionEvent event) {"
+        errorLine2="                   ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Widget/CustomViewPager.java"
+            line="111"
+            column="20"/>
     </issue>
 
     <issue
@@ -13257,11 +12853,132 @@
     <issue
         id="SetTextI18n"
         message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="            dir_path.setText(this.mDialogLocalMP + &quot;/&quot;);"
+        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="606"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                        dir_path.setText(turl"
+        errorLine2="                                         ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="658"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                        dir_path.setText(turl"
+        errorLine2="                                         ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="664"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                                dir_path.setText((turl"
+        errorLine2="                                                  ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="760"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                        dir_path.setText(CommonFileSelector.this.mDialogLocalMP"
+        errorLine2="                                         ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="828"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                    dir_path.setText(CommonFileSelector.this.mDialogLocalMP + &quot;/&quot;);"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="865"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                    dir_path.setText(CommonFileSelector.this.mDialogLocalMP"
+        errorLine2="                                     ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="868"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                                dir_path.setText(turl + &quot;/&quot;);"
+        errorLine2="                                                 ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="1043"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        dlg_cmp.setText(context"
+        errorLine2="                        ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="1220"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="                                dlg_msg.setText(&quot;SafFile create Error&quot;);"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="1273"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="                                dlg_msg.setText(&quot;SafFile create Error&quot;);"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/CommonFileSelector.java"
+            line="1294"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
         errorLine1="                                filename.setText((turl + mTreeFilelistAdapter.getDataItem(p).getPath() +"
         errorLine2="                                                  ^">
         <location
             file="src/main/java/com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.java"
-            line="327"
+            line="328"
             column="51"/>
     </issue>
 
@@ -13272,7 +12989,7 @@
         errorLine2="                                                  ^">
         <location
             file="src/main/java/com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.java"
-            line="330"
+            line="331"
             column="51"/>
     </issue>
 
@@ -13283,8 +13000,107 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/sentaroh/android/Utilities/Preference/DirectorySelectPreference.java"
-            line="337"
+            line="338"
             column="47"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                            dir_name.setText(turl"
+        errorLine2="                                             ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="746"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                            dir_name.setText(turl"
+        errorLine2="                                             ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="752"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                        dir_name.setText(turl"
+        errorLine2="                                         ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="782"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                        dir_name.setText(turl"
+        errorLine2="                                         ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="788"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                    dir_name.setText(turl"
+        errorLine2="                                     ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="887"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                    dir_name.setText(turl"
+        errorLine2="                                     ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="924"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                    dir_name.setText(FileSelectDialogFragment.this.mLocalMountPointSpinner"
+        errorLine2="                                     ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="950"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="                                dir_name.setText(turl + &quot;/&quot;);"
+        errorLine2="                                                 ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="1077"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        dlg_cmp.setText(context"
+        errorLine2="                        ^">
+        <location
+            file="src/main/java/com/sentaroh/android/Utilities/Dialog/FileSelectDialogFragment.java"
+            line="1257"
+            column="25"/>
     </issue>
 
     <issue

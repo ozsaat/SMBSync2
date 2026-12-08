@@ -14,12 +14,16 @@
 #            badging pin: the built APK must report targetSdk/minSdk as
 #            pinned below (anti-ride-along: SDK changes are their own
 #            phase, never a passenger on an unrelated step)
-#   libs     sha256 fingerprints of SMBSync2/libs/*.jar must match
-#            scripts/lib-fingerprints.txt (binary deps are load-bearing)
+#   libs     EMPTINESS/ALLOWLIST gate (phase24 repurposing): libs/ may
+#            hold ONLY the allowlisted binaries (today: MarkDownJ_0.4.jar
+#            — its Central artifact is POM-only), and sha256 must match
+#            scripts/lib-fingerprints.txt. The gate guards against silent
+#            binary re-introduction now the aar era is over.
 #   deps     resolved runtime classpath graph (phase10): zero slf4j/
-#            bouncycastle/adobe.xmp nodes, androidx.core floor, group
-#            allowlist ratchet (scripts/deps-gate.sh — the Maven-ised
-#            coords are invisible to the libs fingerprints gate)
+#            adobe.xmp nodes, bcprov PRESENT at the pinned 1.87 (phase24),
+#            androidx.core floor, group allowlist ratchet
+#            (scripts/deps-gate.sh — post-phase24 ALL binary deps live
+#            in the resolved graph, so this is the PRIMARY binary gate)
 #   strings  S0 locale-parity gate (phase09): name parity + placeholder
 #            parity vs EN across all 6 locales, asset-pointer resolution,
 #            orphan-name allowlist ratchet (scripts/strings-gate.sh)
@@ -265,11 +269,51 @@ run_libs() {
         record FAIL libs "missing $FINGERPRINTS — run scripts/update-lib-fingerprints.sh and commit it"
         return 0
     fi
+    # phase24: the fingerprints gate is repurposed as an EMPTINESS/
+    # ALLOWLIST assertion. The staged aar port (phases 17-23) is complete:
+    # every binary that had a Maven successor moved to the resolved graph
+    # (jcifs/metax phase10, zip4j/chardet phase23, bcprov THIS phase), the
+    # Utilities aar is deleted, and libs/ holds only binaries with NO
+    # usable Central artifact. The pin below is the exhaustive allowlist:
+    # a name APPEARING here is a reviewed gate-maintenance decision with
+    # rationale in the committing message; a name VANISHING from libs/
+    # merely ratchets the pin down (edit it in the same commit). The gate
+    # exists to catch silent binary re-introduction: a new jar in libs/
+    # fails HERE even if scripts/update-lib-fingerprints.sh was re-run
+    # (previously a regen in the same commit would have made ANY jar
+    # legal — post-phase24 that convenience IS the vulnerability).
+    #   MarkDownJ_0.4.jar — org.markdownj:markdownj Central artifact is
+    #   POM-only; the commonmark-java swap is a phase33-or-Backlog
+    #   decision (MISSION_V2 phase10/phase24 contract).
+    local -a LIBS_ALLOWLIST=("MarkDownJ_0.4.jar")
+    local allowed_regex
+    allowed_regex="$(printf '|%s' "${LIBS_ALLOWLIST[@]}")"
+    allowed_regex="${allowed_regex#|}"
+    # Exact-membership check (NOT an ERE over names — a future allowlist
+    # entry carrying regex metacharacters must not silently widen the
+    # match): every line's name field must be a literal member of the
+    # allowlist. Fingerprints lines are "<sha>  <name>" (LC_ALL=C
+    # sha256sum + the shared sed contract).
+    local libs_bad=0 libs_name
+    while IFS= read -r libs_name; do
+        [ -n "$libs_name" ] || continue
+        local ok=0 n
+        for n in "${LIBS_ALLOWLIST[@]}"; do
+            [ "$libs_name" = "$n" ] && { ok=1; break; }
+        done
+        [ "$ok" = 1 ] || { libs_bad=1; break; }
+    done < <(sed -E 's/^[0-9a-f]{64}  //' "$FINGERPRINTS" | grep -vE '^$' || true)
+    if [ "$libs_bad" = 1 ]; then
+        record FAIL libs "lib-fingerprints.txt names binaries OUTSIDE the phase24 allowlist (${allowed_regex//|/, }) — a new libs/ pin is a reviewed decision: keep the gate, justify in the commit, widen THIS pin deliberately (read the unmatched lines in .verify/libs.diff)"
+        LC_ALL=C sha256sum SMBSync2/libs/* 2>/dev/null | sed 's#  .*/#  #' | sort >"$OUT/libs-current.txt" || true
+        diff -u "$FINGERPRINTS" "$OUT/libs-current.txt" >"$OUT/libs.diff" || true
+        return 0
+    fi
     if LC_ALL=C sha256sum SMBSync2/libs/* 2>/dev/null | sed 's#  .*/#  #' | sort >"$OUT/libs-current.txt" \
        && diff -u "$FINGERPRINTS" "$OUT/libs-current.txt" >"$OUT/libs.diff"; then
-        record PASS libs "binary deps match committed fingerprints; no signing material tracked"
+        record PASS libs "libs/ holds ONLY the allowlisted binary(ies) (${allowed_regex//|/, }); fingerprints match; no signing material tracked (emptiness/allowlist posture since phase24 — silent binary re-introduction fails here)"
     else
-        record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit)"
+        record FAIL libs "libs/*.jar fingerprint drift — read .verify/libs.diff (intentional change? update fingerprints in the SAME commit; the allowlist pin above must still hold)"
     fi
 }
 

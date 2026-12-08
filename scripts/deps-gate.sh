@@ -11,10 +11,16 @@
 #
 # Asserts on :SMBSync2:dependencies --configuration debugRuntimeClasspath:
 #   (a) ZERO artifact nodes for excluded groups: org.slf4j (in-repo stub
-#       is the single provider), org.bouncycastle (bcprov stays the
-#       phase06 files() _strip pin), com.adobe.xmp (undisclosed-dex-
+#       is the single provider), com.adobe.xmp (undisclosed-dex-
 #       contributor finding; re-adding it is a product decision, not a
-#       transitive accident).
+#       transitive accident). org.bouncycastle left this list at phase24:
+#       bcprov moved from the files() _strip pin to the explicit
+#       org.bouncycastle:bcprov-jdk18on:1.87 Maven pin — the forbidden
+#       rule existed to stop the jcifs POM from double-shipping bcprov
+#       next to the files() pin, and the pin's deletion inverted the
+#       threat: a MISSING bcprov node is now the failure mode (the
+#       v9 credential path + jcifs SMB1/NTLM need it). Duplicate-control
+#       remains via the jcifs-side exclude (single node, single version).
 #   (b) androidx.core resolves >= 1.13.0 (phase12's
 #       ContextCompat.registerReceiver RECEIVER_NOT_EXPORTED floor; the
 #       explicit pin declares intent, this asserts the RESOLUTION).
@@ -40,10 +46,18 @@ GRADLE=(bash ./gradlew --no-daemon -q)
 ALLOWLIST="scripts/dep-groups-allowlist.txt"
 
 # Forbidden artifact groups (the plan-mandated excludes + the review find).
-FORBIDDEN_GROUPS="^org\\.slf4j ^org\\.bouncycastle ^com\\.adobe\\.xmp"
+# phase24: org.bouncycastle REMOVED from this list — it is now the deliberate
+# Maven node (see header); org.slf4j + com.adobe.xmp stay forbidden.
+FORBIDDEN_GROUPS="^org\\.slf4j ^com\\.adobe\\.xmp"
 
 # Minimal required version of androidx.core in the resolved graph.
 CORE_FLOOR=1.13.0
+
+# phase24: bcprov must be PRESENT (the v9 credential read path and jcifs
+# SMB1/NTLM MD4 depend on it) and must be the exact pinned version — a
+# resolution drift (e.g. a transitive 1.78.1 winning) changes the crypto
+# surface silently.
+BCPROV_REQUIRED=org.bouncycastle:bcprov-jdk18on:1.87
 
 if ! "${GRADLE[@]}" :SMBSync2:dependencies --configuration debugRuntimeClasspath >"$OUT/deps-graph.txt" 2>&1; then
     echo "DEPS GATE: FAIL — could not resolve the runtime classpath graph (read .verify/deps-graph.txt)"
@@ -64,7 +78,23 @@ while IFS= read -r gpat; do
         fail=1
     fi
 done <<< "$FORBIDDEN_GROUPS"
-if [ "$fail" = 0 ]; then echo "PASS: no org.slf4j / org.bouncycastle / com.adobe.xmp artifact nodes in the resolved runtime graph"; fi
+if [ "$fail" = 0 ]; then echo "PASS: no org.slf4j / com.adobe.xmp artifact nodes in the resolved runtime graph"; fi
+
+echo "--- (a2) bcprov presence + version pin (phase24) ---"
+bcprov_node="$(grep -E "^[| +\\\\]*[+\\\\]--- org\\.bouncycastle:bcprov-jdk18on:" "$OUT/deps-graph.txt" || true)"
+bcprov_ver="$(printf '%s\n' "$bcprov_node" | sed -E 's/.*bcprov-jdk18on:([0-9.]+).*/\1/' | sort -u)"
+if [ -z "$bcprov_node" ]; then
+    echo "FAIL: org.bouncycastle:bcprov-jdk18on MISSING from the runtime graph — the jetifier-exit swap lost the crypto provider (v9 credential read + jcifs SMB1/NTLM need it)"
+    fail=1
+elif [ "$(printf '%s\n' "$bcprov_node" | wc -l)" -ne 1 ]; then
+    echo "FAIL: multiple bcprov nodes in the graph (double-declaration leaked in):"; echo "$bcprov_node"
+    fail=1
+elif [ "$bcprov_ver" != "1.87" ]; then
+    echo "FAIL: bcprov resolves at '$bcprov_ver' (expected 1.87):"; echo "$bcprov_node"
+    fail=1
+else
+    echo "PASS: org.bouncycastle:bcprov-jdk18on resolves at the pinned 1.87 (single node — jcifs-side exclude holds)"
+fi
 
 echo "--- (b) androidx.core floor ---"
 # The graph shows DECLARED versions with resolution arrows, e.g.

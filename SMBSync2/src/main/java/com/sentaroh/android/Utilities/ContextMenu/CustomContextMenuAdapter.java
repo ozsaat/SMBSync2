@@ -7,7 +7,7 @@ import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 
 import java.util.ArrayList;
 

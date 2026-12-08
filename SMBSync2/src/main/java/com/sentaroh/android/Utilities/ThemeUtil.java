@@ -4,18 +4,20 @@ import android.app.Activity;
 import android.content.Context;
 import android.util.TypedValue;
 
-import com.sentaroh.android.Utilities.R;
+import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeColorList;
 
 /**
  * Clean-room port of the Utilities-1.0.19 aar's ThemeUtil
  * (bytecode-recovered semantics, phase17 Stage A' leaf): the theme
- * colour resolver. Reads the aar-shipped (still aar-resourced until
- * phase19) AppUsedTheme attribute through the AGP-generated
- * com.sentaroh.android.Utilities.R (non-namespaced R jar — the app
- * build generates it for every library package), maps 1=Light,
- * 2=Black, else Default, and hands out the style ids for
- * setTheme(...) at 9 app/aar call sites.
+ * colour resolver. Reads the app-res (since phase19) AppUsedTheme
+ * attribute; through phase24 it resolved through the AGP-generated
+ * com.sentaroh.android.Utilities.R (generated for the aar's library
+ * package); the aar's deletion retired that R and this class now
+ * imports the app R (same merged-table ids — nonTransitiveRClass
+ * stays false, so the app R table carries every library symbol it
+ * reads). Maps 1=Light, 2=Black, else Default, and hands out the
+ * style ids for setTheme(...) at 9 app/aar call sites.
  *
  * The three ARGB tables are frozen by ThemeUtilTest (values recovered
  * from aar bytecode ldc constants). The light theme's warning colour
