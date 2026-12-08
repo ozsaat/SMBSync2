@@ -44,6 +44,15 @@
 # (content-deterministic for the unencrypted fixtures; encrypted
 # fixtures vary per-run by salt — re-run only with a documented
 # reason + re-commit, mirroring the gen-encryptutil discipline).
+#
+# phase24 STATUS: ARCHIVED-EVIDENCE GENERATOR — do NOT re-run. The
+# Utilities-1.0.19-noslf4j.aar and bcprov-jdk18on-1.87_strip.jar this
+# harness drove were DELETED from libs/ at the phase24 jetifier exit
+# (the aar is extinct; there is no old-writer binary left to drive).
+# The [ -f ] guards below now fail fast by design, preserving the
+# provenance discipline: the committed fixtures are the sole
+# old-writer evidence. Reviving a re-run requires an aar-era checkout
+# (git show <pre-phase24-sha>:SMBSync2/libs/…) and a documented reason.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

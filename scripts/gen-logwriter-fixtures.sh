@@ -42,6 +42,15 @@
 # (content-deterministic for send-basic/delete/reset; rotate names embed
 # wall-clock SDF — only re-run with a documented reason + re-commit,
 # mirroring the gen-encryptutil discipline.)
+#
+# phase24 STATUS: ARCHIVED-EVIDENCE GENERATOR — do NOT re-run. The
+# Utilities-1.0.19-noslf4j.aar (writer of record) and the
+# bcprov-jdk18on-1.87_strip.jar this harness classpathed were DELETED
+# from libs/ at the phase24 jetifier exit; the [ -f ] guards below now
+# fail fast by design. The committed fixtures are the sole
+# aar-era-writer evidence. Reviving a re-run requires an aar-era
+# checkout (git show <pre-phase24-sha>:SMBSync2/libs/…) and a
+# documented reason.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

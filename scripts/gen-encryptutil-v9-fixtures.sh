@@ -48,6 +48,14 @@
 # timestamps, so re-running CHANGES the committed bytes; only re-run
 # with a documented reason and
 # re-commit, mirroring the lint-baseline regeneration discipline.)
+#
+# phase24 STATUS: ARCHIVED-EVIDENCE GENERATOR — do NOT re-run. The
+# pristine Utilities-1.0.19.aar (writer of record) and the
+# bcprov-jdk18on-1.87_strip.jar this harness classpathed were DELETED
+# from libs/ at the phase24 jetifier exit; the [ -f ] guards below now
+# fail fast by design. The committed fixtures are the sole v9
+# old-format evidence. Reviving a re-run requires an aar-era checkout
+# (git show <pre-phase24-sha>:SMBSync2/libs/…) and a documented reason.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
