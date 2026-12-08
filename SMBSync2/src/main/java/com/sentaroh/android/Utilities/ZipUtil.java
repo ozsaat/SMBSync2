@@ -378,6 +378,12 @@ public class ZipUtil {
                 // defaultFolderPath via getRelativeFileName. 2.x streams
                 // REQUIRE fileNameInZip — derive identically here.
                 zp.setFileNameInZip(FileUtils.getRelativeFileName(file, zp));
+                // 1.x entry timestamp: CipherOutputStream stamped each
+                // entry with the SOURCE FILE's lastModified (DosTime via
+                // Zip4jUtil.getLastModifiedFileTime). 2.x streams default
+                // the field to 0 and stamp NOW when unset — pin the aar's
+                // source-mtime behaviour explicitly.
+                zp.setLastModifiedFileTime(file.lastModified());
                 zos.putNextEntry(zp);
                 if (file.isDirectory()) {
                     zos.closeEntry();

@@ -384,6 +384,18 @@ public class BufferedZipFile {
             if (this.primary_output_pos > 0L || this.primary_file_changed) {
                 if (this.primary_zip_model != null && this.primary_zip_model.getEndOfCentralDirectoryRecord() != null) {
                     this.primary_zip_model.getEndOfCentralDirectoryRecord().setOffsetOfStartOfCentralDirectory(this.primary_output_pos);
+                    // 2.x finalize reads the central-directory offset from
+                    // the ZIP64 EOCD record when the model is zip64-format
+                    // (HeaderWriter.getOffsetOfCentralDirectory prefers it;
+                    // finalizeZipFileWithoutValidations never rewrites it
+                    // from the classic record — unlike 1.x, which read the
+                    // classic EndCentralDirRecord field only). Without this
+                    // rebase the zip64 EOCD + locator inherit the PRE-merge
+                    // CD position and every zip64-aware reader follows them
+                    // into stale bytes.
+                    if (this.primary_zip_model.isZip64Format() && this.primary_zip_model.getZip64EndOfCentralDirectoryRecord() != null) {
+                        this.primary_zip_model.getZip64EndOfCentralDirectoryRecord().setOffsetStartCentralDirectoryWRTStartDiskNumber(this.primary_output_pos);
+                    }
                     this.dumpRemoveList("WriteHeader", this.primary_file_header_list);
                     this.dumpRemoveList("WriteHeader", this.add_file_header_list);
                     HeaderWriter hw = new HeaderWriter();
@@ -458,14 +470,18 @@ public class BufferedZipFile {
 
     private void writeAddZipFile() throws ZipException, Exception {
         try {
-            // 2.x ZOS.close() finalizes the sidecar (writes its own CD +
-            // EOCD — the sidecar is a complete standalone zip, same as
-            // the aar's ZipOutputStream.finish(); the merge below reads
-            // the ENTRY bytes only, positions derived from the harvested
-            // headers, so the sidecar's trailing CD/EOCD is never copied).
+            // 2.x ZOS.close() finalizes the sidecar — it appends the
+            // sidecar's OWN central directory + EOCD (the aar's 1.x
+            // sidecar carried none: flush()+close() never called
+            // finish()). The merge must copy the ENTRY bytes only, so
+            // the copy bound for the last added entry stops at the
+            // sidecar's central-directory offset — taken from the
+            // sidecar model's EOCD, which ZOS.close() stamps with the
+            // exact entry-bytes boundary — NOT the file length, which
+            // now includes the sidecar's trailing CD/EOCD.
             this.add_zos.close();
             this.add_sos.close();
-            long offsetStartCentralDir = new File(this.primary_input_file.getPath() + ".addwrk").length();
+            long offsetStartCentralDir = this.add_zip_model.getEndOfCentralDirectoryRecord().getOffsetOfStartOfCentralDirectory();
             if (this.primary_zip_model != null && this.primary_zip_model.getCentralDirectory() != null) {
                 this.dumpZipModel("WriteAddFile", this.add_zip_model);
                 if (this.primary_fos == null) {

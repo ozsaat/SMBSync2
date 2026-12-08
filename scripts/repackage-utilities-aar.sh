@@ -159,7 +159,8 @@ public class RelinkSlf4j {
                 "WrapperForSlf4j-1.0.1.jar",
                 "bin/AndroidManifest.xml",
                 "bin/imageviewtouch.jar",
-                "bin/jarlist.cache");        List<String> written = new ArrayList<>();
+                "bin/jarlist.cache");
+        List<String> written = new ArrayList<>();
         java.util.function.BiFunction<ZipEntry, String, ZipEntry> entryFor =
                 (e, name) -> {
                     // phase18 reproducibility: carry the SOURCE entry's
