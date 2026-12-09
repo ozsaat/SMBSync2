@@ -70,6 +70,7 @@ public class Constants {
     public final static String SMBSYNC2_PROFILE_FILE_NAME_V7="profile_v7.txt";
     public final static String SMBSYNC2_PROFILE_FILE_NAME_V8="profile_v8.txt";
     public final static String SMBSYNC2_PROFILE_FILE_NAME_V9="profile_v9.txt";
+    public final static String SMBSYNC2_PROFILE_FILE_NAME_V10="profile_v10.txt";
 
 	public final static String SMBSYNC2_PROF_VER1="PROF 1";
 	public final static String SMBSYNC2_PROF_VER2="PROF 2";
@@ -80,14 +81,24 @@ public class Constants {
     public final static String SMBSYNC2_PROF_VER7="PROF 7";
     public final static String SMBSYNC2_PROF_VER8="PROF 8";
     public final static String SMBSYNC2_PROF_VER9="PROF 9";
+    // phase26: NOTE "PROF 10" is SEVEN characters — every substring(6)
+    // site on profile lines is version-aware via stripProfileVersion()
+    // (SyncTaskUtil), and "PROF 10" is checked FIRST in every startsWith
+    // ladder ("PROF 1" is a PREFIX of "PROF 10").
+    public final static String SMBSYNC2_PROF_VER10="PROF 10";
 	public final static String SMBSYNC2_PROF_ENC="ENC";
 	public final static String SMBSYNC2_PROF_DEC="DEC";
 
     public final static String SMBSYNC2_PROF_DECRYPT_FAILED="<decrypt failed>";
     public final static String SMBSYNC2_PROF_ENCRYPT_FAILED="<encrypt failed>";
-	
-	public final static String CURRENT_SMBSYNC2_PROFILE_FILE_NAME=SMBSYNC2_PROFILE_FILE_NAME_V9;
-	public final static String CURRENT_SMBSYNC2_PROFILE_VERSION=SMBSYNC2_PROF_VER9;
+
+    // phase26: the writer writes v10 envelopes; the v9 file on disk is
+    // the downgrade SAFETY COPY (never written here, never deleted).
+    // The read path (createSyncTaskListFromFile) picks the NEWEST
+    // existing file and knows all versions — see the three reader
+    // ladders in SyncTaskUtil.
+    public final static String CURRENT_SMBSYNC2_PROFILE_FILE_NAME=SMBSYNC2_PROFILE_FILE_NAME_V10;
+    public final static String CURRENT_SMBSYNC2_PROFILE_VERSION=SMBSYNC2_PROF_VER10;
 	
 	public final static String SMBSYNC2_SERIALIZABLE_FILE_NAME="serial.txt";
 	public final static String SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1="local_file_last_modified_V1";

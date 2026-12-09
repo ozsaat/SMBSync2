@@ -46,6 +46,7 @@ Les données de SMBSync2 ne peuvent être envoyées ou écrites vers l'extérieu
 - Cliquez sur le bouton "Envoyer au développeur" à partir de la gestion du journal.  
 Si vous spécifiez un mot de passe, le fichier joint sera protégé par un mot de passe.  
 - En exécutant "Exporter la configuration" à partir du menu, "1.1.Données fournies par l'utilisateur à SMBSync2" sera exporté.  
+ Les fichiers de sauvegarde écrits SANS protection par mot de passe ne contiennent ni noms de compte SMB, ni mots de passe de compte SMB, ni mots de passe ZIP (ils doivent être ressaisis après l'importation). Les données de tâches de synchronisation stockées dans l'application sont chiffrées avec une clé conservée dans le trousseau de l'appareil.
 
 ### 1.5.supprimer les données stockées dans SMBSync2  
 

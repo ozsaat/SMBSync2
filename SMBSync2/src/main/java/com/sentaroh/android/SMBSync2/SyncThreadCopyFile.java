@@ -484,6 +484,19 @@ public class SyncThreadCopyFile {
             String[] dir_parts=to_dir.split("/");
             result="/"+dir_parts[1]+"/"+dir_parts[2]+"/"+APP_SPECIFIC_DIRECTORY+"/cache";
         }
+        // phase26 rider (tier-matrix root cause): the derived dir is a
+        // GUESS at the app's Android/data cache on the target's volume.
+        // It exists only when a storage volume is actually mounted at
+        // that prefix — a raw API-21 emulator image mounts none (Vold:
+        // "Failed to find mounted volume"), and an INT target under
+        // /data/data derives /data/data/Android/data/..., which the app
+        // uid can never create. When the guess is uncreatable, stage
+        // the temp file inside the target directory itself: the target
+        // is writable by definition of the copy, and the temp->dest
+        // rename stays on one filesystem. Healthy tiers (derived dir
+        // exists or is creatable) get the previous path unchanged.
+        File lf_tmp=new File(result);
+        if (!lf_tmp.exists() && !lf_tmp.mkdirs()) return to_dir;
         return result;
     }
 

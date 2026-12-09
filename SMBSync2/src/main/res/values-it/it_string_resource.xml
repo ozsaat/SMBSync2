@@ -43,6 +43,8 @@
         <string name="msgs_export_import_pswd_hint_password">Password</string>
         <string name="msgs_export_import_pswd_hint_confirm">Conferma password</string>
         <string name="msgs_export_import_pswd_unmatched_confirm_pswd">Le password non coincidono.</string>
+        <string name="msgs_export_pswd_opt_out_title">Esportare senza password?</string>
+        <string name="msgs_export_pswd_opt_out_msg">Il file di backup verrà scritto SENZA protezione tramite password.\nAltre app possono leggere i file nell\'archiviazione condivisa (il file sopravvive anche alla disinstallazione). Per sicurezza, i nomi degli account SMB, le password degli account SMB e le password dei file ZIP NON sono inclusi nei backup non crittografati. Reinseriscili dopo l\'importazione.</string>
     <!-- Help -->
         <string name="msgs_help_sync_task_file">SMBSync2_Help_IT_task.md</string>
         <string name="msgs_help_sync_task_title">Aiuto Sync Task</string>

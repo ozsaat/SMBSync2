@@ -105,4 +105,42 @@ final class ProfileLineCodec {
         }
         return parm;
     }
+
+    /**
+     * phase26 (commit D): the version-router predicates for profile
+     * header lines. "PROF 10" is SEVEN characters — every raw
+     * substring(6) site became version-aware through
+     * stripProfilePayload(), and every startsWith ladder checks
+     * VER10 FIRST because "PROF 1" is a PREFIX of "PROF 10". Routing
+     * is by RECOGNISED VERSION PREFIX only, never by ciphertext
+     * sniffing. Pure-JVM so the router is pinned by
+     * ProfileLineCodecRouterTest without Android.
+     */
+    static String profileVersionPrefixOf(String pl) {
+        if (pl == null) return "";
+        // VER10 must be tested before VER1 — "PROF 1" is a prefix of "PROF 10"
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER10)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER10;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER9)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER9;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER8)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER8;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER7)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER7;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER6)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER6;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER5)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER5;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER4)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER4;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER3)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER3;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER2)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER2;
+        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER1)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER1;
+        return "";
+    }
+
+    /**
+     * Strip a recognised PROF-version prefix from a header line
+     * ("PROF 9ENCxxx" -> "ENCxxx", "PROF 10DEC" -> "DEC"). Unknown
+     * prefixes return the line unchanged (caller guards already
+     * rejected them).
+     */
+    static String stripProfilePayload(String pl) {
+        String pre = profileVersionPrefixOf(pl);
+        if (pre.equals("")) return pl;
+        return pl.substring(pre.length());
+    }
 }

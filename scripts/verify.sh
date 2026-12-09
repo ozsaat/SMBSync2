@@ -53,7 +53,12 @@
 #            obfuscation evidenced) + minified-APK device smoke +
 #            connectedReleaseAndroidTest drills (committed v9 fixture
 #            decrypt on device, shipped-provider MD4, local-to-local
-#            sync — R8 breakage hides from unit gates).
+#            sync — R8 breakage hides from unit gates). phase26
+#            extensions: the credential-drill inventory grew the
+#            migration-matrix rows (v9->v10 migration + safety copy,
+#            per-tier marker-routed wrap/unwrap + stranding check,
+#            cross-engine version-prefix routing — ReleaseCredential-
+#            Drill, runs as the APP uid on every tier device).
 #            Signing env values are never echoed into logs or .verify/.
 #
 # Usage:
@@ -801,10 +806,13 @@ run_release() {
         record FAIL release "all $i_tests instrumentation tests skipped — a suite that runs nothing verifies nothing (mirror of the unit gate's all-skipped rejection)"
         return 0
     fi
-    # Inventory: all THREE load-bearing rows must have actually run — a
+    # Inventory: all load-bearing rows must have actually run — a
     # silently-vanished drill (deleted/skipped method) must not ride a
     # 4-of-5 green. MD4 is the shipped-BC proof; v9-decrypt the fixture
-    # proof; local-sync the engine proof. Searched across ALL fresh
+    # proof; local-sync the engine proof; the three ReleaseCredentialDrill
+    # rows are the phase26 migration-matrix rows (v9->v10 migration +
+    # safety copy, per-tier marker-routed wrap/unwrap + stranding check,
+    # cross-engine version-prefix routing). Searched across ALL fresh
     # XMLs (per-device) WITHOUT a pipefail-hazardous early exit (see the
     # apksigner log-append note above for the same head-closes-pipe
     # trap): the heredoc-fed loop breaks instead, and no pipe is closed
@@ -812,7 +820,11 @@ run_release() {
     local drill found_xml
     for drill in localToLocalSync_completesOnMinifiedBuild \
                  committedV9Fixtures_decryptOnDevice \
-                 jcifsUtilCrypto_getMd4_throughShippedProvider; do
+                 jcifsUtilCrypto_getMd4_throughShippedProvider \
+                 v9ProfileUpgrade_migratesToV10KeepingV9SafetyCopy \
+                 perTierWrapUnwrap_rotatesUnderMarkerRoutedPadding \
+                 crossEngineRouting_versionPrefixOnly \
+                 exportImportRoundTrip_bothFormats; do
         found_xml=0
         while IFS= read -r f; do
             if [ -f "$f" ] && grep -q "$drill" "$f"; then found_xml=1; break; fi
@@ -820,11 +832,11 @@ run_release() {
 $result_xmls
 __DRILLS__
         if [ "$found_xml" != 1 ]; then
-            record FAIL release "drill inventory incomplete in the fresh results XML(s) — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync)"
+            record FAIL release "drill inventory incomplete in the fresh results XML(s) — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync / phase26 migration-matrix)"
             return 0
         fi
     done
-    record PASS release "on-device release drills green on $dev: $i_tests executed, 0 failures (v9 committed-fixture decrypt + shipped-provider MD4 + local-to-local sync all inside the MINIFIED app) — see .verify/release-instr.log"
+    record PASS release "on-device release drills green on $dev: $i_tests executed, 0 failures (v9 committed-fixture decrypt + shipped-provider MD4 + local-to-local sync + phase26 v9->v10 migration/per-tier wrap/cross-engine routing all inside the MINIFIED app) — see .verify/release-instr.log"
 }
 
 # --- run ----------------------------------------------------------------------

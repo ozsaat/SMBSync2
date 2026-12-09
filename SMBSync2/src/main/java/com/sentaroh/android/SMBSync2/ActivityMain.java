@@ -286,6 +286,14 @@ public class ActivityMain extends AppCompatActivity {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
                         KeyStoreUtil.resetSavedKey(mContext);
+                        // phase26: the v10 wrapped blob is sealed under
+                        // the SAME key pair — after recreation it can
+                        // never unwrap again, so reset it too, or every
+                        // v10-era save would throw forever. Fresh
+                        // material is minted on the next save (the
+                        // rotation's stranding check tolerates the
+                        // absent v9 blob).
+                        KeyStoreUtil.resetSavedKeyV10(mContext);
                         processOnResumeForStart();
                     }
 

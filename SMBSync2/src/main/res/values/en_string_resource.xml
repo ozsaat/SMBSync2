@@ -43,6 +43,8 @@
         <string name="msgs_export_import_pswd_hint_password">Password</string>
         <string name="msgs_export_import_pswd_hint_confirm">Confirm password</string>
         <string name="msgs_export_import_pswd_unmatched_confirm_pswd">Passwords do not match.</string>
+        <string name="msgs_export_pswd_opt_out_title">Export without password?</string>
+        <string name="msgs_export_pswd_opt_out_msg">The backup file will be written WITHOUT password protection.\nOther apps may read files in shared storage (the file also survives uninstall). For safety, SMB account names, SMB account passwords and ZIP passwords are NOT included in unencrypted backups. Re-enter them after importing.</string>
     <!-- Help -->
         <string name="msgs_help_sync_task_file">SMBSync2_Help_EN_task.md</string>
         <string name="msgs_help_sync_task_title">Sync Task Help</string>

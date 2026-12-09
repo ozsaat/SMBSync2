@@ -43,6 +43,8 @@
         <string name="msgs_export_import_pswd_hint_password">パスワード</string>
         <string name="msgs_export_import_pswd_hint_confirm">パスワードの確認</string>
         <string name="msgs_export_import_pswd_unmatched_confirm_pswd">パスワードと確認パスワードが一致していません</string>
+        <string name="msgs_export_pswd_opt_out_title">パスワードなしでエクスポートしますか？</string>
+        <string name="msgs_export_pswd_opt_out_msg">バックアップファイルはパスワード保護なしで書き込まれます。\n共有ストレージ内のファイルは他のアプリから読み取られる可能性があります（ファイルはアンインストール後も残ります）。安全のため、暗号化しないバックアップにはSMBアカウント名、SMBアカウントのパスワード、ZIPパスワードは含まれません。インポート後に再入力してください。</string>
     <!-- Help -->
         <string name="msgs_help_sync_task_file">SMBSync2_Help_JA_task.md</string>
         <string name="msgs_help_sync_task_title">同期タスクのヘルプ</string>

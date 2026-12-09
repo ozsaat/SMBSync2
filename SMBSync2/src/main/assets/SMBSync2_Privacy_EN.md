@@ -46,6 +46,7 @@ Data held by SMBSync2 cannot be sent or written out to outside unless operated b
 - Click the "Send to Developer" button from the log management.  
 If you specify a password, the attached file will be password protected.  
 - By executing "Export settings" from the menu, "1.1. Data provided to SMBSync2 from users" will be exported.  
+ Backup files written WITHOUT password protection do not contain SMB account names, SMB account passwords or ZIP passwords (they must be re-entered after importing). Sync task data stored inside the app is encrypted with a key held in the device keystore.
 
 ### 1.5.Delete the data stored in SMBSync2  
 

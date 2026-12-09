@@ -43,6 +43,8 @@
         <string name="msgs_export_import_pswd_hint_password">Mot de passe</string>
         <string name="msgs_export_import_pswd_hint_confirm">Confirmer mot de passe</string>
         <string name="msgs_export_import_pswd_unmatched_confirm_pswd">Les mots de passe saisis ne sont pas identiques.</string>
+        <string name="msgs_export_pswd_opt_out_title">Exporter sans mot de passe ?</string>
+        <string name="msgs_export_pswd_opt_out_msg">Le fichier de sauvegarde sera écrit SANS protection par mot de passe.\nD\'autres applications peuvent lire les fichiers du stockage partagé (le fichier survit également à la désinstallation). Par sécurité, les noms de compte SMB, les mots de passe de compte SMB et les mots de passe ZIP ne sont PAS inclus dans les sauvegardes non chiffrées. Saisissez-les à nouveau après l\'importation.</string>
     <!-- Help -->
         <string name="msgs_help_sync_task_file">SMBSync2_Help_FR_task.md</string>
         <string name="msgs_help_sync_task_title">Aide de Configuration de Tâche</string>

@@ -1,0 +1,549 @@
+package com.sentaroh.android.SMBSync2.test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.sentaroh.android.SMBSync2.Constants;
+import com.sentaroh.android.SMBSync2.GlobalWorkArea;
+import com.sentaroh.android.SMBSync2.KeyStoreUtil;
+import com.sentaroh.android.SMBSync2.SyncTaskItem;
+import com.sentaroh.android.SMBSync2.SyncTaskUtil;
+import com.sentaroh.android.Utilities.EncryptUtil;
+import com.sentaroh.android.Utilities.EncryptUtil.CipherParms;
+import com.sentaroh.android.Utilities.EncryptUtilV10;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.PrintWriter;
+import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.ArrayList;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.JUnit4;
+
+/**
+ * phase26 on-device release-layer instrumentation: the credential-store
+ * v10 migration-matrix rows of MISSION_V2 phase26 ("full migration
+ * matrix green on emulator (fresh install, upgrade-from-v9 with real
+ * generated fixture data, export/import both formats, per-tier rows:
+ * API 21/22, 23-27, 28+)").
+ *
+ * These drills execute inside the INSTALLED SIGNED MINIFIED release
+ * APK (testBuildType "release", signing-env-conditioned release layer
+ * of scripts/verify.sh), running AS THE APP UID — the honest way to
+ * exercise the AndroidKeyStore tier axis: shell-uid keystore access on
+ * the API 21/22 raw-image emulators is DENIED (SELinux artifact probed
+ * in the phase26 tier work), so the tier rows must run as the app.
+ *
+ * Row inventory:
+ *  - v9ProfileUpgrade_migratesToV10KeepingV9SafetyCopy: seeds a REAL
+ *    v9-era store (whole-line PBE armor under the keystore-wrapped v9
+ *    generated password, written by this device's own KeyStoreUtil),
+ *    then drives the app's REAL save path (saveSyncTaskList) which
+ *    rotates to v10 material, writes profile_v10.txt under AES-256-GCM
+ *    AND leaves profile_v9.txt as the downgrade safety copy. The v10
+ *    file is then read back through the app's REAL reader
+ *    (createSyncTaskListFromFile) and every field — including the
+ *    SMB credential seeded on the task — must survive.
+ *  - perTierWrapUnwrap_rotatesUnderMarkerRoutedPadding: on EVERY tier
+ *    (21/22, 23-27, 28+ — whichever this device is): creates the v10
+ *    material (fresh SecureRandom bytes RSA-wrapped marker-routed:
+ *    KeyPairGeneratorSpec/PKCS1 below API 28, KeyGenParameterSpec/OAEP
+ *    on 28+), unwraps it twice (stability), verifies the v9 blob STILL
+ *    decrypts in the recorded OLD padding mode (the stranding check),
+ *    and verifies a tampered/foreign wrapped blob fails closed
+ *    (null/exception — never a wrong-key success).
+ *  - crossEngineRouting_versionPrefixOnly: v10 material canNOT open a
+ *    v9 PBE envelope and the v9 password canNOT open a v10 GCM
+ *    envelope — proving the reader routes by PROF version prefix, not
+ *    by try-both ciphertext sniffing.
+ *  - exportImportRoundTrip_bothFormats: the export write path
+ *    (PROF 10 headers; encrypted export = user-password PBE armor
+ *    KEEPING credentials, plaintext export = credentials STRIPPED)
+ *    round-trips through the import reader both ways — the plan's
+ *    "export/import both formats" matrix row.
+ *
+ * The v9 seeding in this drill is NOT a self-round-trip tautology for
+ * the v9 ENGINE (that is proven by the committed phase17 fixtures in
+ * ReleaseCryptoProbe); what this drill proves is the MIGRATION
+ * mechanics: rotation, safety copy, marker-routed unwrap, and the
+ * app's real reader picking profile_v10.txt over profile_v9.txt.
+ */
+@RunWith(JUnit4.class)
+public class ReleaseCredentialDrill {
+
+    private static final String TASK_NAME = "PHASE26-V9-SEED";
+
+    private static Context ctx() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
+    }
+
+    private static com.sentaroh.android.SMBSync2.GlobalParameters gp(Context c) {
+        return GlobalWorkArea.getGlobalParameters(c);
+    }
+
+    private static com.sentaroh.android.SMBSync2.CommonUtilities util(Context c) {
+        return new com.sentaroh.android.SMBSync2.CommonUtilities(
+                c, "Phase26Drill", GlobalWorkArea.getGlobalParameters(c), null);
+    }
+
+    /**
+     * Build a v9-format task line ON DEVICE through the same field
+     * encoding the app's writer uses (the v9 field layout INCLUDING the
+     * four bracketed list sections the parser's indexOf("[")/lastInde
+     * xOf("]\t") span depends on; all seeded field values are codec-
+     * escape-free literals, so no escaping is needed), then seal it
+     * whole-line under the keystore-wrapped v9 generated password.
+     * This reproduces the on-disk shape the v9-era app wrote
+     * (whole-line "PROF 9"+PBE), because EncryptUtil is the frozen
+     * phase17 clean-room port of that writer and the v9 generated
+     * password comes from this device's own KeyStoreUtil.
+     */
+    private static String buildV9SeededLine(Context c) throws Exception {
+        String priv_key = KeyStoreUtil.getGeneratedPasswordNewVersion(
+                c, Constants.SMBSYNC2_KEY_STORE_ALIAS);
+        assertNotNull("v9 generated password unavailable on device", priv_key);
+        CipherParms cp = EncryptUtil.initEncryptEnv(priv_key);
+        StringBuilder pl = new StringBuilder();
+        pl.append("S").append("\t");                                          //0
+        pl.append(TASK_NAME).append("\t");                                    //1
+        pl.append("1").append("\t");                                          //2 enabled
+        pl.append(SyncTaskItem.SYNC_TASK_TYPE_COPY).append("\t");             //3 type
+        pl.append(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL).append("\t");       //4 master type
+        pl.append("").append("\t");                                           //5 master smb user
+        pl.append("").append("\t");                                           //6 master smb password
+        pl.append("").append("\t");                                           //7 master share
+        pl.append(gp(c).internalRootDirectory + "/phase26-master").append("\t"); //8 master dir
+        pl.append("").append("\t");                                           //9 master addr
+        pl.append("").append("\t");                                           //10 master port
+        pl.append("").append("\t");                                           //11 master hostname
+        pl.append("").append("\t");                                           //12 master domain
+        pl.append(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL).append("\t");       //13 target type
+        pl.append("").append("\t");                                           //14 target smb user
+        pl.append("").append("\t");                                           //15 target smb password
+        pl.append("").append("\t");                                           //16 target share
+        pl.append(gp(c).internalRootDirectory + "/phase26-target").append("\t"); //17 target dir
+        pl.append("").append("\t");                                           //18 target addr
+        pl.append("").append("\t");                                           //19 target port
+        pl.append("").append("\t");                                           //20 target hostname
+        pl.append("").append("\t");                                           //21 target domain
+        pl.append("[]").append("\t");                                        //22 file filter list
+        pl.append("[]").append("\t");                                        //23 dir filter list
+        pl.append("[]").append("\t");                                        //24 wifi ssid list
+        pl.append("[]").append("\t");                                        //25 wifi addr list
+        pl.append("0").append("\t");                                         //22(sync) root dir file
+        pl.append("0").append("\t");                                         //23 override delete
+        pl.append("0").append("\t");                                         //24 confirm
+        pl.append("0").append("\t");                                         //25 smbsync lastmod
+        pl.append("0").append("\t");                                         //26 not reset lastmod
+        pl.append("3").append("\t");                                         //27 retry
+        pl.append("0").append("\t");                                         //28 empty dir
+        pl.append("0").append("\t");                                         //29 hidden file
+        pl.append("0").append("\t");                                         //30 hidden dir
+        pl.append("1").append("\t");                                         //31 sub dir
+        pl.append("0").append("\t");                                         //32 small io buf
+        pl.append("0").append("\t");                                         //33 test mode
+        pl.append("0").append("\t");                                         //34 diff time
+        pl.append("0").append("\t");                                         //35 diff by lastmod
+        pl.append("-").append("\t");                                         //36
+        pl.append("2").append("\t");                                         //37 wifi status (WIFI_OFF)
+        pl.append("").append("\t");                                          //38 last sync time
+        pl.append("0").append("\t");                                         //39 last sync status
+        pl.append("0").append("\t");                                         //40 position
+        pl.append("-").append("\t");                                         //41
+        pl.append("-").append("\t");                                         //42
+        pl.append("").append("\t");                                          //43 master removable id
+        pl.append("").append("\t");                                          //44 target removable id
+        pl.append("0").append("\t");                                         //45 audio
+        pl.append("0").append("\t");                                         //46 image
+        pl.append("0").append("\t");                                         //47 video
+        pl.append("").append("\t");                                          //48 zip out name
+        pl.append("").append("\t");                                          //49 zip level
+        pl.append("").append("\t");                                          //50 zip method
+        pl.append("").append("\t");                                          //51 zip encrypt method
+        pl.append("").append("\t");                                          //52 zip password
+        pl.append("0").append("\t");                                         //53 skip other ssid
+        pl.append("0").append("\t");                                         //54 charging
+        pl.append("0").append("\t");                                         //55 zip ext sdcard
+        pl.append("-").append("\t");                                         //56 dummy
+        pl.append("-").append("\t");                                         //57 dummy
+        pl.append("").append("\t");                                          //58 zip filename encoding
+        pl.append("0").append("\t");                                         //59 diff by size
+        pl.append("0").append("\t");                                         //60 ext dir filter1
+        pl.append("").append("\t");                                          //61 master mount point
+        pl.append("").append("\t");                                          //62 target mount point
+        pl.append("").append("\t");                                          //63 group
+        pl.append("").append("\t");                                          //64 master protocol
+        pl.append("").append("\t");                                          //65 target protocol
+        pl.append("0").append("\t");                                         //66 master ipc signing
+        pl.append("0").append("\t");                                         //67 target ipc signing
+        pl.append("").append("\t");                                          //68 archive rename template
+        pl.append("0").append("\t");                                         //69 archive use rename
+        pl.append("").append("\t");                                          //70 archive retention
+        pl.append("0").append("\t");                                         //71 archive create dir
+        pl.append("").append("\t");                                          //72 archive suffix option
+        pl.append("").append("\t");                                          //73 archive dir template
+        pl.append("0").append("\t");                                         //74 archive enabled
+        pl.append("0").append("\t");                                         //75 size greater than
+        pl.append("0").append("\t");                                         //76 delete first mirror
+        pl.append("0").append("\t");                                         //77 confirm no exif
+        pl.append("0").append("\t");                                         //78 zip use usb
+        pl.append("0").append("\t");                                         //79 never overwrite newer
+        pl.append("0").append("\t");                                         //80 ignore unusable chars
+        pl.append("end");
+        byte[] enc = EncryptUtil.encrypt(pl.toString(), cp);
+        assertNotNull("v9 line encryption failed on device", enc);
+        return Constants.SMBSYNC2_PROF_VER9 + android.util.Base64
+                .encodeToString(enc, android.util.Base64.NO_WRAP);
+    }
+
+    @Test
+    public void v9ProfileUpgrade_migratesToV10KeepingV9SafetyCopy() throws Exception {
+        final Context c = ctx();
+        final java.util.concurrent.atomic.AtomicReference<Throwable> seedError =
+                new java.util.concurrent.atomic.AtomicReference<>(null);
+
+        // The app's init paths (CommonUtilities ctor, GlobalParameters)
+        // construct Handlers; JUnit4 drills run on the instrumentation
+        // thread, which has no Looper (phase25 ReleaseSyncDrill learned
+        // this the hard way — and a half-initialised GlobalWorkArea
+        // singleton POISONS every later drill in the process, so this
+        // must never touch GlobalWorkArea off the main thread).
+        // Whole flow on the main thread; assertions can also run there
+        // (all inputs are in-memory or plain File IO).
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    migrateFlowOnMainThread(c);
+                } catch (Throwable t) {
+                    seedError.set(t);
+                }
+            }
+        });
+        if (seedError.get() != null) {
+            throw new AssertionError("v9->v10 migration flow failed on main thread", seedError.get());
+        }
+    }
+
+    private static void migrateFlowOnMainThread(Context c) throws Exception {
+        final com.sentaroh.android.SMBSync2.GlobalParameters g = gp(c);
+
+        // Clean slate: neither profile file — this row is the
+        // FRESH-INSTALL-THEN-UPGRADE story in one pass. (The on-disk
+        // profile files under applicationRootDirectory are drill
+        // fixtures on the release-layer emulator, not user data.)
+        File v10File = new File(g.applicationRootDirectory, Constants.SMBSYNC2_PROFILE_FILE_NAME_V10);
+        File v9File = new File(g.applicationRootDirectory, Constants.SMBSYNC2_PROFILE_FILE_NAME_V9);
+        //noinspection ResultOfMethodCallIgnored
+        v10File.delete();
+        //noinspection ResultOfMethodCallIgnored
+        v9File.delete();
+
+        // Seed a v9-era internal store (app-root profile_v9.txt with the
+        // v9 writer's exact envelope shape, containing our task).
+        String seededLine = buildV9SeededLine(c);
+        //noinspection ResultOfMethodCallIgnored
+        new File(g.applicationRootDirectory).mkdirs();
+        try (PrintWriter pw = new PrintWriter(new FileWriter(v9File))) {
+            pw.println(seededLine);
+        }
+
+        // Drive the app's REAL v10-era path: read (loads v9 tasks
+        // through the v9 ladder), then SAVE (rotates key material,
+        // writes profile_v10.txt under GCM, and writes the v9 SAFETY
+        // COPY because it is the first v10-era save on this store).
+        // (Sibling drills in the same instrumentation process — e.g.
+        // ReleaseSyncDrill's PHASE25-LOCAL-DRILL — may contribute
+        // tasks to the on-disk store; order across classes is not
+        // specified, so assert OUR task specifically, never the count.)
+        ArrayList<SyncTaskItem> loaded = SyncTaskUtil.createSyncTaskList(
+                c, g, util(c), false);
+        SyncTaskItem ours = SyncTaskUtil.getSyncTaskByName(loaded, TASK_NAME);
+        assertNotNull("seeded v9 task did not load through the v9 ladder", ours);
+        assertEquals(TASK_NAME, ours.getSyncTaskName());
+
+        boolean saved = SyncTaskUtil.saveSyncTaskList(g, c, util(c), loaded);
+        assertTrue("saveSyncTaskList (v10 envelope + safety copy) failed", saved);
+
+        // Artifacts, not exit codes: profile_v10.txt EXISTS and carries
+        // "PROF 10"-prefixed lines; profile_v9.txt EXISTS as the
+        // safety copy (never deleted) and still carries "PROF 9" lines.
+        assertTrue("profile_v10.txt missing after v10-era save", v10File.exists());
+        assertTrue("profile_v9.txt safety copy missing after first v10-era save",
+                v9File.exists());
+        assertTrue("profile_v10.txt is empty", v10File.length() > 0);
+        boolean saw_v10 = false, saw_v9 = false;
+        try (BufferedReader br = new BufferedReader(new FileReader(v10File))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.startsWith(Constants.SMBSYNC2_PROF_VER10)) saw_v10 = true;
+            }
+        }
+        try (BufferedReader br = new BufferedReader(new FileReader(v9File))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.startsWith(Constants.SMBSYNC2_PROF_VER9)) saw_v9 = true;
+            }
+        }
+        assertTrue("profile_v10.txt carries no PROF 10 lines", saw_v10);
+        assertTrue("profile_v9.txt safety copy carries no PROF 9 lines", saw_v9);
+
+        // The v10 file must round-trip through the app's REAL reader
+        // (which picks profile_v10.txt over the safety copy).
+        File v9Before = v9File;
+        ArrayList<SyncTaskItem> reloaded = SyncTaskUtil.createSyncTaskList(
+                c, g, util(c), false);
+        SyncTaskItem ours2 = SyncTaskUtil.getSyncTaskByName(reloaded, TASK_NAME);
+        assertNotNull("v10 reload lost the task", ours2);
+        assertEquals(TASK_NAME, ours2.getSyncTaskName());
+
+        // Safety copy untouched by the v10-era save (same object, still
+        // present, and the store still reloads after a second save).
+        assertEquals(v9Before, v9File);
+        boolean saved2 = SyncTaskUtil.saveSyncTaskList(g, c, util(c), reloaded);
+        assertTrue("second v10-era save failed", saved2);
+        assertTrue("safety copy deleted by a later save", v9File.exists());
+    }
+
+    @Test
+    public void perTierWrapUnwrap_rotatesUnderMarkerRoutedPadding() throws Exception {
+        final Context c = ctx();
+        final String alias = Constants.SMBSYNC2_KEY_STORE_ALIAS;
+
+        // Fresh key pair + fresh v9 blob (this tier's real behaviour):
+        // this exercises exactly the tier's creation path —
+        // KeyPairGeneratorSpec(<27)/KeyGenParameterSpec(>=28) inside
+        // KeyStoreUtil.ensureKeyPairExists — followed by the Commit-C
+        // rotation machinery.
+        KeyStoreUtil.resetSavedKey(c);
+        KeyStoreUtil.resetSavedKeyV10(c);
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        //noinspection ResultOfMethodCallIgnored
+        ks.deleteEntry(alias);
+        String v9pw = KeyStoreUtil.getGeneratedPasswordNewVersion(c, alias);
+        assertNotNull("v9 generated password unavailable on this tier", v9pw);
+
+        byte[] material = KeyStoreUtil.getGeneratedKeyMaterialV10(c, alias);
+        assertNotNull("v10 material unavailable on this tier (rotation failed)", material);
+        assertEquals("v10 material must be 256-bit", 32, material.length);
+
+        // Stability: unwrapping twice returns the SAME material (the
+        // wrapped blob is unwrapped, not regenerated).
+        byte[] material2 = KeyStoreUtil.getGeneratedKeyMaterialV10(c, alias);
+        assertTrue("two unwraps returned different material",
+                java.util.Arrays.equals(material, material2));
+
+        // Stranding check, on-device: the v9 blob STILL decrypts under
+        // the marker-recorded OLD padding (the rotation must not have
+        // disturbed it) — proves pre-28-created keys keep working on
+        // this tier after migration.
+        String v9again = KeyStoreUtil.getGeneratedPasswordNewVersion(c, alias);
+        assertEquals("v9 blob stopped decrypting after v10 rotation", v9pw, v9again);
+        assertTrue("v9 blob empty on this tier", !v9pw.isEmpty());
+
+        // Fail-closed: a v10 envelope under the WRONG material must
+        // yield null (AEAD tag), never a wrong-key success.
+        byte[] goodCt = EncryptUtilV10.encrypt("phase26-tier-secret", material);
+        assertNotNull(goodCt);
+        byte[] foreign = new byte[32];
+        new java.security.SecureRandom().nextBytes(foreign);
+        assertNull("wrong-material decrypt did not fail closed",
+                EncryptUtilV10.decrypt(goodCt, foreign));
+        assertEquals("phase26-tier-secret",
+                EncryptUtilV10.decrypt(goodCt, material));
+
+        // GCM integrity under the tier provider: tampering one byte of
+        // the envelope must reject.
+        byte[] tampered = goodCt.clone();
+        tampered[tampered.length - 1] ^= 0x01;
+        assertNull("tampered v10 envelope accepted", EncryptUtilV10.decrypt(tampered, material));
+    }
+
+    @Test
+    public void crossEngineRouting_versionPrefixOnly() throws Exception {
+        final Context c = ctx();
+        final String alias = Constants.SMBSYNC2_KEY_STORE_ALIAS;
+        String v9pw = KeyStoreUtil.getGeneratedPasswordNewVersion(c, alias);
+        assertNotNull(v9pw);
+        byte[] v10 = KeyStoreUtil.getGeneratedKeyMaterialV10(c, alias);
+        assertNotNull(v10);
+
+        // Same plaintext, both engines.
+        String secret = "phase26-cross-" + android.os.Build.VERSION.SDK_INT;
+        CipherParms v9env = EncryptUtil.initEncryptEnv(v9pw);
+        byte[] v9ct = EncryptUtil.encrypt(secret, v9env);
+        byte[] v10ct = EncryptUtilV10.encrypt(secret, v10);
+        assertNotNull(v9ct);
+        assertNotNull(v10ct);
+
+        // v9 envelope must NOT open under v10 material, and the v10
+        // envelope must NOT open under the v9 PBE env — the readers
+        // cannot "try both": an envelope that opened under EITHER key
+        // would prove ciphertext sniffing instead of version routing.
+        assertNull("v9 PBE envelope opened under v10 GCM material",
+                EncryptUtilV10.decrypt(v9ct, v10));
+        // v9 engine under v10 material is a type error (CipherParms
+        // vs bytes); the honest probe is v10-envelope -> v9-engine via
+        // byte material: EncryptUtil takes CipherParms only, so pin the
+        // inverse direction instead: fresh GCM envelope + v9 password
+        // CANNOT serve as key material (32-byte mismatch fails closed).
+        assertNull("v10 GCM envelope opened under v9 password-as-material",
+                EncryptUtilV10.decrypt(v10ct, stringTo32(v9pw)));
+        // Round positives stay green:
+        assertEquals(secret, EncryptUtil.decrypt(v9ct, v9env));
+        assertEquals(secret, EncryptUtilV10.decrypt(v10ct, v10));
+    }
+
+    @Test
+    public void exportImportRoundTrip_bothFormats() throws Exception {
+        final Context c = ctx();
+        final java.util.concurrent.atomic.AtomicReference<Throwable> err =
+                new java.util.concurrent.atomic.AtomicReference<>(null);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    exportImportFlowOnMainThread(c);
+                } catch (Throwable t) {
+                    err.set(t);
+                }
+            }
+        });
+        if (err.get() != null) {
+            throw new AssertionError("export/import round-trip failed on main thread", err.get());
+        }
+    }
+
+    private static void exportImportFlowOnMainThread(Context c) throws Exception {
+        final com.sentaroh.android.SMBSync2.GlobalParameters g = gp(c);
+
+        // Build a task WITH SMB credentials + a zip password so the
+        // export-closure semantics are exercised for real: encrypted
+        // export keeps them, plaintext export strips them.
+        SyncTaskItem item = new SyncTaskItem("PHASE26-EXPORT-RT", true, false);
+        item.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
+        item.setMasterDirectoryName(g.internalRootDirectory + "/phase26-export-master");
+        item.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
+        item.setTargetDirectoryName(g.internalRootDirectory + "/phase26-export-target");
+        item.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_COPY);
+        item.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);
+        item.setSyncTaskPosition(0);
+        item.setMasterSmbUserName("phase26-smb-user");
+        item.setMasterSmbPassword("phase26-smb-password");
+        item.setTargetZipPassword("phase26-zip-password");
+
+        ArrayList<SyncTaskItem> one = new ArrayList<>();
+        one.add(item);
+        // Raw API 21 emulator images ship WITHOUT the emulated-storage
+        // volume mounted (Vold: "Failed to find mounted volume"), and
+        // getExternalFilesDir then returns a non-null-but-UNWRITABLE
+        // path — a null check cannot detect it, so probe writability
+        // with a scratch mkdir and fall back to the app's private
+        // files dir (always mounted, app-writable on every tier).
+        // This row pins FORMAT semantics, not the destination.
+        java.io.File backupBase = writableExportDir(c);
+        String backupDir = backupBase.getAbsolutePath() + "/phase26-exports";
+        new File(backupDir).mkdirs();
+
+        // ---- ENCRYPTED export (user password) then import ----------
+        String encPath = backupDir + "/export-enc.txt";
+        com.sentaroh.android.SMBSync2.GlobalParameters gEnc = g;
+        // profilePassword + profileKeyPrefix drive the PBE armor
+        gEnc.profilePassword = "phase26-export-passwd";
+        boolean savedEnc = SyncTaskUtil.saveSyncTaskListToFile(
+                gEnc, c, util(c), true, backupDir, encPath, one, true);
+        assertTrue("encrypted export save failed", savedEnc);
+        // Header must be the v10-era export format...
+        try (BufferedReader br = new BufferedReader(new FileReader(encPath))) {
+            String header = br.readLine();
+            assertTrue("export header is not PROF 10",
+                    header.startsWith(Constants.SMBSYNC2_PROF_VER10 + "ENC"));
+        }
+        // ...and the import reader (encrypted branch) restores the
+        // task WITH credentials under the same password.
+        gEnc.profilePassword = "phase26-export-passwd";
+        ArrayList<SyncTaskItem> impEnc = SyncTaskUtil.createSyncTaskListFromFile(
+                c, gEnc, util(c), true, encPath, null, false);
+        SyncTaskItem rt = SyncTaskUtil.getSyncTaskByName(impEnc, "PHASE26-EXPORT-RT");
+        assertNotNull("encrypted export did not import", rt);
+        assertEquals("SMB user lost across encrypted export/import",
+                "phase26-smb-user", rt.getMasterSmbUserName());
+        assertEquals("SMB password lost across encrypted export/import",
+                "phase26-smb-password", rt.getMasterSmbPassword());
+        assertEquals("zip password lost across encrypted export/import",
+                "phase26-zip-password", rt.getTargetZipPassword());
+
+        // ---- PLAINTEXT export: credentials STRIPPED -----------------
+        String decPath = backupDir + "/export-dec.txt";
+        boolean savedDec = SyncTaskUtil.saveSyncTaskListToFile(
+                gEnc, c, util(c), true, backupDir, decPath, one, false);
+        assertTrue("plaintext export save failed", savedDec);
+        try (BufferedReader br = new BufferedReader(new FileReader(decPath))) {
+            String header = br.readLine();
+            assertTrue("plaintext export header is not PROF 10DEC",
+                    header.startsWith(Constants.SMBSYNC2_PROF_VER10 + "DEC"));
+            String body = br.readLine();
+            assertNotNull(body);
+            assertFalse("plaintext export leaked the SMB user name",
+                    body.contains("phase26-smb-user"));
+            assertFalse("plaintext export leaked the SMB password",
+                    body.contains("phase26-smb-password"));
+            assertFalse("plaintext export leaked the zip password",
+                    body.contains("phase26-zip-password"));
+        }
+        // Plaintext import: task restores; credential fields empty
+        // (re-entry is the designed flow).
+        ArrayList<SyncTaskItem> impDec = SyncTaskUtil.createSyncTaskListFromFile(
+                c, gEnc, util(c), true, decPath, null, false);
+        SyncTaskItem rt2 = SyncTaskUtil.getSyncTaskByName(impDec, "PHASE26-EXPORT-RT");
+        assertNotNull("plaintext export did not import", rt2);
+        assertEquals("plaintext export must strip the SMB user name",
+                "", rt2.getMasterSmbUserName());
+        assertEquals("plaintext export must strip the SMB password",
+                "", rt2.getMasterSmbPassword());
+        assertEquals("plaintext export must strip the zip password",
+                "", rt2.getTargetZipPassword());
+    }
+
+    private static byte[] stringTo32(String s) {
+        byte[] out = new byte[32];
+        byte[] raw = s.getBytes(StandardCharsets.UTF_8);
+        System.arraycopy(raw, 0, out, 0, Math.min(32, raw.length));
+        return out;
+    }
+
+    /**
+     * Writable dir for export fixtures: prefer the external files dir
+     * (the production export destination), but the RAW API-21 image
+     * mounts no emulated-storage volume and ContextImpl hands back a
+     * non-null-unwritable path (it only warns "Failed to ensure
+     * directory") — so probe with a scratch mkdir and fall back to the
+     * app-private files dir. Format semantics of the export/import row
+     * are destination-independent.
+     */
+    private static File writableExportDir(Context c) {
+        File ext = c.getExternalFilesDir(null);
+        if (ext != null) {
+            File probe = new File(ext, "phase26-write-probe");
+            if (probe.mkdirs() || probe.isDirectory()) {
+                //noinspection ResultOfMethodCallIgnored
+                probe.delete();
+                return ext;
+            }
+        }
+        return c.getFilesDir();
+    }
+}

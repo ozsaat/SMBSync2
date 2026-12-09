@@ -178,7 +178,8 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   with a booted emulator attached, else the device gate reports
   UNVERIFIED.
 - On-device RELEASE drills LANDED (phase25-r8): androidTest suite at
-  `SMBSync2/src/androidTest` (2 classes / 5 tests) runs ONLY in the
+  `SMBSync2/src/androidTest` (3 classes — ReleaseCryptoProbe,
+  ReleaseSyncDrill, ReleaseCredentialDrill) runs ONLY in the
   signing-env-conditioned release layer via
   `:SMBSync2:connectedReleaseAndroidTest` against the SIGNED MINIFIED
   release APK (`testBuildType "release"` — the drills execute the
@@ -206,6 +207,32 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   errors, all-skipped and a 3-row drill inventory each fail the gate).
   The BC-keep narrowing decision is recorded in proguard-rules.txt (also
   mirrored at MISSION_V2's phase26 bullet).
+- Credential store v10 LANDED (phase26-credstore): the internal task
+  list now writes `profile_v10.txt` under AES-256-GCM
+  (EncryptUtilV10: fresh 96-bit IV prepended, 256-bit SecureRandom key
+  material RSA-wrapped in the AndroidKeyStore under the marker-recorded
+  padding mode — KeyStoreUtil's Commit-C machinery; the v9 wrapped
+  blob is NEVER deleted). The three reader ladders in SyncTaskUtil
+  route by recognised `PROF` version prefix — "PROF 10" is SEVEN chars
+  (every substring(6) site went through ProfileLineCodec's
+  stripProfilePayload; every startsWith ladder checks VER10 first
+  because "PROF 1" is a prefix of "PROF 10"; pinned red-first by
+  ProfileLineCodecRouterTest). A v9-format SAFETY COPY
+  (`profile_v9.txt`, whole-line PBE armor) is written on the first
+  v10-era internal save and never rewritten or deleted — a downgrade
+  loses nothing (old binaries silently skip unknown versions; a FAILED
+  first copy is deleted, never left partial). Unencrypted exports
+  STRIP SMB usernames/passwords + zip passwords (re-entry on import;
+  loud opt-out warning dialog names the shared-storage exposure).
+  Import accepts PROF 1–10. The app password is salted
+  PBKDF2-HMAC-SHA256 (120k iters) with a REAL persisted throttle
+  (ApplicationPasswordHash; lazy same-pass migration from the legacy
+  SHA1 record, which stays readable for downgrade). The v9 BC-based
+  read path stays ALIVE (old exports + the safety copy decrypt) — the
+  full `-keep org.bouncycastle.**` is therefore still correct; do not
+  narrow it until the v9 read path itself is retired. The androidTest
+  drill inventory grew the v10 rows (migration drill + per-tier
+  wrap/unwrap; see the release-layer rows in scripts/verify.sh).
 
 ## The agent toolkit (opencode)
 

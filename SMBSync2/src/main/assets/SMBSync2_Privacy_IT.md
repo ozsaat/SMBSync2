@@ -46,6 +46,7 @@ I dati di SMBSync2 non possono essere inviati o scritti all'esterno a meno che n
 - Cliquez sur le bouton "Envoyer au développeur" à partir de la gestion du journal.  
 Se si specifica una password, il file allegato sarà protetto da password.  
 - Eseguendo "Impostazioni di esportazione" dal menu, "1.1.Dati forniti dall'utente a SMBSync2" saranno esportati.  
+ I file di backup scritti SENZA protezione tramite password non contengono nomi di account SMB, password di account SMB o password ZIP (devono essere reinseriti dopo l'importazione). I dati delle attività di sincronizzazione memorizzati nell'app sono crittografati con una chiave conservata nel keystore del dispositivo.
 
 ### 1.5.Cancellare i dati memorizzati in SMBSync2  
 

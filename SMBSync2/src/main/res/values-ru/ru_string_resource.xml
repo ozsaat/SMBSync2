@@ -43,6 +43,8 @@
         <string name="msgs_export_import_pswd_hint_password">Введите пароль</string>
         <string name="msgs_export_import_pswd_hint_confirm">Подтвердите пароль</string>
         <string name="msgs_export_import_pswd_unmatched_confirm_pswd">Пароли не совпадают.</string>
+        <string name="msgs_export_pswd_opt_out_title">Экспортировать без пароля?</string>
+        <string name="msgs_export_pswd_opt_out_msg">Файл резервной копии будет записан БЕЗ защиты паролем.\nДругие приложения могут читать файлы в общем хранилище (файл также сохраняется после удаления приложения). В целях безопасности имена учётных записей SMB, пароли учётных записей SMB и пароли ZIP НЕ включаются в незашифрованные резервные копии. Введите их повторно после импорта.</string>
     <!-- Help -->
         <string name="msgs_help_sync_task_file">SMBSync2_Help_RU_task.md</string>
         <string name="msgs_help_sync_task_title">Справка по задачам синхронизации</string>

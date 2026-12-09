@@ -69,6 +69,7 @@ import com.sentaroh.android.Utilities.Dialog.CommonDialog;
 import com.sentaroh.android.Utilities.Dialog.DialogBackKeyListener;
 import com.sentaroh.android.Utilities.EncryptUtil;
 import com.sentaroh.android.Utilities.EncryptUtil.CipherParms;
+import com.sentaroh.android.Utilities.EncryptUtilV10;
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.NotifyEvent;
 import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
@@ -127,6 +128,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V7;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V8;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V9;
+import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V10;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_DEC;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_ENC;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_FILTER_DIR;
@@ -146,6 +148,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER6;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER7;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER8;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER9;
+import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER10;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_UNLOAD_SETTINGS_TYPE_BOOLEAN;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_UNLOAD_SETTINGS_TYPE_INT;
@@ -488,6 +491,35 @@ public class SyncTaskUtil {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // phase26: version-aware profile-header helpers. "PROF 10" is SEVEN
+    // characters (every VER1-9 literal is six) — all substring(6) sites
+    // in the reader ladders go through stripProfilePayload() instead,
+    // and every startsWith ladder checks VER10 FIRST ("PROF 1" is a
+    // PREFIX of "PROF 10"; version routing is by recognised version
+    // prefix, never by ciphertext sniffing). The dispatchers keep
+    // accepting BOTH v9 and v10 (the v9 BC-based read path stays alive
+    // for old data — export files and the on-disk profile_v9.txt safety
+    // copy keep decrypting). The pure logic lives in ProfileLineCodec
+    // (JVM-testable seam); delegates below keep call sites unchanged.
+    // -------------------------------------------------------------------------
+
+    /** The PROF-version prefix carried by a profile line, or "". */
+    static private String profileVersionPrefixOf(String pl) {
+        return ProfileLineCodec.profileVersionPrefixOf(pl);
+    }
+
+    /**
+     * Strip a recognised PROF-version prefix from a header line
+     * ("PROF 9ENCxxx" -> "ENCxxx", "PROF 10DEC" -> "DEC"). Replaces
+     * every raw substring(6) on version-prefixed lines — the v10
+     * literal is 7 chars. Unknown prefixes return the line unchanged
+     * (the caller's guard already rejected them).
+     */
+    static private String stripProfilePayload(String pl) {
+        return ProfileLineCodec.stripProfilePayload(pl);
+    }
+
     private boolean isSyncTaskListFileOldFormat(String fpath) {
         boolean result = false;
 
@@ -499,12 +531,12 @@ public class SyncTaskUtil {
                 if (br!=null) {
                     String dec_str = "";
                     String pl = br.readLine();
-                    if (pl!=null && pl.length()==9) {
-                        String enc_str = pl.substring(6);
+                    if (pl!=null && !profileVersionPrefixOf(pl).equals("")) {
+                        String enc_str = stripProfilePayload(pl);
                         if (enc_str!=null) {
                             if (enc_str.startsWith("ENC")) {
                                 pl = br.readLine();
-                                enc_str = pl.substring(6);
+                                enc_str = stripProfilePayload(pl);
                                 byte[] enc_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
                                 CipherParms cp = EncryptUtil.initDecryptEnv(mGp.profileKeyPrefix + mGp.profilePassword);
                                 dec_str = EncryptUtil.decrypt(enc_array, cp);
@@ -514,10 +546,10 @@ public class SyncTaskUtil {
                                 }
                             } else {
                                 pl = br.readLine();
-                                if (pl!=null && pl.length()>15) dec_str = pl.substring(6);
+                                if (pl!=null && pl.length()>15) dec_str = stripProfilePayload(pl);
                                 else dec_str="";
                             }
-                            if (!dec_str.equals("")) {
+                            if (dec_str!=null && !dec_str.equals("")) {
                                 String[] parm = dec_str.split("\t");
                                 result = (parm[0].equals("Default") && parm[1].equals("S"));
                             }
@@ -542,8 +574,8 @@ public class SyncTaskUtil {
                 BufferedReader br;
                 br = new BufferedReader(new FileReader(fpath), 8192);
                 String pl = br.readLine();
-                if (pl != null && pl.length()>=9) {
-                    if (pl.substring(6).startsWith(SMBSYNC2_PROF_ENC)) result = true;
+                if (pl != null && !profileVersionPrefixOf(pl).equals("")) {
+                    if (stripProfilePayload(pl).startsWith(SMBSYNC2_PROF_ENC)) result = true;
                 }
                 br.close();
             } catch (FileNotFoundException e) {
@@ -610,10 +642,10 @@ public class SyncTaskUtil {
                 try {
                     br = new BufferedReader(new FileReader(fpath), 8192);
                     pl = br.readLine();
-                    if (pl != null) {
+                    if (pl != null && !profileVersionPrefixOf(pl).equals("")) {
                         String enc_str = "";
-                        if (pl.substring(6).startsWith(SMBSYNC2_PROF_ENC)) {
-                            enc_str = pl.substring(6).replace(SMBSYNC2_PROF_ENC, "");
+                        if (stripProfilePayload(pl).startsWith(SMBSYNC2_PROF_ENC)) {
+                            enc_str = stripProfilePayload(pl).replace(SMBSYNC2_PROF_ENC, "");
                         }
                         if (!enc_str.equals("")) {
                             byte[] enc_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
@@ -752,7 +784,28 @@ public class SyncTaskUtil {
                 }
                 if (!ctv_protect.isChecked()) {
                     dialog.dismiss();
-                    ntfy_pswd.notifyToListener(true, new Object[]{""});
+                    // phase26: the unencrypted export is a LOUD opt-out —
+                    // an explicit confirmation naming the consequence
+                    // (credentials are stripped; SMB/ZIP passwords must
+                    // be re-entered after import) and the destination
+                    // (shared storage is readable by other apps and
+                    // survives uninstall). Confirming proceeds;
+                    // cancelling reopens the password dialog.
+                    NotifyEvent ntfy_warn = new NotifyEvent(mContext);
+                    ntfy_warn.setListener(new NotifyEventListener() {
+                        @Override
+                        public void positiveResponse(Context c, Object[] o) {
+                            ntfy_pswd.notifyToListener(true, new Object[]{""});
+                        }
+
+                        @Override
+                        public void negativeResponse(Context c, Object[] o) {
+                            promptPasswordForExport(fpath, ntfy_pswd);
+                        }
+                    });
+                    mUtil.showCommonDialog(true, "W",
+                            mContext.getString(R.string.msgs_export_pswd_opt_out_title),
+                            mContext.getString(R.string.msgs_export_pswd_opt_out_msg), ntfy_warn);
                 } else {
                     if (!passwd.equals(et_confirm.getText().toString())) {
                         //Unmatch
@@ -5738,11 +5791,16 @@ public class SyncTaskUtil {
             if (sf.exists()) {
                 CipherParms cp = null;
                 CipherParms cp_autosave=null;
+                byte[] v10_material=null;
                 boolean prof_encrypted = isSyncTaskListFileEncrypted(fp);
                 if (prof_encrypted) {
                     cp = EncryptUtil.initDecryptEnv(gp.profileKeyPrefix + gp.profilePassword);
                 }
                 if (auto_save) {
+                    // phase26: the autosave key is threaded as BOTH
+                    // engines' material — v9-era autosave files decrypt
+                    // with the v9 PBE env, v10-era ones with the v10
+                    // GCM key. The dispatcher routes by PROF version.
                     String priv_key= null;
                     try {
                         priv_key = KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
@@ -5752,13 +5810,21 @@ public class SyncTaskUtil {
                         e.printStackTrace();
                     }
                     if (priv_key!=null) cp_autosave= EncryptUtil.initDecryptEnv(priv_key);
+                    try {
+                        v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(context, SMBSYNC2_KEY_STORE_ALIAS);
+                    } catch (Exception e) {
+                        String stm= MiscUtil.getStackTraceString(e);
+                        util.addDebugMsg(1,"W","createSyncTaskListFromFile v10 key material obtain error="+e.getMessage()+"\n"+stm);
+                        e.printStackTrace();
+                    }
                 }
                 try {
                     BufferedReader br = new BufferedReader(new FileReader(fp), 8192);
                     String pl;
                     while ((pl = br.readLine()) != null) {
                         String prof_pre = "";
-                        if (pl.startsWith(SMBSYNC2_PROF_VER1)) prof_pre = SMBSYNC2_PROF_VER1;
+                        if (pl.startsWith(SMBSYNC2_PROF_VER10)) prof_pre = SMBSYNC2_PROF_VER10;
+                        else if (pl.startsWith(SMBSYNC2_PROF_VER1)) prof_pre = SMBSYNC2_PROF_VER1;
                         else if (pl.startsWith(SMBSYNC2_PROF_VER2)) prof_pre = SMBSYNC2_PROF_VER2;
                         else if (pl.startsWith(SMBSYNC2_PROF_VER3)) prof_pre = SMBSYNC2_PROF_VER3;
                         else if (pl.startsWith(SMBSYNC2_PROF_VER4)) prof_pre = SMBSYNC2_PROF_VER4;
@@ -5773,9 +5839,9 @@ public class SyncTaskUtil {
                                 String enc_str = pl.replace(prof_pre, "");
                                 byte[] enc_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
                                 String dec_str = EncryptUtil.decrypt(enc_array, cp);
-                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, cp_autosave, auto_save);
+                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, cp_autosave, v10_material, auto_save);
                             } else {
-                                addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, cp_autosave, auto_save);
+                                addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, cp_autosave, v10_material, auto_save);
                             }
                         }
                     }
@@ -5802,7 +5868,12 @@ public class SyncTaskUtil {
                 File lf7 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V7);
                 File lf8 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V8);
                 File lf9 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
-                if (lf9.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
+                File lf10 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V10);
+                // NEWEST first: profile_v10.txt is the phase26 writer's
+                // file; profile_v9.txt on disk is the DOWNGRADE SAFETY
+                // COPY (never written after migration, never deleted).
+                if (lf10.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V10;
+                else if (lf9.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
                 else if (lf8.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V8;
                 else if (lf7.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V7;
                 else if (lf6.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V6;
@@ -5823,12 +5894,23 @@ public class SyncTaskUtil {
                 if (lf.exists()) {
                     String priv_key=null;
                     CipherParms cp_int=null;
+                    byte[] v10_material=null;
                     if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V7)) {
                         priv_key=KeyStoreUtil.getGeneratedPasswordOldVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
                     } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V8)) {
                         priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
                     } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V9)) {
                         priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
+                    } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V10)) {
+                        // phase26: FIRST v10-era unlock of the internal
+                        // store. Obtaining the material performs the
+                        // Commit-C rotation when no v10 blob exists yet
+                        // (decrypt OLD v9 blob in the marker-recorded
+                        // OLD padding — stranding check — then mint +
+                        // wrap fresh SecureRandom material). v9 blob is
+                        // NEVER deleted (downgrade safety).
+                        priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
+                        v10_material=KeyStoreUtil.getGeneratedKeyMaterialV10(context, SMBSYNC2_KEY_STORE_ALIAS);
                     } else {
                         priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
                     }
@@ -5837,29 +5919,35 @@ public class SyncTaskUtil {
                     util.addDebugMsg(1,"I","createSyncTaskListFromFile profile="+lf.getPath());
                     String pl;
                     while ((pl = br.readLine()) != null) {
-                        if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
+                        if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
+                            String prof_pre = SMBSYNC2_PROF_VER10;
+                            String enc_str = stripProfilePayload(pl);
+                            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+                            String dec_str = EncryptUtilV10.decrypt(dec_array, v10_material);
+                            addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, v10_material, auto_save);
+                        } else if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
                             String prof_pre = "";
                             if (pl.startsWith(SMBSYNC2_PROF_VER7)) prof_pre = SMBSYNC2_PROF_VER7;
-                            String enc_str = pl.substring(6);
+                            String enc_str = stripProfilePayload(pl);
                             byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
                             String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, auto_save);
+                            addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, null, auto_save);
                         } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
                             String prof_pre="";
                             if (pl.startsWith(SMBSYNC2_PROF_VER8)) prof_pre= SMBSYNC2_PROF_VER8;
-                            String enc_str=pl.substring(6);
+                            String enc_str=stripProfilePayload(pl);
                             byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
                             String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, auto_save);
+                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
                         } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
                             String prof_pre="";
                             if (pl.startsWith(SMBSYNC2_PROF_VER9)) prof_pre=SMBSYNC2_PROF_VER9;
-                            String enc_str=pl.substring(6);
+                            String enc_str=stripProfilePayload(pl);
                             byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
                             String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, auto_save);
+                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
                         } else {
-                            addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, null, auto_save);
+                            addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, null, null, auto_save);
                         }
                     }
                     br.close();
@@ -5988,9 +6076,19 @@ public class SyncTaskUtil {
         }
     }
 
+    // phase26: v10_material threaded beside the v9 cp_autosave — the
+    // dispatcher routes credential decryption by the line's PROF
+    // version (recognised prefix, never ciphertext sniffing), so a
+    // v9-format autosave line and a v10-format one decode side by side
+    // in the same file (the v9 read path stays alive for old data).
     private static void addSyncTaskList(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync,
-                                        ArrayList<PreferenceParmListIItem> ispl, CommonUtilities util, CipherParms cp_autosave, boolean auto_save) {
-        if (pl.startsWith(SMBSYNC2_PROF_VER1)) {
+                                        ArrayList<PreferenceParmListIItem> ispl, CommonUtilities util, CipherParms cp_autosave, byte[] v10_material, boolean auto_save) {
+        if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
+            if (pl.length() > 10) {
+                addSyncTaskListVer9(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER10, ""), sync, util, cp_autosave, v10_material, true, auto_save);
+                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER10, ""), ispl);
+            }
+        } else if (pl.startsWith(SMBSYNC2_PROF_VER1)) {
             if (pl.length() > 10) {
                 addSyncTaskListVer1(pl.replace(SMBSYNC2_PROF_VER1, ""), sync);
                 if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER1, ""), ispl);
@@ -6027,12 +6125,12 @@ public class SyncTaskUtil {
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer8(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER8, ""), sync, util, cp_autosave, auto_save);
+                addSyncTaskListVer8(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER8, ""), sync, util, cp_autosave, null, auto_save);
                 if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER8, ""), ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer9(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER9, ""), sync, util, cp_autosave, auto_save);
+                addSyncTaskListVer9(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER9, ""), sync, util, cp_autosave, v10_material, false, auto_save);
                 if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER9, ""), ispl);
             }
         }
@@ -7086,6 +7184,29 @@ public class SyncTaskUtil {
         return dec_str;
     }
 
+    /**
+     * phase26: autosave-field decrypt routed by the LINE's PROF version.
+     * v10 autosave lines carry GCM b64 envelopes sealed under the
+     * AndroidKeyStore-wrapped SecureRandom material; v9-era lines carry
+     * PBE envelopes keyed by the legacy generated password. Passing the
+     * v10 flag per line (not per file) keeps mixed-history imports
+     * honest — the v9 read path stays alive for old data.
+     */
+    private static String decryptByInternalPassword(CommonUtilities util, CipherParms cp_autosave,
+                                                    byte[] v10_material, boolean v10_line, String enc_str) {
+        if (!v10_line) return decryptByInternalPassword(util, cp_autosave, enc_str);
+        String dec_str = null;
+        try {
+            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+            dec_str = EncryptUtilV10.decrypt(dec_array, v10_material);
+        } catch(Exception e) {
+            String stm= MiscUtil.getStackTraceString(e);
+            util.addDebugMsg(1,"W","createSyncTaskListFromFile error="+e.getMessage()+"\n"+stm);
+            e.printStackTrace();
+        }
+        return dec_str;
+    }
+
     private static void putTaskListValueErrorMessage(CommonUtilities cu, String item_name, Object assumed_value) {
         String msg_template="Invalid \"%s\" was detected while reading the task list, so \"%s\" was set to \"%s\".";
         String val="";
@@ -7095,7 +7216,8 @@ public class SyncTaskUtil {
         cu.addLogMsg("W", String.format(msg_template, item_name, val, item_name));
     }
 
-    private static void addSyncTaskListVer8(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync, CommonUtilities util, CipherParms cp_autosave, boolean auto_save) {
+    private static void addSyncTaskListVer8(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync, CommonUtilities util, CipherParms cp_autosave, byte[] v10_material, boolean auto_save) {
+        final boolean v10_line = false; // v8-era autosave predates the v10 envelope; kept for the shared decrypt helper
         if (!pl.startsWith(SMBSYNC2_PROF_TYPE_SYNC)) return; //ignore settings entry
         String list1 = "", list2 = "", list3 = "", list4="", npl = "";
         int ls = pl.indexOf("[");
@@ -7155,7 +7277,7 @@ public class SyncTaskUtil {
                 stli.setMasterFolderType(parm[4]);
                 if (auto_save && stli.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
                     if (!parm[5].equals("") ) {
-                        String dec_user=decryptByInternalPassword(util, cp_autosave, parm[5]);
+                        String dec_user=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[5]);
                         if (dec_user!=null) stli.setMasterSmbUserName(dec_user);
                         else {
 //                        stli.setMasterSmbUserName(SMBSYNC2_PROF_DECRYPT_FAILED);
@@ -7165,7 +7287,7 @@ public class SyncTaskUtil {
                         stli.setMasterSmbUserName(parm[5]);
                     }
                     if (!parm[6].equals("")) {
-                        String dec_pswd = decryptByInternalPassword(util, cp_autosave, parm[6]);
+                        String dec_pswd = decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[6]);
                         if (dec_pswd != null) stli.setMasterSmbPassword(dec_pswd);
                         else {
 //                        stli.setMasterSmbPassword(SMBSYNC2_PROF_DECRYPT_FAILED);
@@ -7203,7 +7325,7 @@ public class SyncTaskUtil {
                 stli.setTargetFolderType(parm[13]);
                 if (auto_save && stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
                     if (!parm[14].equals("")) {
-                        String dec_user=decryptByInternalPassword(util, cp_autosave, parm[14]);
+                        String dec_user=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[14]);
                         if (dec_user!=null) stli.setTargetSmbUserName(dec_user);
                         else {
 //                        stli.setTargetSmbUserName(SMBSYNC2_PROF_DECRYPT_FAILED);
@@ -7213,7 +7335,7 @@ public class SyncTaskUtil {
                         stli.setTargetSmbUserName(parm[14]);
                     }
                     if (!parm[15].equals("")) {
-                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, parm[15]);
+                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[15]);
                         if (dec_pswd!=null) stli.setTargetSmbPassword(dec_pswd);
                         else {
 //                        stli.setTargetSmbPassword(SMBSYNC2_PROF_DECRYPT_FAILED);
@@ -7369,7 +7491,7 @@ public class SyncTaskUtil {
             if (!parm[52].equals("") && !parm[52].equals("end")) {
                 if (!parm[52].equals("")) {
                     if (auto_save && stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
-                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, parm[52]);
+                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[52]);
                         if (dec_pswd!=null) stli.setTargetZipPassword(dec_pswd);
                         else {
                             stli.setTargetFolderError(stli.getTargetFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ZIP_PASSWORD);
@@ -7537,7 +7659,11 @@ public class SyncTaskUtil {
         }
     }
 
-    private static void addSyncTaskListVer9(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync, CommonUtilities util, CipherParms cp_autosave, boolean auto_save) {
+    // phase26: the VER9 PARSER serves BOTH "PROF 9" and "PROF 10" task
+    // lines — the v10 field layout is IDENTICAL to v9 (v10 changed the
+    // envelope crypto, not the field array). v10_line selects which
+    // engine decrypts the autosaved credential fields.
+    private static void addSyncTaskListVer9(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync, CommonUtilities util, CipherParms cp_autosave, byte[] v10_material, boolean v10_line, boolean auto_save) {
         if (!pl.startsWith(SMBSYNC2_PROF_TYPE_SYNC)) return; //ignore settings entry
         String list1 = "", list2 = "", list3 = "", list4="", npl = "";
         int ls = pl.indexOf("[");
@@ -7597,7 +7723,7 @@ public class SyncTaskUtil {
                 stli.setMasterFolderType(parm[4]);
                 if (auto_save && stli.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
                     if (!parm[5].equals("") ) {
-                        String dec_user=decryptByInternalPassword(util, cp_autosave, parm[5]);
+                        String dec_user=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[5]);
                         if (dec_user!=null) stli.setMasterSmbUserName(dec_user);
                         else {
                             stli.setMasterFolderError(stli.getMasterFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ACCOUNT_NAME);
@@ -7606,7 +7732,7 @@ public class SyncTaskUtil {
                         stli.setMasterSmbUserName(parm[5]);
                     }
                     if (!parm[6].equals("")) {
-                        String dec_pswd = decryptByInternalPassword(util, cp_autosave, parm[6]);
+                        String dec_pswd = decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[6]);
                         if (dec_pswd != null) stli.setMasterSmbPassword(dec_pswd);
                         else {
                             stli.setMasterFolderError(stli.getMasterFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ACCOUNT_PASSWORD);
@@ -7643,7 +7769,7 @@ public class SyncTaskUtil {
                 stli.setTargetFolderType(parm[13]);
                 if (auto_save && stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
                     if (!parm[14].equals("")) {
-                        String dec_user=decryptByInternalPassword(util, cp_autosave, parm[14]);
+                        String dec_user=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[14]);
                         if (dec_user!=null) stli.setTargetSmbUserName(dec_user);
                         else {
                             stli.setTargetFolderError(stli.getTargetFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ACCOUNT_NAME);
@@ -7652,7 +7778,7 @@ public class SyncTaskUtil {
                         stli.setTargetSmbUserName(parm[14]);
                     }
                     if (!parm[15].equals("")) {
-                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, parm[15]);
+                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[15]);
                         if (dec_pswd!=null) stli.setTargetSmbPassword(dec_pswd);
                         else {
                             stli.setTargetFolderError(stli.getTargetFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ACCOUNT_PASSWORD);
@@ -7794,7 +7920,7 @@ public class SyncTaskUtil {
             if (!parm[52].equals("") && !parm[52].equals("end")) {
                 if (!parm[52].equals("")) {
                     if (auto_save && stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
-                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, parm[52]);
+                        String dec_pswd=decryptByInternalPassword(util, cp_autosave, v10_material, v10_line, parm[52]);
                         if (dec_pswd!=null) stli.setTargetZipPassword(dec_pswd);
                         else {
                             stli.setTargetFolderError(stli.getTargetFolderError()|SyncTaskItem.SYNC_FOLDER_ERROR_ZIP_PASSWORD);
@@ -8162,6 +8288,49 @@ public class SyncTaskUtil {
         return result;
     }
 
+    /**
+     * phase26: v10 twin of encryptByInternalPassword — AES-256-GCM
+     * under the AndroidKeyStore-wrapped SecureRandom material.
+     * Null-on-failure contract preserved (save paths abort on null);
+     * the printStackTrace habit is NOT kept for the v10 engine
+     * (credential-adjacent material never reaches logs — see
+     * EncryptUtilV10).
+     */
+    private static String encryptByInternalPasswordV10(GlobalParameters mGp, CommonUtilities util, byte[] v10_material, String from_str) {
+        String result="";
+        try {
+            byte[] enc = EncryptUtilV10.encrypt(from_str, v10_material);
+            if (enc == null) {
+                result=null;
+                util.addLogMsg("E", "encryptByInternalPasswordV10 failed");
+            } else {
+                result= Base64Compat.encodeToString(enc, Base64Compat.NO_WRAP);
+            }
+        } catch(Exception e) {
+            result=null;
+            util.addLogMsg("E", "encryptByInternalPasswordV10 failed");
+            util.addLogMsg("E", e.toString());
+            String stm= MiscUtil.getStackTraceString(e);
+            util.addLogMsg("E", stm);
+        }
+        return result;
+    }
+
+    /**
+     * phase26 unencrypted-export closure (MISSION_V2: "unencrypted
+     * export becomes an explicit, loudly-warned opt-out... consider
+     * stripping credentials from unencrypted exports entirely (re-entry
+     * on import)"). Chosen: STRIP. A plaintext export written to shared
+     * storage carries NO SMB usernames/passwords and NO zip password —
+     * the user re-enters them on import (the UI already warns, the
+     * import summary lists affected tasks). Encrypted exports and
+     * keystore-armored autosaves keep credentials untouched.
+     */
+    private static String stripExportedCredentialIfNeeded(boolean sdcard, boolean encrypt_required, String credential) {
+        if (sdcard && !encrypt_required) return "";
+        return convertToCodeChar(credential);
+    }
+
     synchronized private static boolean saveSyncTaskListToFileWithAutosave(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
                                                  ArrayList<SyncTaskItem> pfl, boolean encrypt_required, boolean auto_save) {
@@ -8169,9 +8338,12 @@ public class SyncTaskUtil {
         String ofp = "";
         PrintWriter pw=null;
         BufferedWriter bw = null;
+        PrintWriter saf_pw=null;
+        BufferedWriter saf_bw = null;
         try {
             CipherParms cp_sdcard = null;
             CipherParms cp_int = null;
+            byte[] v10_material = null;
             if (sdcard) {
                 OutputStream pos=null;
                 if (fd.startsWith(mGp.safMgr.getSdcardRootPath())) {
@@ -8208,12 +8380,39 @@ public class SyncTaskUtil {
                     pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_DEC);
                 }
                 if (auto_save) {
+                    // phase26: v10 autosave files seal credential fields
+                    // with AES-256-GCM under the new material; the v9
+                    // PBE env stays threaded for same-file v9-era lines.
                     String priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(c, SMBSYNC2_KEY_STORE_ALIAS);
                     cp_int = EncryptUtil.initDecryptEnv(priv_key);
+                    v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(c, SMBSYNC2_KEY_STORE_ALIAS);
+                    if (v10_material == null) throw new IllegalStateException("v10 key material unavailable");
                 }
             } else {
+                // phase26: internal saves write the v10 envelope
+                // (AES-256-GCM whole-line under the wrapped SecureRandom
+                // material). SAFETY COPY: on the first v10-era write, a
+                // v9-format copy of the CURRENT task list is written to
+                // profile_v9.txt FIRST — old binaries silently skip
+                // unknown versions, so a downgrade loses nothing (the
+                // file is never rewritten or deleted afterwards).
                 String priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(c, SMBSYNC2_KEY_STORE_ALIAS);
                 cp_int = EncryptUtil.initDecryptEnv(priv_key);
+                v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(c, SMBSYNC2_KEY_STORE_ALIAS);
+                if (v10_material == null) throw new IllegalStateException("v10 key material unavailable");
+
+                File v9_copy = new File(mGp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
+                if (!v9_copy.exists()) {
+                    // Open the safety-copy writer — each task line is
+                    // mirrored into it (in v9 whole-line PBE armor) as
+                    // the loop below builds it, so the copy is always
+                    // complete before the v10 file is flushed. The copy
+                    // carries NO header line: byte-faithful to the
+                    // v9-era INTERNAL writer, whose file held only
+                    // "PROF 9"+cipher lines.
+                    saf_bw = new BufferedWriter(new FileWriter(v9_copy), 8192);
+                    saf_pw = new PrintWriter(saf_bw);
+                }
 
                 ofp = mGp.applicationRootDirectory + "/" + CURRENT_SMBSYNC2_PROFILE_FILE_NAME;
                 File lf = new File(mGp.applicationRootDirectory);
@@ -8232,9 +8431,9 @@ public class SyncTaskUtil {
                     String pl_master_folder_type = convertToCodeChar(item.getMasterFolderType());
 
                     String pl_master_remote_user_id = "";
-                    if (!auto_save) pl_master_remote_user_id = convertToCodeChar(item.getMasterSmbUserName());
+                    if (!auto_save) pl_master_remote_user_id = stripExportedCredentialIfNeeded(sdcard, encrypt_required, item.getMasterSmbUserName());
                     else if (!item.getMasterSmbUserName().equals("")) {
-                        String enc_str=encryptByInternalPassword(mGp, util, cp_int, item.getMasterSmbUserName());
+                        String enc_str=encryptByInternalPasswordV10(mGp, util, v10_material, item.getMasterSmbUserName());
                         if (enc_str!=null) pl_master_remote_user_id = enc_str;
                         else {
                             result=false;
@@ -8243,9 +8442,9 @@ public class SyncTaskUtil {
                     }
 
                     String pl_master_remote_password = "";
-                    if (!auto_save) pl_master_remote_password = convertToCodeChar(item.getMasterSmbPassword());
+                    if (!auto_save) pl_master_remote_password = stripExportedCredentialIfNeeded(sdcard, encrypt_required, item.getMasterSmbPassword());
                     else if (!item.getMasterSmbPassword().equals("")) {
-                        String enc_str=encryptByInternalPassword(mGp, util, cp_int, item.getMasterSmbPassword());
+                        String enc_str=encryptByInternalPasswordV10(mGp, util, v10_material, item.getMasterSmbPassword());
                         if (enc_str!=null) pl_master_remote_password = enc_str;
                         else {
                             result=false;
@@ -8262,9 +8461,9 @@ public class SyncTaskUtil {
 
                     String pl_target_folder_type = convertToCodeChar(item.getTargetFolderType());
                     String pl_target_remote_user_id = "";
-                    if (!auto_save) pl_target_remote_user_id = convertToCodeChar(item.getTargetSmbUserName());
+                    if (!auto_save) pl_target_remote_user_id = stripExportedCredentialIfNeeded(sdcard, encrypt_required, item.getTargetSmbUserName());
                     else if (!item.getTargetSmbUserName().equals("")) {
-                        String enc_str=encryptByInternalPassword(mGp, util, cp_int, item.getTargetSmbUserName());
+                        String enc_str=encryptByInternalPasswordV10(mGp, util, v10_material, item.getTargetSmbUserName());
                         if (enc_str!=null) pl_target_remote_user_id = enc_str;
                         else {
                             result=false;
@@ -8273,9 +8472,9 @@ public class SyncTaskUtil {
                     }
 
                     String pl_target_remote_password = "";
-                    if (!auto_save) pl_target_remote_password = convertToCodeChar(item.getTargetSmbPassword());
+                    if (!auto_save) pl_target_remote_password = stripExportedCredentialIfNeeded(sdcard, encrypt_required, item.getTargetSmbPassword());
                     else if (!item.getTargetSmbPassword().equals("")) {
-                        String enc_str=encryptByInternalPassword(mGp, util, cp_int, item.getTargetSmbPassword());
+                        String enc_str=encryptByInternalPasswordV10(mGp, util, v10_material, item.getTargetSmbPassword());
                         if (enc_str!=null) pl_target_remote_password = enc_str;
                         else {
                             result=false;
@@ -8359,9 +8558,9 @@ public class SyncTaskUtil {
                     String sync_use_ext_dir_filter1 = item.isSyncOptionUseExtendedDirectoryFilter1() ? "1" : "0"; //60
 
                     String zip_password=item.getTargetZipPassword();
-                    if (!auto_save) zip_password=item.getTargetZipPassword();
+                    if (!auto_save) zip_password=stripExportedCredentialIfNeeded(sdcard, encrypt_required, item.getTargetZipPassword());
                     else if (!item.getTargetZipPassword().equals("")) {
-                        String enc_str=encryptByInternalPassword(mGp, util, cp_int, item.getTargetZipPassword());
+                        String enc_str=encryptByInternalPasswordV10(mGp, util, v10_material, item.getTargetZipPassword());
                         if (enc_str!=null) zip_password = enc_str;
                         else {
                             result=false;
@@ -8531,8 +8730,32 @@ public class SyncTaskUtil {
                             pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + pl);
                         }
                     } else {
-                        String enc = Base64Compat.encodeToString(EncryptUtil.encrypt(pl, cp_int), Base64Compat.NO_WRAP);
-                        pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+                        // phase26: internal whole-line envelope is v10
+                        // AES-256-GCM under the wrapped SecureRandom
+                        // material. Null-on-failure aborts the save —
+                        // a partially-written credential file must
+                        // never be reported as success.
+                        // SAFETY COPY: the same plaintext line is
+                        // mirrored to profile_v9.txt in v9 whole-line
+                        // PBE armor (the downgrade copy is only opened
+                        // on the first v10-era write and never after).
+                        if (saf_pw != null) {
+                            byte[] saf_enc = EncryptUtil.encrypt(pl, cp_int);
+                            if (saf_enc == null) {
+                                result=false;
+                                util.addLogMsg("E", "Sync task list encryption failed");
+                                break;
+                            }
+                            saf_pw.println(SMBSYNC2_PROF_VER9 + Base64Compat.encodeToString(saf_enc, Base64Compat.NO_WRAP));
+                        }
+                        byte[] enc_bytes = EncryptUtilV10.encrypt(pl, v10_material);
+                        if (enc_bytes == null) {
+                            result=false;
+                            util.addLogMsg("E", "Sync task list encryption failed");
+                            break;
+                        }
+                        String enc = Base64Compat.encodeToString(enc_bytes, Base64Compat.NO_WRAP);
+                        pw.println(SMBSYNC2_PROF_VER10 + enc);
                     }
 
                 }
@@ -8542,6 +8765,10 @@ public class SyncTaskUtil {
             }
             pw.flush();
             pw.close();
+            if (saf_pw != null) {
+                saf_pw.flush();
+                saf_pw.close();
+            }
         } catch (IOException e) {
             e.printStackTrace();
             util.addLogMsg("E", String.format(c.getString(R.string.msgs_save_to_profile_error), ofp));
@@ -8549,6 +8776,10 @@ public class SyncTaskUtil {
             String stm= MiscUtil.getStackTraceString(e);
             util.addLogMsg("E", stm);
             result = false;
+            if (saf_pw != null) {
+                saf_pw.flush();
+                saf_pw.close();
+            }
             if (pw!=null) {
                 pw.flush();
                 pw.close();
@@ -8560,10 +8791,25 @@ public class SyncTaskUtil {
             String stm= MiscUtil.getStackTraceString(e);
             util.addLogMsg("E", stm);
             result = false;
+            if (saf_pw != null) {
+                saf_pw.flush();
+                saf_pw.close();
+            }
             if (pw!=null) {
                 pw.flush();
                 pw.close();
             }
+        }
+
+        // phase26 safety-copy atomicity: if the save failed midway, a
+        // PARTIAL profile_v9.txt on disk would masquerade as the full
+        // downgrade copy on the next save (the exists() check above
+        // would skip rewriting it). A failed first-copy write is
+        // deleted — the next successful save recreates it whole.
+        if (!result && saf_pw != null) {
+            File bad_copy = new File(mGp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
+            if (bad_copy.exists()) bad_copy.delete();
+            util.addLogMsg("W", "v9 safety copy was discarded because the v10 save failed");
         }
 
         return result;

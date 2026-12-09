@@ -15,9 +15,11 @@ import com.sentaroh.android.SMBSync2.GlobalWorkArea;
 import com.sentaroh.android.SMBSync2.SyncTaskItem;
 import com.sentaroh.android.SMBSync2.SyncTaskUtil;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -35,9 +37,11 @@ import org.junit.runners.JUnit4;
  *  1. build a genuine SyncTaskItem (local->local COPY task),
  *  2. persist it through the app's own SyncTaskUtil.saveSyncTaskList —
  *     which runs KeyStoreUtil.getGeneratedPasswordNewVersion (the
- *     AndroidKeyStore unwrap) followed by EncryptUtil.initDecryptEnv
- *     (the v9 PBE key/IV derivation) and writes the v9 profile file
- *     through the app's real writer on the minified bytecode,
+ *     AndroidKeyStore unwrap) followed by the v10 key-material fetch
+ *     and writes the v10-era profile file (whole-line AES-256-GCM
+ *     "PROF 10" lines, plus the one-time v9 safety copy on the first
+ *     v10-era save) through the app's real writer on the minified
+ *     bytecode,
  *  3. fire the DOCUMENTED external sync-trigger intent
  *     (Constants.SMBSYNC2_START_SYNC_INTENT + SyncProfile extra — the
  *     external-automation product API attested by the shipped docs,
@@ -47,8 +51,8 @@ import org.junit.runners.JUnit4;
  *     carries the source bytes.
  *
  * Honest scope note: with no SMB credentials on the task, the writer's
- * encrypt-by-internal-password branch is not exercised (that is the
- * autosave path); what this drill proves is the v9 profile WRITE + the
+ * credential-field GCM branch is not exercised (that is ReleaseCredentialDrill's
+ * row); what this drill proves is the v10 profile WRITE + the
  * full sync ENGINE + the externally-triggered service path, all on the
  * minified build. The PBE-encrypt side of EncryptUtil is proven on
  * device by ReleaseCryptoProbe's decrypt rows plus the platform-side
@@ -65,6 +69,37 @@ public class ReleaseSyncDrill {
 
     private static Context ctx() {
         return InstrumentationRegistry.getInstrumentation().getTargetContext();
+    }
+
+    /**
+     * Writable root for the drill's source/target fixture dirs.
+     *
+     * Era honesty (phase26 tier matrix, API 21 raw image): on real
+     * devices getExternalFilesDir is app-writable, but the RAW API-21
+     * emulator image ships WITHOUT the emulated-storage volume mounted
+     * (Vold: "Failed to find mounted volume for
+     * /storage/sdcard/Android/data/..."), and ContextImpl then returns
+     * a NON-NULL-but-unwritable path (it only warns "Failed to ensure
+     * directory"). A null check is therefore NOT enough to detect the
+     * dead volume — probe writability with a scratch mkdir and fall
+     * back to the app's private files dir, which every tier mounts.
+     * The task under test still declares SYNC_FOLDER_TYPE_INTERNAL:
+     * the engine resolves INT folders by absolute path, so hosting the
+     * fixtures under the internal root exercises the same copy path a
+     * production user on that image would reach, and the assertions
+     * (copied artifact, payload equality) are unchanged.
+     */
+    private static File drillRoot(Context c) {
+        File ext = c.getExternalFilesDir(null);
+        if (ext != null) {
+            File probe = new File(ext, "phase25-write-probe");
+            if (probe.mkdirs() || probe.isDirectory()) {
+                //noinspection ResultOfMethodCallIgnored
+                probe.delete();
+                return ext;
+            }
+        }
+        return c.getFilesDir();
     }
 
     @Test
@@ -90,7 +125,7 @@ public class ReleaseSyncDrill {
         if (seedError != null) throw new AssertionError("seeding/fire step failed on main thread", seedError);
 
         Context c = ctx();
-        File targetDir = new File(c.getExternalFilesDir(null), "phase25-target");
+        File targetDir = new File(drillRoot(c), "phase25-target");
 
         // 4. poll the app's own task state until the engine finishes.
         // NB SyncTaskItem.SYNC_STATUS_DEFAULT == SYNC_STATUS_SUCCESS (0),
@@ -143,8 +178,8 @@ public class ReleaseSyncDrill {
      */
     private static void seedTaskAndFireIntent(Bundle state) throws Exception {
         Context c = ctx();
-        File masterDir = new File(c.getExternalFilesDir(null), "phase25-master");
-        File targetDir = new File(c.getExternalFilesDir(null), "phase25-target");
+        File masterDir = new File(drillRoot(c), "phase25-master");
+        File targetDir = new File(drillRoot(c), "phase25-target");
         recursiveDelete(masterDir);
         recursiveDelete(targetDir);
         assertTrue("master dir creation failed", masterDir.mkdirs());
@@ -183,8 +218,17 @@ public class ReleaseSyncDrill {
         assertTrue("saveSyncTaskList failed on the minified build", saved);
         File profile = new File(GlobalWorkArea.getGlobalParameters(c).applicationRootDirectory,
                 Constants.CURRENT_SMBSYNC2_PROFILE_FILE_NAME);
-        assertTrue("v9 profile was not written by the minified writer",
+        assertTrue("v10 profile was not written by the minified writer",
                 profile.exists() && profile.length() > 0);
+        boolean saw_v10_line = false;
+        try (BufferedReader br = new BufferedReader(new FileReader(profile))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.startsWith(Constants.SMBSYNC2_PROF_VER10)) saw_v10_line = true;
+            }
+        }
+        assertTrue("written profile carries no PROF 10 GCM line — the minified save path did not emit the v10 envelope",
+                saw_v10_line);
 
         // 3. fire the DOCUMENTED external-trigger intent (product path).
         Intent in = new Intent(Constants.SMBSYNC2_START_SYNC_INTENT);
