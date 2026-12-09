@@ -59,6 +59,10 @@
 #            per-tier marker-routed wrap/unwrap + stranding check,
 #            cross-engine version-prefix routing — ReleaseCredential-
 #            Drill, runs as the APP uid on every tier device).
+#            phase26-review added the app-password PRF tier row
+#            (PBKDF2WithHmacSHA256 absent on API 21-25 Conscrypt —
+#            the store adapts per tier; the row witnesses it on
+#            real tier providers).
 #            Signing env values are never echoed into logs or .verify/.
 #
 # Usage:
@@ -824,7 +828,8 @@ run_release() {
                  v9ProfileUpgrade_migratesToV10KeepingV9SafetyCopy \
                  perTierWrapUnwrap_rotatesUnderMarkerRoutedPadding \
                  crossEngineRouting_versionPrefixOnly \
-                 exportImportRoundTrip_bothFormats; do
+                 exportImportRoundTrip_bothFormats \
+                 appPasswordPrf_adaptsPerTierAndVerifies; do
         found_xml=0
         while IFS= read -r f; do
             if [ -f "$f" ] && grep -q "$drill" "$f"; then found_xml=1; break; fi
@@ -832,11 +837,11 @@ run_release() {
 $result_xmls
 __DRILLS__
         if [ "$found_xml" != 1 ]; then
-            record FAIL release "drill inventory incomplete in the fresh results XML(s) — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync / phase26 migration-matrix)"
+            record FAIL release "drill inventory incomplete in the fresh results XML(s) — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync / phase26 migration-matrix / phase26-review app-password PRF tier row)"
             return 0
         fi
     done
-    record PASS release "on-device release drills green on $dev: $i_tests executed, 0 failures (v9 committed-fixture decrypt + shipped-provider MD4 + local-to-local sync + phase26 v9->v10 migration/per-tier wrap/cross-engine routing all inside the MINIFIED app) — see .verify/release-instr.log"
+    record PASS release "on-device release drills green on $dev: $i_tests executed, 0 failures (v9 committed-fixture decrypt + shipped-provider MD4 + local-to-local sync + phase26 v9->v10 migration/per-tier wrap/cross-engine routing/app-password PRF tier row all inside the MINIFIED app) — see .verify/release-instr.log"
 }
 
 # --- run ----------------------------------------------------------------------

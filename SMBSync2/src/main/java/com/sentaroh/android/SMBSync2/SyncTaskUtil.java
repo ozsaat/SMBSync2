@@ -5869,10 +5869,21 @@ public class SyncTaskUtil {
                 File lf8 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V8);
                 File lf9 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
                 File lf10 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V10);
-                // NEWEST first: profile_v10.txt is the phase26 writer's
-                // file; profile_v9.txt on disk is the DOWNGRADE SAFETY
-                // COPY (never written after migration, never deleted).
-                if (lf10.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V10;
+                // NEWEST first (phase26), RECENCY-AWARE (phase26-review):
+                // profile_v10.txt is the phase26 writer's file;
+                // profile_v9.txt on disk is the DOWNGRADE SAFETY COPY —
+                // but after a REAL downgrade the old binary treats v9 as
+                // its live store and resaves it, so an existence-only
+                // pick would resurrect a STALE pre-downgrade v10 file on
+                // re-upgrade and silently drop the downgrade-era edits.
+                // Newest mtime wins on both sides; missing file (mtime
+                // <= 0) never wins. Pure logic pinned in
+                // ProfileLineCodecRouterTest.selectInternalProfileFile_rows.
+                String sel = ProfileLineCodec.selectInternalProfileFile(
+                        lf10.exists() ? lf10.lastModified() : 0L,
+                        lf9.exists() ? lf9.lastModified() : 0L);
+                if (sel.equals(SMBSYNC2_PROFILE_FILE_NAME_V10)) pf = SMBSYNC2_PROFILE_FILE_NAME_V10;
+                else if (sel.equals(SMBSYNC2_PROFILE_FILE_NAME_V9)) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
                 else if (lf9.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
                 else if (lf8.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V8;
                 else if (lf7.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V7;
@@ -8763,12 +8774,25 @@ public class SyncTaskUtil {
                     saveSettingsParmsToFile(c, pw, encrypt_required, cp_sdcard);
                 }
             }
-            pw.flush();
-            pw.close();
+            // phase26-review: close the SAFETY COPY first, then the
+            // live v10 file — recency selection is mtime-based, so the
+            // copy's stamp must never land AFTER the live file's (the
+            // landed order closed the copy second, which under this
+            // fix would have made the copy win the next selection).
+            // Crash-window honesty: a crash BETWEEN the closes leaves
+            // the copy complete and the live file tail-truncated with
+            // a fresh mtime — mtime selection picks the truncated
+            // live file, whose broken lines then decrypt to null and
+            // are skipped (the same exposure the single-file writer
+            // always had; the complete copy stays on disk for the
+            // downgrade path but is not auto-recovered — never
+            // claimed otherwise).
             if (saf_pw != null) {
                 saf_pw.flush();
                 saf_pw.close();
             }
+            pw.flush();
+            pw.close();
         } catch (IOException e) {
             e.printStackTrace();
             util.addLogMsg("E", String.format(c.getString(R.string.msgs_save_to_profile_error), ofp));
@@ -8776,10 +8800,13 @@ public class SyncTaskUtil {
             String stm= MiscUtil.getStackTraceString(e);
             util.addLogMsg("E", stm);
             result = false;
-            if (saf_pw != null) {
-                saf_pw.flush();
-                saf_pw.close();
-            }
+            // close-order note: saf_pw (FileWriter-based, IOException
+            // source) before pw — but do NOT close a writer whose
+            // flush already threw inside the try; suppress the
+            // secondary exception exactly like the landed code did
+            // for pw. PrintWriter.close() declares no checked
+            // exception (it swallows IOExceptions internally).
+            try { if (saf_pw != null) saf_pw.close(); } catch (Exception ignored) { }
             if (pw!=null) {
                 pw.flush();
                 pw.close();
@@ -8791,10 +8818,15 @@ public class SyncTaskUtil {
             String stm= MiscUtil.getStackTraceString(e);
             util.addLogMsg("E", stm);
             result = false;
-            if (saf_pw != null) {
-                saf_pw.flush();
-                saf_pw.close();
-            }
+            // close-order note: saf_pw before pw (the same
+            // close-order constraint as the success path); wrapped
+            // because flush()/close() can rethrow inside a catch.
+            try {
+                if (saf_pw != null) {
+                    saf_pw.flush();
+                    saf_pw.close();
+                }
+            } catch (Exception ignored) { }
             if (pw!=null) {
                 pw.flush();
                 pw.close();

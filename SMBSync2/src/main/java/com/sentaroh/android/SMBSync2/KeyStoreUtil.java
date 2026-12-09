@@ -244,10 +244,10 @@ public class KeyStoreUtil {
      * credential store over to fresh SecureRandom AES-256 material
      * WITHOUT deleting the v9 blob (which
      * the v9-format safety copy downgrade drill still needs).
-     * Returns null on ANY failure — callers must abort credential
-     * writes on null (facade contract, pinned in EncryptUtilV10Test's
-     * nullGuards row via the engine, and here by construction: no
-     * null key material is ever cached or persisted).
+     * Failures THROW (checked Exception) — callers in the reader/save
+     * paths catch, log the stack to the debug log, and treat the
+     * store as unreadable (credential writes abort; no null key
+     * material is ever cached or persisted).
      */
     public static byte[] getGeneratedKeyMaterialV10(Context context, String alias) throws Exception {
         slf4jLog.info("getGeneratedKeyMaterialV10 entered");
@@ -283,7 +283,18 @@ public class KeyStoreUtil {
         byte[] wrapped = Base64.decode(b64, Base64.NO_WRAP);
         PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
         Cipher cipher = rsaCipherForStoredBlob(prefs, Cipher.DECRYPT_MODE);
-        cipher.init(Cipher.DECRYPT_MODE, privateKey);
+        if (isOaepMode(prefs)) {
+            // phase26-review: pass the explicit OAEPParameterSpec on
+            // DECRYPT too — the encrypt side passes it, and relying on
+            // the provider default for the parameter pair is a
+            // latent cross-implementation trap (the untouched v9
+            // decrypt path passes the spec explicitly).
+            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
+                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
+            cipher.init(Cipher.DECRYPT_MODE, privateKey, spec);
+        } else {
+            cipher.init(Cipher.DECRYPT_MODE, privateKey);
+        }
         byte[] material = cipher.doFinal(wrapped);
         if (material == null || material.length != V10_KEY_MATERIAL_BYTES) {
             throw new IllegalStateException("v10 key material has wrong length");

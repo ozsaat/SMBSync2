@@ -204,7 +204,8 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   (`compileReleaseAndroidTestSources`) so an androidTest-only syntax
   error cannot hide in non-signing gate runs. The instrumentation
   results are counted across ALL fresh per-device XMLs (failures,
-  errors, all-skipped and a 3-row drill inventory each fail the gate).
+  errors, all-skipped and a drill inventory — currently 8 rows — each
+  fail the gate).
   The BC-keep narrowing decision is recorded in proguard-rules.txt (also
   mirrored at MISSION_V2's phase26 bullet).
 - Credential store v10 LANDED (phase26-credstore): the internal task
@@ -225,14 +226,43 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   STRIP SMB usernames/passwords + zip passwords (re-entry on import;
   loud opt-out warning dialog names the shared-storage exposure).
   Import accepts PROF 1–10. The app password is salted
-  PBKDF2-HMAC-SHA256 (120k iters) with a REAL persisted throttle
-  (ApplicationPasswordHash; lazy same-pass migration from the legacy
-  SHA1 record, which stays readable for downgrade). The v9 BC-based
-  read path stays ALIVE (old exports + the safety copy decrypt) — the
-  full `-keep org.bouncycastle.**` is therefore still correct; do not
+  PBKDF2 with a REAL persisted throttle (ApplicationPasswordHash;
+  lazy same-pass migration from the legacy SHA1 record, which stays
+  readable for downgrade). The v9 BC-based read path stays ALIVE (old
+  exports + the safety copy decrypt) — the full
+  `-keep org.bouncycastle.**` is therefore still correct; do not
   narrow it until the v9 read path itself is retired. The androidTest
   drill inventory grew the v10 rows (migration drill + per-tier
   wrap/unwrap; see the release-layer rows in scripts/verify.sh).
+- phase26-review TIER FIX (post-landing four-lens review): the landed
+  app-password PBKDF2 store was SHA256-only, and
+  `PBKDF2WithHmacSHA256` is ABSENT on API 21–25 Conscrypt (probed live
+  on the API-21 emulator: NoSuchAlgorithmException) — on those tiers
+  buildV10Record silently returned null and the PBKDF2 store + throttle
+  NEVER ENGAGED (silent degradation to the legacy SHA1 record; no gate
+  could see it — the host JVM has the algorithm, and no drill row
+  touched the path). Records are now PRF-TAGGED
+  (`PBKDF2$SHA256$120k$…` on API 26+, `PBKDF2$SHA1$120k$…` fallback on
+  21–25 — equal counts, a MEASURED decision: 600k-SHA1 took ~5s +
+  ~100MB heap churn per derivation on the API-21 tier (ANR/OOM
+  territory on the UI-thread auth path); rationale in
+  ApplicationPasswordHash's header) and verified on the tagged leg;
+  untagged interim-shaped records still verify on the SHA256 leg (they
+  can only exist on SHA256-capable tiers). The new on-device drill row
+  `appPasswordPrf_adaptsPerTierAndVerifies` witnesses the adaptation
+  + throttle trip on every tier (the host oracle cannot), and
+  ApplicationPasswordHash is `-keep`-ed by name for drill reachability
+  (proguard-rules.txt). The review also made the internal-store
+  v9/v10 selection RECENCY-AWARE (newest mtime wins — an
+  existence-only pick would resurrect a stale pre-downgrade v10 file
+  after a downgrade-edit-reupgrade arc and silently drop the
+  downgrade-era edits; pure logic pinned in
+  ProfileLineCodecRouterTest.selectInternalProfileFile_rows) with the
+  save path closing the safety copy BEFORE the live v10 file so the
+  copy's mtime never stamps later; and `unwrapV10Material` now passes
+  the explicit OAEPParameterSpec on DECRYPT (mirroring the encrypt
+  side + the untouched v9 decrypt path) instead of leaning on
+  provider defaults.
 
 ## The agent toolkit (opencode)
 

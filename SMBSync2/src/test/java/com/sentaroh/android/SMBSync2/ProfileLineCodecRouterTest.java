@@ -145,4 +145,32 @@ public class ProfileLineCodecRouterTest {
             assertEquals(pre, ProfileLineCodec.profileVersionPrefixOf(pre + stripped));
         }
     }
+
+    // ---- phase26-review: internal-store file selection --------------------
+
+    @Test
+    public void selectInternalProfileFile_rows() {
+        // Designed story: fresh v10 beats the (stale) v9 safety copy.
+        assertEquals("profile_v10.txt",
+                ProfileLineCodec.selectInternalProfileFile(1_000L, 999L));
+        // Normal save-flow tie within the same timestamp tick: v10 is
+        // the writer's own file, so ties favour it.
+        assertEquals("profile_v10.txt",
+                ProfileLineCodec.selectInternalProfileFile(1_000L, 1_000L));
+        // The downgrade-edit-reupgrade arc the phase26 landing missed:
+        // the OLD binary resaves profile_v9.txt as its live store after
+        // the downgrade, so a LATER v9 mtime must WIN over the abandoned
+        // pre-downgrade v10 file — existence-only selection resurrects
+        // the stale v10 and silently drops the downgrade-era edits.
+        assertEquals("profile_v9.txt",
+                ProfileLineCodec.selectInternalProfileFile(1_000L, 2_000L));
+        // Missing file (mtime <= 0) never wins:
+        assertEquals("profile_v10.txt",
+                ProfileLineCodec.selectInternalProfileFile(1_000L, 0L));
+        assertEquals("profile_v9.txt",
+                ProfileLineCodec.selectInternalProfileFile(0L, 1_000L));
+        assertEquals("", ProfileLineCodec.selectInternalProfileFile(0L, 0L));
+        // Negative mtimes (pathological metadata) behave as missing.
+        assertEquals("", ProfileLineCodec.selectInternalProfileFile(-1L, -1L));
+    }
 }

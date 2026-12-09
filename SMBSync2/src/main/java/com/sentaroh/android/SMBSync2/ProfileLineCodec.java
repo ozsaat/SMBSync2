@@ -143,4 +143,29 @@ final class ProfileLineCodec {
         if (pre.equals("")) return pl;
         return pl.substring(pre.length());
     }
+
+    /**
+     * phase26-review: the internal-store file selector between the
+     * v10 file and the v9 SAFETY COPY, made RECENCY-AWARE (mtime).
+     *
+     * The phase26 landing picked v10 on EXISTENCE alone. That is
+     * correct for the designed story (v10 written by the new writer,
+     * v9 copy never touched after migration), but the downgrade-edit-
+     * reupgrade arc breaks it: after a downgrade, the OLD binary keeps
+     * profile_v9.txt as its LIVE store (upstream resaves it while
+     * running); on re-upgrade, existence-only selection resurrects the
+     * STALE pre-downgrade v10 file and the user's downgrade-era edits
+     * silently vanish. Newest-mtime wins on BOTH sides: fresh v10
+     * (the common case) still wins; a v9 copy edited later wins over
+     * the abandoned v10. Files lacking mtime metadata equal 0 — never
+     * preferred over a file with a real mtime.
+     */
+    static String selectInternalProfileFile(long v10_millis, long v9_millis) {
+        String v10_name = com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V10;
+        String v9_name = com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V9;
+        if (v10_millis <= 0 && v9_millis <= 0) return "";
+        if (v10_millis <= 0) return v9_name;
+        if (v9_millis <= 0) return v10_name;
+        return v9_millis > v10_millis ? v9_name : v10_name;
+    }
 }

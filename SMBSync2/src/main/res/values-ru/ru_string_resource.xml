@@ -75,7 +75,7 @@
         <string name="msgs_security_application_password_auth_title">Проверка подлинности пароля приложения</string>
         <string name="msgs_security_application_password_auth_specify_password">Пожалуйста, укажите пароль для приложения</string>
         <string name="msgs_security_application_password_auth_wrong_password_specified">Неверный пароль.</string>
-        <string name="msgs_security_application_password_auth_throttled">Слишком много неудачных попыток. Повторите через %d секунд.</string>
+        <string name="msgs_security_application_password_auth_throttled">Слишком много неудачных попыток. Повторите через %d сек.</string>
         <string name="msgs_audit_hostname_not_spec">Укажите имя удаленного сервера или его IP адрес.</string>
         <string name="msgs_audit_hostport_not_spec">Укажите номер порта сервера.</string>
         <string name="msgs_audit_msgs_local_dir">Имя локального каталога содержит %s. Неверный символ удален.</string>

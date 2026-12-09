@@ -653,7 +653,14 @@ generation + key rotation + export-encryption hardening + app-password hash
   warning); consider stripping credentials from unencrypted exports
   entirely (re-entry on import). Import accepts PROF 1–10.
 - App-password hash: salted SHA-256 (or PBKDF2) + real throttle counter,
-  migrated in the same pass.
+  migrated in the same pass. [EXECUTED phase26 as PBKDF2-HMAC-SHA256
+  120k; phase26-review TIER FIX: PBKDF2WithHmacSHA256 is ABSENT on
+  API 21-25 Conscrypt (probed live on the API-21 emulator), so the
+  SHA256-only store silently degraded those tiers — records are now
+  PRF-TAGGED with a SHA1 120k fallback leg verified on the tagged
+  PRF, and the on-device drill row
+  appPasswordPrf_adaptsPerTierAndVerifies witnesses the adaptation
+  + throttle trip per tier; details in AGENTS.md.]
 - Management-dir privacy note (folded here): the world-readable default
   `/storage/emulated/0/SMBSync2` (history/messages/result logs carry paths,
   IPs, hostnames — usernames masked, passwords never logged) relocates to

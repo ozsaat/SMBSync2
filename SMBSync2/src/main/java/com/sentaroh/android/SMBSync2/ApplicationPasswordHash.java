@@ -43,8 +43,30 @@ import javax.crypto.spec.PBEKeySpec;
  * Chosen: PBKDF2-HMAC-SHA256, 16-byte SecureRandom salt, 120k
  * iterations, 32-byte derived key. Record format (SharedPreferences):
  *
- *   PBKDF2$<iterations>$<Base64(salt)>$<Base64(hash)>
+ *   PBKDF2$<prf-tag>$<iterations>$<Base64(salt)>$<Base64(hash)>
  *
+ * The PRF TAG makes the record self-describing (phase26-review tier
+ * fix): PBKDF2WithHmacSHA256 is ABSENT on API 21-25 Conscrypt (probed
+ * live on the API-21 emulator: NoSuchAlgorithmException; added around
+ * API 26), so a SHA256-only store silently degraded those tiers to the
+ * legacy SHA1 record with NO throttle. buildV10Record() now probes the
+ * platform for the strongest available PRF and tags the record with
+ * the one it used; verify() derives with exactly the tagged PRF:
+ *   - SHA256 (preferred): PBKDF2WithHmacSHA256, 120k iterations
+ *   - SHA1 (fallback, API 21-25 tiers): PBKDF2WithHmacSHA1, 120k
+ *     iterations. Reviewed constants: EQUAL iteration counts (not
+ *     GPU-cost parity — SHA1 cracks ~2.5-3x faster, so parity would
+ *     ask ~300k+), because the derivation runs SYNCHRONOUSLY on the
+ *     UI thread inside the auth dialog's click handler, and the tier
+ *     in question is the slowest the app supports: MEASURED on the
+ *     API-21 emulator, one 600k-SHA1 derivation took ~5s and churned
+ *     ~100MB (ANR + OOM risk on a 2014-era device), while 120k takes
+ *     ~0.95s — the same UX budget as the SHA256 leg. Salted 120k
+ *     PBKDF2-SHA1 behind a real throttle is still a strict
+ *     improvement over the tier's previous state (unsalted SHA1
+ *     under the keystore wrap, cosmetic 1s delay, no throttle).
+ *     Raising the count wants an async/progress derivation first;
+ *     retiring the SHA1 leg wants a minSdk raise.
  * Throttle: a persisted failure counter + persisted lockout-until
  * epoch-ms. Policy: after MAX_FAILED_ATTEMPTS consecutive failures the
  * account locks for LOCKOUT_MILLIS (doubling per re-lock, capped);
@@ -73,7 +95,15 @@ public class ApplicationPasswordHash {
     static final private String PREF_KEY_THROTTLE_LOCKED_UNTIL = "settings_application_password_throttle_locked_until";
 
     static final private String SCHEME_PREFIX = "PBKDF2$";
-    static final private int ITERATIONS = 120_000;
+    // phase26-review: PRF-tagged record — SHA256 when the platform has
+    // it (API 26+ probed), else the SHA1 leg for the API 21-25 tiers.
+    static final private String PRF_TAG_SHA256 = "SHA256";
+    static final private String PRF_TAG_SHA1 = "SHA1";
+    // Equal iteration counts (reviewed, MEASURED — see the header's
+    // SHA1-leg rationale: 600k measured ~5s + ~100MB churn on the
+    // API-21 tier; ANR/OOM territory for a UI-thread click handler).
+    static final private int ITERATIONS_SHA256 = 120_000;
+    static final private int ITERATIONS_SHA1 = 120_000;
     static final private int SALT_BYTES = 16;
     static final private int HASH_BYTES = 32;
     static final private int MAX_FAILED_ATTEMPTS = 5;
@@ -88,17 +118,49 @@ public class ApplicationPasswordHash {
         return record != null && record.startsWith(SCHEME_PREFIX);
     }
 
-    /** Build a fresh PBKDF2 record for the given password (null on KDF failure). */
+    /**
+     * Strongest PBKDF2 PRF this platform offers (phase26-review tier
+     * fix). PBKDF2WithHmacSHA256 is ABSENT on API 21-25 Conscrypt —
+     * probed live on the API-21 emulator — so the store must adapt per
+     * tier instead of silently failing to build a record there.
+     */
+    static private String strongestAvailablePrfTag() {
+        try {
+            javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            return PRF_TAG_SHA256;
+        } catch (Exception e) {
+            return PRF_TAG_SHA1;
+        }
+    }
+
+    /** Iteration count for a PRF tag (reviewed constants, see header). */
+    static private int iterationsForPrfTag(String prf_tag) {
+        return PRF_TAG_SHA1.equals(prf_tag) ? ITERATIONS_SHA1 : ITERATIONS_SHA256;
+    }
+
+    /**
+     * Build a fresh PBKDF2 record for the given password (null on KDF
+     * failure). The PRF leg is chosen for the CURRENT platform and
+     * tagged INTO the record so verification replays the exact KDF.
+     * Cross-tier honesty: a SHA1-tagged record verifies anywhere (the
+     * machinery is universal), but a SHA256-tagged record CANNOT
+     * verify on API 21-25 (machinery absent — fails closed as
+     * MISMATCH). In practice the record never crosses tiers: it lives
+     * in device-local SharedPreferences (allowBackup=false; the
+     * settings-export list does not carry it), and a 21-25 device
+     * never builds a SHA256-tagged record in the first place.
+     */
     static public String buildV10Record(String password) {
         byte[] salt = new byte[SALT_BYTES];
         new SecureRandom().nextBytes(salt);
+        String prf_tag = strongestAvailablePrfTag();
         byte[] hash;
         try {
-            hash = pbkdf2(password, salt, ITERATIONS);
+            hash = pbkdf2(password, salt, prf_tag, iterationsForPrfTag(prf_tag));
         } catch (GeneralSecurityException e) {
             return null;
         }
-        return SCHEME_PREFIX + ITERATIONS + "$"
+        return SCHEME_PREFIX + prf_tag + "$" + iterationsForPrfTag(prf_tag) + "$"
                 + b64Encode(salt) + "$" + b64Encode(hash);
     }
 
@@ -174,22 +236,46 @@ public class ApplicationPasswordHash {
     static boolean verifyAgainstRecord(String candidate, String record) {
         try {
             String[] parts = record.split("\\$");
-            // PBKDF2$iters$salt$hash
-            if (parts.length != 4 || !parts[0].equals("PBKDF2")) return false;
-            int iterations = Integer.parseInt(parts[1]);
-            byte[] salt = b64Decode(parts[2]);
-            byte[] expected = b64Decode(parts[3]);
-            byte[] actual = pbkdf2(candidate, salt, iterations);
+            // PBKDF2$prf$iters$salt$hash — the TAG selects the KDF leg
+            // (phase26-review tier fix; see header). Untagged
+            // three-field records (the interim SHA256-only shape from
+            // the phase26 landing) still verify on the SHA256 leg:
+            // such records can only exist on tiers that HAVE the
+            // SHA256 PRF (they were never buildable on 21-25).
+            String prf_tag;
+            int iters_idx;
+            if (parts.length == 5 && parts[0].equals("PBKDF2")) {
+                prf_tag = parts[1];
+                iters_idx = 2;
+                if (!PRF_TAG_SHA256.equals(prf_tag) && !PRF_TAG_SHA1.equals(prf_tag)) return false;
+            } else if (parts.length == 4 && parts[0].equals("PBKDF2")) {
+                prf_tag = PRF_TAG_SHA256;
+                iters_idx = 1;
+            } else {
+                return false;
+            }
+            int iterations = Integer.parseInt(parts[iters_idx]);
+            byte[] salt = b64Decode(parts[iters_idx + 1]);
+            byte[] expected = b64Decode(parts[iters_idx + 2]);
+            byte[] actual = pbkdf2(candidate, salt, prf_tag, iterations);
             return MessageDigest.isEqual(expected, actual);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             return false;
         }
     }
 
+    /** SHA256 leg (host-vector pinned, phase26 oracle). */
     static byte[] pbkdf2(String password, byte[] salt, int iterations) throws GeneralSecurityException {
+        return pbkdf2(password, salt, PRF_TAG_SHA256, iterations);
+    }
+
+    /** Tag-routed KDF: both legs exist on every supported tier. */
+    static byte[] pbkdf2(String password, byte[] salt, String prf_tag, int iterations) throws GeneralSecurityException {
         PBEKeySpec spec = new PBEKeySpec(
                 password.toCharArray(), salt, iterations, HASH_BYTES * 8);
-        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        String algorithm = PRF_TAG_SHA1.equals(prf_tag)
+                ? "PBKDF2WithHmacSHA1" : "PBKDF2WithHmacSHA256";
+        SecretKeyFactory factory = SecretKeyFactory.getInstance(algorithm);
         return factory.generateSecret(spec).getEncoded();
     }
 

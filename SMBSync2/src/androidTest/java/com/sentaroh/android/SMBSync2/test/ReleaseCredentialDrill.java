@@ -73,6 +73,17 @@ import org.junit.runners.JUnit4;
  *    KEEPING credentials, plaintext export = credentials STRIPPED)
  *    round-trips through the import reader both ways — the plan's
  *    "export/import both formats" matrix row.
+ *  - appPasswordPrf_adaptsPerTierAndVerifies (phase26-review tier
+ *    fix): PBKDF2WithHmacSHA256 is ABSENT on API 21-25 Conscrypt
+ *    (probed: NoSuchAlgorithmException on the API-21 emulator; the
+ *    landed phase26 store silently degraded those tiers — no record,
+ *    no throttle). This row runs ApplicationPasswordHash's real
+ *    build/verify/throttle logic on the ACTUAL tier providers: the
+ *    store must always build a record (SHA256 leg on 26+, SHA1 leg
+ *    on the older tiers), the record must round-trip verify, wrong
+ *    passwords must mismatch-and-count, and the throttle must trip.
+ *    It is the on-device witness the JVM oracle cannot be (the host
+ *    JDK carries both PRFs).
  *
  * The v9 seeding in this drill is NOT a self-round-trip tautology for
  * the v9 ENGINE (that is proven by the committed phase17 fixtures in
@@ -523,6 +534,85 @@ public class ReleaseCredentialDrill {
         byte[] raw = s.getBytes(StandardCharsets.UTF_8);
         System.arraycopy(raw, 0, out, 0, Math.min(32, raw.length));
         return out;
+    }
+
+    /**
+     * phase26-review tier fix row: the app-password PBKDF2 store must
+     * engage on EVERY supported tier. PBKDF2WithHmacSHA256 is absent on
+     * API 21-25 Conscrypt, so the landed SHA256-only store silently
+     * degraded those tiers (buildV10Record null -> no record, no
+     * throttle). The store is now PRF-adaptive with the leg tagged into
+     * the record; this row witnesses the ADAPTATION on real tier
+     * providers. Runs under the APP uid; no main-thread init needed
+     * (SharedPreferences via the instrumentation target context only —
+     * the GlobalWorkArea trap documented above is not touched).
+     */
+    @Test
+    public void appPasswordPrf_adaptsPerTierAndVerifies() {
+        final Context c = ctx();
+        final android.content.SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(c);
+
+        // 1. The store MUST build a record on this tier — the exact
+        //    silent degradation the fix closes would fail here.
+        String rec = com.sentaroh.android.SMBSync2.ApplicationPasswordHash.buildV10Record(
+                "tier-app-password");
+        assertNotNull("no PBKDF2 record could be built on this tier (SDK "
+                + android.os.Build.VERSION.SDK_INT + ") — the app-password store degraded",
+                rec);
+
+        // 2. The record is PRF-tagged with a leg THIS tier chose; on
+        //    API 21-25 it must be the SHA1 leg (SHA256 is absent), on
+        //    26+ the SHA256 leg (strongest available). Either way the
+        //    appPassword record verifies + mismatches correctly.
+        String[] parts = rec.split("\\$");
+        assertEquals("PBKDF2", parts[0]);
+        assertEquals("record must carry the 5-field tagged shape", 5, parts.length);
+        String prf = parts[1];
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            assertEquals("SHA256 leg expected on SDK >= 26", "SHA256", prf);
+        } else {
+            assertEquals("SHA1 fallback leg expected on SDK < 26 (SHA256 absent)",
+                    "SHA1", prf);
+        }
+
+        // 3. Round-trip + mismatch through the tier's real providers.
+        //    NB only app-reachable members are asserted here (the drills
+        //    execute against the R8-minified APK — a method only the
+        //    drill calls would be shrunk away, and the count getter is
+        //    drill-only; the LOCKED trip below IS the counted-throttle
+        //    witness, and getLockoutRemainingMillis is app-reachable).
+        com.sentaroh.android.SMBSync2.ApplicationPasswordHash.clearV10Record(prefs);
+        com.sentaroh.android.SMBSync2.ApplicationPasswordHash.saveV10Record(prefs, rec);
+        assertEquals(com.sentaroh.android.SMBSync2.ApplicationPasswordHash.VerifyResult.VERIFY_OK,
+                com.sentaroh.android.SMBSync2.ApplicationPasswordHash.verifyV10(prefs, "tier-app-password"));
+        assertEquals(com.sentaroh.android.SMBSync2.ApplicationPasswordHash.VerifyResult.VERIFY_MISMATCH,
+                com.sentaroh.android.SMBSync2.ApplicationPasswordHash.verifyV10(prefs, "wrong"));
+        assertEquals("no premature lock after one mismatch", 0L,
+                com.sentaroh.android.SMBSync2.ApplicationPasswordHash.getLockoutRemainingMillis(prefs));
+
+        // 4. The throttle is REAL on this tier: walk the full failure
+        //    ladder and confirm a LOCKED refusal — the API-21
+        //    degradation meant no throttle at all before the fix.
+        //    Heap/time budget note: each verifyV10 burns ONE full
+        //    PBKDF2 derivation on the tier's provider (~1s, ~20MB
+        //    transient churn at the MEASURED 120k — the drill's
+        //    earlier 600k draft took ~5s + ~100MB churn per derivation
+        //    and OOM-killed the process on API 21 with 7 back-to-back
+        //    derivations; 120k keeps the same row inside the tier's
+        //    budget). Production never stacks derivations — one per
+        //    user click. Count arithmetic: step 3 ends at count=1;
+        //    the loop brings it to 5, tripping the lock; the final
+        //    CORRECT verify must then refuse LOCKED without deriving.
+        for (int i = 0; i < 4; i++) {
+            com.sentaroh.android.SMBSync2.ApplicationPasswordHash.verifyV10(prefs, "wrong");
+        }
+        assertEquals(com.sentaroh.android.SMBSync2.ApplicationPasswordHash.VerifyResult.VERIFY_LOCKED,
+                com.sentaroh.android.SMBSync2.ApplicationPasswordHash.verifyV10(prefs, "tier-app-password"));
+
+        // 5. Leave the shared prefs CLEAN for the sibling drills (the
+        //    whole file is a drill fixture here, not user data).
+        com.sentaroh.android.SMBSync2.ApplicationPasswordHash.clearV10Record(prefs);
     }
 
     /**
