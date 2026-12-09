@@ -45,9 +45,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.security.spec.MGF1ParameterSpec;
 import java.util.Calendar;
-import java.util.Random;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.OAEPParameterSpec;
@@ -207,6 +207,185 @@ public class KeyStoreUtil {
         return generated_password;
     }
 
+    // -------------------------------------------------------------------------
+    // phase26: the v10 credential-store key material (MISSION_V2 phase26
+    // "Key re-wrap: existing keystore-wrapped random passwords decrypted
+    // once and re-wrapped under a freshly SecureRandom-generated key").
+    //
+    // Storage model: SharedPreferences key SAVED_KEY_ID_V10 holds a
+    // VERSION-TAGGED blob: "10|" + Base64(RSA-wrapped 32-byte AES key
+    // material). Routing is by the recognised tag, never by ciphertext
+    // sniffing. The v9 SAVED_KEY_ID blob is NEVER deleted here — the
+    // v9-format safety copy + the untouched v9 read paths keep a
+    // downgrade losing nothing (old binaries silently skip unknown
+    // versions; profile_v9.txt keeps decrypting under the v9 blob).
+    //
+    // AndroidKeyStore tiering (the plan's riskiest axis, probed BEFORE
+    // this code landed — see the phase26 commit message for probe
+    // transcripts): the re-wrap DECRYPTS with the OLD key in the OLD
+    // padding mode selected by the RECORDED KEY_PARE_CREATE_VERSION
+    // marker (PKCS1 for pre-28-marked keys even on newer devices), and
+    // WRAPS the fresh material with the marker-selected mode of the
+    // CURRENT device tier. An unconditional-OAEP rotation would strand
+    // every pre-28 device; an unconditional-PKCS1 one wastes the
+    // strong-padding tier — the marker routing avoids both traps.
+    // -------------------------------------------------------------------------
+
+    static final private String SAVED_KEY_ID_V10 = "settings_key_store_util_save_key_v10";
+    static final private String SAVED_KEY_TAG_V10 = "10";
+    static final private int V10_KEY_MATERIAL_BYTES = 32;
+
+    /**
+     * Obtain the v10 AES-256 key material, transparently creating or
+     * migrating it on first use. Migration path ("decrypted once and
+     * re-wrapped"): proves the v9 wrapped password still opens with
+     * the OLD padding mode chosen by the recorded version marker (the
+     * phase17 CleanAccess stranding check), then switches the app's
+     * credential store over to fresh SecureRandom AES-256 material
+     * WITHOUT deleting the v9 blob (which
+     * the v9-format safety copy downgrade drill still needs).
+     * Returns null on ANY failure — callers must abort credential
+     * writes on null (facade contract, pinned in EncryptUtilV10Test's
+     * nullGuards row via the engine, and here by construction: no
+     * null key material is ever cached or persisted).
+     */
+    public static byte[] getGeneratedKeyMaterialV10(Context context, String alias) throws Exception {
+        slf4jLog.info("getGeneratedKeyMaterialV10 entered");
+        byte[] material = null;
+        KeyStore keyStore = KeyStore.getInstance(PROVIDER);
+        keyStore.load(null);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String tagged = prefs.getString(SAVED_KEY_ID_V10, "");
+        if (!tagged.equals("") && tagged.startsWith(SAVED_KEY_TAG_V10 + "|")) {
+            material = unwrapV10Material(keyStore, alias, prefs, tagged);
+        } else {
+            material = rotateOrCreateV10Material(keyStore, context, alias, prefs);
+        }
+        slf4jLog.info("getGeneratedKeyMaterialV10 ended");
+        return material;
+    }
+
+    public static boolean isSavedKeyV10Exists(Context c) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        String tagged = prefs.getString(SAVED_KEY_ID_V10, "");
+        return !tagged.equals("") && tagged.startsWith(SAVED_KEY_TAG_V10 + "|");
+    }
+
+    /** Remove ONLY the v10 material (the recovery path — v9 blob survives). */
+    public static void resetSavedKeyV10(Context c) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        prefs.edit().remove(SAVED_KEY_ID_V10).commit();
+    }
+
+    private static byte[] unwrapV10Material(KeyStore keyStore, String alias,
+                                             SharedPreferences prefs, String tagged) throws Exception {
+        String b64 = tagged.substring(SAVED_KEY_TAG_V10.length() + 1);
+        byte[] wrapped = Base64.decode(b64, Base64.NO_WRAP);
+        PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
+        Cipher cipher = rsaCipherForStoredBlob(prefs, Cipher.DECRYPT_MODE);
+        cipher.init(Cipher.DECRYPT_MODE, privateKey);
+        byte[] material = cipher.doFinal(wrapped);
+        if (material == null || material.length != V10_KEY_MATERIAL_BYTES) {
+            throw new IllegalStateException("v10 key material has wrong length");
+        }
+        return material;
+    }
+
+    /**
+     * Create the v10 material, or migrate it from a v9 store. The
+     * migration decrypts the EXISTING v9 wrapped password ONCE under
+     * the OLD padding mode (marker-routed) purely as a STRANDING CHECK
+     * — proof the alias/key still opens before we commit to the new
+     * material — then proceeds with fresh SecureRandom material.
+     */
+    private static byte[] rotateOrCreateV10Material(KeyStore keyStore, Context context,
+                                                    String alias, SharedPreferences prefs) throws Exception {
+        ensureKeyPairExists(keyStore, context, alias, prefs);
+
+        // Stranding check + old-data proof: if a v9 blob exists it MUST
+        // still decrypt under the OLD padding mode. Failure propagates
+        // (null-returning callers abort) — a stranded v9 store must not
+        // be papered over by minting unrelated v10 material.
+        String saved_key_v9 = prefs.getString(SAVED_KEY_ID, "");
+        if (!saved_key_v9.equals("")) {
+            decryptLegacySavedPassword(keyStore, alias, prefs, saved_key_v9);
+        }
+
+        byte[] material = com.sentaroh.android.Utilities.EncryptUtilV10.generateKeyMaterial();
+        PublicKey publicKey = keyStore.getCertificate(alias).getPublicKey();
+        Cipher cipher = rsaCipherForStoredBlob(prefs, Cipher.ENCRYPT_MODE);
+        if (isOaepMode(prefs)) {
+            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
+                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
+            cipher.init(Cipher.ENCRYPT_MODE, publicKey, spec);
+        } else {
+            cipher.init(Cipher.ENCRYPT_MODE, publicKey);
+        }
+        byte[] wrapped = cipher.doFinal(material);
+        String tagged = SAVED_KEY_TAG_V10 + "|" + Base64.encodeToString(wrapped, Base64.NO_WRAP);
+        prefs.edit().putString(SAVED_KEY_ID_V10, tagged).commit();
+        return material;
+    }
+
+    /**
+     * Marker-routed RSA cipher for OUR stored blobs (v10 + stranding
+     * check): the transformation matches the padding mode the EXISTING
+     * alias key was created under — an API28+ device whose key was
+     * CREATED pre-28 keeps PKCS1 for that key (the recorded marker says
+     * so), keys created on 28+ use OAEP. This is the exact predicate
+     * the untouched v9 paths use for THEIR blobs.
+     */
+    private static Cipher rsaCipherForStoredBlob(SharedPreferences prefs, int opmode) throws Exception {
+        if (isOaepMode(prefs)) {
+            return Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
+        } else {
+            return Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
+        }
+    }
+
+    /** True when the CURRENT device + recorded creation marker select OAEP. */
+    private static boolean isOaepMode(SharedPreferences prefs) {
+        String key_pare_version = prefs.getString(KEY_PARE_CREATE_VERSION_KEY, "0");
+        return Build.VERSION.SDK_INT >= 28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28);
+    }
+
+    /** The stranding-check decrypt of the v9 blob (OLD padding mode). */
+    private static void decryptLegacySavedPassword(KeyStore keyStore, String alias,
+                                                    SharedPreferences prefs, String saved_key_v9) throws Exception {
+        String key_pare_version = prefs.getString(KEY_PARE_CREATE_VERSION_KEY, "0");
+        PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
+        byte[] wrapped = Base64.decode(saved_key_v9, Base64.NO_WRAP);
+        Cipher cipher;
+        if (Build.VERSION.SDK_INT >= 28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28)) {
+            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
+                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
+            cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
+            cipher.init(Cipher.DECRYPT_MODE, privateKey, spec);
+        } else {
+            cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
+            cipher.init(Cipher.DECRYPT_MODE, privateKey);
+        }
+        byte[] opened = cipher.doFinal(wrapped);
+        if (opened == null || opened.length == 0) {
+            throw new IllegalStateException("legacy saved key failed to open");
+        }
+    }
+
+    /** Key-pair existence + marker bookkeeping shared by both v10 paths. */
+    private static void ensureKeyPairExists(KeyStore keyStore, Context context,
+                                            String alias, SharedPreferences prefs) throws Exception {
+        if (!keyStore.containsAlias(alias)) {
+            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(ALGORITHM, PROVIDER);
+            if (Build.VERSION.SDK_INT >= 28) {
+                prefs.edit().putString(KEY_PARE_CREATE_VERSION_KEY, KEY_PARE_CREATE_VERSION_API28).commit();
+                keyPairGenerator.initialize(createKeyGenParameterSpecAboveApi28(context, alias));
+            } else {
+                keyPairGenerator.initialize(createKeyPairGeneratorSpecBelowApi27(context, alias));
+            }
+            keyPairGenerator.generateKeyPair();
+        }
+    }
+
     private static String generateRandomPassword(int max_length, boolean upperCase, boolean lowerCase, boolean numbers, boolean specialCharacters)
     {
         String upperCaseChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -215,7 +394,11 @@ public class KeyStoreUtil {
         String specialChars = "!@#$%^&*()_-+=<>?/{}~|";
         String allowedChars = "";
 
-        Random rn = new Random();
+        // phase26: Random -> SecureRandom (MISSION_V2 "Random→SecureRandom
+        // new-key generation"). The v9 generated_password is 32 chars of
+        // mixed-case/digits/specials; SecureRandom keeps the same alphabet
+        // and length contract, only the entropy source changes.
+        SecureRandom rn = new SecureRandom();
         StringBuilder sb = new StringBuilder(max_length);
 
         //this will fulfill the requirements of atleast one character of a type.

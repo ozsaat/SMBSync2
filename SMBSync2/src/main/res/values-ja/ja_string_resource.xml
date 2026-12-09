@@ -73,6 +73,7 @@
         <string name="msgs_security_application_password_auth_title">アプリケーションパスワード認証</string>
         <string name="msgs_security_application_password_auth_specify_password">パスワードを入力してください</string>
         <string name="msgs_security_application_password_auth_wrong_password_specified">パスワードが違っています</string>
+        <string name="msgs_security_application_password_auth_throttled">失敗回数が多すぎます。%d秒後に再試行してください。</string>
         <string name="msgs_audit_hostname_not_spec">名前またはアドレスを入力してください。</string>
         <string name="msgs_audit_hostport_not_spec">ポート番号を入力してください。</string>
         <string name="msgs_audit_msgs_local_dir">ディレクトリに%s文字が含まれています、無効な文字を消しました。</string>

@@ -73,6 +73,7 @@
         <string name="msgs_security_application_password_auth_title">Password autenticazione app</string>
         <string name="msgs_security_application_password_auth_specify_password">Per favore specifica app password</string>
         <string name="msgs_security_application_password_auth_wrong_password_specified">Password non corretta.</string>
+        <string name="msgs_security_application_password_auth_throttled">Troppi tentativi non riusciti. Riprova tra %d secondi.</string>
         <string name="msgs_audit_hostname_not_spec">Specifica nome del server remoto o indirizzo IP.</string>
         <string name="msgs_audit_hostport_not_spec">Specifica numero porta del server remoto.</string>
         <string name="msgs_audit_msgs_local_dir">Il nome della cartella locale contiene il carattere %s. Carattere non valido rimosso.</string>

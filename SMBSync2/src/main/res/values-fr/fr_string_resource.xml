@@ -73,6 +73,7 @@
         <string name="msgs_security_application_password_auth_title">Verrouillage de l\'application par mot de passe</string>
         <string name="msgs_security_application_password_auth_specify_password">Merci de saisir un mot de passe</string>
         <string name="msgs_security_application_password_auth_wrong_password_specified">Mot de passe incorrect</string>
+        <string name="msgs_security_application_password_auth_throttled">Trop de tentatives échouées. Réessayez dans %d secondes.</string>
         <string name="msgs_audit_hostname_not_spec">Spécifier le nom ou l\'adresse IP du serveur distant</string>
         <string name="msgs_audit_hostport_not_spec">Spécifier le numéro de port du serveur distant</string>
         <string name="msgs_audit_msgs_local_dir">Le nom de dossier local contient le caractère %s. Caractère invalide supprimé.</string>

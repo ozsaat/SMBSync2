@@ -41,6 +41,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import android.preference.PreferenceManager;
+
 import com.sentaroh.android.Utilities.Base64Compat;
 import com.sentaroh.android.Utilities.Dialog.CommonDialog;
 import com.sentaroh.android.Utilities.EncryptUtil;
@@ -63,6 +65,12 @@ public class ApplicationPasswordUtil {
     static public void saveApplicationPasswordHashValue(GlobalParameters gp, SharedPreferences prefs, String hv) {
         prefs.edit().putString(SMBSYNC2_APPLICATION_PASSWORD_HASH_VALUE, hv).commit();
         gp.settingSecurityApplicationPasswordHashValue=hv;
+        if (hv.equals("")) {
+            // phase26: removing the password clears the v10 PBKDF2
+            // record and throttle state — a stale record would keep
+            // challenging after removal.
+            ApplicationPasswordHash.clearV10Record(prefs);
+        }
     }
 
     public final static int APPLICATION_PASSWORD_RESOURCE_EXPORT_TASK_LIST=1;
@@ -172,36 +180,84 @@ public class ApplicationPasswordUtil {
             public void onClick(View view) {
                 btn_ok.setEnabled(false);
                 final Handler hndl=new Handler();
-                String decrypted_hv="";
-                String input_hv="";
+                boolean auth_ok=false;
+                // phase26: throttle is enforced BEFORE any KDF work.
+                // The v10 (PBKDF2) record is preferred; the legacy
+                // SHA1-under-keystore record is kept readable for
+                // downgrade and migrates lazily — on the first
+                // successful LEGACY authentication the now-known
+                // plaintext is immediately hashed into a v10 record
+                // (same-pass migration, MISSION_V2 phase26).
                 try {
-                    input_hv=EncryptUtil.makeSHA1Hash(et_pswd1.getText().toString());
-                    String enc_password=null;
-                    if ( Build.VERSION.SDK_INT>=28) enc_password=KeyStoreUtil.getGeneratedPasswordNewVersion(mActivity, SMBSYNC2_KEY_STORE_ALIAS);
-                    else enc_password=KeyStoreUtil.getGeneratedPasswordOldVersion(mActivity, SMBSYNC2_KEY_STORE_ALIAS);
+                    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mActivity);
+                    int vr = ApplicationPasswordHash.verifyV10(prefs, et_pswd1.getText().toString());
+                    if (vr == ApplicationPasswordHash.VerifyResult.VERIFY_LOCKED) {
+                        tv_msg.setText(mActivity.getString(
+                                R.string.msgs_security_application_password_auth_throttled,
+                                ApplicationPasswordHash.getLockoutRemainingMillis(prefs) / 1000L));
+                        auth_ok = false;
+                    } else if (vr == ApplicationPasswordHash.VerifyResult.VERIFY_OK) {
+                        auth_ok = true;
+                    } else if (ApplicationPasswordHash.isV10RecordExists(prefs)) {
+                        // v10 record exists and MISMATCHED: legacy
+                        // record must NOT be tried (it would bypass the
+                        // stronger store) — the failed attempt is
+                        // already counted by verifyV10.
+                        tv_msg.setText(mActivity.getString(R.string.msgs_security_application_password_auth_wrong_password_specified));
+                        auth_ok = false;
+                    } else if (!gp.settingSecurityApplicationPasswordHashValue.equals("")) {
+                        // LEGACY path: SHA1(pw) compared against the
+                        // keystore-decrypted stored hash.
+                        String decrypted_hv="";
+                        String input_hv="";
+                        try {
+                            input_hv=EncryptUtil.makeSHA1Hash(et_pswd1.getText().toString());
+                            String enc_password=null;
+                            if ( Build.VERSION.SDK_INT>=28) enc_password=KeyStoreUtil.getGeneratedPasswordNewVersion(mActivity, SMBSYNC2_KEY_STORE_ALIAS);
+                            else enc_password=KeyStoreUtil.getGeneratedPasswordOldVersion(mActivity, SMBSYNC2_KEY_STORE_ALIAS);
 
-                    EncryptUtil.CipherParms cp_int = EncryptUtil.initDecryptEnv(enc_password);
-                    byte[] encrypted_hv=Base64Compat.decode(gp.settingSecurityApplicationPasswordHashValue, Base64Compat.NO_WRAP);
-                    decrypted_hv =EncryptUtil.decrypt(encrypted_hv, cp_int);
+                            EncryptUtil.CipherParms cp_int = EncryptUtil.initDecryptEnv(enc_password);
+                            byte[] encrypted_hv=Base64Compat.decode(gp.settingSecurityApplicationPasswordHashValue, Base64Compat.NO_WRAP);
+                            decrypted_hv =EncryptUtil.decrypt(encrypted_hv, cp_int);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                            final StringWriter sw = new StringWriter();
+                            final PrintWriter pw = new PrintWriter(sw);
+                            e.printStackTrace(pw);
+                            pw.flush();
+                            pw.close();
+
+                            mUtil.showCommonDialog(false, "E","Application password authentication error",sw.toString(), null);
+                            mUtil.addLogMsg("E","Application password authentication error");
+                            mUtil.addLogMsg("E",sw.toString());
+                        }
+                        if (decrypted_hv!=null && decrypted_hv.equals(input_hv)) {
+                            auth_ok=true;
+                            // Same-pass lazy migration: the plaintext
+                            // password is known NOW — persist its PBKDF2
+                            // record so future authentications (and the
+                            // throttle) ride the v10 store.
+                            String rec = ApplicationPasswordHash.buildV10Record(et_pswd1.getText().toString());
+                            if (rec != null) {
+                                ApplicationPasswordHash.saveV10Record(prefs, rec);
+                                ApplicationPasswordHash.resetThrottleForSuccess(prefs);
+                            }
+                        } else {
+                            tv_msg.setText(mActivity.getString(R.string.msgs_security_application_password_auth_wrong_password_specified));
+                        }
+                    } else {
+                        tv_msg.setText(mActivity.getString(R.string.msgs_security_application_password_auth_wrong_password_specified));
+                    }
                 } catch (Exception e) {
                     e.printStackTrace();
-                    final StringWriter sw = new StringWriter();
-                    final PrintWriter pw = new PrintWriter(sw);
-                    e.printStackTrace(pw);
-                    pw.flush();
-                    pw.close();
-
-                    mUtil.showCommonDialog(false, "E","Application password authentication error",sw.toString(), null);
                     mUtil.addLogMsg("E","Application password authentication error");
-                    mUtil.addLogMsg("E",sw.toString());
                 }
-                if (decrypted_hv!=null && decrypted_hv.equals(input_hv)) {
+                if (auth_ok) {
                     gp.appPasswordAuthValidated=true;
                     gp.appPasswordAuthLastTime=System.currentTimeMillis();
                     dialog.dismiss();
                     if (notify_check!=null) notify_check.notifyToListener(true,null);
                 } else {
-                    tv_msg.setText(mActivity.getString(R.string.msgs_security_application_password_auth_wrong_password_specified));
                     hndl.postDelayed(new Runnable(){
                         @Override
                         public void run() {
@@ -297,6 +353,16 @@ public class ApplicationPasswordUtil {
 
                     EncryptUtil.CipherParms cp_int = EncryptUtil.initDecryptEnv(enc_password);
                     encrypted_hv=Base64Compat.encodeToString(EncryptUtil.encrypt(user_pw_hv, cp_int), Base64Compat.NO_WRAP);
+                    // phase26: also (or for v10-only installs, primarily)
+                    // persist the salted PBKDF2 record the v10 auth
+                    // path verifies against; reset the throttle since
+                    // a fresh password clears old failure state.
+                    String rec = ApplicationPasswordHash.buildV10Record(et_pswd1.getText().toString());
+                    if (rec != null) {
+                        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mActivity);
+                        ApplicationPasswordHash.saveV10Record(prefs, rec);
+                        ApplicationPasswordHash.resetThrottleForSuccess(prefs);
+                    }
                     ntfy_create.notifyToListener(true, new Object[]{encrypted_hv});
                 } catch (Exception e) {
                     e.printStackTrace();
