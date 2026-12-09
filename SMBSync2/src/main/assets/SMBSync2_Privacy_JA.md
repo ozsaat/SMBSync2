@@ -51,7 +51,6 @@ SMBSync2の実行結果をユーザーが確認できるようにデータをア
 ### 1.5.SMBSync2内に保存されたデータの削除  
 
 SMBSync2をアンインストールする事により"1.1.ユーザーからSMBSync2に提供されるデータ"と"1.3.SMBSync2の活動記録"はデバイスから削除されます。  
-<span style="color: red; "><u>ただし、下記の情報は削除されませんので、ファイルマネージャーで"/storage/emulated/0/SMBSync2"ディレクトリーや保存したファイルを削除してください。</u></span>  
 
 - "1.2.SMBSync2の実行結果"  
 - 表示したメッセージ(5000行前後)  
@@ -59,12 +58,16 @@ SMBSync2をアンインストールする事により"1.1.ユーザーからSMBS
 - ファイルの更新日時(機種で設定できない場合)  
 - タスクリストの保存で外部ストレージに保存した情報  
 
+<span style="color: red; "><u>3.0.0より前のバージョンでは、"/storage/emulated/0/SMBSync2"ディレクトリーにもデータが保存されており、こちらはアンインストールでは削除されません。旧バージョンから更新した場合は、不要になったらファイルマネージャーで削除してください。</u></span>
+
+3.0.0以降では、管理用ファイル(実行結果/メッセージ/最終更新日時データ/結果ログ)はアプリケーション専用のストレージ領域(既定は `Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2`)に保存されます。この領域はアンインストール時に自動的に削除され、他のアプリケーションからはアクセスできません。
+
 ## 2.アプリ実行に必要な権限  
 
-### 2.1.写真、メディア、ファイル  
-**read the contents of your USB storage**  
-**modify or delete the contents of your USB storage**  
-ファイル同期と管理ファイルの読み書きで使用します。  
+### 2.1.ファイルとストレージ  
+**read the contents of your shared storage** / **modify or delete the contents of your shared storage**(Android 10以前)  
+**allow the app to manage all files on the device**(Android 11以降)  
+ファイル同期と管理ファイルの読み書きで使用します。Android 11以降では、内部ストレージの同期対象ファイルの読み書きのために「すべてのファイルへのアクセス」が必要です。  
 
 ### 2.2.Wi-Fi 接続情報  
 **view Wi-Fi connections**  

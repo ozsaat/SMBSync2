@@ -51,7 +51,6 @@ Si vous spécifiez un mot de passe, le fichier joint sera protégé par un mot d
 ### 1.5.supprimer les données stockées dans SMBSync2  
 
 En désinstallant SMBSync2, "1.1. Données fournies par les utilisateurs à SMBSync2" et "1.3. Enregistrement des activités de SMBSync2" seront supprimés de l'appareil.  
-<span style="color : red ;"><u>Cependant, les informations suivantes ne seront pas supprimées, veuillez donc supprimer le répertoire "/storage/emulated/0/SMBSync2" et les fichiers enregistrés dans le gestionnaire de fichiers. </u></span>.  
 
 - "1.2.Résultat de l'exécution de SMBSync2"  
 - Message affiché (environ 5000 lignes)  
@@ -59,12 +58,16 @@ En désinstallant SMBSync2, "1.1. Données fournies par les utilisateurs à SMBS
 - Date et heure de la mise à jour du fichier (si le modèle ne permet pas le paramétrage).  
 - Informations sauvegardées dans le stockage externe lors de la sauvegarde de la liste des tâches.  
 
+<span style="color : red ;"><u>Avant la version 3.0.0, des données étaient également stockées dans le répertoire "/storage/emulated/0/SMBSync2", qui n'est PAS supprimé lors de la désinstallation — si vous avez mis à niveau depuis une version antérieure, supprimez ce répertoire manuellement dans le gestionnaire de fichiers si vous n'en avez plus besoin.</u></span>
+
+Depuis la version 3.0.0, les fichiers de gestion (résultats d'exécution, messages, données d'horodatage, journaux de résultats) sont stockés dans la zone de stockage privée de l'application (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` par défaut), supprimée automatiquement à la désinstallation et inaccessible aux autres applications.
+
 ### 2.les autorisations requises pour exécuter l'application.  
 
-### 2.1.Photos, médias, fichiers  
-**Lisez le contenu de votre stockage USB**.  
-**modifier ou supprimer le contenu de votre stockage USB**.  
-Utilisé pour la synchronisation des fichiers et la lecture/écriture des fichiers de gestion.  
+### 2.1.Fichiers et stockage  
+**Lire le contenu du stockage partagé** / **modifier ou supprimer le contenu du stockage partagé** (Android 10 et antérieur).  
+**Autoriser l'application à gérer tous les fichiers de l'appareil** (Android 11 et ultérieur).  
+Utilisé pour la synchronisation des fichiers et la lecture/écriture des fichiers de gestion. Sur Android 11 et ultérieur, SMBSync2 nécessite l'« accès à tous les fichiers » pour lire et écrire les fichiers synchronisés dans le stockage interne.
 
 ### 2.2.Informations sur la connexion Wi-Fi  
 **voir les connexions Wi-Fi**.  

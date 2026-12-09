@@ -167,6 +167,8 @@
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">Per accedere alla SD:  Premi \“SD\” (1), poi premi  \“Seleziona\” (2).\n\nSe il pannello \"Apri da\" non viene mostrato, premi il bottone menù nell\'angolo superiore sinistro.</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">Per accedere alla scheda SD: tocca « SDCARD » (1), poi « Usa questa cartella » (2), poi « Consenti » (3).</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">Permetti scrittura sulla SD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">Non è stata selezionata la root della SD.  Vuoi riselezionare?</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">Una locazione di memoria che non può essere usata da SMBSync2 è stata selezionata.  Vuoi selezionare la SD al suo posto?</string>
@@ -179,12 +181,17 @@
         <string name="msgs_main_external_usb_select_required_select_msg_api23">Per accedere alla USB:  Premi \“USB\” (1), poi premi  \“Seleziona\” (2).\n\nSe il pannello \"Apri da\" non viene mostrato, premi il bottone menù nell\'angolo superiore sinistro.</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">Per accedere al media USB: tocca « USB » (1), poi « Usa questa cartella » (2), poi « Consenti » (3).</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Permetti scrittura su USB</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Non è stata selezionata la root della USB.  Vuoi riselezionare?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">É stata selezionata la SD. Vuoi riselezionare l\'unità USB?</string>
         <string name="msgs_main_permission_external_storage_denied_msg">L\'applicazione non può essere avviata perchè non hai garantito i permessi d\'accesso alla Memoria Interna.</string>
         <string name="msgs_main_permission_external_storage_request_msg">Garantisci i permessi d\'accesso alla Memoria Interna per leggere e scrivere i dati sincronizzati e per gestire le impostazioni dell\'applicazione.</string>
         <string name="msgs_main_permission_external_storage_title">Permessi Memoria Interna</string>
+        <string name="msgs_main_permission_all_files_access_title">Consenti Accesso a Tutti i File</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 sincronizza i file nella memoria interna (e, opzionalmente, nella scheda SD/memoria USB). Su Android 11 e successivi è necessaria l\'autorizzazione « Accesso a tutti i file » per leggere e scrivere i file da sincronizzare. Tocca OK per aprire la schermata di sistema e abilitare « Consenti la gestione di tutti i file » per SMBSync2.</string>
+        <string name="msgs_main_permission_all_files_access_not_available">La schermata di sistema per concedere l\'accesso a tutti i file non è stata trovata. L\'applicazione non può gestire i file nella memoria interna.</string>
         <string name="msgs_main_shortcut_shortcut_added">Shortcut aggiunto nella home screen.</string>
         <string name="msgs_main_sync_all_active_profiles">Esegui tutti Auto Sync task</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Nessuna sync task disponibile all\'esecuzione. Per favore crea una sync task.</string>

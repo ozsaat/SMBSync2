@@ -42,6 +42,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -2364,6 +2365,10 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
+        // phase27: the API-24..28 storage-volume shortcut bypassed the
+        // explainer dialog; at 29 the explainer is ALWAYS shown because
+        // the SAF picker itself (OpenDocumentTree) changed appearance in
+        // Q, and at 30+ this is the only path (24-28 keeps direct launch).
         if (Build.VERSION.SDK_INT>=24 && Build.VERSION.SDK_INT<=28) {
             ntfy.notifyToListener(true, null);
         } else {
@@ -2385,6 +2390,8 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
+        // phase27: same era-guard as invokeSdcardSelector — direct
+        // storage-volume launch only on API 24-28.
         if (Build.VERSION.SDK_INT>=24 && Build.VERSION.SDK_INT<=28) {
             ntfy.notifyToListener(true, null);
         } else {
@@ -2394,9 +2401,72 @@ public class ActivityMain extends AppCompatActivity {
 
     private final int REQUEST_PERMISSIONS_WRITE_EXTERNAL_STORAGE = 1;
 
+    // phase27: result code for the All-Files-Access settings deep-link —
+    // the system grants no callback for MANAGE_EXTERNAL_STORAGE, so the
+    // flow re-checks isExternalStorageManager() in onActivityResult.
+    private final int REQUEST_ALL_FILES_ACCESS_SETTINGS = 2;
+
     private NotifyEvent mNtfyExternalStoragePermission=null;
     private void checkRequiredPermissions(final NotifyEvent p_ntfy) {
-        if (Build.VERSION.SDK_INT >= 23) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            // targetSdk 30 (phase27): MANAGE_EXTERNAL_STORAGE is not a
+            // runtime permission — the app deep-links the user into the
+            // system All-Files-Access screen and re-checks on return.
+            if (Environment.isExternalStorageManager()) {
+                mGp.initStorageStatus(mContext);
+                // phase27-review: same post-grant migration re-drive as
+                // onActivityResult — covers a grant that happened
+                // outside this activity's deep-link flow. reload...()
+                // picks up the possibly-newly-migrated mgt dir.
+                GlobalParameters.migrateLegacyManagementDirectory(mContext);
+                reloadSettingParms();
+                p_ntfy.notifyToListener(true, null);
+            } else {
+                NotifyEvent ntfy = new NotifyEvent(mContext);
+                ntfy.setListener(new NotifyEventListener() {
+                    @Override
+                    public void positiveResponse(Context c, Object[] o) {
+                        mNtfyExternalStoragePermission=p_ntfy;
+                        try {
+                            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:"+getPackageName()));
+                            startActivityForResult(intent, REQUEST_ALL_FILES_ACCESS_SETTINGS);
+                        } catch (ActivityNotFoundException e) {
+                            // Some ROMs lack the per-app screen — fall
+                            // back to the all-apps list.
+                            try {
+                                Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                                startActivityForResult(intent, REQUEST_ALL_FILES_ACCESS_SETTINGS);
+                            } catch (ActivityNotFoundException e2) {
+                                mUtil.addLogMsg("W", mContext.getString(R.string.msgs_main_permission_all_files_access_not_available));
+                                p_ntfy.notifyToListener(false, null);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void negativeResponse(Context c, Object[] o) {
+                        NotifyEvent ntfy_term = new NotifyEvent(mContext);
+                        ntfy_term.setListener(new NotifyEventListener() {
+                            @Override
+                            public void positiveResponse(Context c, Object[] o) {
+                                isTaskTermination = true;
+                                finish();
+                            }
+
+                            @Override
+                            public void negativeResponse(Context c, Object[] o) {}
+                        });
+                        mUtil.showCommonDialog(false, "W",
+                                mContext.getString(R.string.msgs_main_permission_external_storage_title),
+                                mContext.getString(R.string.msgs_main_permission_external_storage_denied_msg), ntfy_term);
+                    }
+                });
+                mUtil.showCommonDialog(false, "W",
+                        mContext.getString(R.string.msgs_main_permission_all_files_access_title),
+                        mContext.getString(R.string.msgs_main_permission_all_files_access_request_msg), ntfy);
+            }
+        } else if (Build.VERSION.SDK_INT >= 23) {
             mUtil.addDebugMsg(1, "I", "Prermission WriteExternalStorage=" + checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) +
                     ", WakeLock=" + checkSelfPermission(Manifest.permission.WAKE_LOCK));
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
@@ -2527,7 +2597,39 @@ public class ActivityMain extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 0) {
+        if (requestCode == REQUEST_ALL_FILES_ACCESS_SETTINGS) {
+            // phase27: returning from the All-Files-Access settings screen
+            // — re-check the grant (no system callback exists).
+            mUtil.addDebugMsg(1, "I", "Return from All Files Access settings.");
+            if (Environment.isExternalStorageManager()) {
+                mGp.initStorageStatus(mContext);
+                // phase27-review: the management-dir migration may have
+                // deferred itself pre-grant (legacy dir invisible) — the
+                // first readable moment is HERE, immediately after the
+                // user grants, without waiting for a process restart.
+                // Idempotent: seals its done-marker once copied. The
+                // subsequent reloadSettingParms picks up the (possibly
+                // newly-migrated) persisted settings_mgt_dir.
+                GlobalParameters.migrateLegacyManagementDirectory(mContext);
+                reloadSettingParms();
+                if (mNtfyExternalStoragePermission!=null) mNtfyExternalStoragePermission.notifyToListener(true, null);
+            } else {
+                NotifyEvent ntfy_term = new NotifyEvent(mContext);
+                ntfy_term.setListener(new NotifyEventListener() {
+                    @Override
+                    public void positiveResponse(Context c, Object[] o) {
+                        isTaskTermination = true;
+                        finish();
+                    }
+
+                    @Override
+                    public void negativeResponse(Context c, Object[] o) {}
+                });
+                mUtil.showCommonDialog(false, "W",
+                        mContext.getString(R.string.msgs_main_permission_external_storage_title),
+                        mContext.getString(R.string.msgs_main_permission_external_storage_denied_msg), ntfy_term);
+            }
+        } else if (requestCode == 0) {
             mUtil.addDebugMsg(1, "I", "Return from Settings.");
             reloadSettingParms();
             if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();

@@ -51,7 +51,6 @@ If you specify a password, the attached file will be password protected.
 ### 1.5.Delete the data stored in SMBSync2  
 
 By uninstalling SMBSync2, "1.1. Data provided by users to SMBSync2" and "1.3. Activity record of SMBSync2" will be deleted from the device.  
-<span style="color: red;"><u>However, the following information will not be deleted, so please delete the "/storage/emulated/0/SMBSync2" directory and saved files in the file manager. </u></span>.  
 
 - "1.2.Execution result of SMBSync2"  
 - Messages displayed (around 5000 lines)  
@@ -59,12 +58,16 @@ By uninstalling SMBSync2, "1.1. Data provided by users to SMBSync2" and "1.3. Ac
 - Date and time the file was updated (if the model does not allow setting)  
 - Information saved in the external storage by saving the task list  
 
+<span style="color: red;"><u>On versions before 3.0.0, data was also stored in the "/storage/emulated/0/SMBSync2" directory, which is NOT deleted by uninstalling — if you upgraded from an older version, delete that directory manually with a file manager if you no longer need it.</u></span>
+
+Since version 3.0.0, the management files (execution results, messages, last-modified-time data, result logs) are stored in the application's private storage area (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` by default), which is deleted automatically on uninstall and is not accessible to other applications.
+
 ### 2.Permissions required to run the application  
 
-### 2.1.Photos, Media and Files  
-**read the contents of your USB storage**.  
-**modify or delete the contents of your USB storage**.  
-Used for file synchronization and reading/writing management files.  
+### 2.1.Files and storage  
+**read the contents of your shared storage** / **modify or delete the contents of your shared storage** (Android 10 and earlier).  
+**allow the app to manage all files on the device** (Android 11 and later).  
+Used for file synchronization and reading/writing management files. On Android 11 and later, SMBSync2 requires "All files access" to read and write the files you synchronize in the internal storage.
 
 ### 2.2.Wi-Fi connection information  
 **view Wi-Fi connections**.  

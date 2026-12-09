@@ -167,6 +167,8 @@
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">SDCARDへの書込を許可するために、ステップ１.「SDCARD」をタップしてください、ステップ２.その後表示された画面で「選択」をタップしてください。\n(ステップ２で左上に「ＳＤＣＡＲＤ」の画面が直接表示された時は「選択」をタップしてください。左上に「ＳＤＣＡＲＤ」以外が表示されている場合は左上のメニューをタップし、ステップ１からやり直してください。)</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_JA.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_JA.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">SDCARDにアクセスするには: \“SDCARD”(1)をタップし、\“このフォルダを使用”(2)をタップした後、\“許可”(3)をタップしてください。</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">SDCARDへの書込許可</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">SDCARDのルートディレクトリが選択されませんでした。選択しなおしますか？</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">SMBSync2で使用できないストレージが選択されました。USBを選択しなおしますか？</string>
@@ -179,12 +181,17 @@
         <string name="msgs_main_external_usb_select_required_select_msg_api23">USBメディアの書込を許可するために、ステップ１.「USB」をタップしてください、ステップ２.その後表示された画面で「選択」をタップしてください。\n(ステップ２で左上に「USB」の画面が直接表示された時は「選択」をタップしてください。左上に「USB」以外が表示されている場合は左上のメニューをタップし、ステップ１からやり直してください。)</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_JA.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_JA.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">USBメディアにアクセスするには: \“USB”(1)をタップし、\“このフォルダを使用”(2)をタップした後、\“許可”(3)をタップしてください。</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">USBメディアへの書込許可</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">USBメディアのルートディレクトリが選択されませんでした。選択しなおしますか？</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">SDCARDが選択されました。USBストレージを選択しなおしますか？</string>
         <string name="msgs_main_permission_external_storage_denied_msg">内部ストレージにアクセスする許可が与えられていないためアプリケーションを起動できません。</string>
         <string name="msgs_main_permission_external_storage_request_msg">内部ストレージに同期するデータや管理用データの読み書きを行うために、内部ストレージにアクセスする許可を与えてください。</string>
         <string name="msgs_main_permission_external_storage_title">内部ストレージ許可</string>
+        <string name="msgs_main_permission_all_files_access_title">すべてのファイルへのアクセス許可</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2は内部ストレージ(SDCARD/USBメディアはオプション)のファイルを同期します。Android 11以降では、同期対象のファイルを読み書きするために「すべてのファイルへのアクセス」許可が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「すべてのファイルを管理」を許可してください。</string>
+        <string name="msgs_main_permission_all_files_access_not_available">すべてのファイルへのアクセスを許可するためのシステム画面が見つかりませんでした。アプリケーションは内部ストレージのファイルを管理できません。</string>
         <string name="msgs_main_shortcut_shortcut_added">ホームスクリーンにショートカットを追加しました。</string>
         <string name="msgs_main_sync_all_active_profiles">自動同期タスクを同期します。</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">同期タスクが存在していないため同期できません。同期タスクを作成してください。</string>

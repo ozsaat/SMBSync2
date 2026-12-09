@@ -165,8 +165,10 @@
         <string name="msgs_main_external_sdcard_select_required_cancel_msg">You cannot synchronize until you allow write to SDCARD. Task=%s</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_api21">To access the SDCARD:  Tap \“SDCARD\” (1), then tap  \“Select\” (2).\n\nIf the "Open From" panel is not displayed, tap the menu button in the upper left corner.</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">To access the SDCARD:  Tap \“SDCARD\” (1), then tap  \“Select\” (2).\n\nIf the "Open From" panel is not displayed, tap the menu button in the upper left corner.</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">To access the SDCARD:  Tap \“SDCARD\” (1), then tap \“Use this folder\” (2), then tap \“Allow\” (3).</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">Allow Write to SDCARD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">The root directory of the SDCARD was not selected.  Do you want to reselect?</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">A storage location that can not be used by SMBSync2 has been selected.  Do you want to select SDCARD instead?</string>
@@ -177,14 +179,19 @@
         <string name="msgs_main_external_usb_select_path_not_available_msg">A mount point /storage/%s could not be found.  SMBSync2 is unable to use this USB media.</string>
         <string name="msgs_main_external_usb_select_required_cancel_msg">%s you cannot synchronize until you allow write to USB media.</string>
         <string name="msgs_main_external_usb_select_required_select_msg_api23">To access the USB media:  Tap \“USB\” (1), then tap  \“Select\” (2).\n\nIf the "Open From" panel is not displayed, tap the menu button in the upper left corner.</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">To access the USB media:  Tap \“USB\” (1), then tap \“Use this folder\” (2), then tap \“Allow\” (3).</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Allow Write to USB Media</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">The root directory of the USB media was not selected. Do you want to reselect?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">SDCARD was selected. Do you want to reselect USB storage?</string>
         <string name="msgs_main_permission_external_storage_denied_msg">The application cannot be started because you have not been granted permission to access the internal storage.</string>
         <string name="msgs_main_permission_external_storage_request_msg">Grant permission to access internal storage to be able to read and write data that is synchronized and for the management of application settings.</string>
         <string name="msgs_main_permission_external_storage_title">Internal Storage Permission</string>
+        <string name="msgs_main_permission_all_files_access_title">Allow Access to All Files</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 synchronizes files in the internal storage (and optionally in the SDCARD/USB storage). On Android 11 and later, it needs the "All files access" permission to read and write the files you synchronize. Tap OK to open the system screen and enable "Allow access to manage all files" for SMBSync2.</string>
+        <string name="msgs_main_permission_all_files_access_not_available">The system screen for granting access to all files was not found. The application cannot manage the files in the internal storage.</string>
         <string name="msgs_main_shortcut_shortcut_added">Shortcut added to home screen.</string>
         <string name="msgs_main_sync_all_active_profiles">Executing all Auto Sync tasks</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">No sync tasks available for execution. Please create a sync task.</string>

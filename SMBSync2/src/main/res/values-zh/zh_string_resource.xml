@@ -167,6 +167,8 @@
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">要访问SDCARD：点击\" SDCARD \"（1），然后点击\"选择\"（2）。\n \n如果未显示"打开自"面板，请点击左上角的菜单按钮。</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">要访问 SD 卡：点按“SDCARD”(1)，然后点按“使用此文件夹”(2)，再点按“允许”(3)。</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">允许写入SDCARD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">未选择SDCARD的根目录。您要重新选择吗？</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">选择了SMBSync2无法使用的存储位置。您是否要更换为使用SDCARD？</string>
@@ -179,12 +181,17 @@
         <string name="msgs_main_external_usb_select_required_select_msg_api23">要访问USB媒体：点击\" USB \"（1），然后点击\"选择\"（2）。\n \n如果未显示"打开自"面板，请点击左上角的菜单按钮。</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">要访问 USB 存储：点按“USB”(1)，然后点按“使用此文件夹”(2)，再点按“允许”(3)。</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">允许写入USB媒体</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">未选择USB媒体的根目录。您要重新选择吗？</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">选择了SDCARD。您要重新选择USB存储器吗？</string>
         <string name="msgs_main_permission_external_storage_denied_msg">因未获得内部存储的访问权限，应用程序无法启动。</string>
         <string name="msgs_main_permission_external_storage_request_msg">授予访问内部存储权限，以便能够读取和写入同步的数据以及管理应用程序设置。</string>
         <string name="msgs_main_permission_external_storage_title">内部存储权限</string>
+        <string name="msgs_main_permission_all_files_access_title">允许访问所有文件</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 同步内部存储中的文件（可选还包括 SD 卡/USB 存储中的文件）。在 Android 11 及更高版本中，需要“所有文件访问权限”才能读写您要同步的文件。点按“确定”打开系统设置界面，为 SMBSync2 启用“允许管理所有文件”。</string>
+        <string name="msgs_main_permission_all_files_access_not_available">未找到用于授予所有文件访问权限的系统界面。应用程序无法管理内部存储中的文件。</string>
         <string name="msgs_main_shortcut_shortcut_added">快捷方式已添加到主屏幕。</string>
         <string name="msgs_main_sync_all_active_profiles">正在执行所有自动同步任务</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">没有同步任务。请创建一个同步任务。</string>

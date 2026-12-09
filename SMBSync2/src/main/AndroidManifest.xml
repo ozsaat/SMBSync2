@@ -14,8 +14,16 @@
 <!--    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />-->
    	<uses-permission android:name="android.permission.WAKE_LOCK"/>
    	<uses-permission android:name="android.permission.VIBRATE"/>
-   	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-   	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <!-- phase27 (targetSdk 30): the legacy runtime pair is only requested
+         by the <=29 runtime-permission flow (maxSdkVersion caps it); at 30
+         the primary volume runs on MANAGE_EXTERNAL_STORAGE ("All files
+         access"), granted via the All-Files-Access settings screen. -->
+   	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"/>
+   	<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"/>
+   	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage"/>
    	
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
@@ -31,7 +39,6 @@
         android:theme="@style/Main"
         android:largeHeap="true"
         android:allowBackup="false"
-        android:requestLegacyExternalStorage="true"
         >
         <!-- phase11 IPC split: SyncReceiver keeps ONLY the private scheduler
              actions and is NOT exported (explicit in-app senders + alarm

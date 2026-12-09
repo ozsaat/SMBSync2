@@ -51,7 +51,6 @@ Se si specifica una password, il file allegato sarà protetto da password.
 ### 1.5.Cancellare i dati memorizzati in SMBSync2  
 
 Disinstallando SMBSync2, "1.1. Dati forniti dagli utenti a SMBSync2" e "1.3. Record di attività di SMBSync2" saranno cancellati dal dispositivo.  
-<span style="color: red;"><u>Tuttavia, le seguenti informazioni non saranno cancellate, quindi per favore cancella la directory "/storage/emulated/0/SMBSync2" e i file salvati nel file manager. </u></span>.  
 
 - "1.2.Risultato dell'esecuzione di SMBSync2"  
 - Messaggio visualizzato (circa 5000 linee)  
@@ -59,12 +58,16 @@ Disinstallando SMBSync2, "1.1. Dati forniti dagli utenti a SMBSync2" e "1.3. Rec
 - Data e ora dell'aggiornamento del file (se il modello non permette l'impostazione)  
 - Informazioni salvate nella memoria esterna salvando l'elenco attività  
 
+<span style="color: red;"><u>Prima della versione 3.0.0, i dati venivano memorizzati anche nella directory "/storage/emulated/0/SMBSync2", che NON viene cancellata alla disinstallazione — se hai aggiornato da una versione precedente, elimina quella directory manualmente dal file manager se non ti serve più.</u></span>
+
+Dalla versione 3.0.0, i file di gestione (risultati di esecuzione, messaggi, dati di data/ora di modifica, log dei risultati) vengono memorizzati nell'area di memoria privata dell'applicazione (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` per impostazione predefinita), cancellata automaticamente alla disinstallazione e non accessibile ad altre applicazioni.
+
 ### 2.Permessi richiesti per eseguire l'applicazione  
 
-### 2.1.Foto, media, file  
-**leggere il contenuto della vostra memoria USB**.  
-**modificare o cancellare il contenuto della vostra memoria USB**.  
-Utilizzato per la sincronizzazione dei file e la lettura/scrittura di file di gestione.  
+### 2.1.File e archiviazione  
+**leggere il contenuto della memoria condivisa** / **modificare o cancellare il contenuto della memoria condivisa** (Android 10 e precedenti).  
+**consentire all'app di gestire tutti i file sul dispositivo** (Android 11 e successivi).  
+Utilizzato per la sincronizzazione dei file e la lettura/scrittura di file di gestione. Su Android 11 e successivi, SMBSync2 richiede l'« accesso a tutti i file » per leggere e scrivere i file da sincronizzare nella memoria interna.
 
 ### 2.2.Informazioni sulla connessione Wi-Fi  
 **vedi le connessioni Wi-Fi**.  

@@ -288,7 +288,7 @@ public class ActivitySettings extends PreferenceActivity {
                 pref_key.setSummary(shared_pref.getString(key_string, GlobalParameters.DEFAULT_NOCOMPRESS_FILE_TYPE));
             } else if (key_string.equals(c.getString(R.string.settings_mgt_dir))) {
                 isChecked = true;
-                pref_key.setSummary(shared_pref.getString(key_string, mGp.getManagementDirectory()));
+                pref_key.setSummary(shared_pref.getString(key_string, mGp.getManagementDirectory(c)));
             }
             return isChecked;
         }

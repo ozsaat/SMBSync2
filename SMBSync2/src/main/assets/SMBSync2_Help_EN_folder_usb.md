@@ -13,6 +13,7 @@ Please enter the target or master directory. If you specify a directory that doe
 
 ### Select SDCARD  
 Select the root directory of the USB media to get access rights to the USB media.  
+On Android 11 and later, tap "USB" (1) in the picker, then tap "Use this folder" (2), then tap "Allow" (3).  
 
 **The following options are displayed only when the sync type is Archive.**  
 

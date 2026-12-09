@@ -68,8 +68,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.LoggerWriter;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -354,6 +358,13 @@ public class GlobalParameters extends CommonGlobalParms {
         }
         applicationRootDirectory = c.getFilesDir().toString();
 
+        // phase27 (targetSdk 30): the default management directory moved
+        // from the legacy world-readable /storage/emulated/0/SMBSync2 to
+        // app-scoped external storage (invisible to other apps). Existing
+        // installs pointing at the legacy default are migrated one-time
+        // below; a user-chosen custom directory is left untouched.
+        migrateLegacyManagementDirectory(c);
+
         final LogUtil jcifs_ng_lu = new LogUtil(c, "SLF4J", this);
 
         // phase06: the SMB1-era jcifs.util.LogStream bridge (feeding the
@@ -387,7 +398,13 @@ public class GlobalParameters extends CommonGlobalParms {
             externalStorageIsMounted = true;
         }
 
-        if (Build.VERSION.SDK_INT >= 23) {
+        // phase27 (targetSdk 30): WRITE_EXTERNAL_STORAGE is capped at
+        // maxSdkVersion="29" in the manifest, so on API 30+ the runtime
+        // check would read DENIED even with All-Files-Access granted —
+        // era-guard to the MANAGE_EXTERNAL_STORAGE state instead.
+        if (Build.VERSION.SDK_INT >= 30) {
+            externalStorageAccessIsPermitted = Environment.isExternalStorageManager();
+        } else if (Build.VERSION.SDK_INT >= 23) {
             externalStorageAccessIsPermitted =
                     (c.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED);
         } else {
@@ -432,7 +449,7 @@ public class GlobalParameters extends CommonGlobalParms {
 
             sampleProfileCreateRequired = true;
 
-            pe.putString(c.getString(R.string.settings_mgt_dir), getManagementDirectory());
+            pe.putString(c.getString(R.string.settings_mgt_dir), getManagementDirectory(c));
 
             pe.putBoolean(c.getString(R.string.settings_exit_clean), true);
 
@@ -559,7 +576,7 @@ public class GlobalParameters extends CommonGlobalParms {
         settingExitClean=prefs.getBoolean(c.getString(R.string.settings_exit_clean), true);
 
         settingLogMaxFileCount = Integer.valueOf(prefs.getString(c.getString(R.string.settings_log_file_max_count), "5"));
-        settingMgtFileDir = prefs.getString(c.getString(R.string.settings_mgt_dir), getManagementDirectory());
+        settingMgtFileDir = prefs.getString(c.getString(R.string.settings_mgt_dir), getManagementDirectory(c));
         settingLogOption = prefs.getBoolean(c.getString(R.string.settings_log_option), false);
 //        settingPutLogcatOption = prefs.getBoolean(c.getString(R.string.settings_put_logcat_option), false);
         settingErrorOption = prefs.getBoolean(c.getString(R.string.settings_error_option), false);
@@ -647,8 +664,135 @@ public class GlobalParameters extends CommonGlobalParms {
     }
 
 
-    public String getManagementDirectory() {
+    // phase27: the default management directory is now app-scoped
+    // (Android/data/<pkg>/files/SMBSync2) — history/messages/lflm/result
+    // logs carry paths, IPs and hostnames and are no longer left in a
+    // world-readable primary-volume directory.
+    public String getManagementDirectory(Context c) {
+        return getAppScopedManagementDirectory(c);
+    }
+
+    public String getLegacyManagementDirectory() {
         return internalRootDirectory + "/" + APPLICATION_TAG;
+    }
+
+    static public String getAppScopedManagementDirectory(Context c) {
+        File[] fds = c.getExternalFilesDirs(null);
+        String base = null;
+        if (fds != null && fds.length > 0 && fds[0] != null) base = fds[0].getPath();
+        if (base == null) base = c.getFilesDir().getPath();
+        return base + "/" + APPLICATION_TAG;
+    }
+
+    // phase27 one-time migration: existing installs whose persisted
+    // settings_mgt_dir still equals the legacy default (or fresh prefs
+    // that have not been seeded) move history.txt, .messages, lflm/,
+    // result_log/, autosave/ and .saved_sync_task_file_list into the
+    // app-scoped directory (phase27-review: autosave/ holds the *.stf
+    // task-list recovery backups surfaced by the import dialog, and
+    // .saved_sync_task_file_list is the manual-export bookkeeping —
+    // leaving either behind is silent data loss). The legacy directory is
+    // LEFT IN PLACE (never silently destroyed) — files there are copied,
+    // not moved, and the old location remains readable to the user with a
+    // file manager for manual cleanup. Failures are non-fatal: the app
+    // falls back to fresh files in the new location.
+    // Timing (phase27-review): this runs from initGlobalParamter BEFORE
+    // the user has granted All-Files-Access on an upgraded API-30+
+    // install, when the legacy primary-volume dir is still invisible —
+    // the migration is therefore NOT one-shot: it retries (idempotent,
+    // copy-not-move, per-file size guard) on every init until the legacy
+    // dir is finally readable and copied. A custom (non-legacy)
+    // persisted dir or a completed copy sets the done-marker permanently.
+    static private final String MGT_DIR_MIGRATED_KEY="settings_mgt_dir_migrated_to_app_scoped";
+    static public boolean migrateLegacyManagementDirectory(Context c) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        if (prefs.getBoolean(MGT_DIR_MIGRATED_KEY, false)) return true;
+        Editor pe = prefs.edit();
+        pe.putBoolean(MGT_DIR_MIGRATED_KEY, true);
+
+        String legacy_dir = null;
+        try {
+            String fp=c.getExternalFilesDirs(null)[0].getPath();
+            String internal_root = fp.substring(0, fp.indexOf("/Android/data"));
+            legacy_dir = internal_root + "/" + APPLICATION_TAG;
+        } catch(Exception ex) {
+            legacy_dir = Environment.getExternalStorageDirectory().toString() + "/" + APPLICATION_TAG;
+        }
+
+        // Only migrate when the persisted (or default) directory is the
+        // legacy one — a user-customised directory is deliberately left
+        // untouched. NOTE: settings_mgt_dir is only REPOINTED at the
+        // app-scoped dir in the same commit that seals the done-marker
+        // (below) — repointing eagerly on a pre-grant first pass would
+        // make the NEXT pass see persisted != legacy and seal the marker
+        // without ever copying the legacy files.
+        String persisted = prefs.getString(c.getString(R.string.settings_mgt_dir), legacy_dir);
+        boolean should_migrate = persisted.equals(legacy_dir);
+
+        if (should_migrate) {
+            File src = new File(legacy_dir);
+            if (src.exists() && src.isDirectory() && src.canRead()) {
+                File dst_dir = new File(getAppScopedManagementDirectory(c));
+                if (!dst_dir.exists()) dst_dir.mkdirs();
+                if (dst_dir.isDirectory() && dst_dir.canWrite()) {
+                    copyLegacyMgtFile(new File(legacy_dir + "/history.txt"), new File(dst_dir + "/history.txt"));
+                    copyLegacyMgtFile(new File(legacy_dir + "/.messages"), new File(dst_dir + "/.messages"));
+                    copyLegacyMgtFile(new File(legacy_dir + "/.saved_sync_task_file_list"), new File(dst_dir + "/.saved_sync_task_file_list"));
+                    copyLegacyMgtTree(new File(legacy_dir + "/lflm"), new File(dst_dir + "/lflm"));
+                    copyLegacyMgtTree(new File(legacy_dir + "/result_log"), new File(dst_dir + "/result_log"));
+                    copyLegacyMgtTree(new File(legacy_dir + "/autosave"), new File(dst_dir + "/autosave"));
+                    // Readable pass complete — seal the marker AND repoint
+                    // the setting in the SAME commit: the migration is
+                    // done, and the done-marker order cannot resurrect a
+                    // stale legacy dir on a later pass.
+                    pe.putString(c.getString(R.string.settings_mgt_dir), getAppScopedManagementDirectory(c));
+                    pe.commit();
+                } else {
+                    // Destination not writable yet — retry next init.
+                    prefs.edit().putBoolean(MGT_DIR_MIGRATED_KEY, false).commit();
+                }
+            } else {
+                // Legacy dir not readable YET (pre-grant on API 30+) or
+                // truly absent. Absent means a genuinely fresh install or
+                // an install that never used the legacy default: done.
+                // Invisible-yet (upgraded, pre-grant): retry next init.
+                // These two states are indistinguishable pre-grant, so
+                // the key is only sealed AFTER a readable pass above —
+                // a fresh install burns its retry attempts harmlessly
+                // (idempotent no-ops) and never copies anything.
+                prefs.edit().putBoolean(MGT_DIR_MIGRATED_KEY, false).commit();
+            }
+        } else {
+            pe.commit();
+        }
+        return true;
+    }
+
+    static private void copyLegacyMgtFile(File src, File dst) {
+        if (!src.exists() || !src.isFile()) return;
+        if (dst.exists() && dst.length() >= src.length()) return;
+        try {
+            InputStream is = new FileInputStream(src);
+            OutputStream os = new FileOutputStream(dst);
+            byte[] buf = new byte[32 * 1024];
+            int len;
+            while ((len = is.read(buf)) > 0) os.write(buf, 0, len);
+            os.flush();
+            os.close();
+            is.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    static private void copyLegacyMgtTree(File src_dir, File dst_dir) {
+        if (!src_dir.exists() || !src_dir.isDirectory()) return;
+        if (!dst_dir.exists()) dst_dir.mkdirs();
+        File[] fl = src_dir.listFiles();
+        if (fl == null) return;
+        for (File src : fl) {
+            if (src.isFile()) copyLegacyMgtFile(src, new File(dst_dir + "/" + src.getName()));
+        }
     }
 
     public void setScheduleEnabled(Context c, boolean enabled) {

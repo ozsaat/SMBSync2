@@ -167,6 +167,8 @@
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">Pour accéder à la carte SD, appuyer sur le bouton \"Carte SD\" (1), puis sur \"Sélectionner\" (2).\n\nSi le menu "Ouvrir depuis" n\'apparait pas, appuyer le bouton menu dans le coin gauche en haut.</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">Pour accéder à la carte SD : touchez « SDCARD » (1), puis « Utiliser ce dossier » (2), puis « Autoriser » (3).</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">Autoriser l\'écriture sur la carte SD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">Le dossier racine de la carte SD n\'a pas été sélectionné. Voulez-vous choisir à nouveau ?</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">Un emplacement de stockage ne pouvant pas être utilisé par SMBSync2 a été sélectionné. Voulez-vous sélectionner l\'emplacement carte SD à sa place.</string>
@@ -179,12 +181,17 @@
         <string name="msgs_main_external_usb_select_required_select_msg_api23">Pour accéder au stockage USB, appuyer sur le bouton \"USB\" (1), puis sur \"Sélectionner\" (2).\n\nSi le menu "Ouvrir depuis" n\'apparait pas, appuyer le bouton menu dans le coin gauche en haut. </string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">Pour accéder au média USB : touchez « USB » (1), puis « Utiliser ce dossier » (2), puis « Autoriser » (3).</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Autoriser l\'écriture au stockage USB</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Le dossier racine du stockage USB n\'a pas été sélectionné. Voulez-vous choisir à nouveau ?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">L\'emplacement "carte SD" a été sélectionné. Voulez-vous resélectionner le stockage USB?</string>
         <string name="msgs_main_permission_external_storage_denied_msg">L\'application ne peut pas démarrer, car elle ne dispose pas de l\'autorisation d\'accès au stockage interne.</string>
         <string name="msgs_main_permission_external_storage_request_msg">Autorisez l\'accès au stockage interne pour permettre la lecture et l\'écriture des données synchronisées ainsi que pour la gestion des paramètres de l\'application. </string>
         <string name="msgs_main_permission_external_storage_title">Permission d\'Accès au Stockage Interne</string>
+        <string name="msgs_main_permission_all_files_access_title">Autoriser l\'Accès à Tous les Fichiers</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 synchronise les fichiers du stockage interne (et, en option, de la carte SD/du média USB). Sur Android 11 et versions ultérieures, l\'autorisation « Accès à tous les fichiers » est nécessaire pour lire et écrire les fichiers synchronisés. Appuyez sur OK pour ouvrir l\'écran système et activer « Autoriser la gestion de tous les fichiers » pour SMBSync2.</string>
+        <string name="msgs_main_permission_all_files_access_not_available">L\'écran système permettant d\'accorder l\'accès à tous les fichiers n\'a pas été trouvé. L\'application ne peut pas gérer les fichiers du stockage interne.</string>
         <string name="msgs_main_shortcut_shortcut_added">Un raccourci a été rajouté à l\'écran d\'accueil.</string>
         <string name="msgs_main_sync_all_active_profiles">Exécution de toutes les tâches configurées en mode Auto</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Aucune tâche à exécuter. Merci de créer une tâche de synchronisation.</string>

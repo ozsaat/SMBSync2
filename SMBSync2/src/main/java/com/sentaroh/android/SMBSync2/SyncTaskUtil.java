@@ -1525,7 +1525,13 @@ public class SyncTaskUtil {
 
         final TextView dlg_msg = (TextView) dialog.findViewById(R.id.show_select_sdcard_dlg_msg);
         String msg = "";
-        if (Build.VERSION.SDK_INT >= 23)
+        // phase27: the API-30 picker shows a different UI ("...", "Use this
+        // folder") — a dedicated string + screenshot pair so the guide no
+        // longer matches the wrong era. The api21/23 pairs stay in place
+        // for their eras.
+        if (Build.VERSION.SDK_INT >= 30)
+            msg = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_api30);
+        else if (Build.VERSION.SDK_INT >= 23)
             msg = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_api23);
         else if (Build.VERSION.SDK_INT >= 21)
             msg = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_api21);
@@ -1538,7 +1544,9 @@ public class SyncTaskUtil {
 
         try {
             String fn = "";
-            if (Build.VERSION.SDK_INT >= 23)
+            if (Build.VERSION.SDK_INT >= 30)
+                fn = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_file_api30);
+            else if (Build.VERSION.SDK_INT >= 23)
                 fn = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_file_api23);
             else if (Build.VERSION.SDK_INT >= 21)
                 fn = mContext.getString(R.string.msgs_main_external_sdcard_select_required_select_msg_file_api21);
@@ -1593,7 +1601,11 @@ public class SyncTaskUtil {
 
         final TextView dlg_msg = (TextView) dialog.findViewById(R.id.show_select_sdcard_dlg_msg);
         String msg = "";
-        msg = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_api23);
+        // phase27: same era-split as showSelectSdcardMsg.
+        if (Build.VERSION.SDK_INT >= 30)
+            msg = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_api30);
+        else
+            msg = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_api23);
         dlg_msg.setText(msg);
 
         final ImageView func_view = (ImageView) dialog.findViewById(R.id.show_select_sdcard_dlg_image);
@@ -1601,7 +1613,10 @@ public class SyncTaskUtil {
 
         try {
             String fn = "";
-            fn = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_file_api23);
+            if (Build.VERSION.SDK_INT >= 30)
+                fn = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_file_api30);
+            else
+                fn = mContext.getString(R.string.msgs_main_external_usb_select_required_select_msg_file_api23);
             InputStream is = mContext.getResources().getAssets().open(fn);
             Bitmap bm = BitmapFactory.decodeStream(is);
             func_view.setImageBitmap(bm);

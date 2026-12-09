@@ -92,7 +92,7 @@ FINGERPRINTS="scripts/lib-fingerprints.txt"
 # anti-ride-along gate). Deliberately re-pinned inside phases 27/28/29,
 # and NOWHERE ELSE. Editing these values anywhere else is a gate
 # weakening that must fail review.
-PINNED_TARGET_SDK=29
+PINNED_TARGET_SDK=30
 PINNED_MIN_SDK=21
 
 LAYER=""
@@ -560,11 +560,14 @@ run_device() {
     # every device, physical included); uninstall + fresh-install only
     # when the package manager reports the signature clash. The
     # ASSERTIONS below are untouched: install, launch, process-alive.
-    if ! "$adb" install -r release/SMBSync2_debug.apk >"$OUT/device.log" 2>&1; then
+    # phase27 fix: multiple attached devices made bare `adb` die with
+    # "more than one device/emulator" — every invocation now targets the
+    # serial detected above ($dev). Gate assertions unchanged.
+    if ! "$adb" -s "$dev" install -r release/SMBSync2_debug.apk >"$OUT/device.log" 2>&1; then
         if grep -q "UPDATE_INCOMPATIBLE" "$OUT/device.log"; then
             printf 'signature clash with installed build — uninstalling and reinstalling (app data is reset)\n' >>"$OUT/device.log"
-            "$adb" uninstall com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1 || true
-            if ! "$adb" install -r release/SMBSync2_debug.apk >>"$OUT/device.log" 2>&1; then
+            "$adb" -s "$dev" uninstall com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1 || true
+            if ! "$adb" -s "$dev" install -r release/SMBSync2_debug.apk >>"$OUT/device.log" 2>&1; then
                 record FAIL device "reinstall after signature-clash uninstall FAILED — read .verify/device.log"
                 return 0
             fi
@@ -574,9 +577,9 @@ run_device() {
         fi
     fi
     if sleep 3 \
-       && "$adb" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/device.log" 2>&1; then
+       && "$adb" -s "$dev" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/device.log" 2>&1; then
         sleep 2
-        if "$adb" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1; then
+        if "$adb" -s "$dev" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1; then
             record PASS device "installed + launched on $dev (process alive)"
         else
             record FAIL device "launched but process not alive — crash on startup? read .verify/device.log"
@@ -754,15 +757,17 @@ run_release() {
     # build from the everyday device gate; installing the release-signed
     # minified APK over it fails UPDATE_INCOMPATIBLE. Uninstall BOTH
     # packages first (the app + its androidTest sibling), then install.
-    "$adb" uninstall com.sentaroh.android.SMBSync2 >/dev/null 2>&1 || true
-    "$adb" uninstall com.sentaroh.android.SMBSync2.test >/dev/null 2>&1 || true
-    if ! "$adb" install -r "$apk" >"$OUT/release-device.log" 2>&1; then
+    # phase27 fix: same multi-device targeting as the device gate —
+    # every adb call pinned to the detected serial ($dev).
+    "$adb" -s "$dev" uninstall com.sentaroh.android.SMBSync2 >/dev/null 2>&1 || true
+    "$adb" -s "$dev" uninstall com.sentaroh.android.SMBSync2.test >/dev/null 2>&1 || true
+    if ! "$adb" -s "$dev" install -r "$apk" >"$OUT/release-device.log" 2>&1; then
         record FAIL release "minified release APK FAILED to install on $dev — read .verify/release-device.log"
         return 0
     fi
-    "$adb" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/release-device.log" 2>&1 || true
+    "$adb" -s "$dev" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/release-device.log" 2>&1 || true
     sleep 4
-    if ! "$adb" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/release-device.log" 2>&1; then
+    if ! "$adb" -s "$dev" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/release-device.log" 2>&1; then
         record FAIL release "minified release APK launched but process NOT alive on $dev — R8-stripped startup path? read .verify/release-device.log (+logcat)"
         return 0
     fi
@@ -775,7 +780,12 @@ run_release() {
     # ReleaseSyncDrill (local-to-local COPY through the real engine +
     # KeyStore-keyed v9 profile write). Assertions below read the
     # results XML (artifacts, not exit codes).
-    if ! "${GRADLE[@]}" :SMBSync2:connectedReleaseAndroidTest >"$OUT/release-instr.log" 2>&1; then
+    # phase27 multi-device note: ANDROID_SERIAL pins the instrumentation
+    # deployment to the SAME $dev asserted above (connected* otherwise
+    # runs on every attached device; the XML counting below already
+    # handles per-device files, but a release APK is not installed on
+    # the sibling emulators — pinning avoids device-selection flake).
+    if ! ANDROID_SERIAL="$dev" "${GRADLE[@]}" :SMBSync2:connectedReleaseAndroidTest >"$OUT/release-instr.log" 2>&1; then
         record FAIL release "connectedReleaseAndroidTest failed on the minified build — read .verify/release-instr.log + SMBSync2/build/outputs/androidTest-results/"
         return 0
     fi

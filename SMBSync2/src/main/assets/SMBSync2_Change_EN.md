@@ -1,3 +1,11 @@
+#### 2026-12-09 Ver3.0.0
+
+- Storage model updated for Android 11 and later: SMBSync2 now requests the "All files access" (manage external storage) permission instead of the legacy storage permission, so it can keep synchronizing files in the internal storage. The first screen shown after the update explains and links to the system setting.
+- The default directory for the management files (sync history, messages, result logs) moved from the shared folder `/storage/emulated/0/SMBSync2` to the app's private storage (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2`). Existing history, messages, last-modified-time data and result logs are migrated automatically once. The old shared folder is not deleted — you can remove it manually with a file manager if you no longer need it. (If you had set a custom directory in the settings, it is kept unchanged.)
+- Removed the undocumented external application interface: the QUERY/REPLY sync-task query function and the SYNC_STARTED/SYNC-ENDED result notifications (broadcasts) were removed for security. The documented sync-trigger intents (ACTION_START_SYNC / ACTION_AUTO_SYNC, used e.g. by Tasker) continue to work.
+- Removed the launcher entry of the transparent intent-handler activity (a duplicated icon appeared in some launchers).
+- Updated the app for newer Android versions; no functional changes to the synchronization itself.
+
 #### 2021-06-17 Ver2.54
 
 - Prevent app crash

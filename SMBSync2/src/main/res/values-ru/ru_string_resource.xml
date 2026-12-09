@@ -167,6 +167,8 @@
         <string name="msgs_main_external_sdcard_select_required_select_msg_api23">Для доступа к SDCARD: нажмите  SDCARD »(1), затем нажмите «Выбрать»(2). \n\nЕсли панель «Открыть из» не отображается, нажмите кнопку меню в верхнем левом углу. </string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api21">SMBSync_SD_CARD_5.0_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_select_msg_file_api23">SMBSync_SD_CARD_6.0_EN.png</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_api30">Чтобы получить доступ к SD-карте: коснитесь « SDCARD » (1), затем « Использовать эту папку » (2), затем « Разрешить » (3).</string>
+        <string name="msgs_main_external_sdcard_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_sdcard_select_required_title">Разрешить запись на SDCARD</string>
         <string name="msgs_main_external_sdcard_select_retry_select_msg">Корневой каталог SDCARD не был выбран. Хотите выбрать заново?</string>
         <string name="msgs_main_external_sdcard_select_retry_select_usb_selected_msg">Было выбрано хранилище, которое не может быть использовано SMBSync2. Хотите вместо этого выбрать SDCARD?</string>
@@ -179,12 +181,17 @@
         <string name="msgs_main_external_usb_select_required_select_msg_api23">Для доступа к USB-носителю: нажмите«USB»(1), затем нажмите «Выбрать»(2). \n\nЕсли панель «Открыть из» не отображается, нажмите кнопку меню в верхнем левом углу.</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_api30">Чтобы получить доступ к USB-носителю: коснитесь « USB » (1), затем « Использовать эту папку » (2), затем « Разрешить » (3).</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Разрешить запись на USB-носитель</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Корневой каталог USB-носителя не был выбран. Хотите его выбрать?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">SDCARD была выбрана. Хотите повторно выбрать USB-накопитель?</string>
         <string name="msgs_main_permission_external_storage_denied_msg">Невозможно запустить приложение, так как вам не было предоставлено разрешение на доступ к внутренней памяти.</string>
         <string name="msgs_main_permission_external_storage_request_msg">Предоставьте разрешение на доступ к внутреннему хранилищу для чтения и записи данных, которые синхронизированы с внутренним хранилищем и для административных данных.</string>
         <string name="msgs_main_permission_external_storage_title">Разрешение на внутреннее хранение</string>
+        <string name="msgs_main_permission_all_files_access_title">Разрешить Доступ ко Всем Файлам</string>
+        <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 синхронизирует файлы во внутренней памяти (и, при необходимости, на SD-карте/USB-носителе). В Android 11 и новее для чтения и записи синхронизируемых файлов требуется разрешение «Доступ ко всем файлам». Нажмите ОК, чтобы открыть системный экран и включить «Разрешить управление всеми файлами» для SMBSync2.</string>
+        <string name="msgs_main_permission_all_files_access_not_available">Системный экран для предоставления доступа ко всем файлам не найден. Приложение не может управлять файлами во внутренней памяти.</string>
         <string name="msgs_main_shortcut_shortcut_added">Ярлык добавлен на домашний экран.</string>
         <string name="msgs_main_sync_all_active_profiles">Выполнить все задачи, настроенные для автоматической синхронизации.</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Нет доступных задач синхронизации для выполнения. Пожалуйста, создайте задачу синхронизации.</string>

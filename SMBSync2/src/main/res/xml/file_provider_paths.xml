@@ -1,7 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- phase27: narrowed from the former external-path "." + root-path
+     /storage/ (a universe grant over the whole storage tree) to explicit
+     per-purpose roots. Consumers (all exercised through
+     FileProvider.getUriForFile):
+       - the sync log + log.zip (getLogDirName: <files|external-files>/log/)
+       - per-run result logs written under the management directory
+         (default: app-scoped Android/data/<pkg>/files/SMBSync2, since
+         phase27; a user-set custom directory under /storage remains
+         reachable via the legacy-permissive external-path root).
+     NB the meta-data KEY in AndroidManifest.xml stays
+     android.support.FILE_PROVIDER_PATHS — androidx.core looks up the
+     legacy string; do not "fix" it.
+     NB on API < 23 the log dir lives in external files, covered by
+     external-files-path; files-path covers the API >= 23 log dir. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="files" path="."/>
     <cache-path name="cache" path="."/>
+    <external-files-path name="external_files" path="."/>
+    <!-- Legacy-visible shared storage: still required while the user may
+         point the management directory (or a task-list export) at any
+         primary-volume path. Path-based sharing of arbitrary
+         user-chosen /storage/emulated/0 locations is the app's contract;
+         the phase27 management-dir default no longer lives here. -->
     <external-path name="storage" path="."/>
-    <root-path name="storage" path="/storage/" />
 </paths>
