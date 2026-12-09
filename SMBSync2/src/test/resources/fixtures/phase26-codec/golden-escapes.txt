@@ -1,0 +1,10 @@
+plain|plain
+abc|[abc]
+nestedxy|[nested[x]y]
+abc|a[b]c
+no-escapes-here!|no-escapes-here!
+|[][]
+keyword|[key]word
+|]
+|[
+|

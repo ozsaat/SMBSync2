@@ -8023,39 +8023,14 @@ public class SyncTaskUtil {
         return result;
     }
 
+    // phase26: escaped to ProfileLineCodec (pure-JVM seam for the v10
+    // reader ladder oracles) — delegates keep the call sites identical.
     private static String convertToSpecChar(String in) {
-        if (in == null || in.length() == 0) return "";
-        boolean cont = true;
-        String out = in;
-        while (cont) {
-            if (out.indexOf("\u0001") >= 0) out = out.replace("\u0001", "[");
-            else cont = false;
-        }
-
-        cont = true;
-        while (cont) {
-            if (out.indexOf("\u0002") >= 0) out = out.replace("\u0002", "]");
-            else cont = false;
-        }
-
-        return out;
+        return ProfileLineCodec.convertToSpecChar(in);
     }
 
     private static String convertToCodeChar(String in) {
-        if (in == null || in.length() == 0) return "";
-        boolean cont = true;
-        String out = in;
-        while (cont) {
-            if (out.indexOf("[") >= 0) out = out.replace("[", "\u0001");
-            else cont = false;
-        }
-
-        cont = true;
-        while (cont) {
-            if (out.indexOf("]") >= 0) out = out.replace("]", "\u0002");
-            else cont = false;
-        }
-        return out;
+        return ProfileLineCodec.convertToCodeChar(in);
     }
 
     //	public static SyncTaskItem getProfile(String pfn, AdapterSyncTask pa) {
