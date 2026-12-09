@@ -195,10 +195,17 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   obfuscation evidenced) and runs a minified-APK install/launch smoke.
   Red-first evidence: `-keepnames` lets R8 SHRINK the string-loaded
   `$Mappings` registry — landed posture is full
-  `-keep org.bouncycastle.**` (see proguard-rules.txt + dossier item 6).
+  `-keep org.bouncycastle.**` (see proguard-rules.txt + dossier item 6);
+  phase25-review added the narrowing hook as a comment on the keep —
+  narrowing is tied to retiring the v9 BC read path itself (a legacy-data
+  decision), NOT to phase26's v10 (which keeps the v9 read path alive).
   The build gate compiles the androidTest source set every run
   (`compileReleaseAndroidTestSources`) so an androidTest-only syntax
-  error cannot hide in non-signing gate runs.
+  error cannot hide in non-signing gate runs. The instrumentation
+  results are counted across ALL fresh per-device XMLs (failures,
+  errors, all-skipped and a 3-row drill inventory each fail the gate).
+  The BC-keep narrowing decision is recorded in proguard-rules.txt (also
+  mirrored at MISSION_V2's phase26 bullet).
 
 ## The agent toolkit (opencode)
 

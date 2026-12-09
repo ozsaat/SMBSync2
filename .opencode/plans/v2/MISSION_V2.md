@@ -593,7 +593,8 @@ doing R8 earlier means authoring keeps for bytecode you're about to delete):
   masked the breakage via the PLATFORM's repackaged BC. Landed FULL
   `-keep org.bouncycastle.**` — the conservative direction this step's
   own posture clauses dictate. See proguard-rules.txt + the dossier's
-  amended item 6 for the evidence.]
+  amended item 6 for the evidence. The BC-keep narrowing decision is
+  recorded in proguard-rules.txt (also mirrored at the phase26 bullet).]
 - Complete the release verify layer: assembleRelease + apksigner (v1+v2+v3,
   cert≠debug) + **minified-APK device smoke** (R8 breakage hides from unit
   gates; runs in the signing-env-conditioned release layer, not the
@@ -625,7 +626,13 @@ generation + key rotation + export-encryption hardening + app-password hash
 - New in-repo crypto (replacing the phase17 ported-but-compatible
   EncryptUtil algorithms): AES-256-GCM, random IV prepended, key from
   AndroidKeyStore-wrapped SecureRandom material. No PBE, no fixed salt, no
-  MD5-IV.
+  MD5-IV. Riding this step (phase25-review hook, recorded in
+  proguard-rules.txt on the BC keep): v10 does NOT free the full BC keep —
+  the v9 BC-based read path stays alive for old data, so PBE-with-BC
+  remains a registry consumer; re-narrow `-keep org.bouncycastle.**` only
+  when the v9 read path ITSELF is retired (a deliberate legacy-data-
+  extinction decision), re-proven by the release-layer rows (dex census +
+  MD4 drill). Do not narrow at phase26.
 - Profile format `PROF 9 → PROF 10`: extend ALL THREE reader ladders
   (import lines `SyncTaskUtil.java:5761-5769`, internal decrypt
   `:5840-5859`, filename selection `:5797-5813`) in one commit; route by
@@ -875,6 +882,12 @@ committed. Ordered ladder from the dossier (each sub-step gated):
 - zip4j 3.x watch-item (no 3.x published on Central as of 2026-12;
   2.11.6 is the 2.x terminus); KGP/baseline lifts; lint-baseline draining
   ratchet (Phase-4).
+- unsigned `assembleRelease` smoke in CI (phase25-review row, backing
+  AGENTS.md's "recorded Backlog idea"): CI never exercises R8 or the
+  release assembly today (the release layer SKIPs without signing env).
+  Candidate: an unsigned assembleRelease + mapping.txt existence row,
+  signature-free, in ci.yml. Revisit trigger: the 3.0 release cut
+  (or any future CI-hardening discussion, if one happens).
 
 ## Per-step procedure (follow exactly, every step)
 

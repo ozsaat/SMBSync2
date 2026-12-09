@@ -333,10 +333,12 @@ run_deps() {
     # phase10: the Maven-ised coords (org.codelibs:jcifs,
     # com.drewnoakes:metadata-extractor) live outside libs/, so the
     # fingerprints gate no longer covers them. Born from the review find
-    # that metax's POM quietly pulled com.adobe.xmp:xmpcore into the dex.
-    # Asserts: zero slf4j/bouncycastle/adobe.xmp nodes, androidx.core
-    # floor 1.13.0 (phase12 reliance), third-party group allowlist
-    # ratchet (scripts/dep-groups-allowlist.txt).
+    # that metax's POM quietly pulled com.adobe.xmp into the dex.
+    # Asserts: zero slf4j/adobe.xmp nodes, REQUIRED bcprov at the pinned
+    # 1.87 (single node — phase24 jetifier-exit pin; its absence/
+    # duplication/version drift fails), androidx.core floor 1.13.0
+    # (phase12 reliance), third-party group allowlist ratchet
+    # (scripts/dep-groups-allowlist.txt).
     if ! want deps; then return 0; fi
     if bash scripts/deps-gate.sh >"$OUT/deps-gate.stdout" 2>&1; then
         record PASS deps "resolved runtime graph green — forbidden groups absent, core >= 1.13.0, groups allowlisted (see .verify/deps-gate.log)"
@@ -553,7 +555,10 @@ run_device() {
         if grep -q "UPDATE_INCOMPATIBLE" "$OUT/device.log"; then
             printf 'signature clash with installed build — uninstalling and reinstalling (app data is reset)\n' >>"$OUT/device.log"
             "$adb" uninstall com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1 || true
-            "$adb" install -r release/SMBSync2_debug.apk >>"$OUT/device.log" 2>&1
+            if ! "$adb" install -r release/SMBSync2_debug.apk >>"$OUT/device.log" 2>&1; then
+                record FAIL device "reinstall after signature-clash uninstall FAILED — read .verify/device.log"
+                return 0
+            fi
         else
             record FAIL device "install -r failed for a non-signature reason — read .verify/device.log"
             return 0
@@ -769,21 +774,25 @@ run_release() {
     # the release-build log written moments before the gradle run (a
     # stale-XML fallback with no recency bound could latch a previous
     # run's green — the exact anti-pattern the phase08 artifact lookup
-    # documents rejecting for the APK).
-    local result_xml
-    result_xml="$(find SMBSync2/build/outputs/androidTest-results -name 'TEST-*.xml' -newer "$OUT/release-build.log" 2>/dev/null | head -1)"
-    if [ -z "$result_xml" ]; then
+    # documents rejecting for the APK). ALL fresh XMLs are counted and
+    # inventories (connectedReleaseAndroidTest writes one per attached
+    # device — a future multi-device setup must not let a sibling
+    # device's red hide behind head -1; with the current single
+    # emulator this is behaviour-identical).
+    local result_xmls
+    result_xmls="$(find SMBSync2/build/outputs/androidTest-results -name 'TEST-*.xml' -newer "$OUT/release-build.log" 2>/dev/null || true)"
+    if [ -z "$result_xmls" ]; then
         record FAIL release "instrumentation green but no FRESH results XML under SMBSync2/build/outputs/androidTest-results/ (newer than .verify/release-build.log) — a previous run's stale XML is not evidence"
         return 0
     fi
     # Counted like the unit gate: failures AND errors both fail, and an
     # all-skipped run verifies nothing.
     local i_tests i_fail i_err i_skip
-    i_tests="$(grep -oE 'tests="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
-    i_fail="$(grep -oE 'failures="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
-    i_err="$(grep -oE 'errors="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
-    i_skip="$(grep -oE 'skipped="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
-    printf 'instrumentation results: %s tests, %s failures, %s errors, %s skipped (%s)\n' "$i_tests" "$i_fail" "$i_err" "$i_skip" "$result_xml" >>"$OUT/release-instr.log"
+    i_tests="$(printf '%s\n' "$result_xmls" | while IFS= read -r f; do [ -f "$f" ] && grep -oE 'tests="[0-9]+"' "$f"; done | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_fail="$(printf '%s\n' "$result_xmls" | while IFS= read -r f; do [ -f "$f" ] && grep -oE 'failures="[0-9]+"' "$f"; done | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_err="$(printf '%s\n' "$result_xmls" | while IFS= read -r f; do [ -f "$f" ] && grep -oE 'errors="[0-9]+"' "$f"; done | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_skip="$(printf '%s\n' "$result_xmls" | while IFS= read -r f; do [ -f "$f" ] && grep -oE 'skipped="[0-9]+"' "$f"; done | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    printf 'instrumentation results: %s tests, %s failures, %s errors, %s skipped (%s file(s))\n' "$i_tests" "$i_fail" "$i_err" "$i_skip" "$(printf '%s\n' "$result_xmls" | grep -c .)" >>"$OUT/release-instr.log"
     if [ "$i_tests" -eq 0 ] || [ "$i_fail" -ne 0 ] || [ "$i_err" -ne 0 ]; then
         record FAIL release "on-device release drills: $i_fail failure(s), $i_err error(s) of $i_tests tests (v9 fixture decrypt / shipped-BC MD4 / local-to-local sync) — read .verify/release-instr.log"
         return 0
@@ -795,13 +804,23 @@ run_release() {
     # Inventory: all THREE load-bearing rows must have actually run — a
     # silently-vanished drill (deleted/skipped method) must not ride a
     # 4-of-5 green. MD4 is the shipped-BC proof; v9-decrypt the fixture
-    # proof; local-sync the engine proof.
-    local drill
+    # proof; local-sync the engine proof. Searched across ALL fresh
+    # XMLs (per-device) WITHOUT a pipefail-hazardous early exit (see the
+    # apksigner log-append note above for the same head-closes-pipe
+    # trap): the heredoc-fed loop breaks instead, and no pipe is closed
+    # mid-write.
+    local drill found_xml
     for drill in localToLocalSync_completesOnMinifiedBuild \
                  committedV9Fixtures_decryptOnDevice \
                  jcifsUtilCrypto_getMd4_throughShippedProvider; do
-        if ! grep -q "$drill" "$result_xml"; then
-            record FAIL release "drill inventory incomplete in $result_xml — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync)"
+        found_xml=0
+        while IFS= read -r f; do
+            if [ -f "$f" ] && grep -q "$drill" "$f"; then found_xml=1; break; fi
+        done <<__DRILLS__
+$result_xmls
+__DRILLS__
+        if [ "$found_xml" != 1 ]; then
+            record FAIL release "drill inventory incomplete in the fresh results XML(s) — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync)"
             return 0
         fi
     done

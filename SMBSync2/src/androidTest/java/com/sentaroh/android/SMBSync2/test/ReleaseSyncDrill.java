@@ -123,7 +123,15 @@ public class ReleaseSyncDrill {
         assertTrue("synced file missing at target — engine did not copy", outFile.exists());
         byte[] out = new byte[(int) outFile.length()];
         try (FileInputStream fis = new FileInputStream(outFile)) {
-            assertEquals(PAYLOAD.length(), fis.read(out));
+            // Full-read loop (single read() may legally return short —
+            // a partial read must fail the length assert, never pass it)
+            int off = 0;
+            while (off < out.length) {
+                int n = fis.read(out, off, out.length - off);
+                assertTrue("unexpected EOF reading synced payload at " + off, n >= 0);
+                off += n;
+            }
+            assertEquals(PAYLOAD.length(), off);
         }
         assertEquals("payload bytes differ after the on-device sync",
                 PAYLOAD, new String(out, StandardCharsets.UTF_8));

@@ -45,6 +45,18 @@
 # svUID with no explicit pin in the phase14 oracle (nothing would catch
 # a rename); SyncMessageItem's field set is the .messages text codec's
 # input contract.
+# Census (phase25-review, so a future serialisation addition triggers
+# keep-list re-evaluation): ObjectOutputStream/ObjectInputStream call
+# sites exist ONLY in SyncTaskItem (clone), SyncTaskEditor (clone of
+# SyncFolderEditValue), ScheduleItem (clone) and
+# DirectorySelectPreference (MySavedState parcel write/read).
+# SerializeUtil's ObjectInput/ObjectOutput helpers take interface
+# params and have ZERO call sites in main sources (unit-test-only) —
+# wiring one up is a new serialisation surface for this census.
+# RemoteAuthInfo/SyncHistoryItem/SyncRequestItem are pinned
+# NOT-Serializable by SerializableBoundaryInventoryTest (phase14);
+# FileLastModifiedTimeEntry is Externalizable with a COMMITTED byte
+# fixture (name+svUID descriptor only — kept in this block).
 -keep class com.sentaroh.android.SMBSync2.SyncTaskItem { *; }
 -keep class com.sentaroh.android.SMBSync2.SyncMessageItem { *; }
 -keep class com.sentaroh.android.SMBSync2.ScheduleItem { *; }
@@ -85,6 +97,19 @@
 #   NoSuchAlgorithmException, stranding SMB1 logons exactly as the plan
 #   warned. Full -keep (names AND code) is the conservative posture;
 #   evidence: .verify/ release layer rows + phase25 commit message.
+#   NARROWING HOOK (phase25-review; premise corrected on second
+#   review): v10 (phase26) does NOT free this keep — the plan mandates
+#   keeping the v9 BC-based read path alive for old data, so
+#   PBEWITHSHAAND256BITAES-CBC-BC remains a string-loaded registry
+#   consumer indefinitely. The registry need collapses toward MD4
+#   (jcifs SMB1/NTLM) only when the v9 read path ITSELF is retired (a
+#   deliberate legacy-data-extinction decision). Candidate narrowed
+#   form then:
+#   -keep class org.bouncycastle.jce.provider.BouncyCastleProvider { *; }
+#   plus the digest.MD4$Mappings family, re-proven by the release-layer
+#   rows (dex census + MD4 drill). Until that decision is made, do NOT
+#   narrow: every BC class ships unminified in every release to date,
+#   and the MD4/+Mappings probe rows are the only mechanical witness.
 -keep class org.bouncycastle.** { *; }
 
 # javax.security.auth: bcprov/jcifs reference the package broadly (X500
@@ -102,15 +127,17 @@
 # namespaces are not safe to disentangle for renaming.
 -keep class jcifs.** { *; }
 
-# Hidden-API reflection sites (plan-enumerated):
+# Hidden-API reflection sites (plan-enumerated; the plan's "VolumeInfo"
+# noun is loose — the reflected hidden type is StorageVolume, reached
+# via StorageManager#getVolumeList(), phase25-review):
 # CommonUtilities.java:565 getUsbUuidListFromStorageManager and the
-# sibling getStorageVolume* reflectors reflect framework
-# StorageManager#getVolumeList()/VolumeInfo (framework classes are not
-# renamed — these keeps pin the reflecting code itself).
+# sibling getStorageVolume* reflectors walk StorageVolume objects
+# reflectively (framework classes are not renamed — these keeps pin the
+# reflecting code itself).
 -keep class com.sentaroh.android.SMBSync2.CommonUtilities { *; }
 # SyncTaskEditor.java:2595 getStorageVolumeUuidApi23/isStorageVolumeExists
-# Api23 — same hidden-API reflection family. Loosened forms (method-name
-# match, not exact signatures): an exact-signature rule silently unbinds
+# Api23 — same hidden-API StorageVolume reflection family. Loosened forms
+# (method-name match, not exact signatures): an exact-signature rule silently unbinds
 # under any harmless signature tweak (R8 does not warn on unmatched
 # keeps), and the reflection targets here are FRAMEWORK classes (not
 # renamed by R8), so the loose form carries the intent without the
