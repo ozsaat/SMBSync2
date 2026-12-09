@@ -234,6 +234,17 @@ The authoritative numbering is MISSION_V2.md.)
 6. R8 = AFTER aar exit (phase25, keeps against the final surface) — the
    keep-list includes org.bouncycastle.** with -keepnames (BC reflective
    registry: v9 credential read path + jcifs MD4/SMB1).
+   [DISPROVED at phase25, amended in the same change set: red-first
+   on-device evidence showed -keepnames is NOT sufficient — it permits
+   SHRINKING, and R8 removes the entire string-loaded $Mappings
+   registry (usage.txt listed all of them; release dex carried ZERO),
+   killing jcifs.util.Crypto's provider-scoped MD4 (SMB1/NTLM) with
+   NoSuchAlgorithmException while the v9 PBE path kept working via the
+   PLATFORM's repackaged BC (the breakage HIDES). Landed posture:
+   FULL -keep org.bouncycastle.** — the conservative direction, in the
+   spirit of the plan's "consider -dontobfuscate rather than a broken
+   crypto path" clause; the probe rows in the release layer pin both
+   symptoms.]
 7. Kotlin: pin KGP 2.3.20; kotlin-bom platform dep; .kt under src/main/java
    (the format-gate regex is the binding constraint, verify.sh:118).
 8. Strings gate (phase09) + release/apksigner gate (phase08) + aapt2-badging

@@ -38,14 +38,22 @@
 #            artifact, never trusted from exit codes
 #   device   adb install + launch smoke — only with a connected device;
 #            without one it reports FAIL(skip) — never silently green
-#   release  signing layer (phase08): when the SMBSYNC2_KEYSTORE/
-#            SMBSYNC2_KEYSTORE_PASSWORD/SMBSYNC2_KEY_ALIAS/
-#            SMBSYNC2_KEY_PASSWORD env vars are configured, assembleRelease
-#            + apksigner verify asserting v1 AND v2 AND v3 schemes present
-#            (minSdk 21: API 21-23 devices install ONLY via v1 JAR
-#            signing — AGP keeps it while minSdk < 24; the gate guards it)
-#            and signer cert != Android Debug; when not configured, a
-#            clearly-labelled SKIP line (recorded downgrade, never silent).
+#   release  signing layer (phase08) + R8 rows (phase25): when the
+#            SMBSYNC2_KEYSTORE/SMBSYNC2_KEYSTORE_PASSWORD/
+#            SMBSYNC2_KEY_ALIAS/SMBSYNC2_KEY_PASSWORD env vars are
+#            configured, assembleRelease (MINIFIED since phase25:
+#            minifyEnabled+shrinkResources, release-only) + apksigner
+#            verify asserting v1 AND v2 AND v3 schemes present (minSdk
+#            21: API 21-23 devices install ONLY via v1 JAR signing —
+#            AGP keeps v1 while minSdk < 24; the gate guards it) and
+#            signer cert != Android Debug; when not configured, a
+#            clearly-labelled SKIP line (recorded downgrade, never
+#            silent). phase25 extensions: mapping.txt + dex-census
+#            (EncryptUtil + BC $Mappings registry survived R8;
+#            obfuscation evidenced) + minified-APK device smoke +
+#            connectedReleaseAndroidTest drills (committed v9 fixture
+#            decrypt on device, shipped-provider MD4, local-to-local
+#            sync — R8 breakage hides from unit gates).
 #            Signing env values are never echoed into logs or .verify/.
 #
 # Usage:
@@ -88,7 +96,7 @@ while [ $# -gt 0 ]; do
         --keep-going)    KEEP_GOING=1; shift ;;
         --allow-no-tests) ALLOW_NO_TESTS=1; shift ;;
         --allow-no-device) ALLOW_NO_DEVICE=1; shift ;;
-        -h|--help)       sed -n '2,47p' "$0"; exit 0 ;;
+        -h|--help)       sed -n '2,66p' "$0"; exit 0 ;;
         *) echo "unknown arg: $1 (try --help)" >&2; exit 2 ;;
     esac
 done
@@ -144,7 +152,11 @@ changed_files_for() { # union of committed, staged, unstaged, untracked changes
 detect_layer() {
     local changed
     changed="$(changed_files_for)"
-    if echo "$changed" | grep -qE 'SMBSync2/src/(main|test)|SMBSync2/src/main/assets|SMBSync2/build.gradle|^build.gradle$|^settings.gradle$|^gradle\.properties$|^gradlew(\.bat)?$|^gradle/'; then
+    # phase25: androidTest joins main/test in the full-layer net — the
+    # release-layer drills are compiled against the app and an
+    # androidTest-only change can break the build (they are not covered
+    # by the unit gate's compilation pass).
+    if echo "$changed" | grep -qE 'SMBSync2/src/(main|test|androidTest)|SMBSync2/src/main/assets|SMBSync2/build.gradle|^build.gradle$|^settings.gradle$|^gradle\.properties$|^gradlew(\.bat)?$|^gradle/'; then
         echo full
     elif [ -n "$changed" ]; then
         echo static
@@ -182,7 +194,7 @@ run_format() {
     # silent-skip doctrine violation (dossier: ".kt silently escapes").
     local changed_files tabs
     changed_files="$(changed_files_for \
-                      | grep -E '^SMBSync2/src/main/java/.*\.(java|kt)$' || true)"
+                      | grep -E '^SMBSync2/src/(main|test|androidTest)/java/.*\.(java|kt)$' || true)"
     [ -n "$changed_files" ] || { record PASS format "no Java/Kotlin sources touched"; return 0; }
     local file offenders="" added
     while IFS= read -r file; do
@@ -420,6 +432,17 @@ run_ktlint() {
 run_build() {
     if ! want build; then return 0; fi
     if "${GRADLE[@]}" assembleDebug >"$OUT/build.log" 2>&1; then
+        # phase25: the androidTest source set (release-layer drills)
+        # compiles against the app module; without signing env or a
+        # device, NO other gate ever compiles it — an androidTest-only
+        # syntax error would be green everywhere but the local release
+        # layer. Cheap compile hook, fail-closed (buildTypes release is
+        # the variant testBuildType routes to; minify is NOT part of
+        # compileReleaseAndroidTestSources).
+        if ! "${GRADLE[@]}" :SMBSync2:compileReleaseAndroidTestSources >>"$OUT/build.log" 2>&1; then
+            record FAIL build "assembleDebug green but androidTest sources FAILED to compile — read .verify/build.log (release-layer drill suite must stay compilable in every gate run)"
+            return 0
+        fi
         local apk="release/SMBSync2_debug.apk"
         if [ ! -f "$apk" ]; then
             record FAIL build "assembleDebug green but $apk MISSING — a passing build that produces no artifact is not verified"
@@ -518,8 +541,25 @@ run_device() {
         record FAIL device "no connected device — UNVERIFIED (install/launch smoke not run)"
         return 0
     fi
-    if "$adb" install -r release/SMBSync2_debug.apk >"$OUT/device.log" 2>&1 \
-       && sleep 3 \
+    # phase25: survive a prior release-layer run on the same emulator —
+    # `install -r` over a differently-SIGNED build dies with
+    # INSTALL_FAILED_UPDATE_INCOMPATIBLE (the release layer signs with
+    # the release key). Preserving the pre-phase25 semantics on the
+    # common path: try in-place install -r FIRST (data-preserving on
+    # every device, physical included); uninstall + fresh-install only
+    # when the package manager reports the signature clash. The
+    # ASSERTIONS below are untouched: install, launch, process-alive.
+    if ! "$adb" install -r release/SMBSync2_debug.apk >"$OUT/device.log" 2>&1; then
+        if grep -q "UPDATE_INCOMPATIBLE" "$OUT/device.log"; then
+            printf 'signature clash with installed build — uninstalling and reinstalling (app data is reset)\n' >>"$OUT/device.log"
+            "$adb" uninstall com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1 || true
+            "$adb" install -r release/SMBSync2_debug.apk >>"$OUT/device.log" 2>&1
+        else
+            record FAIL device "install -r failed for a non-signature reason — read .verify/device.log"
+            return 0
+        fi
+    fi
+    if sleep 3 \
        && "$adb" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/device.log" 2>&1; then
         sleep 2
         if "$adb" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/device.log" 2>&1; then
@@ -539,6 +579,12 @@ run_release() {
     # clearly-labelled SKIP row (recorded downgrade, never silent — and
     # distinguishable at a glance from a PASS, so absence is never
     # mistaken for verification).
+    # phase25: the layer grew the R8 rows — assembleRelease is now the
+    # MINIFYING build (minifyEnabled+shrinkResources, release-only), and
+    # the layer additionally runs the minified-APK device rows
+    # (install/launch smoke + on-device crypto/sync drills) that R8
+    # breakage hides from unit gates. Extensions only: the phase08
+    # apksigner v1/v2/v3 + cert!=debug assertions are untouched.
     if ! want release; then return 0; fi
     # Readiness predicate mirrors build.gradle EXACTLY: non-blank
     # KEYSTORE and KEY_ALIAS, merely-present (possibly blank) passwords.
@@ -619,6 +665,147 @@ run_release() {
         return 0
     fi
     record PASS release "assembleRelease + apksigner green: v1+v2+v3 present, non-debug signer cert — see .verify/release-apksigner.log"
+
+    # --- phase25 R8 rows (gate EXTENSIONS; the assertions above are the
+    # untouched phase08 set). All rows assert on ARTIFACTS: the mapping
+    # file, the dex census inside the built APK, the install/launch
+    # state, and the instrumentation results XML. ---
+    local mapping="SMBSync2/build/outputs/mapping/release/mapping.txt"
+    if [ ! -s "$mapping" ]; then
+        record FAIL release "R8 ran but mapping.txt missing/empty at $mapping — minification not evidenced (a release build without its mapping is not a verified minified release)"
+        return 0
+    fi
+    printf 'mapping.txt: %s lines\n' "$(wc -l <"$mapping")" >"$OUT/release-r8.log"
+    # Minification evidence: the APK's dex census vs the app class count.
+    # dexdump of a multi-dex release takes ~seconds; the witness rows:
+    #   (1) EncryptUtil survived WITH its CipherParms inner class (the
+    #       fixture decrypt's engine — kept by rule);
+    #   (2) the shipped BC registry survived (>=1 $Mappings classes in
+    #       dex; a -keepnames-only build ships ZERO and the SMB1/NTLM
+    #       MD4 path dies — phase25 red-first evidence);
+    #   (3) some obfuscation actually HAPPENED (renamed classes present)
+    #       — proves minifyEnabled is truly on, not silently defeated.
+    local dexdump="$bt_dir/dexdump"
+    local dex_r8=0
+    if [ ! -x "$dexdump" ]; then
+        record FAIL release "dexdump not found under $bt_dir — dex census cannot run (gate must not silently pass)"
+        return 0
+    fi
+    "$dexdump" "$apk" >"$OUT/release-dexdump.txt" 2>/dev/null
+    if grep -q "Class descriptor.*com/sentaroh/android/Utilities/EncryptUtil" "$OUT/release-dexdump.txt" \
+       && grep -q "EncryptUtil\$CipherParms" "$OUT/release-dexdump.txt"; then :; else
+        record FAIL release "EncryptUtil(+CipherParms) not found in release dex — R8 removed the v9 crypto engine despite keep rules"
+        return 0
+    fi
+    dex_r8="$(grep -cE "Class descriptor.*bouncycastle.*\\\$Mappings" "$OUT/release-dexdump.txt" || true)"
+    printf 'bouncycastle $Mappings registry classes in dex: %s\n' "$dex_r8" >>"$OUT/release-r8.log"
+    if [ "${dex_r8:-0}" -lt 1 ]; then
+        record FAIL release "ZERO bouncycastle \$Mappings registry classes in the release dex — the shipped BC provider's reflective registry was shrunk away (keepnames is not enough; SMB1/NTLM MD4 + provider-scoped queries die) — read .verify/release-r8.log"
+        return 0
+    fi
+    # Obfuscation actually HAPPENED: count mapping CLASS lines (column
+    # 0; members are indented) whose mapped name differs from the
+    # original (kept classes map identically; renamed ones do not). R8
+    # keeps package names by default, so the witness is identity
+    # comparison, not short-name matching.
+    local renamed=0
+    renamed="$(awk '/^[^ ].* -> / {
+        orig=$0; sub(/ ->.*/, "", orig);
+        mapd=$0; sub(/.* -> /, "", mapd); sub(/:.*/, "", mapd);
+        if (orig != mapd) c++
+    } END {print c+0}' "$mapping")"
+    printf 'obfuscated (renamed) mappings: %s\n' "$renamed" >>"$OUT/release-r8.log"
+    if [ "${renamed:-0}" -lt 1 ]; then
+        record FAIL release "mapping.txt shows ZERO renamed classes — minifyEnabled is not in effect (this layer exists to gate the MINIFIED release; an unminified pass-through is a configuration regression)"
+        return 0
+    fi
+
+    # --- minified-APK device rows (the plan: "R8 breakage hides from
+    # unit gates"). Without an attached device these rows report FAIL
+    # honestly — the release layer is LOCAL-only (CI runs
+    # --allow-no-device and skips this layer entirely because it runs it
+    # only with signing env configured).
+    local adb="${ANDROID_HOME}/platform-tools/adb"
+    if [ ! -x "$adb" ]; then
+        record FAIL release "no adb — minified-APK device rows UNVERIFIED (R8 smoke + crypto drills not run)"
+        return 0
+    fi
+    local dev
+    dev="$("$adb" devices 2>/dev/null | awk 'NR>1 && $2=="device"{print $1}' | head -1)"
+    if [ -z "$dev" ]; then
+        record FAIL release "no connected device — minified-APK device rows UNVERIFIED (install/launch smoke + crypto/sync drills not run)"
+        return 0
+    fi
+    # Signature continuity: the emulator usually carries the DEBUG-signed
+    # build from the everyday device gate; installing the release-signed
+    # minified APK over it fails UPDATE_INCOMPATIBLE. Uninstall BOTH
+    # packages first (the app + its androidTest sibling), then install.
+    "$adb" uninstall com.sentaroh.android.SMBSync2 >/dev/null 2>&1 || true
+    "$adb" uninstall com.sentaroh.android.SMBSync2.test >/dev/null 2>&1 || true
+    if ! "$adb" install -r "$apk" >"$OUT/release-device.log" 2>&1; then
+        record FAIL release "minified release APK FAILED to install on $dev — read .verify/release-device.log"
+        return 0
+    fi
+    "$adb" shell monkey -p com.sentaroh.android.SMBSync2 -c android.intent.category.LAUNCHER 1 >>"$OUT/release-device.log" 2>&1 || true
+    sleep 4
+    if ! "$adb" shell pidof com.sentaroh.android.SMBSync2 >>"$OUT/release-device.log" 2>&1; then
+        record FAIL release "minified release APK launched but process NOT alive on $dev — R8-stripped startup path? read .verify/release-device.log (+logcat)"
+        return 0
+    fi
+    printf 'minified APK install+launch smoke green on %s (process alive)\n' "$dev" >>"$OUT/release-device.log"
+    record PASS release "minified release smoke on $dev: installed (release cert), launched, process alive (see .verify/release-device.log)"
+
+    # On-device crypto + sync drills: connectedReleaseAndroidTest runs
+    # the ReleaseCryptoProbe (committed v9 fixture decrypt + shipped-
+    # provider MD4 — the BC-registry-survived proof) and the
+    # ReleaseSyncDrill (local-to-local COPY through the real engine +
+    # KeyStore-keyed v9 profile write). Assertions below read the
+    # results XML (artifacts, not exit codes).
+    if ! "${GRADLE[@]}" :SMBSync2:connectedReleaseAndroidTest >"$OUT/release-instr.log" 2>&1; then
+        record FAIL release "connectedReleaseAndroidTest failed on the minified build — read .verify/release-instr.log + SMBSync2/build/outputs/androidTest-results/"
+        return 0
+    fi
+    # Results XML must be FRESH: both find paths carry -newer against
+    # the release-build log written moments before the gradle run (a
+    # stale-XML fallback with no recency bound could latch a previous
+    # run's green — the exact anti-pattern the phase08 artifact lookup
+    # documents rejecting for the APK).
+    local result_xml
+    result_xml="$(find SMBSync2/build/outputs/androidTest-results -name 'TEST-*.xml' -newer "$OUT/release-build.log" 2>/dev/null | head -1)"
+    if [ -z "$result_xml" ]; then
+        record FAIL release "instrumentation green but no FRESH results XML under SMBSync2/build/outputs/androidTest-results/ (newer than .verify/release-build.log) — a previous run's stale XML is not evidence"
+        return 0
+    fi
+    # Counted like the unit gate: failures AND errors both fail, and an
+    # all-skipped run verifies nothing.
+    local i_tests i_fail i_err i_skip
+    i_tests="$(grep -oE 'tests="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_fail="$(grep -oE 'failures="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_err="$(grep -oE 'errors="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    i_skip="$(grep -oE 'skipped="[0-9]+"' "$result_xml" | grep -oE '[0-9]+' | awk '{s+=$1} END {print s+0}')"
+    printf 'instrumentation results: %s tests, %s failures, %s errors, %s skipped (%s)\n' "$i_tests" "$i_fail" "$i_err" "$i_skip" "$result_xml" >>"$OUT/release-instr.log"
+    if [ "$i_tests" -eq 0 ] || [ "$i_fail" -ne 0 ] || [ "$i_err" -ne 0 ]; then
+        record FAIL release "on-device release drills: $i_fail failure(s), $i_err error(s) of $i_tests tests (v9 fixture decrypt / shipped-BC MD4 / local-to-local sync) — read .verify/release-instr.log"
+        return 0
+    fi
+    if [ "$((i_tests - i_skip))" -le 0 ]; then
+        record FAIL release "all $i_tests instrumentation tests skipped — a suite that runs nothing verifies nothing (mirror of the unit gate's all-skipped rejection)"
+        return 0
+    fi
+    # Inventory: all THREE load-bearing rows must have actually run — a
+    # silently-vanished drill (deleted/skipped method) must not ride a
+    # 4-of-5 green. MD4 is the shipped-BC proof; v9-decrypt the fixture
+    # proof; local-sync the engine proof.
+    local drill
+    for drill in localToLocalSync_completesOnMinifiedBuild \
+                 committedV9Fixtures_decryptOnDevice \
+                 jcifsUtilCrypto_getMd4_throughShippedProvider; do
+        if ! grep -q "$drill" "$result_xml"; then
+            record FAIL release "drill inventory incomplete in $result_xml — '$drill' must have run (v9-decrypt / shipped-BC MD4 / local-sync)"
+            return 0
+        fi
+    done
+    record PASS release "on-device release drills green on $dev: $i_tests executed, 0 failures (v9 committed-fixture decrypt + shipped-provider MD4 + local-to-local sync all inside the MINIFIED app) — see .verify/release-instr.log"
 }
 
 # --- run ----------------------------------------------------------------------

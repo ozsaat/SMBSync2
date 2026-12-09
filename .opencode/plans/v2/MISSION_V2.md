@@ -578,13 +578,22 @@ doing R8 earlier means authoring keeps for bytecode you're about to delete):
   `BuildConfig` (FileProvider authority reads `APPLICATION_ID`), AIDL
   stubs, all Serializable DTOs crossing the `:Notify` boundary, `org.slf4j.*`
   (jcifs binds via LoggerFactory), **`org.bouncycastle.**` with
-  `-keepnames`** (BC's reflective algorithm registry — `PBEWITHSHAAND256BIT
-  AES-CBC-BC` for the retained v9 credential read path, `jcifs.util.Crypto`'s
+  `-keepnames`** (BC's reflective algorithm registry — `PBEWITHSHAAND256
+  BITAES-CBC-BC` for the retained v9 credential read path, `jcifs.util.Crypto`'s
   `new BouncyCastleProvider()` for SMB1/NTLM MD4 — breaks under full-mode
   renaming, stranding credential decryption AND SMB1 logons),
   `jcifs.**` v1, reflection sites
   (`CommonUtilities.java:565-574`, `SyncTaskEditor.java:2595-2607` use
   hidden-API `StorageManager.VolumeInfo`), `javax.security.auth.**`.
+  [EXECUTED phase25 with one evidence-backed deviation: `-keepnames`
+  proved INSUFFICIENT — it permits shrinking, R8 removed BC's entire
+  string-loaded `$Mappings` registry (intermediate build 2), and the
+  on-device drills failed red-first with `NoSuchAlgorithmException: MD4`
+  (SMB1/NTLM) + `ClassNotFoundException: AES$Mappings`; the v9 PBE path
+  masked the breakage via the PLATFORM's repackaged BC. Landed FULL
+  `-keep org.bouncycastle.**` — the conservative direction this step's
+  own posture clauses dictate. See proguard-rules.txt + the dossier's
+  amended item 6 for the evidence.]
 - Complete the release verify layer: assembleRelease + apksigner (v1+v2+v3,
   cert≠debug) + **minified-APK device smoke** (R8 breakage hides from unit
   gates; runs in the signing-env-conditioned release layer, not the

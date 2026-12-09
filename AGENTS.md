@@ -173,9 +173,32 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 - `make verify`'s test gate: NO-SOURCE ⇒ FAIL; real suites ⇒ count-
   asserted from the XML (failures>0, all-skipped, executed==0 all FAIL;
   individual skips are visible but allowed).
-- Device/emulator smoke (install + launch + process-alive) is the only
-  behavioural gate for UI-adjacent changes: run `--layer full` with a
-  booted emulator attached, else the device gate reports UNVERIFIED.
+- Device/emulator smoke (install + launch + process-alive) is the
+  everyday behavioural gate for UI-adjacent changes: run `--layer full`
+  with a booted emulator attached, else the device gate reports
+  UNVERIFIED.
+- On-device RELEASE drills LANDED (phase25-r8): androidTest suite at
+  `SMBSync2/src/androidTest` (2 classes / 5 tests) runs ONLY in the
+  signing-env-conditioned release layer via
+  `:SMBSync2:connectedReleaseAndroidTest` against the SIGNED MINIFIED
+  release APK (`testBuildType "release"` — the drills execute the
+  shipped R8-processed dex, not a debug recompile; the test APK embeds
+  only test classes). Rows: committed v9 ciphertext fixtures decrypted
+  on device (proves the BC registry survived R8 — the SAME committed
+  bytes the phase17 JVM oracle reads, shared via sourceSets), the
+  shipped-provider MD4 digest via `jcifs.util.Crypto` (SMB1/NTLM path,
+  host-pinned vector; the platform provides NO MD4 — this row is the
+  one that went red-first under the plan's original `-keepnames`
+  posture), and a local-to-local COPY sync driven through the documented
+  external-trigger intent. The release layer also asserts the mapping
+  file, the dex census (EncryptUtil + BC `$Mappings` present,
+  obfuscation evidenced) and runs a minified-APK install/launch smoke.
+  Red-first evidence: `-keepnames` lets R8 SHRINK the string-loaded
+  `$Mappings` registry — landed posture is full
+  `-keep org.bouncycastle.**` (see proguard-rules.txt + dossier item 6).
+  The build gate compiles the androidTest source set every run
+  (`compileReleaseAndroidTestSources`) so an androidTest-only syntax
+  error cannot hide in non-signing gate runs.
 
 ## The agent toolkit (opencode)
 
@@ -196,9 +219,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   CI's one conscious downgrade: `--allow-no-device` (no emulator on
   hosted runners; `--allow-no-tests` EXPIRED when the first suite landed
   in phase07 — never re-add it). Downgrades are recorded as labeled
-  PASS/SKIP rows in the verify output, never silent; the phase08 release
-  layer is the one SKIP case — without signing env vars it reports a
-  loud SKIP row, disclosed again in the ALL GREEN summary line.
+  PASS/SKIP rows in the verify output, never silent; the release layer
+  (phase08, extended at phase25 with the R8/dex-census/minified-smoke/
+  on-device-drill rows) is the one SKIP case — without signing env vars
+  it reports a loud SKIP row, disclosed again in the ALL GREEN summary
+  line. CI therefore never exercises R8 or the androidTest drills
+  (unsigned `assembleRelease` smoke in CI is a recorded Backlog idea).
 
 ## Known repo quirks (do not "fix" silently)
 

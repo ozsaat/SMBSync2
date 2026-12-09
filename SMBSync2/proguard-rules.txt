@@ -1,0 +1,187 @@
+# SMBSync2 proguard-rules.txt — phase25 R8/release hardening.
+#
+# This file existed only as a dangling reference in SMBSync2/build.gradle
+# (both buildTypes) until phase25; it now shapes ONLY the release build
+# (minifyEnabled true + shrinkResources true, release-only — the debug
+# build stays unminified so the everyday device gate keeps exercising
+# readable stack traces).
+#
+# Posture (MISSION_V2 "phase25 — R8/release hardening"): CONSERVATIVE.
+# Every rule is either (a) enumerated verbatim by the phase25 plan text,
+# or (b) a discovered necessity with the rationale recorded in the phase25
+# commit message. No -dontobfuscate fallback: obfuscation stays ON unless
+# the device walkthrough proves a breakage keeps cannot honestly fix.
+
+# ---------------------------------------------------------------------------
+# Plan-enumerated keeps (MISSION_V2 phase25 bullet list)
+# ---------------------------------------------------------------------------
+
+# BuildConfig: the FileProvider authority path and notification wiring
+# read BuildConfig.APPLICATION_ID; without a keep R8 inlines the compile
+# time constants and strips the class.
+-keep class com.sentaroh.android.SMBSync2.BuildConfig { *; }
+
+# AIDL stubs (ISvcClient/ISvcCallback): the binder DESCRIPTOR strings are
+# derived from the interface FQCNs and the :Notify process talks to the
+# main process through this surface. Covers the Stub/Proxy inner classes.
+-keep class com.sentaroh.android.SMBSync2.ISvcClient { *; }
+-keep class com.sentaroh.android.SMBSync2.ISvcClient$* { *; }
+-keep class com.sentaroh.android.SMBSync2.ISvcCallback { *; }
+-keep class com.sentaroh.android.SMBSync2.ISvcCallback$* { *; }
+
+# Serializable DTO cluster (phase14 serialisation-boundary inventory —
+# note the oracle establishes NO Serializable crosses the :Notify
+# PROCESS boundary; the pinned crossings are Java-serialisation wire
+# formats): SyncTaskItem and ScheduleItem clone() via ObjectOutputStream
+# round-trip (field names ARE the wire), SyncTaskEditor$SyncFolderEditValue
+# and TreeFilelist$TreeFilelistItem cross the DirectorySelectPreference
+# MySavedState parcel as Java-serialized objects, ImportOldProfileList
+# $ProfileListItem feeds the old-profile reader ladder. Renaming a
+# serializable class or its fields silently changes the wire format;
+# ScheduleItem/SyncFolderEditValue carry COMPUTED serialVersionUIDs.
+# ZipFileListItem + SyncMessageItem are kept as the same defensive
+# Serializable-DTO umbrella the plan enumerates ("all Serializable DTOs
+# crossing the :Notify boundary"): ZipFileListItem carries a COMPUTED
+# svUID with no explicit pin in the phase14 oracle (nothing would catch
+# a rename); SyncMessageItem's field set is the .messages text codec's
+# input contract.
+-keep class com.sentaroh.android.SMBSync2.SyncTaskItem { *; }
+-keep class com.sentaroh.android.SMBSync2.SyncMessageItem { *; }
+-keep class com.sentaroh.android.SMBSync2.ScheduleItem { *; }
+-keep class com.sentaroh.android.SMBSync2.FileLastModifiedTimeEntry { *; }
+-keep class com.sentaroh.android.SMBSync2.SyncTaskEditor$SyncFolderEditValue { *; }
+-keep class com.sentaroh.android.SMBSync2.ImportOldProfileList$ProfileListItem { *; }
+-keep class com.sentaroh.android.Utilities.TreeFilelist.TreeFilelistItem { *; }
+-keep class com.sentaroh.android.Utilities.ZipFileListItem { *; }
+
+# org.slf4j stub: jcifs binds org.slf4j.LoggerFactory at runtime; keep the
+# in-repo real-package stub whole so the log-file funnel survives.
+-keep class org.slf4j.** { *; }
+
+# BouncyCastle — plan text mandates -keepnames (reflective algorithm
+# registry). RED-FIRST phase25 device evidence PROVED -keepnames is NOT
+# sufficient; the deviation to full -keep is justified by the plan's
+# own conservative-posture + consider--dontobfuscate clauses (MISSION_V2
+# phase25: "Conservative keeps...", "Consider -dontobfuscate for the
+# first release if the device walkthrough finds anything — obfuscation
+# off is a cheaper posture than a broken crypto path") — and by the
+# stronger clause that renaming must never strand the v9 credential
+# decryption or SMB1 logons:
+#   -keepnames preserves NAMES but still permits SHRINKING. BouncyCastle
+#   Provider's constructor registers every algorithm service via
+#   Class.forName over STRING-BUILT FQCNs
+#   ("org.bouncycastle.jcajce.provider.<family>.<Algo>$Mappings"),
+#   invisible to R8's reachability analysis. Built with -keepnames alone
+#   (intermediate build 2), R8's usage.txt listed the ENTIRE $Mappings
+#   set as removed and the release dex held ZERO $Mappings classes —
+#   the registry would register NOTHING from the shipped provider.
+#   On-device consequence (probe-proven on the API-35 emulator): the
+#   platform's repackaged com.android.org.bouncycastle registers
+#   PBEWITHSHAAND256BITAES-CBC-BC itself, so the v9 credential read path
+#   keeps WORKING and the breakage hides — but platform MD4 is ABSENT
+#   ("MD4 MessageDigest not available"), and jcifs.util.Crypto's SMB1/
+#   NTLM logon path (new BouncyCastleProvider() + provider-scoped
+#   getInstance("MD4", provider)) would die with
+#   NoSuchAlgorithmException, stranding SMB1 logons exactly as the plan
+#   warned. Full -keep (names AND code) is the conservative posture;
+#   evidence: .verify/ release layer rows + phase25 commit message.
+-keep class org.bouncycastle.** { *; }
+
+# javax.security.auth: bcprov/jcifs reference the package broadly (X500
+# principals, login contexts, kerberos). The one subtree the APP itself
+# uses — javax.security.auth.x500.X500Principal (KeyStoreUtil) — EXISTS
+# in android.jar and is kept by ordinary reachability; the explicit rule
+# keeps the plan-enumerated posture visible. The REST of the family is
+# handled by the -dontwarn block below (kerberos/jgss absent from
+# android.jar; callback/login PARTIALLY present — see that block).
+-keep class javax.security.auth.x500.** { *; }
+
+# jcifs (v1 package layout — org.codelibs:jcifs 2.1.39): the SMB wire
+# layer. Wholesale keep per plan ("jcifs.** v1"): jcifs.util.Crypto
+# provider-scoped MD4, Config/system-property bootstrap, and the wire
+# namespaces are not safe to disentangle for renaming.
+-keep class jcifs.** { *; }
+
+# Hidden-API reflection sites (plan-enumerated):
+# CommonUtilities.java:565 getUsbUuidListFromStorageManager and the
+# sibling getStorageVolume* reflectors reflect framework
+# StorageManager#getVolumeList()/VolumeInfo (framework classes are not
+# renamed — these keeps pin the reflecting code itself).
+-keep class com.sentaroh.android.SMBSync2.CommonUtilities { *; }
+# SyncTaskEditor.java:2595 getStorageVolumeUuidApi23/isStorageVolumeExists
+# Api23 — same hidden-API reflection family. Loosened forms (method-name
+# match, not exact signatures): an exact-signature rule silently unbinds
+# under any harmless signature tweak (R8 does not warn on unmatched
+# keeps), and the reflection targets here are FRAMEWORK classes (not
+# renamed by R8), so the loose form carries the intent without the
+# brittleness.
+-keepclassmembers class com.sentaroh.android.SMBSync2.SyncTaskEditor {
+    *** isStorageVolumeExistsApi23(...);
+    *** getStorageVolumeUuidApi23(...);
+}
+
+# ---------------------------------------------------------------------------
+# Discovered necessities (each carries its rationale line in the phase25
+# commit message)
+# ---------------------------------------------------------------------------
+
+# res/xml/settings_frag.xml android:fragment="com.sentaroh.android.SMBSync2
+# .ActivitySettings$Settings*" — PreferenceActivity.Header loads these
+# preference-fragment inner classes BY FQCN via reflection; aapt generates
+# no keep rules for preference-header fragment attributes, so obfuscation
+# would break the Settings screen with ClassNotFoundException.
+-keep class com.sentaroh.android.SMBSync2.ActivitySettings$* { *; }
+
+# androidx.viewpager.widget.ViewPager#mScroller is reflectively swapped by
+# Utilities.Widget.CustomViewPager.setMyScroller(); under renaming the
+# getDeclaredField("mScroller") throws and the upstream catch swallows
+# it — silently reverting the slowed page-scroll behaviour. viewpager
+# 1.0.0 ships no consumer proguard rules for the field.
+-keepclassmembers class androidx.viewpager.widget.ViewPager { *** mScroller; }
+
+# EncryptUtil v9 engine, kept by NAME: it is the exported credential/profile
+# format's read-write engine (behaviour-frozen by committed fixtures, phase17)
+# and the release verify layer's on-device crypto probe loads exactly this
+# FQCN from the installed APK to prove the minified build decrypts a
+# committed v9 ciphertext fixture on device (phase25 DoD row 2).
+-keep class com.sentaroh.android.Utilities.EncryptUtil { *; }
+-keep class com.sentaroh.android.Utilities.EncryptUtil$* { *; }
+
+# ---------------------------------------------------------------------------
+# Missing-class warnings (R8 refuses the build until these are silenced).
+# Two waves, 43 total: 36 from the first minified build + 7 more after the
+# full BC -keep below exposed bcprov's own kept-bytecode references. All
+# are references from DEPENDENCY bytecode to classes that are EITHER
+# deliberately excluded or (partially) absent from android.jar — the
+# runtime behaviour is byte-identical to the unminified build, which has
+# always shipped these dangling references since the deps landed:
+#   - com.adobe.internal.xmp.** (8): metadata-extractor's XMP path
+#     referencing the xmpcore dependency EXCLUDED by reviewed phase10
+#     decision (.audit/triage.md): the latent NoClassDefFoundError path
+#     shipped since upstream v2.55; accepting/fixing it is the documented
+#     Backlog decision, never a phase25 rider.
+#   - javax.security.auth.{callback,kerberos,login}.** (8) and
+#     org.ietf.jgss.** (7): referenced by jcifs's Kerberos/JAAS/SPNEGO
+#     authenticators. Fact-check (android-34 android.jar enumeration):
+#     kerberos and org.ietf.jgss are ABSENT; callback is PARTIALLY
+#     present (Callback/CallbackHandler/PasswordCallback/
+#     UnsupportedCallbackException exist, NameCallback does not) and
+#     login carries LoginException only — the REFERENCED classes jcifs
+#     needs (NameCallback, LoginContext, Configuration,
+#     AppConfigurationEntry...) are absent, hence the warnings. The app
+#     only exercises NTLM/guest auth via the phase06 JcifsAuth facade;
+#     these paths never load on-device. The single parent rule
+#     subsumes the whole family (finer-grained children add nothing).
+#   - javax.servlet.** (13): jcifs's optional HTTP servlet integration
+#     (NtlmHttpFilter/NetworkExplorer) — javax.servlet is not on Android
+#     and the app never touches jcifs.http.**.
+#   - javax.naming.** (7): bcprov's LDAP X509 cert-store services
+#     (X509LDAPCertStoreSpi), exposed once the full BC -keep pins the
+#     kept bytecode's own references. javax.naming is not part of
+#     android.jar and the app has ZERO javax.naming references; the
+#     services never instantiate on-device.
+-dontwarn com.adobe.internal.xmp.**
+-dontwarn javax.security.auth.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.servlet.**
+-dontwarn javax.naming.**

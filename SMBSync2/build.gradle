@@ -49,6 +49,12 @@ android {
         kotlinOptions {
             jvmTarget = '1.8'
         }
+
+        // phase25 on-device release-layer instrumentation: the runner for
+        // the minified-APK crypto/sync drills (connectedReleaseAndroidTest,
+        // run only by the signing-env-conditioned release layer in
+        // scripts/verify.sh — R8 breakage hides from unit gates).
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // phase17: the ported v9 crypto freeze (EncryptUtil) and its
@@ -72,6 +78,24 @@ android {
     buildFeatures {
         buildConfig true
         aidl true
+    }
+
+    // phase25: the on-device release-layer drills run against the SIGNED
+    // MINIFIED release APK — testBuildType routes connectedAndroidTest to
+    // assembleRelease artifacts. R8 breakage (shrunk-away registries,
+    // renamed reflection targets) only manifests in the minified dex;
+    // running these against debug would prove nothing about the shipped
+    // artifact.
+    testBuildType "release"
+
+    // phase25: single committed byte source — the androidTest crypto drill
+    // decrypts the SAME committed v9 fixtures the JVM oracle reads; the
+    // resources are shared from src/test/resources (old-writer
+    // ciphertexts produced by the pre-port aar bytecode, phase17).
+    sourceSets {
+        androidTest {
+            resources.srcDirs += ['src/test/resources']
+        }
     }
 
     // phase24 jetifier exit: vanilla bcprov-jdk18on-1.87 is a multi-release
@@ -133,7 +157,13 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
         }
         release {
-            minifyEnabled false
+            // phase25: R8 minification + resource shrinking on the RELEASE
+            // build only. Keeps live in proguard-rules.txt (created this
+            // phase — until now a dangling reference); the debug build
+            // stays unminified (device-gate stack traces stay readable
+            // and the everyday smoke keeps covering the unshrunk path).
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
             if (smbsyncReleaseSigningReady) {
                 signingConfig signingConfigs.release
@@ -277,4 +307,14 @@ dependencies {
     // lands in the same PR as the first suite; --allow-no-tests comes out
     // of CI in this same change).
     testImplementation 'junit:junit:4.13.2'
+
+    // phase25 on-device release-layer instrumentation (androidTest):
+    // androidx.test pinned at the newest line that honours compileSdk 34
+    // (runner 1.7+/monitor require API-35 toolchain expectations; 1.6.2
+    // is the compileSdk-34 line). androidx.* groups are exempt from the
+    // deps-gate allowlist rule by design; these are androidTestApk-graph
+    // ONLY (never in debugRuntimeClasspath — the gate's target config).
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
 }
