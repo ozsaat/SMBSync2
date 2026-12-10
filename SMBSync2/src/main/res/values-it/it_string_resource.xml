@@ -182,7 +182,7 @@
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_api30">Per accedere al media USB: tocca « USB » (1), poi « Usa questa cartella » (2), poi « Consenti » (3).</string>
-        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Permetti scrittura su USB</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Non è stata selezionata la root della USB.  Vuoi riselezionare?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">É stata selezionata la SD. Vuoi riselezionare l\'unità USB?</string>

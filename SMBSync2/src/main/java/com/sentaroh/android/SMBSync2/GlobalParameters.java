@@ -703,10 +703,20 @@ public class GlobalParameters extends CommonGlobalParms {
     // copy-not-move, per-file size guard) on every init until the legacy
     // dir is finally readable and copied. A custom (non-legacy)
     // persisted dir or a completed copy sets the done-marker permanently.
+    // phase27-review: the return value is now tri-state meaning for the
+    // CALLERS' in-memory bookkeeping — the copy can complete mid-session
+    // (post-grant re-drive from ActivityMain), and everything cached in
+    // memory that was loaded from the OLD dir (message/history lists)
+    // must be reloaded from the NEW one, or the next periodic save
+    // (onPause/sync-end writes saveMsgList/saveHistoryList straight to
+    // settingMgtFileDir) silently clobbers the just-migrated files with
+    // the stale pre-grant (invisible-legacy-dir => empty) lists.
     static private final String MGT_DIR_MIGRATED_KEY="settings_mgt_dir_migrated_to_app_scoped";
-    static public boolean migrateLegacyManagementDirectory(Context c) {
+    static public final int MGT_DIR_MIGRATION_NOT_REQUIRED = 0;
+    static public final int MGT_DIR_MIGRATION_REPOINTED = 1;
+    static public int migrateLegacyManagementDirectory(Context c) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        if (prefs.getBoolean(MGT_DIR_MIGRATED_KEY, false)) return true;
+        if (prefs.getBoolean(MGT_DIR_MIGRATED_KEY, false)) return MGT_DIR_MIGRATION_NOT_REQUIRED;
         Editor pe = prefs.edit();
         pe.putBoolean(MGT_DIR_MIGRATED_KEY, true);
 
@@ -730,26 +740,87 @@ public class GlobalParameters extends CommonGlobalParms {
         boolean should_migrate = persisted.equals(legacy_dir);
 
         if (should_migrate) {
+            // phase27-review lens2: only attempt (and therefore only
+            // seal) a LEGACY-dir migration while the storage view is
+            // TRUSTWORTHY — copy "success" against a source that
+            // exists()==false is a lie on pre-grant platforms (API 30+
+            // FUSE variants can report invisibility that way instead
+            // of the exists()-true/EACCES-on-open behaviour the drill
+            // observed; on API 23-29 File.exists() is false before the
+            // WRITE grant and this runs from the GlobalParameters ctor
+            // BEFORE the runtime grant flow). Era-guard mirrors
+            // initStorageStatus: API 30+ waits for All-Files-Access,
+            // 23-29 waits for the WRITE permission (23-29 upgrades
+            // normally inherit the grant from 2.55 — this covers the
+            // revoke-then-upgrade arc). Below 23 storage is
+            // install-time granted. Deferring keeps the marker
+            // unsealed and retries — never a false "nothing to copy"
+            // seal that would strand the legacy files while repointing
+            // the setting. A custom (non-legacy) dir copies nothing, so
+            // its marker still seals below regardless of grant state.
+            if (Build.VERSION.SDK_INT >= 30) {
+                if (!Environment.isExternalStorageManager()) {
+                    pe.putBoolean(MGT_DIR_MIGRATED_KEY, false);
+                    pe.commit();
+                    return MGT_DIR_MIGRATION_NOT_REQUIRED;
+                }
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                if (c.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    pe.putBoolean(MGT_DIR_MIGRATED_KEY, false);
+                    pe.commit();
+                    return MGT_DIR_MIGRATION_NOT_REQUIRED;
+                }
+            }
             File src = new File(legacy_dir);
             if (src.exists() && src.isDirectory() && src.canRead()) {
                 File dst_dir = new File(getAppScopedManagementDirectory(c));
                 if (!dst_dir.exists()) dst_dir.mkdirs();
                 if (dst_dir.isDirectory() && dst_dir.canWrite()) {
-                    copyLegacyMgtFile(new File(legacy_dir + "/history.txt"), new File(dst_dir + "/history.txt"));
-                    copyLegacyMgtFile(new File(legacy_dir + "/.messages"), new File(dst_dir + "/.messages"));
-                    copyLegacyMgtFile(new File(legacy_dir + "/.saved_sync_task_file_list"), new File(dst_dir + "/.saved_sync_task_file_list"));
-                    copyLegacyMgtTree(new File(legacy_dir + "/lflm"), new File(dst_dir + "/lflm"));
-                    copyLegacyMgtTree(new File(legacy_dir + "/result_log"), new File(dst_dir + "/result_log"));
-                    copyLegacyMgtTree(new File(legacy_dir + "/autosave"), new File(dst_dir + "/autosave"));
-                    // Readable pass complete — seal the marker AND repoint
-                    // the setting in the SAME commit: the migration is
-                    // done, and the done-marker order cannot resurrect a
-                    // stale legacy dir on a later pass.
-                    pe.putString(c.getString(R.string.settings_mgt_dir), getAppScopedManagementDirectory(c));
-                    pe.commit();
+                    // phase27-review red-first evidence: at target 30 the
+                    // File API LIES pre-grant — exists()/canRead() return
+                    // true while open() throws EACCES through the scoped
+                    // FUSE view, so the original code sealed its
+                    // done-marker and repointed the setting with ZERO
+                    // bytes copied (logcat: FileNotFoundException EACCES
+                    // from copyLegacyMgtFile on the pre-grant onCreate
+                    // pass). The seal therefore gates on the RESULT of
+                    // the copies themselves, not on pre-copy probes.
+                    boolean copied_history = copyLegacyMgtFile(new File(legacy_dir + "/history.txt"), new File(dst_dir + "/history.txt"));
+                    boolean copied_messages = copyLegacyMgtFile(new File(legacy_dir + "/.messages"), new File(dst_dir + "/.messages"));
+                    boolean copied_saved_list = copyLegacyMgtFile(new File(legacy_dir + "/.saved_sync_task_file_list"), new File(dst_dir + "/.saved_sync_task_file_list"));
+                    boolean copied_lflm = copyLegacyMgtTree(new File(legacy_dir + "/lflm"), new File(dst_dir + "/lflm"));
+                    boolean copied_result_log = copyLegacyMgtTree(new File(legacy_dir + "/result_log"), new File(dst_dir + "/result_log"));
+                    boolean copied_autosave = copyLegacyMgtTree(new File(legacy_dir + "/autosave"), new File(dst_dir + "/autosave"));
+                    if (copied_history && copied_messages && copied_saved_list
+                            && copied_lflm && copied_result_log && copied_autosave) {
+                        // Readable pass complete — seal the marker AND
+                        // repoint the setting in the SAME commit: the
+                        // migration is done, and the done-marker order
+                        // cannot resurrect a stale legacy dir on a later
+                        // pass.
+                        pe.putString(c.getString(R.string.settings_mgt_dir), getAppScopedManagementDirectory(c));
+                        pe.commit();
+                        return MGT_DIR_MIGRATION_REPOINTED;
+                    } else {
+                        // Some copy failed (EACCES pre-grant is the normal
+                        // case on the API-30 upgrade path; an unreadable
+                        // legacy file is the pathological one). NEVER
+                        // seal: retry next init / post-grant re-drive.
+                        // Staying unsealed is SAFE — the setting keeps
+                        // pointing at the legacy dir, which remains the
+                        // live (and post-grant readable) management dir,
+                        // so nothing is lost while the retries continue.
+                        // (Reuse the pending editor rather than minting
+                        // a fresh prefs.edit() per retry — matches the
+                        // repo-wide ApplySharedPref posture.)
+                        pe.putBoolean(MGT_DIR_MIGRATED_KEY, false);
+                        pe.commit();
+                    }
                 } else {
                     // Destination not writable yet — retry next init.
-                    prefs.edit().putBoolean(MGT_DIR_MIGRATED_KEY, false).commit();
+                    pe.putBoolean(MGT_DIR_MIGRATED_KEY, false);
+                    pe.commit();
                 }
             } else {
                 // Legacy dir not readable YET (pre-grant on API 30+) or
@@ -760,39 +831,60 @@ public class GlobalParameters extends CommonGlobalParms {
                 // the key is only sealed AFTER a readable pass above —
                 // a fresh install burns its retry attempts harmlessly
                 // (idempotent no-ops) and never copies anything.
-                prefs.edit().putBoolean(MGT_DIR_MIGRATED_KEY, false).commit();
+                pe.putBoolean(MGT_DIR_MIGRATED_KEY, false);
+                pe.commit();
             }
         } else {
             pe.commit();
         }
-        return true;
+        return MGT_DIR_MIGRATION_NOT_REQUIRED;
     }
 
-    static private void copyLegacyMgtFile(File src, File dst) {
-        if (!src.exists() || !src.isFile()) return;
-        if (dst.exists() && dst.length() >= src.length()) return;
+    static private boolean copyLegacyMgtFile(File src, File dst) {
+        if (!src.exists() || !src.isFile()) return true;
+        if (dst.exists() && dst.length() >= src.length()) return true;
+        InputStream is = null;
+        OutputStream os = null;
         try {
-            InputStream is = new FileInputStream(src);
-            OutputStream os = new FileOutputStream(dst);
+            is = new FileInputStream(src);
+            os = new FileOutputStream(dst);
             byte[] buf = new byte[32 * 1024];
             int len;
             while ((len = is.read(buf)) > 0) os.write(buf, 0, len);
             os.flush();
-            os.close();
-            is.close();
+            return true;
         } catch (IOException e) {
-            e.printStackTrace();
+            // Swallowing is NOT enough for the seal decision — report
+            // failure so the caller retries instead of sealing. Partial
+            // destination files are overwritten by the retried copy (the
+            // size guard skips only complete >=src copies).
+            return false;
+        } finally {
+            try {
+                if (os != null) os.close();
+            } catch (IOException ignored) {
+            }
+            try {
+                if (is != null) is.close();
+            } catch (IOException ignored) {
+            }
         }
     }
 
-    static private void copyLegacyMgtTree(File src_dir, File dst_dir) {
-        if (!src_dir.exists() || !src_dir.isDirectory()) return;
+    static private boolean copyLegacyMgtTree(File src_dir, File dst_dir) {
+        if (!src_dir.exists() || !src_dir.isDirectory()) return true;
         if (!dst_dir.exists()) dst_dir.mkdirs();
         File[] fl = src_dir.listFiles();
-        if (fl == null) return;
+        // listFiles() returning null on a dir that "exists" is the FUSE
+        // invisibility tell at target 30 — count it as a failed pass.
+        if (fl == null) return false;
+        boolean all_ok = true;
         for (File src : fl) {
-            if (src.isFile()) copyLegacyMgtFile(src, new File(dst_dir + "/" + src.getName()));
+            if (src.isFile()) {
+                if (!copyLegacyMgtFile(src, new File(dst_dir + "/" + src.getName()))) all_ok = false;
+            }
         }
+        return all_ok;
     }
 
     public void setScheduleEnabled(Context c, boolean enabled) {

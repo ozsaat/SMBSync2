@@ -182,7 +182,7 @@
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_JA.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_JA.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_api30">USBメディアにアクセスするには: \“USB”(1)をタップし、\“このフォルダを使用”(2)をタップした後、\“許可”(3)をタップしてください。</string>
-        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">USBメディアへの書込許可</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">USBメディアのルートディレクトリが選択されませんでした。選択しなおしますか？</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">SDCARDが選択されました。USBストレージを選択しなおしますか？</string>

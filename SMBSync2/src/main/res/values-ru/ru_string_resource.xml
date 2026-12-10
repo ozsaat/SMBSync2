@@ -182,7 +182,7 @@
         <string name="msgs_main_external_usb_select_required_select_msg_file_api21">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_file_api23">SMBSync_USB_MEDIA_8.0_EN.png</string>
         <string name="msgs_main_external_usb_select_required_select_msg_api30">Чтобы получить доступ к USB-носителю: коснитесь « USB » (1), затем « Использовать эту папку » (2), затем « Разрешить » (3).</string>
-        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_USB_MEDIA_11_EN.png</string>
+        <string name="msgs_main_external_usb_select_required_select_msg_file_api30">SMBSync_SD_CARD_11_EN.png</string>
         <string name="msgs_main_external_usb_select_required_title">Разрешить запись на USB-носитель</string>
         <string name="msgs_main_external_usb_select_retry_select_msg">Корневой каталог USB-носителя не был выбран. Хотите его выбрать?</string>
         <string name="msgs_main_external_usb_select_retry_select_sdcard_selected_msg">SDCARD была выбрана. Хотите повторно выбрать USB-накопитель?</string>

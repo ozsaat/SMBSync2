@@ -1688,7 +1688,13 @@ public class ActivityMain extends AppCompatActivity {
     private void houseKeepResultLog() {
         final ArrayList<String> del_list = new ArrayList<String>();
         mResultLogDeleteCount = 0;
-        File rlf = new File(mGp.internalRootDirectory + "/" + APPLICATION_TAG + "/result_log");
+        // phase27-review: the maintenance sweep must follow the EFFECTIVE
+        // management directory (settings_mgt_dir), which moved to
+        // app-scoped storage by default at phase27 — the hardcoded legacy
+        // path swept a dir the app no longer writes, leaving newly-written
+        // result logs permanently unswept (and the user prompted to delete
+        // legacy leftovers that no longer correspond to any history row).
+        File rlf = new File(mGp.settingMgtFileDir + "/result_log");
         File[] fl = rlf.listFiles();
 //		Log.v("","list="+fl);
         if (fl != null && fl.length > 0) {
@@ -2418,8 +2424,16 @@ public class ActivityMain extends AppCompatActivity {
                 // onActivityResult — covers a grant that happened
                 // outside this activity's deep-link flow. reload...()
                 // picks up the possibly-newly-migrated mgt dir.
-                GlobalParameters.migrateLegacyManagementDirectory(mContext);
-                reloadSettingParms();
+                if (GlobalParameters.migrateLegacyManagementDirectory(mContext)
+                        == GlobalParameters.MGT_DIR_MIGRATION_REPOINTED) {
+                    // Order as in onActivityResult: settingMgtFileDir
+                    // first, then the in-place list refill from the NEW
+                    // dir.
+                    reloadSettingParms();
+                    reloadMigratedListsInPlace();
+                } else {
+                    reloadSettingParms();
+                }
                 p_ntfy.notifyToListener(true, null);
             } else {
                 NotifyEvent ntfy = new NotifyEvent(mContext);
@@ -2594,6 +2608,38 @@ public class ActivityMain extends AppCompatActivity {
 
     private NotifyEvent mSafSelectActivityNotify = null;
 
+    // phase27-review: the management-dir migration can complete MID-SESSION
+    // (post-grant re-drive below). Everything the app caches in memory was
+    // loaded from the OLD (legacy) dir — pre-grant that dir is invisible,
+    // so syncMessageList/syncHistoryList hold near-empty lists. When the
+    // migration repoints the persisted dir in THIS call, refill both lists
+    // IN PLACE (the adapters hold direct references to the ArrayList
+    // objects — swapping the references would leave the adapters showing
+    // the stale lists) from the newly-migrated dir. Without this, the
+    // first onPause/onDestroy/sync-end save (saveMsgList/saveHistoryList
+    // write straight to settingMgtFileDir) silently clobbers the
+    // just-migrated .messages/history.txt with the stale pre-grant lists.
+    // Tradeoff (accepted): the handful of transient session rows added
+    // before the grant ("Application started") are dropped from the tab —
+    // strictly better than clobbering years of pre-upgrade history, and
+    // they were never persistable pre-grant anyway (saves to the then-
+    // invisible legacy dir EACCES-fail). Ordering: onActivityResult runs
+    // before the next onPause, so the refill always beats the first
+    // post-repoint save.
+    private void reloadMigratedListsInPlace() {
+        ArrayList<SyncMessageItem> msg_list = CommonUtilities.loadMsgList(mGp);
+        synchronized (mGp.syncMessageList) {
+            mGp.syncMessageList.clear();
+            mGp.syncMessageList.addAll(msg_list);
+        }
+        if (mGp.syncMessageListAdapter != null) mGp.syncMessageListAdapter.notifyDataSetChanged();
+
+        ArrayList<SyncHistoryItem> hist_list = mUtil.loadHistoryList();
+        mGp.syncHistoryList.clear();
+        mGp.syncHistoryList.addAll(hist_list);
+        if (mGp.syncHistoryAdapter != null) mGp.syncHistoryAdapter.notifyDataSetChanged();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -2610,8 +2656,20 @@ public class ActivityMain extends AppCompatActivity {
                 // Idempotent: seals its done-marker once copied. The
                 // subsequent reloadSettingParms picks up the (possibly
                 // newly-migrated) persisted settings_mgt_dir.
-                GlobalParameters.migrateLegacyManagementDirectory(mContext);
-                reloadSettingParms();
+                if (GlobalParameters.migrateLegacyManagementDirectory(mContext)
+                        == GlobalParameters.MGT_DIR_MIGRATION_REPOINTED) {
+                    // Order matters: reloadSettingParms() refreshes
+                    // mGp.settingMgtFileDir to the repointed dir FIRST;
+                    // the list refill then reads the migrated files from
+                    // the NEW directory (the adapters hold direct
+                    // references, so the refill is in place, and the
+                    // adapter notify happens on the post-reloadScreen
+                    // instances).
+                    reloadSettingParms();
+                    reloadMigratedListsInPlace();
+                } else {
+                    reloadSettingParms();
+                }
                 if (mNtfyExternalStoragePermission!=null) mNtfyExternalStoragePermission.notifyToListener(true, null);
             } else {
                 NotifyEvent ntfy_term = new NotifyEvent(mContext);
