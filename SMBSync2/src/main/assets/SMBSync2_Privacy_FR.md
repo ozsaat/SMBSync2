@@ -87,4 +87,6 @@ Ceci est utilisé pour notifier l'utilisateur lorsque la synchronisation est ter
 ### 2.3.6.Prevent device from sleeping  
 Utilisé pour démarrer la synchronisation à partir d'une planification ou d'une application externe.  
 ### 2.3.7.Install shortcuts  
-Permet d'ajouter un raccourci de démarrage de la synchronisation sur le bureau.  
+Permet d\'ajouter un raccourci de démarrage de la synchronisation sur le bureau.  
+### 2.3.8.Alarmes et rappels (accès spécial à l\'application, Android 12 et versions ultérieures)  
+Utilisé pour démarrer les synchronisations planifiées à l\'heure exacte prévue. Si vous ne l\'accordez pas, les synchronisations planifiées s\'exécutent quand même, mais peuvent démarrer avec jusqu\'à une heure de retard environ, et SMBSync2 affiche une notification si le système ne permet pas de démarrer une synchronisation planifiée en arrière-plan.

@@ -172,7 +172,21 @@ public class SyncService extends Service {
                 stopSelf();
             }
         }
-        return START_STICKY;
+        // phase28 (targetSdk 31): START_NOT_STICKY (was START_STICKY).
+        // A sticky redelivery arrives with a NULL intent, which this
+        // onStartCommand has always treated as "no recognized action" and
+        // promptly stopped — resurrecting the process served nothing. Worse,
+        // a sticky restart COULD resurrect mid-sync state expectations with
+        // no task context: the sync request queue lives in the process
+        // GlobalWorkArea and does not survive process death, so a
+        // resurrected service can never resume the interrupted sync
+        // semantically. Restart-after-kill is handled where it belongs —
+        // the user reopening the app, or the scheduler re-arming (each
+        // timerExpired re-arms the NEXT occurrence, boot/time-change
+        // receivers re-arm after reboot). Device-verified at phase28 (see
+        // the commit's T2 rows): sync-start still works from every
+        // entry point, and a killed process no longer respawns zombie-like.
+        return START_NOT_STICKY;
     }
 
     @Override

@@ -111,9 +111,39 @@ public class SyncReceiver extends BroadcastReceiver {
                 c.startService(send_intent);
             }
         } catch(Exception e) {
-//                        e.printStackTrace();
-            log.addDebugMsg(1,"E", "startService filed, error=" + e.getMessage());
-            log.addDebugMsg(1,"E", MiscUtil.getStackTraceString(e));
+            // targetSdk 31 (phase28): a ForegroundServiceStartNotAllowedException
+            // here means this delivery carried no foreground-service-start
+            // exemption — an INEXACT alarm ("Alarms & reminders" denied, see
+            // the canScheduleExactAlarms() era-split in setTimer), or an
+            // unexpected refusal. The inherited code swallowed this failure
+            // and the scheduled sync SILENTLY DIED. Two-tier recovery now:
+            //  1. expedited JobScheduler retry (SyncJobService, API 31+ —
+            //     expedited work is the platform-sanctioned "important work
+            //     from the background" primitive at 31; platform docs:
+            //     "When targeting Android 12 or higher, foreground services
+            //     remain available to you through the corresponding
+            //     setForeground method" — WorkManager's expedited worker maps
+            //     to this same JobScheduler primitive, adopted directly to
+            //     keep the fragile dependency graph untouched).
+            //     If the enqueue/start is refused, tier 2 fires.
+            //  2. missed-schedule notification whose tap opens a visible
+            //     activity (ActivityIntentHandler), which replays THIS
+            //     scheduled sync with the same semantics — a visible
+            //     activity makes the FGS start legal by exemption.
+            // setTimer below still re-arms the NEXT occurrence, so nothing
+            // is lost beyond this one start either way.
+            log.addDebugMsg(1, "W", "startForegroundService failed (" + e.getClass().getSimpleName() +
+                    "), falling back. error=" + e.getMessage());
+            log.addDebugMsg(1, "W", MiscUtil.getStackTraceString(e));
+            if (Build.VERSION.SDK_INT >= 31 && SyncJobService.enqueue(c, schedule_name_list)) {
+                log.addDebugMsg(1, "W", "expedited fallback job enqueued for schedule=" + schedule_name_list);
+            } else {
+                try {
+                    NotificationUtil.showMissedScheduleNotification(gp, c, log, schedule_name_list);
+                } catch(Exception ne) {
+                    log.addDebugMsg(1, "W", "missed-schedule notification also failed. error=" + ne.getMessage());
+                }
+            }
         }
         String[] schedule_list=schedule_name_list.split(",");
         for (String sched_name:schedule_list) {
@@ -220,8 +250,22 @@ public class SyncReceiver extends BroadcastReceiver {
                 PendingIntent pi = PendingIntent.getBroadcast(c, 0, in, piFlags(PendingIntent.FLAG_UPDATE_CURRENT));
                 AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
                 try {
-                    if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
-                    else am.set(AlarmManager.RTC_WAKEUP, time, pi);
+                    if (Build.VERSION.SDK_INT >= 23 && canScheduleExact(c, am)) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
+                    } else if (Build.VERSION.SDK_INT >= 23) {
+                        // targetSdk 31 (phase28): "Alarms & reminders" special
+                        // app access denied — setExactAndAllowWhileIdle would
+                        // throw SecurityException. setAndAllowWhileIdle is
+                        // the sanctioned fallback (never before trigger time;
+                        // ≤1h deferral at 31+, subject to doze batching).
+                        // Its INEXACT delivery is not FGS-start-exempt, so
+                        // timerExpired() pairs with the expedited-job
+                        // fallback for that leg.
+                        log.addDebugMsg(1, "W", "Exact alarm capability not granted (canScheduleExactAlarms=false), arming inexact setAndAllowWhileIdle fallback");
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi);
+                    } else {
+                        am.set(AlarmManager.RTC_WAKEUP, time, pi);
+                    }
                 } catch(Exception e) {
                     String stm= MiscUtil.getStackTraceString(e);
                     log.addDebugMsg(1, "I", "setTimer failed. error="+e.getMessage()+"\n"+stm);
@@ -239,6 +283,21 @@ public class SyncReceiver extends BroadcastReceiver {
             return false;
         } else {
             return true;
+        }
+    }
+
+    // targetSdk 31 (phase28): SCHEDULE_EXACT_ALARM is declared, but it is a
+    // revocable special-app-access permission — on API 31+ the grant state
+    // must be probed before every exact arming (on 31 it is pre-granted for
+    // target<=31 apps; Android 14 stopped pre-granting and revocation kills
+    // the process + cancels pending exact alarms, so the probe is mandatory
+    // on every path, not cached).
+    private static boolean canScheduleExact(Context c, AlarmManager am) {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        try {
+            return am.canScheduleExactAlarms();
+        } catch(Exception e) {
+            return false;
         }
     }
 

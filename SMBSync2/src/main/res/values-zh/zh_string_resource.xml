@@ -192,6 +192,14 @@
         <string name="msgs_main_permission_all_files_access_title">允许访问所有文件</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 同步内部存储中的文件（可选还包括 SD 卡/USB 存储中的文件）。在 Android 11 及更高版本中，需要“所有文件访问权限”才能读写您要同步的文件。点按“确定”打开系统设置界面，为 SMBSync2 启用“允许管理所有文件”。</string>
         <string name="msgs_main_permission_all_files_access_not_available">未找到用于授予所有文件访问权限的系统界面。应用程序无法管理内部存储中的文件。</string>
+        <string name="msgs_schedule_exact_alarm_title">闹钟和提醒</string>
+        <string name="msgs_schedule_exact_alarm_request_msg">为了在指定的准确时间开始计划同步，SMBSync2 在 Android 12 及更高版本上需要“闹钟和提醒”特殊权限。点击确定打开系统设置界面，为 SMBSync2 启用“允许设置闹钟和提醒”。如果不授予该权限，计划同步仍会运行，但开始时间可能会延迟。</string>
+        <string name="msgs_schedule_exact_alarm_settings_not_available">未找到用于授予“闹钟和提醒”权限的系统界面。</string>
+        <string name="msgs_schedule_exact_alarm_granted">已授予“闹钟和提醒”权限。计划同步将在准确时间开始。</string>
+        <string name="msgs_schedule_exact_alarm_declined_inexact_mode">调度器在没有“闹钟和提醒”权限的情况下已启用。计划同步仍会运行，但开始时间可能会延迟。</string>
+        <string name="msgs_schedule_exact_alarm_denied_inexact_mode">未授予“闹钟和提醒”权限。计划同步仍会运行，但开始时间可能会延迟。</string>
+        <string name="msgs_schedule_missed_fg_start_notification">无法启动计划同步(%1$s)</string>
+        <string name="msgs_schedule_missed_fg_start_notification_detail">Android 不允许 SMBSync2 在后台启动计划同步(%1$s)。点击此通知立即开始。(请在系统设置中授予“闹钟和提醒”权限以避免此情况。)</string>
         <string name="msgs_main_shortcut_shortcut_added">快捷方式已添加到主屏幕。</string>
         <string name="msgs_main_sync_all_active_profiles">正在执行所有自动同步任务</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">没有同步任务。请创建一个同步任务。</string>

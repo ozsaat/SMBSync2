@@ -31,14 +31,19 @@ android {
         minSdkVersion 21
 //        targetSdkVersion 21  //Android 5.0
 //        targetSdkVersion 23  //Android 6.0
-        // phase27: the targetSdk 29 -> 30 lift (scoped storage, All-Files
-        // Access hybrid). Re-pinned DELIBERATELY here per the phase08
-        // badging gate contract — never ride it along with anything else.
-        targetSdkVersion 30
+        // phase28: the targetSdk 30 -> 31 lift (exact alarms + FGS starts).
+        // Re-pinned DELIBERATELY here per the phase08 badging gate contract
+        // — never ride it along with anything else. Lint/behavior surface
+        // activated at 31: SCHEDULE_EXACT_ALARM, expedited-job fallback,
+        // exported-attribute enforcement (ActivityMain now explicit),
+        // START_NOT_STICKY, PendingIntent mutability (already phase12).
+        targetSdkVersion 31
 
 //
         // phase27/S5: first user-visible behavioural landing — 3.0.0/288.
-        versionCode 288
+        // phase28/S5: scheduled-sync reliability is user-visible (the
+        // silent-scheduled-sync-death was a bug) — 289.
+        versionCode 289
         versionName "3.0.0"
 
         compileOptions {

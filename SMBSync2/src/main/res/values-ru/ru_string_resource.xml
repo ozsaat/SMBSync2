@@ -192,6 +192,14 @@
         <string name="msgs_main_permission_all_files_access_title">Разрешить Доступ ко Всем Файлам</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 синхронизирует файлы во внутренней памяти (и, при необходимости, на SD-карте/USB-носителе). В Android 11 и новее для чтения и записи синхронизируемых файлов требуется разрешение «Доступ ко всем файлам». Нажмите ОК, чтобы открыть системный экран и включить «Разрешить управление всеми файлами» для SMBSync2.</string>
         <string name="msgs_main_permission_all_files_access_not_available">Системный экран для предоставления доступа ко всем файлам не найден. Приложение не может управлять файлами во внутренней памяти.</string>
+        <string name="msgs_schedule_exact_alarm_title">Будильники и напоминания</string>
+        <string name="msgs_schedule_exact_alarm_request_msg">Чтобы запускать синхронизацию по расписанию точно в указанное время, SMBSync2 требует специальное разрешение «Будильники и напоминания» на Android 12 и новее. Нажмите OK, чтобы открыть экран системы и включить «Разрешить настройку будильников и напоминаний» для SMBSync2. Если не предоставить его, синхронизация по расписанию всё равно будет выполняться, но время начала может быть задержано.</string>
+        <string name="msgs_schedule_exact_alarm_settings_not_available">Экран системы для предоставления разрешения «Будильники и напоминания» не найден.</string>
+        <string name="msgs_schedule_exact_alarm_granted">Разрешение «Будильники и напоминания» предоставлено. Синхронизация по расписанию начинается точно в указанное время.</string>
+        <string name="msgs_schedule_exact_alarm_declined_inexact_mode">Планировщик включён без разрешения «Будильники и напоминания». Синхронизация по расписанию всё равно выполняется, но время начала может быть задержано.</string>
+        <string name="msgs_schedule_exact_alarm_denied_inexact_mode">Разрешение «Будильники и напоминания» не предоставлено. Синхронизация по расписанию всё равно выполняется, но время начала может быть задержано.</string>
+        <string name="msgs_schedule_missed_fg_start_notification">Не удалось запустить синхронизацию по расписанию (%1$s)</string>
+        <string name="msgs_schedule_missed_fg_start_notification_detail">Android не позволил SMBSync2 запустить синхронизацию по расписанию (%1$s) в фоновом режиме. Нажмите это уведомление, чтобы запустить её сейчас. (Предоставьте разрешение «Будильники и напоминания» в настройках системы, чтобы этого не происходило.)</string>
         <string name="msgs_main_shortcut_shortcut_added">Ярлык добавлен на домашний экран.</string>
         <string name="msgs_main_sync_all_active_profiles">Выполнить все задачи, настроенные для автоматической синхронизации.</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Нет доступных задач синхронизации для выполнения. Пожалуйста, создайте задачу синхронизации.</string>

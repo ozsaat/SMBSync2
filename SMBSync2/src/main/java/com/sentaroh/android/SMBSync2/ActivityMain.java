@@ -26,6 +26,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -1570,6 +1571,19 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
+                if (!mGp.settingScheduleSyncEnabled && Build.VERSION.SDK_INT >= 31 && !canScheduleExactAlarmsSafe()) {
+                    // phase28 (targetSdk 31): enabling the scheduler needs
+                    // "Alarms & reminders" special app access — show the
+                    // in-app rationale, then deep-link to the system screen
+                    // (ACTION_REQUEST_SCHEDULE_EXACT_ALARM). The grant has no
+                    // callback: onActivityResult re-checks and, once
+                    // granted, completes the enable here. Denial keeps the
+                    // scheduler armed inexact (setAndAllowWhileIdle fallback
+                    // in SyncReceiver.setTimer) — schedules still fire, just
+                    // not to-the-minute.
+                    showRequestExactAlarmPermission();
+                    return;
+                }
                 mGp.setScheduleEnabled(mContext, !mGp.settingScheduleSyncEnabled);
                 invalidateOptionsMenu();
                 setScheduleTabMessage();
@@ -1583,6 +1597,67 @@ public class ActivityMain extends AppCompatActivity {
         if (mGp.settingScheduleSyncEnabled) msg=mContext.getString(R.string.msgs_schedule_list_edit_confirm_scheduler_to_disabled);
         else msg=mContext.getString(R.string.msgs_schedule_list_edit_confirm_scheduler_to_enabled);
         mCommonDlg.showCommonDialog(true,"W",msg,"",ntfy);
+    }
+
+    // phase28: result code for the Alarms-and-reminders settings deep-link —
+    // the system grants no callback for SCHEDULE_EXACT_ALARM, so the flow
+    // re-checks canScheduleExactAlarms() in onActivityResult.
+    private final int REQUEST_SCHEDULE_EXACT_ALARM_SETTINGS = 3;
+
+    private boolean canScheduleExactAlarmsSafe() {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        try {
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            return am != null && am.canScheduleExactAlarms();
+        } catch(Exception e) {
+            return false;
+        }
+    }
+
+    private void showRequestExactAlarmPermission() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                try {
+                    Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:"+getPackageName()));
+                    startActivityForResult(intent, REQUEST_SCHEDULE_EXACT_ALARM_SETTINGS);
+                } catch (ActivityNotFoundException e) {
+                    // ROMs without the per-app screen — fall back to the
+                    // app-details screen (same recovery shape as the
+                    // phase27 All-Files-Access flow).
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:"+getPackageName()));
+                        startActivityForResult(intent, REQUEST_SCHEDULE_EXACT_ALARM_SETTINGS);
+                    } catch (ActivityNotFoundException e2) {
+                        mUtil.addLogMsg("W", mContext.getString(R.string.msgs_schedule_exact_alarm_settings_not_available));
+                    }
+                }
+            }
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+                // User declined the deep-link — enable anyway: the scheduler
+                // runs on the inexact fallback (setAndAllowWhileIdle), with
+                // schedules delivered up to ~1h late, and SyncReceiver's
+                // expedited/notification fallbacks covering the FGS-start
+                // refusal on that leg.
+                mUtil.addLogMsg("I", mContext.getString(R.string.msgs_schedule_exact_alarm_declined_inexact_mode));
+                enableSchedulerAfterExactAlarmCheck();
+            }
+        });
+        mUtil.showCommonDialog(false, "W",
+                mContext.getString(R.string.msgs_schedule_exact_alarm_title),
+                mContext.getString(R.string.msgs_schedule_exact_alarm_request_msg), ntfy);
+    }
+
+    private void enableSchedulerAfterExactAlarmCheck() {
+        mGp.setScheduleEnabled(mContext, true);
+        invalidateOptionsMenu();
+        setScheduleTabMessage();
+        ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
+        ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
     }
 
     private void addShortcut() {
@@ -2686,6 +2761,20 @@ public class ActivityMain extends AppCompatActivity {
                 mUtil.showCommonDialog(false, "W",
                         mContext.getString(R.string.msgs_main_permission_external_storage_title),
                         mContext.getString(R.string.msgs_main_permission_external_storage_denied_msg), ntfy_term);
+            }
+        } else if (requestCode == REQUEST_SCHEDULE_EXACT_ALARM_SETTINGS) {
+            // phase28 (targetSdk 31): returning from the Alarms-and-reminders
+            // system screen — no grant callback exists, so re-check and
+            // complete the pending scheduler enable. Denial is survivable
+            // (inexact setAndAllowWhileIdle mode); the state message says so.
+            mUtil.addDebugMsg(1, "I", "Return from Alarms and reminders settings.");
+            if (!mGp.settingScheduleSyncEnabled) {
+                if (canScheduleExactAlarmsSafe()) {
+                    mUtil.addLogMsg("I", mContext.getString(R.string.msgs_schedule_exact_alarm_granted));
+                } else {
+                    mUtil.addLogMsg("W", mContext.getString(R.string.msgs_schedule_exact_alarm_denied_inexact_mode));
+                }
+                enableSchedulerAfterExactAlarmCheck();
             }
         } else if (requestCode == 0) {
             mUtil.addDebugMsg(1, "I", "Return from Settings.");

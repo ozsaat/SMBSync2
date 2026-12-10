@@ -192,6 +192,14 @@
         <string name="msgs_main_permission_all_files_access_title">Allow Access to All Files</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 synchronizes files in the internal storage (and optionally in the SDCARD/USB storage). On Android 11 and later, it needs the "All files access" permission to read and write the files you synchronize. Tap OK to open the system screen and enable "Allow access to manage all files" for SMBSync2.</string>
         <string name="msgs_main_permission_all_files_access_not_available">The system screen for granting access to all files was not found. The application cannot manage the files in the internal storage.</string>
+        <string name="msgs_schedule_exact_alarm_title">Alarms &amp; reminders</string>
+        <string name="msgs_schedule_exact_alarm_request_msg">To start scheduled syncs at the exact specified time, SMBSync2 needs the "Alarms &amp; reminders" special permission on Android 12 and later. Tap OK to open the system screen and enable "Allow setting alarms and reminders" for SMBSync2. If you do not grant it, scheduled syncs still run, but their start time can be delayed.</string>
+        <string name="msgs_schedule_exact_alarm_settings_not_available">The system screen for granting the "Alarms &amp; reminders" permission was not found.</string>
+        <string name="msgs_schedule_exact_alarm_granted">The "Alarms &amp; reminders" permission was granted. Scheduled syncs start at the exact time.</string>
+        <string name="msgs_schedule_exact_alarm_declined_inexact_mode">The scheduler was enabled without the "Alarms &amp; reminders" permission. Scheduled syncs still run, but the start time can be delayed.</string>
+        <string name="msgs_schedule_exact_alarm_denied_inexact_mode">The "Alarms &amp; reminders" permission is not granted. Scheduled syncs still run, but the start time can be delayed.</string>
+        <string name="msgs_schedule_missed_fg_start_notification">Scheduled sync could not be started (%1$s)</string>
+        <string name="msgs_schedule_missed_fg_start_notification_detail">Android did not allow SMBSync2 to start the scheduled sync (%1$s) in the background. Tap this notification to start it now. (Grant the "Alarms &amp; reminders" permission in the system settings to prevent this.)</string>
         <string name="msgs_main_shortcut_shortcut_added">Shortcut added to home screen.</string>
         <string name="msgs_main_sync_all_active_profiles">Executing all Auto Sync tasks</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">No sync tasks available for execution. Please create a sync task.</string>

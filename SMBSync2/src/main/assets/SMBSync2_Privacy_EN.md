@@ -88,3 +88,5 @@ Used to notify the user when synchronization is finished.
 Used to start synchronization from a schedule or external app.  
 ### 2.3.7.Install shortcuts  
 Used to add sync start shortcuts to the desktop.  
+### 2.3.8.Alarms &amp; reminders (special app access, Android 12 and later)  
+Used to start scheduled syncs at the exact scheduled time. If you do not grant it, scheduled syncs still run but may start up to about one hour late, and SMBSync2 shows a notification if the system does not allow a scheduled sync to start in the background.

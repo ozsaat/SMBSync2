@@ -34,9 +34,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 ## Environment pins (the frozen toolchain)
 
 - The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
-  KGP 2.3.20 · compileSdk 34 · targetSdk 29** (lifted from the upstream-frozen
+  KGP 2.3.20 · compileSdk 34 · targetSdk 31** (lifted from the upstream-frozen
   JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2; the Kotlin floor is
-  phase13). Source `scripts/env.sh`
+  phase13; the SDK floor is phases 27/28: 29→30→31). Source `scripts/env.sh`
   before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
   (e.g. the machine default 21) breaks the pinned-build reproducibility.
   Kotlin verification tooling: ktlint-cli 1.8.0 (sha256-pinned inside
@@ -102,19 +102,25 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   `android:exported` (phase11 IPC hardening raised the count from 4 to
   6: SyncReceiver + SystemEventReceiver unexported, ActivityIntentHandler
   + both shortcut activities exported; the FileProvider was already
-  unexported). Remaining debt: `ActivityMain` (MAIN/LAUNCHER, implicit)
-  and the unfiltered activities (ActivitySettings/ActivityPasswordSettings
-  /ActivityNotification — no filter ⇒ exported=false by default, but not
-  yet explicit). Android 12+ install enforcement makes every
-  filter-carrying component need the attribute; don't refactor the
-  manifest casually — the residue is phase28 SDK-31 work with the security
-  lens on. Note: the shortcut activities stay `exported="true"` BY
-  DECISION (legacy INSTALL_SHORTCUT protocol needs launcher-uid
-  startActivity; unexported would break legacy-created shortcuts) —
-  recorded with the phase11 commit; do not "fix" them without re-opening
-  that decision.
-- **Storage-era code paths**: targetSdk 29 today; any storage code
-  touched must remain era-consistent (no API calls requiring >29
+  unexported). Phase28 (targetSdk 31) closed the ActivityMain residue
+  (MAIN/LAUNCHER, now explicit `exported="true"` — target 31 makes the
+  attribute a hard build requirement for filter-carrying components).
+  Remaining debt: the unfiltered activities (ActivitySettings/
+  ActivityPasswordSettings/ActivityNotification — no filter ⇒
+  exported=false by default, but not yet explicit) and the
+  `values/utilities_aar_exit_ids.xml` sweep (phase32). Also phase28-added:
+  `SyncJobService` (expedited-JobScheduler fallback for refused
+  scheduled-sync FGS starts; unexported, BIND_JOB_SERVICE) and the
+  `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` action on
+  SystemEventReceiver (system-sent protected action). Don't refactor the
+  manifest casually. Note: the shortcut activities stay
+  `exported="true"` BY DECISION (legacy INSTALL_SHORTCUT protocol needs
+  launcher-uid startActivity; unexported would break legacy-created
+  shortcuts) — recorded with the phase11 commit; do not "fix" them
+  without re-opening that decision.
+- **Storage-era code paths**: targetSdk 31 today (29→30 scoped storage at
+  phase27, 30→31 alarms+FGS at phase28); any storage code
+  touched must remain era-consistent (no API calls requiring >31
   guarded incorrectly). targetSdk changes are Phase 3, never ride along.
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the

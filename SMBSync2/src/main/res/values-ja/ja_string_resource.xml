@@ -192,6 +192,14 @@
         <string name="msgs_main_permission_all_files_access_title">すべてのファイルへのアクセス許可</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2は内部ストレージ(SDCARD/USBメディアはオプション)のファイルを同期します。Android 11以降では、同期対象のファイルを読み書きするために「すべてのファイルへのアクセス」許可が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「すべてのファイルを管理」を許可してください。</string>
         <string name="msgs_main_permission_all_files_access_not_available">すべてのファイルへのアクセスを許可するためのシステム画面が見つかりませんでした。アプリケーションは内部ストレージのファイルを管理できません。</string>
+        <string name="msgs_schedule_exact_alarm_title">アラームとリマインダー</string>
+        <string name="msgs_schedule_exact_alarm_request_msg">指定した時刻に正確にスケジュール同期を開始するために、SMBSync2はAndroid 12以降で「アラームとリマインダー」の特別な権限が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「アラームとリマインダーの設定を許可」を有効にしてください。許可しない場合でもスケジュール同期は実行されますが、開始時刻が遅れることがあります。</string>
+        <string name="msgs_schedule_exact_alarm_settings_not_available">「アラームとリマインダー」権限を許可するためのシステム画面が見つかりませんでした。</string>
+        <string name="msgs_schedule_exact_alarm_granted">「アラームとリマインダー」権限が許可されました。スケジュール同期は指定時刻に開始されます。</string>
+        <string name="msgs_schedule_exact_alarm_declined_inexact_mode">「アラームとリマインダー」権限なしでスケジューラーが有効になりました。スケジュール同期は実行されますが、開始時刻が遅れることがあります。</string>
+        <string name="msgs_schedule_exact_alarm_denied_inexact_mode">「アラームとリマインダー」権限が許可されていません。スケジュール同期は実行されますが、開始時刻が遅れることがあります。</string>
+        <string name="msgs_schedule_missed_fg_start_notification">スケジュール同期を開始できませんでした(%1$s)</string>
+        <string name="msgs_schedule_missed_fg_start_notification_detail">Androidはバックグラウンドでのスケジュール同期(%1$s)の開始を許可しませんでした。この通知をタップすると今すぐ開始できます。(これを防ぐには、システム設定で「アラームとリマインダー」権限を許可してください。)</string>
         <string name="msgs_main_shortcut_shortcut_added">ホームスクリーンにショートカットを追加しました。</string>
         <string name="msgs_main_sync_all_active_profiles">自動同期タスクを同期します。</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">同期タスクが存在していないため同期できません。同期タスクを作成してください。</string>

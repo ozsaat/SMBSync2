@@ -25,20 +25,40 @@
    	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage"/>
    	
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+   	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+   	<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+
+    <!-- phase28 (targetSdk 31): exact-alarm capability for the scheduler.
+         Declaring SCHEDULE_EXACT_ALARM is REQUIRED to keep calling
+         setExactAndAllowWhileIdle() on API 31+ — without it every
+         scheduled-sync arming throws SecurityException. It is a
+         special-app-access permission: granted by default for target<=31
+         on API 31-33 devices (revocable by the user in "Alarms &
+         reminders"; Android 14 stopped pre-granting for target 33+), so
+         SyncReceiver.setTimer era-splits on
+         AlarmManager.canScheduleExactAlarms() and falls back to
+         setAndAllowWhileIdle() when denied — the inexact delivery then
+         runs the sync through the expedited-JobScheduler fallback
+         (SyncReceiver.enqueueExpeditedFallback) because an inexact alarm
+         broadcast is NOT exempt from the target-31 background
+         foreground-service-start restriction, unlike exact-alarm
+         delivery. USE_EXACT_ALARM is deliberately NOT declared (Play
+         policy-limited, non-revocable; this is a personal-sideload
+         app but the broader-use flag buys nothing). -->
+   	<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
     
-    <!--android:icon="@drawable/smbsync"-->
-    <!--android:roundIcon="@mipmap/ic_launcher"-->
+        <!--android:icon="@drawable/smbsync"-->
+        <!--android:roundIcon="@mipmap/ic_launcher"-->
     <application
         android:icon="@drawable/smbsync"
         android:label="@string/app_name"
         android:theme="@style/Main"
         android:largeHeap="true"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         >
         <!-- phase11 IPC split: SyncReceiver keeps ONLY the private scheduler
              actions and is NOT exported (explicit in-app senders + alarm
@@ -58,7 +78,13 @@
         <!-- phase11 IPC split: system broadcasts moved here. android:exported
              is false because the system (the only legitimate sender of these
              protected actions) delivers to unexported receivers; third-party
-             sends of e.g. ACTION_TIME_SET no longer reach app code. -->
+             sends of e.g. ACTION_TIME_SET no longer reach app code.
+             phase28: ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+             (API 31+, system-sent) re-arms the scheduler right after the
+             user grants/denies "Alarms & reminders" — the platform-recommended
+             pattern (docs: "reschedules any exact alarms... similar to
+             ACTION_BOOT_COMPLETED"). setTimer era-splits on
+             canScheduleExactAlarms() so the deny case arms inexact. -->
         <receiver
     	    android:name="com.sentaroh.android.SMBSync2.SystemEventReceiver"
     	    android:label="SystemEventReceiver"
@@ -69,6 +95,7 @@
  				<action android:name="android.intent.action.TIMEZONE_CHANGED"/>
  				<action android:name="android.intent.action.TIME_SET"/>
  				<action android:name="android.intent.action.PACKAGE_REPLACED" />
+				<action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
 			</intent-filter>
 			
 <!--			<intent-filter>-->
@@ -91,9 +118,18 @@
 
 		</receiver>
 
+        <!-- phase28 (targetSdk 31): Android 12+ install enforcement requires
+             an explicit android:exported on EVERY intent-filter-carrying
+             component. This is the known phase11 residue (AGENTS.md
+             "Remaining debt: ActivityMain"); with targetSdk 31 the build
+             hard-errors without it. MAIN/LAUNCHER => true. The
+             unfiltered activities (ActivitySettings/ActivityPasswordSettings
+             /ActivityNotification) default exported=false WITHOUT the
+             attribute, so they stay attribute-less by decision, as before. -->
         <activity
             android:label="@string/app_name"
             android:name="com.sentaroh.android.SMBSync2.ActivityMain"
+            android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale"
             android:screenOrientation="unspecified" 
@@ -162,6 +198,15 @@
         </activity>
 
         <service android:name="com.sentaroh.android.SMBSync2.SyncService"/>
+
+        <!-- phase28 (targetSdk 31): expedited JobScheduler retry leg for a
+             scheduled sync whose alarm-broadcast FGS start was refused
+             (inexact delivery, "Alarms & reminders" denied). System-bound
+             only; no intent filter, not exported. -->
+        <service
+            android:name="com.sentaroh.android.SMBSync2.SyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
 
         <activity 
 	        android:name="com.sentaroh.android.SMBSync2.ShortcutAutoSync"

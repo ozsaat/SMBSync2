@@ -285,6 +285,79 @@ public class NotificationUtil {
         }
     }
 
+    // targetSdk 31 (phase28): tier-2 recovery for a scheduled sync whose
+    // foreground-service start was refused (inexact alarm delivery after the
+    // user denied "Alarms & reminders", expedited-job fallback also
+    // unavailable). Without this, the inherited catch silently killed the
+    // scheduled sync. The tap opens ActivityIntentHandler — a VISIBLE
+    // activity, which is exempt from the background FGS-start restriction —
+    // replaying this scheduled sync with the same action+extras, so the
+    // full scheduled-sync semantics (Wi-Fi options, per-schedule task
+    // selection) run through the ordinary service start path.
+    final static public void showMissedScheduleNotification(GlobalParameters gwa, Context c,
+                                                            LogUtil log,
+                                                            String schedule_name_list) {
+        String msg = c.getString(R.string.msgs_schedule_missed_fg_start_notification, schedule_name_list);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(c);
+        builder.setOngoing(false)
+                .setAutoCancel(true)
+                .setSmallIcon(gwa.notificationSmallIcon)
+                .setContentTitle(c.getString(R.string.app_name))
+                .setContentText(msg)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(
+                        c.getString(R.string.msgs_schedule_missed_fg_start_notification_detail, schedule_name_list)))
+                .setWhen(System.currentTimeMillis())
+        ;
+        // Channel + manager bootstrap for a receiver/job-spawned process:
+        // neither initNotification() (manager + channels) nor
+        // SyncService.onCreate has run there on a fresh process. Posting to
+        // a nonexistent channel silently drops at 26+ (found by the phase28
+        // T2 drill: numPostedByApp stayed 0). Channel creation mirrors
+        // initNotification WITHOUT its delete+recreate (creating an existing
+        // channel is a no-op — never destroys user channel settings).
+        NotificationManager nm = gwa.notificationManager;
+        if (nm == null) {
+            nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            gwa.notificationManager = nm;
+        }
+        if (nm == null) {
+            log.addDebugMsg(1, "W", "showMissedScheduleNotification: no NotificationManager, cannot notify");
+            return;
+        }
+        if (Build.VERSION.SDK_INT>=26) {
+            builder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
+            NotificationChannel def_ch = new NotificationChannel(
+                    NOTIFICATION_CHANNEL_DEFAULT,
+                    "SMBSync2",
+                    NotificationManager.IMPORTANCE_DEFAULT
+            );
+            def_ch.enableLights(false);
+            def_ch.setSound(null,null);
+            def_ch.enableVibration(false);
+            def_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+            nm.createNotificationChannel(def_ch);
+        }
+        // Replay through ActivityIntentHandler with the ORIGINAL scheduler
+        // action + schedule-names extra (explicit component — bypasses the
+        // activity's public intent filter, which only carries the documented
+        // ACTION_START_SYNC/ACTION_AUTO_SYNC surface). The handler
+        // forwards action+extras to SyncService verbatim, so the tap runs
+        // startSyncByScheduler with THIS schedule's full semantics; and
+        // because the handler is a visible activity when tapped, its
+        // startForegroundService is exempt from the background-FGS-start
+        // restriction that killed the original alarm-side start.
+        Intent replay_intent = new Intent(c, ActivityIntentHandler.class);
+        replay_intent.setAction(ScheduleConstants.SCHEDULER_INTENT_TIMER_EXPIRED);
+        replay_intent.putExtra(ScheduleConstants.SCHEDULER_SCHEDULE_NAME_KEY, schedule_name_list);
+        PendingIntent replay_pi = PendingIntent.getActivity(c, 0, replay_intent,
+                piFlags(PendingIntent.FLAG_UPDATE_CURRENT));
+        builder.setContentIntent(replay_pi);
+        if (isNotificationEnabled(gwa)) {
+            nm.notify(R.string.app_name, builder.build());
+            log.addDebugMsg(1, "W", "showMissedScheduleNotification issued, schedules="+schedule_name_list);
+        }
+    }
+
     final static public void clearNotification(GlobalParameters gwa, CommonUtilities util) {
         try {
             gwa.notificationManager.cancelAll();

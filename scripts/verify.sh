@@ -92,7 +92,7 @@ FINGERPRINTS="scripts/lib-fingerprints.txt"
 # anti-ride-along gate). Deliberately re-pinned inside phases 27/28/29,
 # and NOWHERE ELSE. Editing these values anywhere else is a gate
 # weakening that must fail review.
-PINNED_TARGET_SDK=30
+PINNED_TARGET_SDK=31
 PINNED_MIN_SDK=21
 
 LAYER=""

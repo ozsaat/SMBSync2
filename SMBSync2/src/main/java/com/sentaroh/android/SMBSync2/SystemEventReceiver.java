@@ -51,5 +51,4 @@ public class SystemEventReceiver extends BroadcastReceiver {
         String action = received_intent.getAction();
         if (action != null) SyncReceiver.onSystemEvent(c, action);
     }
-
 }

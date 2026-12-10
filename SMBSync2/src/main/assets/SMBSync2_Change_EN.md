@@ -1,3 +1,9 @@
+#### 2026-12-10 Ver3.0.0 (289)
+
+- Fixed: on Android 12 and later, scheduled syncs could silently fail to start when the app was in the background. If a scheduled sync cannot start in the background, a notification is now shown that starts the sync when tapped.
+- The app now requests the "Alarms &amp; reminders" permission (Android 12 and later) so scheduled syncs start at the exact scheduled time. If the permission is not granted, scheduled syncs still run but may start up to about one hour late, and the app explains this when enabling the schedule. (The system may also stop pre-granting this permission after restoring data to a new device or on newer Android versions.)
+- When the app's process is killed by the system while a sync runs, the sync service no longer restarts automatically with an empty state; the scheduler keeps working and the next scheduled sync runs at its time.
+
 #### 2026-12-09 Ver3.0.0
 
 - Storage model updated for Android 11 and later: SMBSync2 now requests the "All files access" (manage external storage) permission instead of the legacy storage permission, so it can keep synchronizing files in the internal storage. The first screen shown after the update explains and links to the system setting.
