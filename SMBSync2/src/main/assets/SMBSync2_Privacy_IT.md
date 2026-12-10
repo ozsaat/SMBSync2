@@ -88,5 +88,5 @@ Questo è usato per notificare all'utente quando la sincronizzazione è finita.
 Utilizzato per avviare la sincronizzazione da una pianificazione o da un'applicazione esterna.  
 ### 2.3.7.Install shortcuts  
 Utilizzato per aggiungere un collegamento di avvio della sincronizzazione al desktop.  
-### 2.3.8.Sveglie e promemoria (accesso speciale dell\'app, Android 12 e versioni successive)  
-Utilizzato per avviare le sincronizzazioni pianificate all\'ora esatta prevista. Se non lo concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma possono partire con fino a circa un\'ora di ritardo, e SMBSync2 mostra una notifica se il sistema non consente di avviare una sincronizzazione pianificata in background.
+### 2.3.8.Sveglie e promemoria (accesso speciale dell'app, Android 12 e versioni successive)  
+Utilizzato per avviare le sincronizzazioni pianificate all'ora esatta prevista. Se non lo concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma possono partire con fino a circa un'ora di ritardo, e SMBSync2 mostra una notifica se il sistema non consente di avviare una sincronizzazione pianificata in background.
