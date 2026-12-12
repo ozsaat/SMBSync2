@@ -125,6 +125,9 @@ public class ApplicationPasswordUtil {
 
         final Dialog dialog = new Dialog(mActivity, gp.applicationTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // phase30 credential-surface hardening: no screenshots/recents
+        // thumbnails of a password dialog
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.setContentView(R.layout.password_input_dlg);
 
@@ -282,6 +285,9 @@ public class ApplicationPasswordUtil {
                                                   final CommonUtilities mUtil, final String title, final NotifyEvent ntfy_create) {
         final Dialog dialog = new Dialog(mActivity, gp.applicationTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // phase30 credential-surface hardening: no screenshots/recents
+        // thumbnails of a password dialog
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.setContentView(R.layout.password_input_dlg);
 

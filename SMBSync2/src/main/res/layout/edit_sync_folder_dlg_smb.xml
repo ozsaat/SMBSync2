@@ -155,6 +155,8 @@
                     android:layout_weight="1"
                     android:hint="@string/msgs_profile_edit_sync_folder_dlg_remote_smb_password"
                     android:inputType="textPassword"
+                    android:autofillHints="password"
+                    android:imeOptions="flagNoPersonalizedLearning"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
             </LinearLayout>
 

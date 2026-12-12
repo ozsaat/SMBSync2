@@ -47,6 +47,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.StrictMode;
 import android.os.storage.StorageVolume;
@@ -57,7 +58,6 @@ import androidx.core.content.FileProvider;
 import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
-import android.text.ClipboardManager;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -654,8 +654,15 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 android.content.ClipboardManager cm=(android.content.ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData cd=cm.getPrimaryClip();
-                cm.setPrimaryClip(ClipData.newPlainText("SMBSync2 storage info", tv_msg.getOriginalText().toString()));
+                // phase30 credential-surface hardening: system info
+                // carries storage paths — sensitive clip on 33+
+                ClipData cd=ClipData.newPlainText("SMBSync2 storage info", tv_msg.getOriginalText().toString());
+                if (Build.VERSION.SDK_INT >= 33) {
+                    cd.getDescription().setExtras(new PersistableBundle());
+                    cd.getDescription().getExtras().putBoolean(
+                            android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
+                }
+                cm.setPrimaryClip(cd);
                 CommonUtilities.showToastMessageLong(mActivity, mContext.getString(R.string.msgs_info_storage_copy_completed));
             }
         });
@@ -4120,7 +4127,6 @@ public class ActivityMain extends AppCompatActivity {
     // the strip-era copy handler body (verbatim semantics; called from
     // the CAB menu)
     private void copyHistorySelectionToClipboard() {
-        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         StringBuilder out = new StringBuilder(256);
         for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
             if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
@@ -4144,7 +4150,22 @@ public class ActivityMain extends AppCompatActivity {
                 out.append("\n").append(hli.sync_error_text);
             }
         }
-        if (out.length() > 0) cm.setText(out);
+        // phase30 credential-surface hardening: history rows can carry
+        // paths/IPs — mark the clip sensitive on 33+ so it is not
+        // persisted/shown in the clipboard preview UI
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (out.length() > 0) {
+            if (Build.VERSION.SDK_INT >= 33) {
+                ClipData cd = ClipData.newPlainText("SMBSync2 history", out.toString());
+                cd.getDescription().setExtras(new PersistableBundle());
+                cd.getDescription().getExtras().putBoolean(
+                        android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
+                cm.setPrimaryClip(cd);
+            } else {
+                cm.setText(out);
+            }
+        }
         CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_history_copy_completed));
         mGp.syncHistoryAdapter.setAllItemChecked(false);
         mGp.syncHistoryAdapter.setShowCheckBox(false);

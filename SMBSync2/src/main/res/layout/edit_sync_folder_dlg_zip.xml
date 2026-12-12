@@ -151,6 +151,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ems="10"
+                android:autofillHints="password"
+                android:imeOptions="flagNoPersonalizedLearning"
                 android:inputType="textPassword" />
         </LinearLayout>
         <LinearLayout
@@ -171,6 +173,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ems="10"
+                android:autofillHints="password"
+                android:imeOptions="flagNoPersonalizedLearning"
                 android:inputType="textPassword" />
         </LinearLayout>
 

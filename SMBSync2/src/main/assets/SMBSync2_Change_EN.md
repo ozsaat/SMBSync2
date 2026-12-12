@@ -1,3 +1,12 @@
+#### 2026-12-12 Ver3.1.0 (291)
+
+- The main screen was redesigned around the standard Android patterns. The four tabs became three: the message list moved into the History tab, and the History/Message items now use the standard long-press multi-selection (contextual action bar) instead of the bottom button strips. The task and schedule lists also use long-press multi-selection; "Add sync task" and "Add schedule" moved into the menu at the top right.
+- The menu was simplified: items that belong to the app's information page (battery optimization, system info, database maintenance, storage selection) moved into the "About SMBSync2" dialog, and the About page now shows the help, license and privacy documents on a single page.
+- Removed the "terminate application" menu item (Android manages the process; the sync service and scheduler continue to work).
+- Password dialogs and the password settings screen are now protected against screenshots and the recent-apps preview; password fields support password managers and no longer feed the keyboard's learning dictionary.
+- Copied history rows and system info are marked as sensitive content on Android 13 and later, so the clipboard preview does not show them.
+- Internal maintenance: unused resources were removed and the progress displays were consolidated; no functional changes to the synchronization itself.
+
 #### 2026-12-12 Ver3.0.0 (290)
 
 - Prepared for Android 13 and later: SMBSync2 now asks for the notification permission once, at the first start, and again whenever you enable the schedule. If you deny it, syncs and schedules still run, but no notifications are shown. (On older Android versions notifications work as before, no permission is asked.)

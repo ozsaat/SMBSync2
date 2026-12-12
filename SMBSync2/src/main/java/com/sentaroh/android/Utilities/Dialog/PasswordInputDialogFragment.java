@@ -12,6 +12,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
@@ -172,6 +173,9 @@ public class PasswordInputDialogFragment extends DialogFragment {
         this.mDialog = new Dialog(this.getActivity(),
                 ThemeUtil.getAppTheme(this.getActivity()));
         this.mDialog.requestWindowFeature(1);
+        // phase30 credential-surface hardening: no screenshots/recents
+        // thumbnails of a password dialog
+        this.mDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         this.mDialog.getWindow().setSoftInputMode(16);
         this.mDialog.setCanceledOnTouchOutside(false);
         if (!this.terminateRequired) {

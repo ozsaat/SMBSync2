@@ -31,6 +31,7 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.LinearLayout;
@@ -67,6 +68,9 @@ public class ActivityPasswordSettings extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // phase30 credential-surface hardening: the password-settings
+        // screen shows/accepts app-password material
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         mActivity = ActivityPasswordSettings.this;
         mContext = mActivity;
         mGp= GlobalWorkArea.getGlobalParameters(mContext);
