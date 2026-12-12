@@ -553,7 +553,6 @@
         <string name="msgs_smbsync_ui_settings_language_changed_restart_later">稍后重启</string>
         <string name="msgs_smbsync_ui_settings_language_changed_restart_immediate">重新开始</string>
         <string name="msgs_smbsync_main_start">应用程序已启动。</string>
-        <string name="msgs_smnsync_main_kill_application">退出程序吗？</string>
         <string name="msgs_specify_task_name">请指定任务名称</string>
         <string name="msgs_tab_name_history">历史</string>
         <string name="msgs_tab_name_schedule">计划</string>
@@ -598,7 +597,6 @@
         <string name="msgs_menu_about">关于SMBSync2</string>
         <string name="msgs_menu_settings">设置</string>
         <string name="msgs_menu_housekeep">数据库维护</string>
-        <string name="msgs_menu_kill">结束应用程序</string>
         <string name="msgs_menu_add_shortcut">添加快捷方式</string>
         <string name="msgs_menu_list_storage_info">系统信息</string>
         <string name="msgs_menu_show_battery_optimization_screen">电池优化</string>

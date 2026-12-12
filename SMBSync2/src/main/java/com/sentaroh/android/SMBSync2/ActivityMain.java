@@ -1573,10 +1573,6 @@ public class ActivityMain extends AppCompatActivity {
             case R.id.menu_top_edit_force_usb_uuid_list:
                 EditUsbUuidList eu=new EditUsbUuidList(mActivity, mUtil);
                 return true;
-            case R.id.menu_top_kill:
-                killTerminateApplication();
-                setContextButtonNormalMode();
-                return true;
             case R.id.menu_top_housekeep:
                 houseKeepManagementFile();
                 return true;
@@ -2431,33 +2427,6 @@ public class ActivityMain extends AppCompatActivity {
 //		mUtil.addLogMsg("I",mContext.getString(R.string.msgs_smbsync_main_end));
         isTaskTermination = true; // exit cleanly
         finish();
-    }
-
-    private void killTerminateApplication() {
-
-        final NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
-//				terminateApplication();
-                deleteTaskData();
-                LogUtil.flushLog(mContext, mGp);
-                android.os.Process.killProcess(android.os.Process.myPid());
-            }
-
-            @Override
-            public void negativeResponse(Context c, Object[] o) {
-            }
-        });
-        Handler hndl = new Handler();
-        hndl.post(new Runnable() {
-            @Override
-            public void run() {
-                LogUtil.flushLog(mContext, mGp);
-                mUtil.showCommonDialog(true, "W",
-                        mContext.getString(R.string.msgs_smnsync_main_kill_application), "", ntfy);
-            }
-        });
     }
 
     private void reloadSettingParms() {

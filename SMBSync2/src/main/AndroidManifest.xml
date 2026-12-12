@@ -152,16 +152,17 @@
              an explicit android:exported on EVERY intent-filter-carrying
              component. This is the known phase11 residue (AGENTS.md
              "Remaining debt: ActivityMain"); with targetSdk 31 the build
-             hard-errors without it. MAIN/LAUNCHER => true. The
-             unfiltered activities (ActivitySettings/ActivityPasswordSettings
-             /ActivityNotification) default exported=false WITHOUT the
+             hard-errors without it.              MAIN/LAUNCHER => true. The
+             unfiltered activities (ActivitySettings/ActivityPasswordSettings)
+             default exported=false WITHOUT the
              attribute, so they stay attribute-less by decision, as before.
 
              phase29 (targetSdk 33, per-app language): "locale" was
-             stripped from android:configChanges on the FOUR activity
+             stripped from android:configChanges on the activity
              declarations that carried it — ActivityMain,
-             ActivityPasswordSettings, ActivityIntentHandler,
-             ActivityNotification — so the system delivers locale
+             ActivityPasswordSettings, ActivityIntentHandler
+             (and ActivityNotification until its phase30 deletion) — so
+             the system delivers locale
              changes as a config change (recreate/relocalise) instead
              of the activities silently swallowing them. ShortcutAutoSync
              (orientation|keyboardHidden only) never carried it;
@@ -226,17 +227,12 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:label="@string/app_name"
-            android:name=".ActivityNotification"
-            android:theme="@android:style/Theme.Translucent"
-            android:launchMode="singleTop"
-            android:taskAffinity=".ActivityNotification"
-            android:process=":Notify"
-            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale"
-            android:screenOrientation="unspecified"
-            >
-        </activity>
+        <!-- phase30: ActivityNotification (the self-killProcess()ing
+             translucent :Notify-process sound/vibrate activity) was
+             DELETED with the kill-process UX retirement — the sync-end
+             audible fallback now posts through NotificationUtil
+             channels (see SyncService.showSyncEndNotificationMessage).
+             The app is single-process again. -->
 
         <service android:name="com.sentaroh.android.SMBSync2.SyncService"/>
 

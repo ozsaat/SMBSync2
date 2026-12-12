@@ -553,7 +553,6 @@
         <string name="msgs_smbsync_ui_settings_language_changed_restart_later">Plus tard</string>
         <string name="msgs_smbsync_ui_settings_language_changed_restart_immediate">Redémarrer</string>
         <string name="msgs_smbsync_main_start">Application démarrée.</string>
-        <string name="msgs_smnsync_main_kill_application">Forcer l\'arrêt de l\'application?</string>
         <string name="msgs_specify_task_name">Choisir un nom pour la nouvelle tâche</string>
         <string name="msgs_tab_name_history">Historique</string>
         <string name="msgs_tab_name_schedule">Planification</string>
@@ -598,7 +597,6 @@
         <string name="msgs_menu_about">A propos</string>
         <string name="msgs_menu_settings">Paramètres</string>
         <string name="msgs_menu_housekeep">Maintenance</string>
-        <string name="msgs_menu_kill">Arrêt forcé</string>
         <string name="msgs_menu_add_shortcut">Ajouter un raccourci</string>
         <string name="msgs_menu_list_storage_info">Infos système</string>
         <string name="msgs_menu_show_battery_optimization_screen">Optimiser la batterie</string>

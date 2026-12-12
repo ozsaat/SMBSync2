@@ -553,7 +553,6 @@
         <string name="msgs_smbsync_ui_settings_language_changed_restart_later">Потом</string>
         <string name="msgs_smbsync_ui_settings_language_changed_restart_immediate">Начни заново</string>
         <string name="msgs_smbsync_main_start">Приложение запущено.</string>
-        <string name="msgs_smnsync_main_kill_application">Убить приложение?</string>
         <string name="msgs_specify_task_name">Пожалуйста, укажите название для задачи</string>
         <string name="msgs_tab_name_history">История</string>
         <string name="msgs_tab_name_schedule">Расписание</string>
@@ -598,7 +597,6 @@
         <string name="msgs_menu_about">О SMBSync2</string>
         <string name="msgs_menu_settings">Настройки</string>
         <string name="msgs_menu_housekeep">Обслуживание файлов администратора</string>
-        <string name="msgs_menu_kill">Убить приложение</string>
         <string name="msgs_menu_add_shortcut">Добавьте ярлык</string>
         <string name="msgs_menu_list_storage_info">Системная информация</string>
         <string name="msgs_menu_show_battery_optimization_screen">Показать экран оптимизации батареи</string>

@@ -553,7 +553,6 @@
         <string name="msgs_smbsync_ui_settings_language_changed_restart_later">Dopo</string>
         <string name="msgs_smbsync_ui_settings_language_changed_restart_immediate">Riavvia</string>
         <string name="msgs_smbsync_main_start">Applicazione avviata.</string>
-        <string name="msgs_smnsync_main_kill_application">Chiudere Applicazione?</string>
         <string name="msgs_specify_task_name">Specifica il nome della task</string>
         <string name="msgs_tab_name_history">Cronologia</string>
         <string name="msgs_tab_name_schedule">Piani</string>
@@ -598,7 +597,6 @@
         <string name="msgs_menu_about">A proposito di SMBSync2</string>
         <string name="msgs_menu_settings">Impostazioni</string>
         <string name="msgs_menu_housekeep">Database manutenzione</string>
-        <string name="msgs_menu_kill">Chiudi l\'applicazione</string>
         <string name="msgs_menu_add_shortcut">Aggiungi shortcut</string>
         <string name="msgs_menu_list_storage_info">Info sistema</string>
         <string name="msgs_menu_show_battery_optimization_screen">Ottimizzazione Batteria</string>

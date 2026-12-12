@@ -795,13 +795,19 @@ public class SyncService extends Service {
                 }
             }
         }
-        if (!is_notice_message_showed) {
-            Intent na=new Intent(mContext, ActivityNotification.class);
-            na.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            na.putExtra("SOUND", sound);
-            na.putExtra("SOUND_VOLUME", mGp.settingNotificationVolume);
-            na.putExtra("VIBRATE", vibration);
-            startActivity(na);
+        // phase30 (UX consolidation): the foreground "not noticed" fallback
+        // was ActivityNotification — a translucent activity that rang the
+        // default notification, vibrated, then killProcess()'d ITSELF (and
+        // with it the :Notify process) after 1s. Retired: the channels
+        // seeded in NotificationUtil.initNotification carry the
+        // sound/vibration semantics now, so the fallback posts through the
+        // SAME showNoticeMsg the background leg uses (dedup: no
+        // double-notify when the message leg already fired — only
+        // sound/vibration with no message post a silent-text notice).
+        if (!is_notice_message_showed && (sound || vibration)) {
+            String msg = mGp.notificationLastShowedMessage;
+            if (msg == null) msg = "";
+            NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, msg, sound, vibration);
         }
     }
 

@@ -959,8 +959,9 @@ public class GlobalParameters extends CommonGlobalParms {
     //  - AppCompat activities (ActivityMain, ActivityPasswordSettings)
     //      -> OVERRIDE REMOVED entirely.
     //  - non-AppCompat components on API <33 (SyncService/Shortcut* /
-    //    ActivityIntentHandler / ActivityNotification — framework
-    //    classes that AppCompatDelegate cannot locale-overlay):
+    //    ActivityIntentHandler — framework
+    //    classes that AppCompatDelegate cannot locale-overlay; the
+    //    ActivityNotification member of this set was deleted at phase30):
     //      -> era-guarded wrap retained ONLY below API 33, where there
     //         is no system per-app-locale mechanism to conflict with.
     //  - ActivitySettings + its framework PreferenceFragment: the

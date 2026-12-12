@@ -47,11 +47,6 @@
       	  android:title="@string/msgs_menu_show_battery_optimization_screen"
     	  />
 
-    <item android:id="@+id/menu_top_kill"
-          android:title="@string/msgs_menu_kill" 
-          android:icon="@android:drawable/ic_menu_close_clear_cancel"
-          />
-
     <item android:id="@+id/menu_top_select_storage"
         android:title="@string/msgs_profile_edit_sync_folder_dlg_select_sdcard"
         />

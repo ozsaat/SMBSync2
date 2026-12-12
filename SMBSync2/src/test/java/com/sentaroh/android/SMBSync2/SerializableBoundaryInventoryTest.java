@@ -22,10 +22,10 @@ import org.junit.Test;
  * The surveyed FACTS this test freezes (derived from the full-repo sweep
  * this phase committed to the step report):
  *
- * - The ONLY manifest component outside the main process is
- *   ActivityNotification (android:process=":Notify"). The extras it
- *   receives are booleans/integers (SOUND, SOUND_VOLUME, VIBRATE) —
- *   NO Serializable crosses that process boundary today.
+ * - phase30: ActivityNotification (android:process=":Notify") was
+ *   DELETED with the kill-process UX retirement — the app is
+ *   single-process, NO component sits outside the main process, and no
+ *   Serializable crosses a process boundary today.
  * - The AIDL surface (ISvcClient/ISvcCallback) carries only
  *   primitives/String/String[] — nothing parcelled-by-serialisation.
  * - The classes below DO cross Java-serialisation boundaries INSIDE the
