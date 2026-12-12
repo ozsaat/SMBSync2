@@ -146,10 +146,22 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   imported language to the store AND normalises the pref. The stored
   value domain is now BCP-47 CODES ("en".."it"; "0"=system default) —
   `LanguagePreferenceCodec` is the S2 read-old/write-new shim; exports
-  keep the legacy numeric index for pre-phase29-binary import compat;
+  keep the legacy numeric index for pre-phase29-binary import compat
+  (a pre-phase29 binary doing Integer.parseInt("en") would crash);
   the codec table + growth rule are pinned by
-  `LanguagePreferenceCodecTest` (a new locale MUST grow the codec
-  table, the test literal and all 6 res arrays together). 7-of-8
+  `LanguagePreferenceCodecTest` and — mechanically, since the
+  phase29-review round — by `LanguagePreferenceCodecResParityTest`
+  (a new locale MUST grow the codec table, the test literal, the
+  test's per-file expectations AND all 6 res values arrays +
+  res/xml/locales_config.xml together; the parity oracle reads the
+  committed res files and turns a silent growth-rule miss into a
+  red build). DOWNGRADE SHARP EDGE (no-wipe): once a phase29+ binary
+  has normalised the pref to a code, a pre-phase29 binary reading
+  the SURVIVED pref crashes at every activity start — the parent
+  tree's loadLanguagePreference does
+  `lang_entries[Integer.parseInt(prefValue)]` — exactly like the
+  export-index compatibility note below; recovery = wipe app data
+  or re-import from a legacy-index export. 7-of-8
   attachBaseContext locale wraps RETIRED (AppCompat activities) or
   era-guarded to <33 (framework components — `setNewLocale` returns
   the context unchanged on 33+); ActivitySettings' legacy shim stays
@@ -161,7 +173,16 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   marker) + on schedule-enable; denial is survivable (syncs/schedules
   run silently). Notification channels are CREATE-IF-ABSENT (the
   delete+recreate-every-launch wipe is gone). versionCode 290 /
-  versionName 3.0.0 (S5).
+  versionName 3.0.0 (S5). Deferred surface debt (phase29-review docs
+  lens, recorded): (1) the legacy RESTART PROMPT still appears on
+  OS-change-with-`locale`-stripped surfaces (bg + relaunch offers
+  Restart/Later; "Later" keeps live localisation — the in-app-change
+  path live-relocalises without any prompt). Retaining it was
+  deliberate; retiring the prompt is a phase30/32 sweep candidate.
+  (2) The IT/ZH settings-language selector's "System default" label is
+  the untranslated EN literal (upstream vintage — FR/JA/RU translate
+  theirs); fix it when the phase32 settings rework touches the
+  selector, not as a lone string edit.
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the
   quirk somewhere durable (skill/AGENTS.md).
@@ -256,7 +277,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   mirrored at MISSION_V2's phase26 bullet).
 - Per-app-language value codec LANDED (phase29-sdk33):
   `LanguagePreferenceCodec` + `LanguagePreferenceCodecTest` (8 tests,
-  suite 380→388) pin the S2 read-old/write-new shim for the
+  suite 380→388 at landing; the phase29-review round added the
+  3-test `LanguagePreferenceCodecResParityTest` growth oracle,
+  suite → 391) pin the S2 read-old/write-new shim for the
   settings-language entryValues migration (stored values are now
   BCP-47 codes; legacy numeric indices "1".."6" are read through the
   codec; exports keep the legacy index so pre-phase29 binaries can
@@ -269,7 +292,20 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   the marker/clear/resurrection ladder) stays device-gated via the S8
   matrix rows (collected green ×6 locales + system-default + in-app
   change + OS-change fg/bg on the API-35 emulator, attempt-2 rows;
-  POST_NOTIFICATIONS grant/revoke legs green).
+  POST_NOTIFICATIONS grant/revoke legs green). Two phase29-review
+  witness labels close the S8 ledger: the OS-level CLEAR leg (Leg A)
+  was collected GREEN on-device on this tree (2026-12-12, attempt-1
+  review session: clear honoured, pref normalised to "0", no
+  resurrection, stable across cold starts, process alive), and the
+  SETTINGS-IMPORT language-propagation arc is LABELLED
+  T3-UNVERIFIED-BY-AUTOMATION: the propagation code path
+  (SyncTaskUtil.restoreImportedSettingParms → codec normalise →
+  applyLanguagePreference) is committed and oracled at the codec
+  seam, but no device-automation transcript of a full import arc was
+  collected — attempt 1's UI-automated drive was killed by the
+  session timeout mid-arc. The lens explicitly accepted a labelled
+  row over a rushed device leg; collect it opportunistically with the
+  next device-bearing pass over this surface (phase30/32).
 - Credential store v10 LANDED (phase26-credstore): the internal task
   list now writes `profile_v10.txt` under AES-256-GCM
   (EncryptUtilV10: fresh 96-bit IV prepended, 256-bit SecureRandom key
