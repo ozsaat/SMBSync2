@@ -4,6 +4,7 @@
         <string name="msgs_about_dlg_func_btn">Funzioni</string>
         <string name="msgs_about_dlg_change_btn">Log cambiamenti</string>
         <string name="msgs_about_dlg_privacy_btn">Privacy</string>
+        <string name="msgs_about_dlg_utils_btn">Utilità</string>
         <string name="msgs_dlg_title_about">A proposito di SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_IT_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_IT.md</string>
@@ -203,7 +204,6 @@
         <string name="msgs_schedule_exact_alarm_denied_inexact_mode">L\'autorizzazione « Sveglie e promemoria » non è concessa. Le sincronizzazioni pianificate vengono comunque eseguite, ma l\'ora di avvio può essere ritardata.</string>
         <string name="msgs_schedule_missed_fg_start_notification">Impossibile avviare la sincronizzazione pianificata (%1$s)</string>
         <string name="msgs_schedule_missed_fg_start_notification_detail">Android non ha permesso a SMBSync2 di avviare la sincronizzazione pianificata (%1$s) in background. Tocca questa notifica per avviarla ora. (Concedi l\'autorizzazione « Sveglie e promemoria » nelle impostazioni di sistema per evitarlo.)</string>
-        <string name="msgs_main_shortcut_shortcut_added">Shortcut aggiunto nella home screen.</string>
         <string name="msgs_main_sync_all_active_profiles">Esegui tutti Auto Sync task</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Nessuna sync task disponibile all\'esecuzione. Per favore crea una sync task.</string>
         <string name="msgs_main_sync_cancel_confirm">Annullare sync?</string>
@@ -597,7 +597,6 @@
         <string name="msgs_menu_about">A proposito di SMBSync2</string>
         <string name="msgs_menu_settings">Impostazioni</string>
         <string name="msgs_menu_housekeep">Database manutenzione</string>
-        <string name="msgs_menu_add_shortcut">Aggiungi shortcut</string>
         <string name="msgs_menu_list_storage_info">Info sistema</string>
         <string name="msgs_menu_show_battery_optimization_screen">Ottimizzazione Batteria</string>
     <!-- Mirror -->

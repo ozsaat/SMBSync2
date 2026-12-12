@@ -1363,17 +1363,7 @@ public class ActivityMain extends AppCompatActivity {
         if (mGp.settingScheduleSyncEnabled) menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule);
         else menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule_disabled);
 
-        if (mGp.settingEnableUsbUuidList) {
-            if (Build.VERSION.SDK_INT>=26) menu.findItem(R.id.menu_top_edit_force_usb_uuid_list).setVisible(true);
-            else menu.findItem(R.id.menu_top_edit_force_usb_uuid_list).setVisible(false);
-        } else {
-            menu.findItem(R.id.menu_top_edit_force_usb_uuid_list).setVisible(false);
-        }
-
         if (isUiEnabled()) {
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_housekeep), true);
-            if (mGp.syncThreadActive) menu.findItem(R.id.menu_top_housekeep).setVisible(false);
-            else menu.findItem(R.id.menu_top_housekeep).setVisible(true);
 
             //only show top sync button if there is at least one auto and valid sync task
             //in sync task select mode: always show the top sync button if there is at least one valid sync task
@@ -1444,15 +1434,7 @@ public class ActivityMain extends AppCompatActivity {
                 setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_import), true);
                 setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_log_management), true);
             }
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_add_shortcut), true);
-
-//            menu.findItem(R.id.menu_top_select_storage).setVisible(true);
-            if (mGp.debuggable) menu.findItem(R.id.menu_top_select_storage).setVisible(true);
-            else menu.findItem(R.id.menu_top_select_storage).setVisible(false);
-
             setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_about), true);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_show_battery_optimization), true);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_list_storage), true);
         } else {
             menu.findItem(R.id.menu_top_sync).setVisible(false);
             if (!mGp.settingLogOption) menu.findItem(R.id.menu_top_browse_log).setVisible(false);
@@ -1469,19 +1451,11 @@ public class ActivityMain extends AppCompatActivity {
             setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_import), false);
             setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_settings), false);
             setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_log_management), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_housekeep), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_add_shortcut), false);
-
-            menu.findItem(R.id.menu_top_select_storage).setVisible(false);
 
             setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_about), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_show_battery_optimization), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_list_storage), false);
             menu.findItem(R.id.menu_top_scheduler).setVisible(false);
             menu.findItem(R.id.menu_top_exec_schedule).setVisible(false);
         }
-        menu.findItem(R.id.menu_top_add_shortcut).setVisible(false);
-        if (Build.VERSION.SDK_INT>=30) menu.findItem(R.id.menu_top_select_storage).setVisible(false);
 
         return super.onPrepareOptionsMenu(menu);
     }
@@ -1570,24 +1544,9 @@ public class ActivityMain extends AppCompatActivity {
                 invokeSettingsActivity();
                 setContextButtonNormalMode();
                 return true;
-            case R.id.menu_top_edit_force_usb_uuid_list:
-                EditUsbUuidList eu=new EditUsbUuidList(mActivity, mUtil);
-                return true;
-            case R.id.menu_top_housekeep:
-                houseKeepManagementFile();
-                return true;
-            case R.id.menu_top_add_shortcut:
-                addShortcut();
-                return true;
-            case R.id.menu_top_show_battery_optimization:
-                showBatteryOptimization();
-                return true;
-            case R.id.menu_top_list_storage:
-                showSystemInfo();
-                return true;
-            case R.id.menu_top_select_storage:
-                reselectSdcard("", "");
-                return true;
+            // phase30 (item 1): battery-optimization/system-info/USB-UUID/
+            // housekeep/select-storage moved to the About dialog;
+            // add-shortcut deleted (dead path). See aboutSMBSync().
 //            case R.id.menu_top_request_grant_coarse_location:
 //                mGp.setSettingGrantCoarseLocationRequired(mContext, true);
 //                checkLocationPermission(false);
@@ -1802,51 +1761,9 @@ public class ActivityMain extends AppCompatActivity {
         }
     }
 
-    private void addShortcut() {
-
-//        String shortcutName=getString(R.string.app_name_auto_sync);
-//        Intent shortcutIntent=new Intent(Intent.ACTION_VIEW);
-//        shortcutIntent.setClassName(this, ShortcutAutoSync.class.getName());
-//
-//        if (Build.VERSION.SDK_INT>=26) {
-//            // Android 8 O API26 以降
-//            Icon icon = Icon.createWithResource(getApplicationContext(), R.drawable.auto_sync);
-//            ShortcutInfo shortcut = new ShortcutInfo.Builder(getApplicationContext(), shortcutName)
-//                    .setShortLabel(shortcutName)
-//                    .setLongLabel(shortcutName)
-//                    .setIcon(icon)
-//                    .setIntent(shortcutIntent)
-//                    .build();
-//
-//            ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
-//            shortcutManager.requestPinShortcut(shortcut, null); // フツーのショートカット
-////            shortcutManager.addDynamicShortcuts(Arrays.asList(shortcut)); // ダイナミックショートカット
-//        } else {
-//            Intent intent = new Intent();
-//            intent.putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcutIntent);
-//            intent.putExtra(Intent.EXTRA_SHORTCUT_NAME, shortcutName);
-//            Parcelable iconResource=Intent.ShortcutIconResource.fromContext(this, R.drawable.auto_sync);
-//            intent.putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE, iconResource);
-//            intent.setAction("com.android.launcher.action.INSTALL_SHORTCUT");
-//            setResult(RESULT_OK, intent);
-//            sendBroadcast(intent);
-//        }
-//
-//        if (Build.VERSION.SDK_INT<26) {
-//            mUiHandler.postDelayed(new Runnable(){
-//                @Override
-//                public void run() {
-////		        Intent swhome=new Intent();
-////		        swhome.setAction(Intent.ACTION_MAIN);
-////		        swhome.addCategory(Intent.CATEGORY_HOME);
-////		        swhome.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-////				startActivity(swhome);
-//                    mUtil.showCommonDialog(false, "I",
-//                            mContext.getString(R.string.msgs_main_shortcut_shortcut_added), "", null);
-//                }
-//            }, 100);
-//        }
-    }
+    // phase30 (item 1): addShortcut() deleted — every statement in the
+    // body had been commented out since the API-26 ShortcutManager
+    // rewrite; the menu item was unconditionally setVisible(false).
 
     private void houseKeepThreadOpenDialog() {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
@@ -2243,10 +2160,13 @@ public class ActivityMain extends AppCompatActivity {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         // phase30 (item 6): single scrollable page — the nested
         // CustomTabLayout + CustomViewPager (three one-WebView pages,
-        // swiping disabled) collapsed into one ScrollView-stack of the
-        // three help documents. Function/Privacy/Change-log keep their
-        // section headers (in-layout TextViews), so the old tab titles
-        // still label the sections.
+        // swiping disabled) collapsed into ONE WebView concatenating the
+        // three help documents with in-document section headings. (A
+        // first cut stacked three wrap_content WebViews inside an outer
+        // ScrollView — on-device walkthrough showed the inner WebViews
+        // trapped the gestures, leaving lower rows unreachable; one
+        // scroll owner — the WebView, like the original pager pages —
+        // is the fix.)
         dialog.setContentView(R.layout.about_dialog);
 
         final LinearLayout title_view = (LinearLayout) dialog.findViewById(R.id.about_dialog_title_view);
@@ -2257,54 +2177,107 @@ public class ActivityMain extends AppCompatActivity {
 
         int zf=(int)((float)100* GlobalParameters.getFontScaleFactorValue(mActivity));
 
-        final WebView func_view = (WebView) dialog.findViewById(R.id.about_dialog_function);
-        func_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        setWebViewListener(func_view, zf);
+        final WebView doc_view = (WebView) dialog.findViewById(R.id.about_dialog_doc_view);
+        doc_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+        setWebViewListener(doc_view, zf);
 
-        final WebView privacy_view = (WebView) dialog.findViewById(R.id.about_dialog_privacy);
-        privacy_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        setWebViewListener(privacy_view, zf);
-
-        final WebView change_view = (WebView) dialog.findViewById(R.id.about_dialog_change_history);
-        change_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        setWebViewListener(change_view, zf);
-
-        loadHelpFile(func_view, getString(R.string.msgs_dlg_title_about_func_desc));
-        loadHelpFile(privacy_view, getString(R.string.msgs_dlg_title_about_privacy_desc));
-        loadHelpFile(change_view, getString(R.string.msgs_dlg_title_about_change_desc));
-
-        final Button btnOk = (Button) dialog.findViewById(R.id.about_dialog_btn_ok);
+        // phase30 (item 6): the About tab titles become <h2> section
+        // headings between the concatenated documents.
+        loadHelpFileCombined(doc_view, new String[]{
+                getString(R.string.msgs_about_dlg_func_btn), getString(R.string.msgs_dlg_title_about_func_desc),
+                getString(R.string.msgs_about_dlg_privacy_btn), getString(R.string.msgs_dlg_title_about_privacy_desc),
+                getString(R.string.msgs_about_dlg_change_btn), getString(R.string.msgs_dlg_title_about_change_desc),
+        });
 
         CommonDialog.setDlgBoxSizeLimit(dialog, true);
 
-        // OKボタンの指定
-        btnOk.setOnClickListener(new OnClickListener() {
+        // phase30 (item 1): the overflow-menu refugees, relocated from
+        // menu_top into this dialog. Everything they need lives on
+        // ActivityMain (themed dialogs, mGp adapters, service state),
+        // which is exactly why they left the menu but stay here rather
+        // than transplanting into the framework PreferenceActivity
+        // (that host is phase32's rework). Select-storage keeps its
+        // debug-only visibility (hidden on 30+ since phase27).
+        Button btn_battery_opt = (Button) dialog.findViewById(R.id.about_dialog_btn_battery_optimization);        btn_battery_opt.setOnClickListener(new OnClickListener() {
+            @Override
             public void onClick(View v) {
                 dialog.dismiss();
+                showBatteryOptimization();
             }
         });
-        // Cancelリスナーの指定
+        Button btn_sysinfo = (Button) dialog.findViewById(R.id.about_dialog_btn_system_info);
+        btn_sysinfo.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                showSystemInfo();
+            }
+        });
+        Button btn_db_maint = (Button) dialog.findViewById(R.id.about_dialog_btn_db_maintenance);
+        btn_db_maint.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                houseKeepManagementFile();
+            }
+        });
+        Button btn_usb_uuid = (Button) dialog.findViewById(R.id.about_dialog_btn_usb_uuid_list);
+        if (mGp.settingEnableUsbUuidList && Build.VERSION.SDK_INT >= 26) {
+            btn_usb_uuid.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    EditUsbUuidList eu = new EditUsbUuidList(mActivity, mUtil);
+                }
+            });
+        } else {
+            btn_usb_uuid.setVisibility(Button.GONE);
+        }
+        Button btn_select_storage = (Button) dialog.findViewById(R.id.about_dialog_btn_select_storage);
+        if (mGp.debuggable && Build.VERSION.SDK_INT < 30) {
+            btn_select_storage.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    reselectSdcard("", "");
+                }
+            });
+        } else {
+            btn_select_storage.setVisibility(Button.GONE);
+        }
+
+        // phase30 (item 6): no in-dialog Close button anymore — the
+        // dialog fills the screen, back/outside-touch dismisses.
         dialog.setOnCancelListener(new Dialog.OnCancelListener() {
             @Override
             public void onCancel(DialogInterface arg0) {
-                btnOk.performClick();
+                dialog.dismiss();
             }
         });
 
         dialog.show();
     }
 
-    private void loadHelpFile(final WebView web_view, String fn) {
+    // phase30 (item 6): one WebView, several documents. Args come in
+    // (section_title, asset_path) pairs; each document is wrapped in an
+    // <h2> heading carrying the old tab title. Single loadData call so
+    // the WebView owns ALL scrolling (see the about_dialog.xml note).
+    private void loadHelpFileCombined(final WebView web_view, final String[] titled_docs) {
         final Handler hndl=new Handler();
         Thread th1=new Thread(){
             @Override
             public void run() {
-                String html=CommonUtilities.convertMakdownToHtml(mContext, fn);
-                final String b64=Base64.encodeToString(html.getBytes(), Base64.DEFAULT);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i + 1 < titled_docs.length; i += 2) {
+                    String section_title = titled_docs[i];
+                    String html_doc = CommonUtilities.convertMakdownToHtml(mContext, titled_docs[i + 1]);
+                    if (sb.length() > 0) sb.append("<hr/>");
+                    sb.append("<h2>").append(section_title).append("</h2>").append(html_doc);
+                }
+                final String b64=Base64.encodeToString(sb.toString().getBytes(), Base64.DEFAULT);
                 hndl.post(new Runnable(){
                     @Override
                     public void run() {
-//                        web_view.loadData(html_func, "text/html; charset=UTF-8", null);
                         web_view.loadData(b64, null, "base64");
                     }
                 });

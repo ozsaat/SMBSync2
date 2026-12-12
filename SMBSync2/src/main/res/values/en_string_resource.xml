@@ -4,6 +4,7 @@
         <string name="msgs_about_dlg_func_btn">Functions</string>
         <string name="msgs_about_dlg_change_btn">Change Log</string>
         <string name="msgs_about_dlg_privacy_btn">Privacy</string>
+        <string name="msgs_about_dlg_utils_btn">Utilities</string>
         <string name="msgs_dlg_title_about">About SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_EN_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_EN.md</string>
@@ -203,7 +204,6 @@
         <string name="msgs_schedule_exact_alarm_denied_inexact_mode">The "Alarms &amp; reminders" permission is not granted. Scheduled syncs still run, but the start time can be delayed.</string>
         <string name="msgs_schedule_missed_fg_start_notification">Scheduled sync could not be started (%1$s)</string>
         <string name="msgs_schedule_missed_fg_start_notification_detail">Android did not allow SMBSync2 to start the scheduled sync (%1$s) in the background. Tap this notification to start it now. (Grant the "Alarms &amp; reminders" permission in the system settings to prevent this.)</string>
-        <string name="msgs_main_shortcut_shortcut_added">Shortcut added to home screen.</string>
         <string name="msgs_main_sync_all_active_profiles">Executing all Auto Sync tasks</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">No sync tasks available for execution. Please create a sync task.</string>
         <string name="msgs_main_sync_cancel_confirm">Cancel sync?</string>
@@ -597,7 +597,6 @@
         <string name="msgs_menu_about">About SMBSync2</string>
         <string name="msgs_menu_settings">Settings</string>
         <string name="msgs_menu_housekeep">Database maintenance</string>
-        <string name="msgs_menu_add_shortcut">Add shortcut</string>
         <string name="msgs_menu_list_storage_info">System info</string>
         <string name="msgs_menu_show_battery_optimization_screen">Battery optimization</string>
     <!-- Mirror -->

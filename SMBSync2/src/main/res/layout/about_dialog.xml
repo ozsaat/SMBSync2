@@ -1,95 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- phase30 (item 6): single scrollable page — the nested CustomTabLayout
      + CustomViewPager (three one-WebView pages, swipe disabled, tabs only
-     switching whole pages) collapsed into ONE vertical stack the user
-     scrolls naturally. Function/Privacy/Change-log keep their section
-     headers so the content stays findable. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/about_dialog_scroll"
+     switching whole pages) collapsed into ONE WebView that concatenates
+     Function / Privacy / Change-log with in-document section headings.
+     phase30 walk-through: a first cut stacked three wrap_content WebViews
+     in an outer ScrollView — the inner WebViews trapped gestures and the
+     bottom rows were UNREACHABLE on device; this flat layout gives the
+     doc area ONE scroll owner (the WebView), exactly like the original
+     pager pages, and pins the utility rows (item 1) above it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/about_dialog_view"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:fillViewport="true" >
+    android:orientation="vertical" >
 
     <LinearLayout
-        android:layout_width="fill_parent"
+        android:id="@+id/about_dialog_title_view"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" >
 
-        <LinearLayout
-            android:id="@+id/about_dialog_title_view"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" >
-
-            <TextView
-                android:id="@+id/about_dialog_title"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
-                android:layout_marginRight="5dp"
-                android:textAppearance="?android:attr/textAppearanceLarge" />
-
-        </LinearLayout>
-
         <TextView
-            android:id="@+id/about_dialog_section_function"
+            android:id="@+id/about_dialog_title"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:layout_marginLeft="5dp"
             android:layout_marginRight="5dp"
-            android:layout_marginTop="5dp"
-            android:text="@string/msgs_about_dlg_func_btn"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
-
-        <WebView
-            android:id="@+id/about_dialog_function"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_marginRight="5dp" />
-
-        <TextView
-            android:id="@+id/about_dialog_section_privacy"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_marginRight="5dp"
-            android:layout_marginTop="5dp"
-            android:text="@string/msgs_about_dlg_privacy_btn"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
-
-        <WebView
-            android:id="@+id/about_dialog_privacy"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_marginRight="5dp" />
-
-        <TextView
-            android:id="@+id/about_dialog_section_change"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_marginRight="5dp"
-            android:layout_marginTop="5dp"
-            android:text="@string/msgs_about_dlg_change_btn"
-            android:textAppearance="?android:attr/textAppearanceMedium" />
-
-        <WebView
-            android:id="@+id/about_dialog_change_history"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5dp"
-            android:layout_marginRight="5dp" />
-
-        <Button
-            android:id="@+id/about_dialog_btn_ok"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="@string/msgs_common_dialog_close"
             android:textAppearance="?android:attr/textAppearanceLarge" />
 
     </LinearLayout>
 
-</ScrollView>
+    <!-- phase30 (item 1): the overflow-menu refugees. Buttons, not a
+         preference screen — these actions live on ActivityMain state
+         (themed dialogs, mGp adapters, service client), the About
+         dialog is ActivityMain-owned, and a framework
+         PreferenceActivity (phase32's job, not ours) cannot host
+         them. ellipsize+maxLines keeps long JA/RU titles compact. -->
+    <TextView
+        android:id="@+id/about_dialog_section_utils"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:text="@string/msgs_about_dlg_utils_btn"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <Button
+        android:id="@+id/about_dialog_btn_battery_optimization"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/msgs_menu_show_battery_optimization_screen"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <Button
+        android:id="@+id/about_dialog_btn_system_info"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/msgs_menu_list_storage_info"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <Button
+        android:id="@+id/about_dialog_btn_db_maintenance"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/msgs_menu_housekeep"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <Button
+        android:id="@+id/about_dialog_btn_usb_uuid_list"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/msgs_edit_usb_uuid_menu_tittle"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <Button
+        android:id="@+id/about_dialog_btn_select_storage"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/msgs_profile_edit_sync_folder_dlg_select_sdcard"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <WebView
+        android:id="@+id/about_dialog_doc_view"
+        android:layout_width="fill_parent"
+        android:layout_height="0dp"
+        android:layout_marginLeft="5dp"
+        android:layout_marginRight="5dp"
+        android:layout_marginTop="5dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

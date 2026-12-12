@@ -4,6 +4,7 @@
         <string name="msgs_about_dlg_func_btn">功能</string>
         <string name="msgs_about_dlg_change_btn">变更记录</string>
         <string name="msgs_about_dlg_privacy_btn">隐私</string>
+        <string name="msgs_about_dlg_utils_btn">实用工具</string>
         <string name="msgs_dlg_title_about">关于SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_ZH_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_ZH.md</string>
@@ -203,7 +204,6 @@
         <string name="msgs_schedule_exact_alarm_denied_inexact_mode">未授予“闹钟和提醒”权限。计划同步仍会运行，但开始时间可能会延迟。</string>
         <string name="msgs_schedule_missed_fg_start_notification">无法启动计划同步(%1$s)</string>
         <string name="msgs_schedule_missed_fg_start_notification_detail">Android 不允许 SMBSync2 在后台启动计划同步(%1$s)。点击此通知立即开始。(请在系统设置中授予“闹钟和提醒”权限以避免此情况。)</string>
-        <string name="msgs_main_shortcut_shortcut_added">快捷方式已添加到主屏幕。</string>
         <string name="msgs_main_sync_all_active_profiles">正在执行所有自动同步任务</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">没有同步任务。请创建一个同步任务。</string>
         <string name="msgs_main_sync_cancel_confirm">是否取消同步？</string>
@@ -597,7 +597,6 @@
         <string name="msgs_menu_about">关于SMBSync2</string>
         <string name="msgs_menu_settings">设置</string>
         <string name="msgs_menu_housekeep">数据库维护</string>
-        <string name="msgs_menu_add_shortcut">添加快捷方式</string>
         <string name="msgs_menu_list_storage_info">系统信息</string>
         <string name="msgs_menu_show_battery_optimization_screen">电池优化</string>
     <!-- Mirror -->

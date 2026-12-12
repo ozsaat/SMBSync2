@@ -4,6 +4,7 @@
         <string name="msgs_about_dlg_func_btn">Fonctions</string>
         <string name="msgs_about_dlg_change_btn">Historique des modifications</string>
         <string name="msgs_about_dlg_privacy_btn">Confidentialité</string>
+        <string name="msgs_about_dlg_utils_btn">Utilitaires</string>
         <string name="msgs_dlg_title_about">A propos de SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_FR_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_FR.md</string>
@@ -203,7 +204,6 @@
         <string name="msgs_schedule_exact_alarm_denied_inexact_mode">L\'autorisation « Alarmes et rappels » n\'est pas accordée. Les synchronisations planifiées s\'exécutent quand même, mais l\'heure de début peut être retardée.</string>
         <string name="msgs_schedule_missed_fg_start_notification">La synchronisation planifiée n\'a pas pu être démarrée (%1$s)</string>
         <string name="msgs_schedule_missed_fg_start_notification_detail">Android n\'a pas autorisé SMBSync2 à démarrer la synchronisation planifiée (%1$s) en arrière-plan. Appuyez sur cette notification pour la démarrer maintenant. (Accordez l\'autorisation « Alarmes et rappels » dans les paramètres système pour éviter cela.)</string>
-        <string name="msgs_main_shortcut_shortcut_added">Un raccourci a été rajouté à l\'écran d\'accueil.</string>
         <string name="msgs_main_sync_all_active_profiles">Exécution de toutes les tâches configurées en mode Auto</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Aucune tâche à exécuter. Merci de créer une tâche de synchronisation.</string>
         <string name="msgs_main_sync_cancel_confirm">Annuler la synchronisation ?</string>
@@ -597,7 +597,6 @@
         <string name="msgs_menu_about">A propos</string>
         <string name="msgs_menu_settings">Paramètres</string>
         <string name="msgs_menu_housekeep">Maintenance</string>
-        <string name="msgs_menu_add_shortcut">Ajouter un raccourci</string>
         <string name="msgs_menu_list_storage_info">Infos système</string>
         <string name="msgs_menu_show_battery_optimization_screen">Optimiser la batterie</string>
     <!-- Mirror -->

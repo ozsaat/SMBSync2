@@ -4,6 +4,7 @@
         <string name="msgs_about_dlg_func_btn">Функции</string>
         <string name="msgs_about_dlg_change_btn">Журнал изменений</string>
         <string name="msgs_about_dlg_privacy_btn">Приватность </string>
+        <string name="msgs_about_dlg_utils_btn">Утилиты</string>
         <string name="msgs_dlg_title_about">О программе SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_RU_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_RU.md</string>
@@ -203,7 +204,6 @@
         <string name="msgs_schedule_exact_alarm_denied_inexact_mode">Разрешение «Будильники и напоминания» не предоставлено. Синхронизация по расписанию всё равно выполняется, но время начала может быть задержано.</string>
         <string name="msgs_schedule_missed_fg_start_notification">Не удалось запустить синхронизацию по расписанию (%1$s)</string>
         <string name="msgs_schedule_missed_fg_start_notification_detail">Android не позволил SMBSync2 запустить синхронизацию по расписанию (%1$s) в фоновом режиме. Нажмите это уведомление, чтобы запустить её сейчас. (Предоставьте разрешение «Будильники и напоминания» в настройках системы, чтобы этого не происходило.)</string>
-        <string name="msgs_main_shortcut_shortcut_added">Ярлык добавлен на домашний экран.</string>
         <string name="msgs_main_sync_all_active_profiles">Выполнить все задачи, настроенные для автоматической синхронизации.</string>
         <string name="msgs_main_sync_can_not_sync_no_valid_profile">Нет доступных задач синхронизации для выполнения. Пожалуйста, создайте задачу синхронизации.</string>
         <string name="msgs_main_sync_cancel_confirm">Отменить синхронизацию?</string>
@@ -597,7 +597,6 @@
         <string name="msgs_menu_about">О SMBSync2</string>
         <string name="msgs_menu_settings">Настройки</string>
         <string name="msgs_menu_housekeep">Обслуживание файлов администратора</string>
-        <string name="msgs_menu_add_shortcut">Добавьте ярлык</string>
         <string name="msgs_menu_list_storage_info">Системная информация</string>
         <string name="msgs_menu_show_battery_optimization_screen">Показать экран оптимизации батареи</string>
     <!-- Mirror -->

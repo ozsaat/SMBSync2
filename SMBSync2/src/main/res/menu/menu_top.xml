@@ -28,14 +28,8 @@
           android:title="@string/msgs_menu_import"
           android:icon="@android:drawable/ic_menu_set_as"
           />
-    <item android:id="@+id/menu_top_add_shortcut"
-          android:title="@string/msgs_menu_add_shortcut"
-          />
     <item android:id="@+id/menu_top_log_management"
           android:title="@string/msgs_menu_log_management"
-          />
-    <item android:id="@+id/menu_top_housekeep"
-          android:title="@string/msgs_menu_housekeep"
           />
 
     <item android:id="@+id/menu_top_settings"
@@ -43,39 +37,19 @@
           android:icon="@android:drawable/ic_menu_preferences"
           />
 
-    <item android:id="@+id/menu_top_show_battery_optimization"
-      	  android:title="@string/msgs_menu_show_battery_optimization_screen"
-    	  />
-
-    <item android:id="@+id/menu_top_select_storage"
-        android:title="@string/msgs_profile_edit_sync_folder_dlg_select_sdcard"
-        />
-
-<!--    <item android:id="@+id/menu_top_request_grant_coarse_location"-->
-<!--        android:title="@string/msgs_main_permission_coarse_location_title"-->
-<!--        />-->
-
-    <item android:id="@+id/menu_top_edit_force_usb_uuid_list"
-        android:title="@string/msgs_edit_usb_uuid_menu_tittle"
-        />
-
+    <!-- phase30 (item 1): the overflow menu collapsed 20 → 8 items.
+         Moved into the About dialog (ActivityMain-owned machinery that
+         the settings screen can't host without transplanting themed
+         dialogs + service state): battery-optimization, system-info
+         (storage list), USB-UUID list, database-maintenance
+         (housekeep), select-storage (was debug-only since phase27,
+         hidden on 30+). Deleted outright: add-shortcut (empty
+         commented body + unconditionally setVisible(false) — dead
+         path since the API-26 ShortcutManager rewrite). Sync /
+         Schedule-toggle / Execute-schedule stay as the top actions. -->
     <item android:id="@+id/menu_top_about"
           android:title="@string/msgs_menu_about" 
           android:icon="@android:drawable/ic_menu_info_details"
           />
-    
-    <item android:id="@+id/menu_top_list_storage"
-          android:title="@string/msgs_menu_list_storage_info"
-          />
-
-    <!--<item android:id="@+id/menu_top_start_logcat"-->
-        <!--android:title="@string/msgs_send_logcat_menu_start_logcat"-->
-        <!--/>-->
-    <!--<item android:id="@+id/menu_top_stop_logcat"-->
-        <!--android:title="@string/msgs_send_logcat_menu_stop_logcat"-->
-        <!--/>-->
-    <!--<item android:id="@+id/menu_top_send_logcat"-->
-        <!--android:title="@string/msgs_send_logcat_menu_send_logcat"-->
-        <!--/>-->
 
 </menu>
