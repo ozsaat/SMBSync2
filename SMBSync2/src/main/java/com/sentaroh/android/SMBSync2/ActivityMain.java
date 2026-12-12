@@ -170,7 +170,8 @@ public class ActivityMain extends AppCompatActivity {
 
     private boolean mSyncTaskListCreateRequired=false;
 
-    private String mTabNameTask="Task", mTabNameSchedule="Schedule", mTabNameHistory="History", mTabNameMessage="Message";
+    // phase30 (item 3): mTabNameMessage retired with the Messages tab.
+    private String mTabNameTask="Task", mTabNameSchedule="Schedule", mTabNameHistory="History";
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
@@ -239,7 +240,8 @@ public class ActivityMain extends AppCompatActivity {
         mTabNameTask=getString(R.string.msgs_tab_name_prof);
         mTabNameSchedule=getString(R.string.msgs_tab_name_schedule);
         mTabNameHistory=getString(R.string.msgs_tab_name_history);
-        mTabNameMessage=getString(R.string.msgs_tab_name_msg);
+        // phase30 (item 3): the Messages TAB is gone (merged into
+        // History); its title string still feeds the help texts.
         mCurrentTab = mTabNameTask;
 
         createTabView();
@@ -400,7 +402,10 @@ public class ActivityMain extends AppCompatActivity {
                                                 if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
                                                 else mGp.syncTaskEmptyMessage.setVisibility(TextView.GONE);
                                                 if (mGp.syncThreadActive) {
-                                                    mMainTabLayout.setCurrentTabByName(mTabNameMessage);
+                                                    // phase30 (item 3): the Messages TAB
+                                                    // merged into History — a running sync
+                                                    // now focuses the merged tab.
+                                                    mMainTabLayout.setCurrentTabByName(mTabNameHistory);
                                                 } else {
                                                     mGp.messageListViewMoveToBottomRequired=true;
                                                 }
@@ -472,27 +477,27 @@ public class ActivityMain extends AppCompatActivity {
         if (mRestoreType == RESTART_BY_KILLED) {
             restoreTaskData();
             mUtil.addLogMsg("W", mContext.getString(R.string.msgs_smbsync_main_restart_by_killed));
-            mMainTabLayout.setCurrentTabByName(mTabNameMessage);
+            mMainTabLayout.setCurrentTabByName(mTabNameHistory);
         } else if (mRestoreType == RESTART_BY_DESTROYED) {
             restoreTaskData();
             mUtil.addLogMsg("W", mContext.getString(R.string.msgs_smbsync_main_restart_by_destroyed));
-            mMainTabLayout.setCurrentTabByName(mTabNameMessage);
+            mMainTabLayout.setCurrentTabByName(mTabNameHistory);
         } else {
-            if (mGp.syncThreadActive) mMainTabLayout.setCurrentTabByName(mTabNameMessage);
+            if (mGp.syncThreadActive) mMainTabLayout.setCurrentTabByName(mTabNameHistory);
         }
         checkStorageStatus();
-        setMessageContextButtonListener();
-        setMessageContextButtonNormalMode();
-
+        // phase30 (items 3+4): the History/Messages bottom strips are
+        // gone; the surviving actions live in long-press ActionMode CABs
+        // (setMessageConsoleCabListener/setHistoryCabListener).
+        setMessageConsoleCabListener();
         setSyncTaskContextButtonListener();
         setSyncTaskListItemClickListener();
         setSyncTaskListLongClickListener();
         setSyncTaskContextButtonNormalMode();
 
-        setHistoryContextButtonListener();
+        setHistoryCabListener();
         setHistoryViewItemClickListener();
         setHistoryViewLongClickListener();
-        setHistoryContextButtonNormalMode();
 
         setScheduleContextButtonListener();
         setScheduleViewItemClickListener();
@@ -892,15 +897,14 @@ public class ActivityMain extends AppCompatActivity {
 
         restoreViewContent(vsa);
 
-        setMessageContextButtonListener();
-        setMessageContextButtonNormalMode();
-
+        // phase30 (items 3+4): strips gone; CABs own the surviving
+        // actions (see setMainListener twin note).
+        setMessageConsoleCabListener();
         setSyncTaskContextButtonListener();
         setSyncTaskListItemClickListener();
         setSyncTaskListLongClickListener();
 
-        setHistoryContextButtonListener();
-
+        setHistoryCabListener();
         setHistoryViewItemClickListener();
         setHistoryViewLongClickListener();
 
@@ -910,17 +914,12 @@ public class ActivityMain extends AppCompatActivity {
         setScheduleViewLongClickListener();
 
         if (mCurrentTab.equals(mTabNameTask)) {
-            if (mGp.syncHistoryAdapter.isShowCheckBox()) setHistoryContextButtonSelectMode();
-            else setHistoryContextButtonNormalMode();
-
+            if (mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
             if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
             else setSyncTaskContextButtonNormalMode();
         } else if (mCurrentTab.equals(mTabNameHistory)) {
             if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
             else setSyncTaskContextButtonNormalMode();
-
-            if (mGp.syncHistoryAdapter.isShowCheckBox()) setHistoryContextButtonSelectMode();
-            else setHistoryContextButtonNormalMode();
         }
 
         if (isUiEnabled()) setUiEnabled();
@@ -1041,7 +1040,9 @@ public class ActivityMain extends AppCompatActivity {
     private LinearLayout mSyncTaskView;
     private LinearLayout mScheduleView;
     private LinearLayout mHistoryView;
-    private LinearLayout mMessageView;
+    // phase30 (item 3): mMessageView merged INTO mHistoryView — the
+    // message ListView now lives in main_history.xml; the Messages TAB
+    // is gone (tab count 4 → 3).
 
     private CustomViewPager mMainViewPager;
     private CustomTabLayout mMainTabLayout;
@@ -1053,9 +1054,8 @@ public class ActivityMain extends AppCompatActivity {
         mSyncTaskView = (LinearLayout) vi.inflate(R.layout.main_sync_task, null);
         mScheduleView = (LinearLayout) vi.inflate(R.layout.main_schedule, null);
         mHistoryView = (LinearLayout) vi.inflate(R.layout.main_history, null);
-        mMessageView = (LinearLayout) vi.inflate(R.layout.main_message, null);
 
-        mGp.syncMessageListView = (ListView) mMessageView.findViewById(R.id.main_message_list_view);
+        mGp.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
         mGp.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         mGp.syncTaskListView = (ListView) mSyncTaskView.findViewById(R.id.main_sync_task_view_list);
         mGp.syncTaskEmptyMessage=(TextView)mSyncTaskView.findViewById(R.id.main_sync_task_view_empty_message);
@@ -1160,11 +1160,11 @@ public class ActivityMain extends AppCompatActivity {
         mMainTabLayout.addTab(mTabNameTask);
         mMainTabLayout.addTab(mTabNameSchedule);
         mMainTabLayout.addTab(mTabNameHistory);
-        mMainTabLayout.addTab(mTabNameMessage);
         mMainTabLayout.setTabMode(TabLayout.MODE_SCROLLABLE);
         mMainTabLayout.adjustTabWidth();
 
-        View[] tab_view=new View[]{mSyncTaskView, mScheduleView, mHistoryView, mMessageView};
+        // phase30 (item 3): 4 tabs → 3 — Messages merged into History.
+        View[] tab_view=new View[]{mSyncTaskView, mScheduleView, mHistoryView};
         CustomViewPagerAdapter adapter = new CustomViewPagerAdapter(mActivity, tab_view);
         mMainViewPager = (CustomViewPager) findViewById(R.id.main_screen_pager);
         mMainViewPager.setAdapter(adapter);
@@ -1222,7 +1222,7 @@ public class ActivityMain extends AppCompatActivity {
                         mGp.syncHistoryAdapter.setShowCheckBox(false);
                         mGp.syncHistoryAdapter.setAllItemChecked(false);
                         mGp.syncHistoryAdapter.notifyDataSetChanged();
-                        setHistoryContextButtonNormalMode();
+                        exitHistoryCab();
                     } else {
                         mGp.syncHistoryAdapter.notifyDataSetChanged();
                     }
@@ -2052,7 +2052,7 @@ public class ActivityMain extends AppCompatActivity {
         mGp.syncHistoryAdapter.setShowCheckBox(false);
         mGp.syncHistoryAdapter.setAllItemChecked(false);
         mGp.syncHistoryAdapter.notifyDataSetChanged();
-        setHistoryContextButtonNormalMode();
+        exitHistoryCab();
     }
 
     private void processHomeButtonPress() {
@@ -2063,14 +2063,13 @@ public class ActivityMain extends AppCompatActivity {
 
                 setSyncTaskContextButtonNormalMode();
             }
-        } else if (mCurrentTab.equals(mTabNameMessage)) {
         } else if (mCurrentTab.equals(mTabNameHistory)) {
             if (mGp.syncHistoryAdapter.isShowCheckBox()) {
                 mGp.syncHistoryAdapter.setShowCheckBox(false);
                 mGp.syncHistoryAdapter.notifyDataSetChanged();
                 setHistoryItemUnselectAll();
 
-                setHistoryContextButtonNormalMode();
+                exitHistoryCab();
             }
         }
     }
@@ -2330,13 +2329,12 @@ public class ActivityMain extends AppCompatActivity {
                 setScheduleContextButtonNormalMode();
                 return;
             }
-        } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameMessage)) {
         } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameHistory)) {
             if (mGp.syncHistoryAdapter.isShowCheckBox()) {
                 mGp.syncHistoryAdapter.setShowCheckBox(false);
                 mGp.syncHistoryAdapter.notifyDataSetChanged();
                 setHistoryItemUnselectAll();
-                setHistoryContextButtonNormalMode();
+                exitHistoryCab();
                 return;
             }
         }
@@ -3140,7 +3138,7 @@ public class ActivityMain extends AppCompatActivity {
                         SyncHistoryItem item = mGp.syncHistoryAdapter.getItem(position);
                         if (mGp.syncHistoryAdapter.isShowCheckBox()) {
                             item.isChecked = !item.isChecked;
-                            setHistoryContextButtonSelectMode();
+                            refreshHistoryCabTitle();
                             mGp.syncHistoryListView.setEnabled(true);
                         } else {
                             if (item.sync_result_file_path!=null && !item.sync_result_file_path.equals("")) {
@@ -3178,7 +3176,7 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                setHistoryContextButtonSelectMode();
+                refreshHistoryCabTitle();
             }
 
             @Override
@@ -3234,7 +3232,7 @@ public class ActivityMain extends AppCompatActivity {
                                 mGp.syncHistoryAdapter.getItem(pos).isChecked = true;
                                 mGp.syncHistoryAdapter.notifyDataSetChanged();
                             }
-                            setHistoryContextButtonSelectMode();
+                            startHistoryCab();
                         }
                         return true;
                     }
@@ -3990,292 +3988,138 @@ public class ActivityMain extends AppCompatActivity {
         return result;
     }
 
-    private void setHistoryScrollButtonVisibility() {
-        Handler hndl=new Handler();
-        hndl.post(new Runnable(){
-            @Override
-            public void run() {
-                if (canListViewScrollDown(mGp.syncHistoryListView)) {
-                    mContextHistoryButtonScrollDown.setVisibility(LinearLayout.VISIBLE);
-                    mContextHistoryButtonPageDown.setVisibility(LinearLayout.VISIBLE);
-//                    mContextHistoryButtonMoveBottom.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    mContextHistoryButtonScrollDown.setVisibility(LinearLayout.INVISIBLE);
-                    mContextHistoryButtonPageDown.setVisibility(LinearLayout.INVISIBLE);
-//                    mContextHistoryButtonMoveBottom.setVisibility(LinearLayout.INVISIBLE);
-                }
-                if (canListViewScrollUp(mGp.syncHistoryListView)) {
-                    mContextHistoryButtonScrollUp.setVisibility(LinearLayout.VISIBLE);
-                    mContextHistoryButtonPageUp.setVisibility(LinearLayout.VISIBLE);
-//                    mContextHistoryButtonMoveTop.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    mContextHistoryButtonScrollUp.setVisibility(LinearLayout.INVISIBLE);
-                    mContextHistoryButtonPageUp.setVisibility(LinearLayout.INVISIBLE);
-//                    mContextHistoryButtonMoveTop.setVisibility(LinearLayout.INVISIBLE);
-                }
-            }
-        });
+    // ---- phase30 (item 4): History contextual ActionMode ------------------
+    // Replaces the long-press-check-select + bottom context-button strip:
+    // long-press starts the standard CAB (checkboxes + action-bar menus:
+    // share / copy / delete / select all / unselect all). The 8 scroll/
+    // page/move strip buttons are GONE — native ListView scrolling
+    // covers them.
+    private androidx.appcompat.view.ActionMode mHistoryActionMode = null;
+
+    private void setHistoryCabListener() {
+        // No-op mount: the ListView stays CHOICE_MODE_NONE; the CAB is
+        // driven by startHistoryCab() from the long-press listener and
+        // selection flows through the adapter checkboxes exactly like
+        // the strip era (AbsListView.MultiChoiceModeListener binds to
+        // the framework android.view.ActionMode and requires
+        // CHOICE_MODE_MULTIPLE_MODAL — the androidx-compatible manual
+        // path avoids both).
     }
 
-    private final static int HISTORY_SCROLL_AMOUNT=1;
-    private void setHistoryContextButtonListener() {
-        setHistoryScrollButtonVisibility();
-        mGp.syncHistoryListView.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(AbsListView view, int scrollState) {}
-
-            @Override
-            public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-                setHistoryScrollButtonVisibility();
-            }
-        });
-
-        mContextHistoryButtonSendTo.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setContextButtonEnabled(mContextHistoryButtonSendTo, false);
-                if (isUiEnabled()) {
-                    sendHistoryFile();
-                    mGp.syncHistoryAdapter.setAllItemChecked(false);
-                    mGp.syncHistoryAdapter.setShowCheckBox(false);
-                    mGp.syncHistoryAdapter.notifyDataSetChanged();
-                    setHistoryContextButtonNormalMode();
-                }
-                setContextButtonEnabled(mContextHistoryButtonSendTo, true);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistoryButtonSendTo, mContext.getString(R.string.msgs_hist_cont_label_share));
-
-        mContextHistoryButtonScrollUp.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int sel = mGp.syncHistoryListView.getFirstVisiblePosition() - HISTORY_SCROLL_AMOUNT;
-                if (sel > mGp.syncHistoryAdapter.getCount() - 1) sel = mGp.syncHistoryAdapter.getCount() - 1;
-                if (sel < 0) sel = 0;
-                mGp.syncHistoryListView.setSelection(sel);
-                setHistoryScrollButtonVisibility();
-            }
-        }));
-
-        mContextHistoryButtonScrollDown.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int sel = mGp.syncHistoryListView.getFirstVisiblePosition() + HISTORY_SCROLL_AMOUNT;
-                if (sel > mGp.syncHistoryAdapter.getCount() - 1) sel = mGp.syncHistoryAdapter.getCount() - 1;
-                if (sel < 0) sel = 0;
-                mGp.syncHistoryListView.setSelection(sel);
-                setHistoryScrollButtonVisibility();
-            }
-        }));
-
-        mContextHistoryButtonPageUp.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int lv_height = mGp.syncHistoryListView.getHeight();
-                int first_item_y_top =  mGp.syncHistoryListView.getChildAt(0).getTop();
-                int first_item_y_bottom =  mGp.syncHistoryListView.getChildAt(0).getBottom();
-                int first_item_height = first_item_y_bottom - first_item_y_top;
-                int y_offset = 0;
-                if (first_item_y_top < 0) {
-                    // part of first item is hidden on top
-                    y_offset = first_item_height;
-                    if (y_offset > lv_height) {
-                        //item is more than one page: position to the bottom, the current top exact last visible position, minus 3 text lines
-                        TextView listTextView = (TextView) mGp.syncHistoryListView.getChildAt(0).findViewById(R.id.sync_history_list_view_date);
-                        int text_context_size = 0;
-                        if (listTextView != null) text_context_size = (int)(listTextView.getTextSize() * 3);
-                        y_offset = first_item_height - first_item_y_bottom + text_context_size;
-                    }
-                }
-
-                //mUtil.addDebugMsg(2, "I", "lv_height="+lv_height + " first_item_height="+first_item_height + " first_item_y_top="+first_item_y_top + " first_item_y_bottom="+first_item_y_bottom);
-                mGp.syncHistoryListView.setItemChecked(mGp.syncHistoryListView.getFirstVisiblePosition(), true);//needed on app start to set touch focus
-                mGp.syncHistoryListView.setSelectionFromTop(mGp.syncHistoryListView.getFirstVisiblePosition(), lv_height - y_offset);
-                setHistoryScrollButtonVisibility();
-            }
-        }));
-
-        mContextHistoryButtonPageDown.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int last_item_pos = mGp.syncHistoryListView.getLastVisiblePosition() - mGp.syncHistoryListView.getFirstVisiblePosition();
-                int lv_height = mGp.syncHistoryListView.getHeight();
-                int last_item_y_top =  mGp.syncHistoryListView.getChildAt(last_item_pos).getTop();
-                int last_item_y_bottom =  mGp.syncHistoryListView.getChildAt(last_item_pos).getBottom();
-                int last_item_height = last_item_y_bottom - last_item_y_top;
-                int y_offset = 0;
-
-                if (last_item_height > lv_height) {
-                    //item is more than one page: position to the top, the current bottom exat last visible position, minus 3 text lines
-                    TextView listTextView = (TextView) mGp.syncHistoryListView.getChildAt(last_item_pos).findViewById(R.id.sync_history_list_view_date);
-                    int text_context_size = 0;
-                    if (listTextView != null) text_context_size = (int)(listTextView.getTextSize() * 3);
-                    y_offset = -(lv_height - last_item_y_top - text_context_size);
-                }
-
-                //mUtil.addDebugMsg(2, "I", "y_offset="+y_offset + " last_item_height="+last_item_height + " last_item_y_top="+last_item_y_top);
-                mGp.syncHistoryListView.setItemChecked(mGp.syncHistoryListView.getLastVisiblePosition(), true);
-                mGp.syncHistoryListView.setSelectionFromTop(mGp.syncHistoryListView.getLastVisiblePosition(), y_offset);
-                setHistoryScrollButtonVisibility();
-            }
-        }));
-
-        mContextHistoryButtonMoveTop.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mGp.syncHistoryListView.setSelection(0);
-                setHistoryScrollButtonVisibility();
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistoryButtonMoveTop, mContext.getString(R.string.msgs_hist_cont_label_move_top));
-
-        mContextHistoryButtonMoveBottom.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mGp.syncHistoryListView.setSelection(mGp.syncHistoryAdapter.getCount() - 1);
-                setHistoryScrollButtonVisibility();
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistoryButtonMoveBottom, mContext.getString(R.string.msgs_hist_cont_label_move_bottom));
-
-        mContextHistoryButtonDeleteHistory.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    confirmDeleteHistory();
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistoryButtonDeleteHistory, mContext.getString(R.string.msgs_hist_cont_label_delete));
-
-        mContextHistoryButtonHistiryCopyClipboard.setOnClickListener(new OnClickListener() {
-            private long last_show_time = 0;
-
-            @Override
-            public void onClick(View v) {
-                setContextButtonEnabled(mContextHistoryButtonHistiryCopyClipboard, false);
-                if (isUiEnabled()) {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    StringBuilder out = new StringBuilder(256);
-                    for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
-                        if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
-                            SyncHistoryItem hli = mGp.syncHistoryAdapter.getItem(i);
-                            out.append(hli.sync_date).append(" ");
-                            out.append(hli.sync_time).append(" ");
-                            out.append(hli.sync_prof).append("\n");
-                            if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_SUCCESS) {
-                                out.append(mContext.getString(R.string.msgs_main_sync_history_status_success)).append("\n");
-                            } else if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_ERROR) {
-                                out.append(mContext.getString(R.string.msgs_main_sync_history_status_error)).append("\n");
-                            } else if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_CANCEL) {
-                                out.append(mContext.getString(R.string.msgs_main_sync_history_status_cancel)).append("\n");
-                            }
-                            out.append(mContext.getString(R.string.msgs_main_sync_history_count_copied))
-                                    .append(Integer.toString(hli.sync_result_no_of_copied)).append(" ");
-                            out.append(mContext.getString(R.string.msgs_main_sync_history_count_deleted))
-                                    .append(Integer.toString(hli.sync_result_no_of_deleted)).append(" ");
-                            out.append(mContext.getString(R.string.msgs_main_sync_history_count_ignored))
-                                    .append(Integer.toString(hli.sync_result_no_of_ignored)).append(" ");
-                            out.append("\n").append(hli.sync_error_text);
-                        }
-                    }
-                    if (out.length() > 0) cm.setText(out);
-                    if ((last_show_time + Toast.LENGTH_SHORT) < System.currentTimeMillis()) {
-                        CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_history_copy_completed));
-                        last_show_time = System.currentTimeMillis();
-                    }
-                    mGp.syncHistoryAdapter.setAllItemChecked(false);
-                    mGp.syncHistoryAdapter.setShowCheckBox(false);
-                    mGp.syncHistoryAdapter.notifyDataSetChanged();
-                    setHistoryContextButtonNormalMode();
-                }
-                setContextButtonEnabled(mContextHistoryButtonHistiryCopyClipboard, true);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistoryButtonHistiryCopyClipboard, mContext.getString(R.string.msgs_hist_cont_label_copy));
-
-        mContextHistiryButtonSelectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextHistiryButtonSelectAll, false);
-                    setHistoryItemSelectAll();
-                    mGp.syncHistoryAdapter.setShowCheckBox(true);
-                    setHistoryContextButtonSelectMode();
-                    setContextButtonEnabled(mContextHistiryButtonSelectAll, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistiryButtonSelectAll, mContext.getString(R.string.msgs_hist_cont_label_select_all));
-
-        mContextHistiryButtonUnselectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextHistiryButtonUnselectAll, false);
-                    setHistoryItemUnselectAll();
-                    //				mGp.syncHistoryAdapter.setShowCheckBox(false);
-                    //				setHistoryContextButtonNotselected();
-                    setContextButtonEnabled(mContextHistiryButtonUnselectAll, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextHistiryButtonUnselectAll, mContext.getString(R.string.msgs_hist_cont_label_unselect_all));
-    }
-
-    private void setHistoryContextButtonSelectMode() {
-        int sel_cnt = mGp.syncHistoryAdapter.getItemSelectedCount();
-        int tot_cnt = mGp.syncHistoryAdapter.getCount();
-        setActionBarSelectMode(sel_cnt, tot_cnt);
-
-//        mContextHistiryViewMoveTop.setVisibility(ImageButton.VISIBLE);
-//        mContextHistiryViewMoveBottom.setVisibility(ImageButton.VISIBLE);
-
-//		if (sel_cnt==1) ll_show_log.setVisibility(ImageButton.VISIBLE);
-//		else ll_show_log.setVisibility(ImageButton.INVISIBLE);
-        if (sel_cnt > 0) {
-            mContextHistiryViewShare.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewDeleteHistory.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewHistoryCopyClipboard.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewUnselectAll.setVisibility(ImageButton.VISIBLE);
-        } else {
-            mContextHistiryViewShare.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewDeleteHistory.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewHistoryCopyClipboard.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
+    private void startHistoryCab() {
+        if (mHistoryActionMode != null) {
+            refreshHistoryCabTitle();
+            return;
         }
+        // entering CAB through the legacy long-press range-select path:
+        // checkboxes already mark the selection; this callback carries
+        // the SAME menu/handlers the MultiChoiceModeListener would (the
+        // ListView is CHOICE_MODE_NONE, so startSupportActionMode is
+        // the driver, and onItemCheckedStateChanged runs through the
+        // item-click path instead).
+        mHistoryActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                mGp.syncHistoryAdapter.setShowCheckBox(true);
+                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                mode.getMenuInflater().inflate(R.menu.cab_history, menu);
+                setTitleOnActionMode(mode, getString(R.string.msgs_tab_name_history));
+                return true;
+            }
 
-        if (tot_cnt != sel_cnt) mContextHistiryViewSelectAll.setVisibility(ImageButton.VISIBLE);
-        else mContextHistiryViewSelectAll.setVisibility(ImageButton.INVISIBLE);
+            @Override
+            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                return true;
+            }
 
+            @Override
+            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
+                switch (item.getItemId()) {
+                    case R.id.cab_history_share:
+                        if (isUiEnabled()) sendHistoryFile();
+                        mode.finish();
+                        return true;
+                    case R.id.cab_history_copy:
+                        if (isUiEnabled()) copyHistorySelectionToClipboard();
+                        mode.finish();
+                        return true;
+                    case R.id.cab_history_delete:
+                        if (isUiEnabled()) confirmDeleteHistory();
+                        mode.finish();
+                        return true;
+                    case R.id.cab_history_select_all:
+                        setHistoryItemSelectAll();
+                        return true;
+                    case R.id.cab_history_unselect_all:
+                        setHistoryItemUnselectAll();
+                        return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
+                mGp.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.syncHistoryAdapter.setAllItemChecked(false);
+                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                setActionBarNormalMode();
+                mHistoryActionMode = null;
+            }
+        });
+        refreshHistoryCabTitle();
     }
 
-    private void setHistoryContextButtonNormalMode() {
+    // exit used by the tab-switch/home/back paths when the strip-era
+    // setShowCheckBox(false) resets run
+    private void exitHistoryCab() {
+        if (mHistoryActionMode != null) mHistoryActionMode.finish();
         setActionBarNormalMode();
+    }
 
-        if (!mGp.syncHistoryAdapter.isEmptyAdapter()) {
-            mContextHistiryViewShare.setVisibility(ImageButton.INVISIBLE);
-//            mContextHistiryViewMoveTop.setVisibility(ImageButton.INVISIBLE);
-//            mContextHistiryViewMoveBottom.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewScrollDown.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewScrollUp.setVisibility(ImageButton.VISIBLE);
-            mContextHistiryViewDeleteHistory.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewHistoryCopyClipboard.setVisibility(ImageButton.INVISIBLE);
-            if (isUiEnabled()) mContextHistiryViewSelectAll.setVisibility(ImageButton.VISIBLE);
-            else mContextHistiryViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
+    private void refreshHistoryCabTitle() {
+        if (mHistoryActionMode != null) {
+            setTitleOnActionMode(mHistoryActionMode, mGp.syncHistoryAdapter.getItemSelectedCount() + "/" + mGp.syncHistoryAdapter.getCount());
         } else {
-            mContextHistiryViewShare.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewShare.setVisibility(ImageButton.INVISIBLE);
-//            mContextHistiryViewMoveTop.setVisibility(ImageButton.INVISIBLE);
-//            mContextHistiryViewMoveBottom.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewScrollDown.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewScrollUp.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewDeleteHistory.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewHistoryCopyClipboard.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-            mContextHistiryViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
+            setActionBarSelectMode(mGp.syncHistoryAdapter.getItemSelectedCount(), mGp.syncHistoryAdapter.getCount());
         }
+    }
+
+    private void setTitleOnActionMode(androidx.appcompat.view.ActionMode mode, String title) {
+        mode.setTitle(title);
+    }
+
+    // the strip-era copy handler body (verbatim semantics; called from
+    // the CAB menu)
+    private void copyHistorySelectionToClipboard() {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        StringBuilder out = new StringBuilder(256);
+        for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
+            if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
+                SyncHistoryItem hli = mGp.syncHistoryAdapter.getItem(i);
+                out.append(hli.sync_date).append(" ");
+                out.append(hli.sync_time).append(" ");
+                out.append(hli.sync_prof).append("\n");
+                if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_SUCCESS) {
+                    out.append(mContext.getString(R.string.msgs_main_sync_history_status_success)).append("\n");
+                } else if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_ERROR) {
+                    out.append(mContext.getString(R.string.msgs_main_sync_history_status_error)).append("\n");
+                } else if (hli.sync_status == SyncHistoryItem.SYNC_STATUS_CANCEL) {
+                    out.append(mContext.getString(R.string.msgs_main_sync_history_status_cancel)).append("\n");
+                }
+                out.append(mContext.getString(R.string.msgs_main_sync_history_count_copied))
+                        .append(Integer.toString(hli.sync_result_no_of_copied)).append(" ");
+                out.append(mContext.getString(R.string.msgs_main_sync_history_count_deleted))
+                        .append(Integer.toString(hli.sync_result_no_of_deleted)).append(" ");
+                out.append(mContext.getString(R.string.msgs_main_sync_history_count_ignored))
+                        .append(Integer.toString(hli.sync_result_no_of_ignored)).append(" ");
+                out.append("\n").append(hli.sync_error_text);
+            }
+        }
+        if (out.length() > 0) cm.setText(out);
+        CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_history_copy_completed));
+        mGp.syncHistoryAdapter.setAllItemChecked(false);
+        mGp.syncHistoryAdapter.setShowCheckBox(false);
+        mGp.syncHistoryAdapter.notifyDataSetChanged();
     }
 
     private void setHistoryItemUnselectAll() {
@@ -4283,7 +4127,7 @@ public class ActivityMain extends AppCompatActivity {
 //		for (int i=0;i<mGp.syncHistoryAdapter.getCount();i++) mGp.syncHistoryAdapter.getItem(i).isChecked=false;
 //		mGp.syncHistoryAdapter.setShowCheckBox(false);
         mGp.syncHistoryAdapter.notifyDataSetChanged();
-        setHistoryContextButtonSelectMode();
+        refreshHistoryCabTitle();
     }
 
     private void setHistoryItemSelectAll() {
@@ -4291,7 +4135,7 @@ public class ActivityMain extends AppCompatActivity {
 //		for (int i=0;i<mGp.syncHistoryAdapter.getCount();i++) mGp.syncHistoryAdapter.getItem(i).isChecked=true;
         mGp.syncHistoryAdapter.setShowCheckBox(true);
         mGp.syncHistoryAdapter.notifyDataSetChanged();
-        setHistoryContextButtonSelectMode();
+        refreshHistoryCabTitle();
     }
 
     @SuppressWarnings("unused")
@@ -4336,7 +4180,7 @@ public class ActivityMain extends AppCompatActivity {
 //				mGp.syncHistoryAdapter.setSyncHistoryList(mUtil.loadHistoryList());
                 mGp.syncHistoryAdapter.setShowCheckBox(false);
                 mGp.syncHistoryAdapter.notifyDataSetChanged();
-                setHistoryContextButtonNormalMode();
+                exitHistoryCab();
             }
 
             @Override
@@ -4494,30 +4338,6 @@ public class ActivityMain extends AppCompatActivity {
     private LinearLayout mContextSyncTaskViewSelectAll = null;
     private LinearLayout mContextSyncTaskViewUnselectAll = null;
 
-    private ImageButton mContextHistoryButtonSendTo = null;
-    private ImageButton mContextHistoryButtonMoveBottom = null;
-    private ImageButton mContextHistoryButtonMoveTop = null;
-    private ImageButton mContextHistoryButtonScrollDown = null;
-    private ImageButton mContextHistoryButtonScrollUp = null;
-    private ImageButton mContextHistoryButtonPageDown = null;
-    private ImageButton mContextHistoryButtonPageUp = null;
-    private ImageButton mContextHistoryButtonDeleteHistory = null;
-    private ImageButton mContextHistoryButtonHistiryCopyClipboard = null;
-    private ImageButton mContextHistiryButtonSelectAll = null;
-    private ImageButton mContextHistiryButtonUnselectAll = null;
-
-    private LinearLayout mContextHistiryViewShare = null;
-    private LinearLayout mContextHistiryViewMoveTop = null;
-    private LinearLayout mContextHistiryViewMoveBottom = null;
-    private LinearLayout mContextHistiryViewScrollDown = null;
-    private LinearLayout mContextHistiryViewScrollUp = null;
-    private LinearLayout mContextHistiryViewPageDown = null;
-    private LinearLayout mContextHistiryViewPageUp = null;
-    private LinearLayout mContextHistiryViewDeleteHistory = null;
-    private LinearLayout mContextHistiryViewHistoryCopyClipboard = null;
-    private LinearLayout mContextHistiryViewSelectAll = null;
-    private LinearLayout mContextHistiryViewUnselectAll = null;
-
     private ImageButton mContextScheduleButtonAdd = null;
     private ImageButton mContextScheduleButtonActivate = null;
     private ImageButton mContextScheduleButtonInactivate = null;
@@ -4539,23 +4359,9 @@ public class ActivityMain extends AppCompatActivity {
     private LinearLayout mContextScheduleButtonUnselectAllView = null;
 
 
-    private ImageButton mContextMessageButtonMoveTop = null;
-    private ImageButton mContextMessageButtonPinned = null;
-    private ImageButton mContextMessageButtonMoveBottom = null;
-    private ImageButton mContextMessageButtonScrollDown = null;
-    private ImageButton mContextMessageButtonScrollUp = null;
-    private ImageButton mContextMessageButtonPageDown = null;
-    private ImageButton mContextMessageButtonPageUp = null;
-    private ImageButton mContextMessageButtonClear = null;
-
-    private LinearLayout mContextMessageViewMoveTop = null;
-    private LinearLayout mContextMessageViewPinned = null;
-    private LinearLayout mContextMessageViewMoveBottom = null;
-    private LinearLayout mContextMessageViewScrollDown = null;
-    private LinearLayout mContextMessageViewScrollUp = null;
-    private LinearLayout mContextMessageViewPageDown = null;
-    private LinearLayout mContextMessageViewPageUp = null;
-    private LinearLayout mContextMessageViewClear = null;
+    // phase30 (items 3+4): the History + Messages context-strip button
+    // fields are GONE — long-press ActionMode CABs (cab_history.xml /
+    // cab_message.xml) carry the surviving actions.
 
     private void releaseImageResource() {
         releaseImageBtnRes(mContextSyncTaskButtonAutoTask);
@@ -4568,19 +4374,6 @@ public class ActivityMain extends AppCompatActivity {
         releaseImageBtnRes(mContextSyncTaskButtonMoveToDown);
         releaseImageBtnRes(mContextSyncTaskButtonSelectAll);
         releaseImageBtnRes(mContextSyncTaskButtonUnselectAll);
-
-        releaseImageBtnRes(mContextHistoryButtonSendTo);
-        releaseImageBtnRes(mContextHistoryButtonMoveTop);
-        releaseImageBtnRes(mContextHistoryButtonMoveBottom);
-        releaseImageBtnRes(mContextHistoryButtonDeleteHistory);
-        releaseImageBtnRes(mContextHistoryButtonHistiryCopyClipboard);
-        releaseImageBtnRes(mContextHistiryButtonSelectAll);
-        releaseImageBtnRes(mContextHistiryButtonUnselectAll);
-
-        releaseImageBtnRes(mContextMessageButtonMoveTop);
-        releaseImageBtnRes(mContextMessageButtonPinned);
-        releaseImageBtnRes(mContextMessageButtonMoveBottom);
-        releaseImageBtnRes(mContextMessageButtonClear);
 
         mGp.syncTaskListView.setAdapter(null);
         mGp.syncHistoryListView.setAdapter(null);
@@ -4639,49 +4432,8 @@ public class ActivityMain extends AppCompatActivity {
         mContextScheduleButtonSelectAll = (ImageButton) mScheduleView.findViewById(R.id.context_button_select_all);
         mContextScheduleButtonUnselectAll = (ImageButton) mScheduleView.findViewById(R.id.context_button_unselect_all);
 
-        mContextHistoryButtonSendTo = (ImageButton) mHistoryView.findViewById(R.id.context_button_share);
-        mContextHistoryButtonMoveTop = (ImageButton) mHistoryView.findViewById(R.id.context_button_move_to_top);
-        mContextHistoryButtonMoveBottom = (ImageButton) mHistoryView.findViewById(R.id.context_button_move_to_bottom);
-        mContextHistoryButtonScrollDown = (ImageButton) mHistoryView.findViewById(R.id.context_button_scroll_down);
-        mContextHistoryButtonScrollUp = (ImageButton) mHistoryView.findViewById(R.id.context_button_scroll_up);
-        mContextHistoryButtonPageDown = (ImageButton) mHistoryView.findViewById(R.id.context_button_page_down);
-        mContextHistoryButtonPageUp = (ImageButton) mHistoryView.findViewById(R.id.context_button_page_up);
-        mContextHistoryButtonDeleteHistory = (ImageButton) mHistoryView.findViewById(R.id.context_button_delete);
-        mContextHistoryButtonHistiryCopyClipboard = (ImageButton) mHistoryView.findViewById(R.id.context_button_copy_to_clipboard);
-        mContextHistiryButtonSelectAll = (ImageButton) mHistoryView.findViewById(R.id.context_button_select_all);
-        mContextHistiryButtonUnselectAll = (ImageButton) mHistoryView.findViewById(R.id.context_button_unselect_all);
-
-        mContextHistiryViewShare = (LinearLayout) mHistoryView.findViewById(R.id.context_button_share_view);
-        mContextHistiryViewMoveTop = (LinearLayout) mHistoryView.findViewById(R.id.context_button_move_to_top_view);
-        mContextHistiryViewMoveTop.setVisibility(LinearLayout.GONE);
-        mContextHistiryViewMoveBottom = (LinearLayout) mHistoryView.findViewById(R.id.context_button_move_to_bottom_view);
-        mContextHistiryViewMoveBottom.setVisibility(LinearLayout.GONE);
-        mContextHistiryViewScrollDown = (LinearLayout) mHistoryView.findViewById(R.id.context_button_scroll_down_view);
-        mContextHistiryViewScrollUp = (LinearLayout) mHistoryView.findViewById(R.id.context_button_scroll_up_view);
-        mContextHistiryViewPageDown = (LinearLayout) mHistoryView.findViewById(R.id.context_button_page_down_view);
-        mContextHistiryViewPageUp = (LinearLayout) mHistoryView.findViewById(R.id.context_button_page_up_view);
-        mContextHistiryViewDeleteHistory = (LinearLayout) mHistoryView.findViewById(R.id.context_button_delete_view);
-        mContextHistiryViewHistoryCopyClipboard = (LinearLayout) mHistoryView.findViewById(R.id.context_button_copy_to_clipboard_view);
-        mContextHistiryViewSelectAll = (LinearLayout) mHistoryView.findViewById(R.id.context_button_select_all_view);
-        mContextHistiryViewUnselectAll = (LinearLayout) mHistoryView.findViewById(R.id.context_button_unselect_all_view);
-
-        mContextMessageButtonPinned = (ImageButton) mMessageView.findViewById(R.id.context_button_pinned);
-        mContextMessageButtonMoveTop = (ImageButton) mMessageView.findViewById(R.id.context_button_move_to_top);
-        mContextMessageButtonMoveBottom = (ImageButton) mMessageView.findViewById(R.id.context_button_move_to_bottom);
-        mContextMessageButtonScrollDown = (ImageButton) mMessageView.findViewById(R.id.context_button_scroll_down);
-        mContextMessageButtonScrollUp = (ImageButton) mMessageView.findViewById(R.id.context_button_scroll_up);
-        mContextMessageButtonPageDown = (ImageButton) mMessageView.findViewById(R.id.context_button_page_down);
-        mContextMessageButtonPageUp = (ImageButton) mMessageView.findViewById(R.id.context_button_page_up);
-        mContextMessageButtonClear = (ImageButton) mMessageView.findViewById(R.id.context_button_delete);
-
-        mContextMessageViewPinned = (LinearLayout) mMessageView.findViewById(R.id.context_button_pinned_view);
-        mContextMessageViewMoveTop = (LinearLayout) mMessageView.findViewById(R.id.context_button_move_to_top_view);
-        mContextMessageViewMoveBottom = (LinearLayout) mMessageView.findViewById(R.id.context_button_move_to_bottom_view);
-        mContextMessageViewScrollDown = (LinearLayout) mMessageView.findViewById(R.id.context_button_scroll_down_view);
-        mContextMessageViewScrollUp = (LinearLayout) mMessageView.findViewById(R.id.context_button_scroll_up_view);
-        mContextMessageViewPageDown = (LinearLayout) mMessageView.findViewById(R.id.context_button_page_down_view);
-        mContextMessageViewPageUp = (LinearLayout) mMessageView.findViewById(R.id.context_button_page_up_view);
-        mContextMessageViewClear = (LinearLayout) mMessageView.findViewById(R.id.context_button_delete_view);
+        // phase30 (items 3+4): history/message strip findViewByIds deleted
+        // with the strips (CAB menus carry the actions).
     }
 
     private void setContextButtonEnabled(final ImageButton btn, boolean enabled) {
@@ -5138,199 +4890,93 @@ public class ActivityMain extends AppCompatActivity {
         refreshOptionMenu();
     }
 
-    private void setMessageScrollButtonVisibility() {
-        Handler hndl=new Handler();
-        hndl.post(new Runnable(){
+    // ---- phase30 (items 3+4): message-console ActionMode -------------------
+    // The merged History tab hosts the live-sync message console; its
+    // 7-button strip is gone. Long-press the console: Clear (confirm-
+    // guarded, same handler semantics as the strip era) and the pinned
+    // auto-scroll toggle (freeze while a sync streams; released returns
+    // to the bottom). Native scrolling covers move/scroll/page.
+    private androidx.appcompat.view.ActionMode mMessageActionMode = null;
+
+    private void setMessageConsoleCabListener() {
+        mGp.syncMessageListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
-            public void run() {
-                if (canListViewScrollDown(mGp.syncMessageListView)) {
-                    mContextMessageButtonScrollDown.setVisibility(LinearLayout.VISIBLE);
-                    mContextMessageButtonPageDown.setVisibility(LinearLayout.VISIBLE);
-                    mContextMessageButtonMoveBottom.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    mContextMessageButtonScrollDown.setVisibility(LinearLayout.INVISIBLE);
-                    mContextMessageButtonPageDown.setVisibility(LinearLayout.INVISIBLE);
-                    mContextMessageButtonMoveBottom.setVisibility(LinearLayout.INVISIBLE);
-                }
-                if (canListViewScrollUp(mGp.syncMessageListView)) {
-                    mContextMessageButtonScrollUp.setVisibility(LinearLayout.VISIBLE);
-                    mContextMessageButtonPageUp.setVisibility(LinearLayout.VISIBLE);
-                    mContextMessageButtonMoveTop.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    mContextMessageButtonScrollUp.setVisibility(LinearLayout.INVISIBLE);
-                    mContextMessageButtonPageUp.setVisibility(LinearLayout.INVISIBLE);
-                    mContextMessageButtonMoveTop.setVisibility(LinearLayout.INVISIBLE);
-                }
-            }
-        });
-    }
-
-    private final static int MESSAGE_SCROLL_AMOUNT=1;
-    private void setMessageContextButtonListener() {
-        setMessageScrollButtonVisibility();
-        mGp.syncMessageListView.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(AbsListView view, int scrollState) {}
-
-            @Override
-            public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount, int totalItemCount) {
-                setMessageScrollButtonVisibility();
-            }
-        });
-
-        mContextMessageButtonScrollUp.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, 50, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int sel = mGp.syncMessageListView.getFirstVisiblePosition() - MESSAGE_SCROLL_AMOUNT;
-
-                if (sel > mGp.syncMessageListAdapter.getCount() - 1) sel = mGp.syncMessageListAdapter.getCount() - 1;
-                if (sel < 0) sel = 0;
-                mGp.syncMessageListView.setSelection(sel);
-                setMessageScrollButtonVisibility();
-            }
-        }));
-
-        mContextMessageButtonScrollDown.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, 50, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int sel = mGp.syncMessageListView.getFirstVisiblePosition() + MESSAGE_SCROLL_AMOUNT;
-
-                if (sel > mGp.syncMessageListAdapter.getCount() - 1) sel = mGp.syncMessageListAdapter.getCount() - 1;
-                if (sel < 0) sel = 0;
-
-                mGp.syncMessageListView.setSelection(sel);
-                setMessageScrollButtonVisibility();
-            }
-        }));
-
-        mContextMessageButtonPageUp.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int lv_height = mGp.syncMessageListView.getHeight();
-                int first_item_y_top =  mGp.syncMessageListView.getChildAt(0).getTop();
-                int first_item_y_bottom =  mGp.syncMessageListView.getChildAt(0).getBottom();
-                int first_item_height = first_item_y_bottom - first_item_y_top;
-                int y_offset = 0;
-                if (first_item_y_top < 0) {
-                    // part of first item is hidden on top
-                    y_offset = first_item_height;
-                    if (y_offset > lv_height) {
-                        //item is more than one page: position to the bottom, the current top exact last visible position, minus 3 text lines
-                        TextView listTextView = (TextView) mGp.syncMessageListView.getChildAt(0).findViewById(R.id.msg_list_view_item_date);
-                        int text_context_size = 0;
-                        if (listTextView != null) text_context_size = (int)(listTextView.getTextSize() * 3);
-                        y_offset = first_item_height - first_item_y_bottom + text_context_size;
-                    }
-                }
-
-                //mUtil.addDebugMsg(2, "I", "lv_height="+lv_height + " first_item_height="+first_item_height + " first_item_y_top="+first_item_y_top + " first_item_y_bottom="+first_item_y_bottom);
-                mGp.syncMessageListView.setSelectionFromTop(mGp.syncMessageListView.getFirstVisiblePosition(), lv_height - y_offset);
-                setMessageScrollButtonVisibility();
-            }
-        }));
-
-        mContextMessageButtonPageDown.setOnTouchListener(new RepeatListener(ANDROID_LONG_PRESS_TIMEOUT, DEFAULT_LONG_PRESS_REPEAT_INTERVAL, false, new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int last_item_pos = mGp.syncMessageListView.getLastVisiblePosition() - mGp.syncMessageListView.getFirstVisiblePosition();
-                int lv_height = mGp.syncMessageListView.getHeight();
-                int last_item_y_top =  mGp.syncMessageListView.getChildAt(last_item_pos).getTop();
-                int last_item_y_bottom =  mGp.syncMessageListView.getChildAt(last_item_pos).getBottom();
-                int last_item_height = last_item_y_bottom - last_item_y_top;
-                int y_offset = 0;
-
-                if (last_item_height > lv_height) {
-                    //item is more than one page: position to the top, the current bottom exat last visible position, minus 3 text lines
-                    TextView listTextView = (TextView) mGp.syncMessageListView.getChildAt(last_item_pos).findViewById(R.id.msg_list_view_item_date);
-                    int text_context_size = 0;
-                    if (listTextView != null) text_context_size = (int)(listTextView.getTextSize() * 3);
-                    y_offset = -(lv_height - last_item_y_top - text_context_size);
-                }
-
-                //mUtil.addDebugMsg(2, "I", "y_offset="+y_offset + " last_item_height="+last_item_height + " last_item_y_top="+last_item_y_top);
-                mGp.syncMessageListView.setSelectionFromTop(mGp.syncMessageListView.getLastVisiblePosition(), y_offset);
-                setMessageScrollButtonVisibility();
-            }
-        }));
-
-        mContextMessageButtonPinned.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setContextButtonEnabled(mContextMessageButtonPinned, false);
-                mGp.freezeMessageViewScroll = !mGp.freezeMessageViewScroll;
-                if (mGp.freezeMessageViewScroll) {
-                    mContextMessageButtonPinned.setImageResource(R.drawable.context_button_pinned_active);
-                    CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
-                    ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonPinned,
-                            mContext.getString(R.string.msgs_msg_cont_label_pinned_active));
-                } else {
-                    mContextMessageButtonPinned.setImageResource(R.drawable.context_button_pinned_inactive);
-                    mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
-                    CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_inactivate_pinned));
-                    ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonPinned,
-                            mContext.getString(R.string.msgs_msg_cont_label_pinned_inactive));
-                }
-                setContextButtonEnabled(mContextMessageButtonPinned, true);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonPinned, mContext.getString(R.string.msgs_msg_cont_label_pinned_inactive));
-
-        mContextMessageButtonMoveTop.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setContextButtonEnabled(mContextMessageButtonMoveTop, false);
-                mGp.syncMessageListView.setSelection(0);
-                setContextButtonEnabled(mContextMessageButtonMoveTop, true);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonMoveTop, mContext.getString(R.string.msgs_msg_cont_label_move_top));
-
-        mContextMessageButtonMoveBottom.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                setContextButtonEnabled(mContextMessageButtonMoveBottom, false);
-                mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
-                setContextButtonEnabled(mContextMessageButtonMoveBottom, true);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonMoveBottom, mContext.getString(R.string.msgs_msg_cont_label_move_bottom));
-
-        mContextMessageButtonClear.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                if (mGp.syncMessageListAdapter == null || mGp.syncMessageListAdapter.isEmpty()) return true;
+                if (mMessageActionMode != null) return true;
+                mMessageActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
                     @Override
-                    public void positiveResponse(Context c, Object[] o) {
-                        mGp.syncMessageListView.setSelection(0);
-                        if (mGp.syncMessageListAdapter !=null) mGp.syncMessageListAdapter.clear();
-                        mUtil.addLogMsg("W", getString(R.string.msgs_log_msg_cleared));
-                        CommonUtilities.saveMsgList(mGp);
+                    public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                        mode.getMenuInflater().inflate(R.menu.cab_message, menu);
+                        refreshMessageCabPinLabel(mode);
+                        return true;
                     }
 
                     @Override
-                    public void negativeResponse(Context c, Object[] o) {
+                    public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                        refreshMessageCabPinLabel(mode);
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
+                        if (item.getItemId() == R.id.cab_message_pin) {
+                            toggleMessagePin();
+                            refreshMessageCabPinLabel(mode);
+                            return true;
+                        } else if (item.getItemId() == R.id.cab_message_clear) {
+                            confirmClearMessages();
+                            mode.finish();
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    @Override
+                    public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
+                        mMessageActionMode = null;
                     }
                 });
-                mUtil.showCommonDialog(true, "W",
-                        mContext.getString(R.string.msgs_log_confirm_clear_all_msg), "", ntfy);
+                return true;
             }
         });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextMessageButtonClear, mContext.getString(R.string.msgs_msg_cont_label_clear));
     }
 
-    private void setMessageContextButtonNormalMode() {
-        mContextMessageViewPinned.setVisibility(LinearLayout.VISIBLE);
+    private void refreshMessageCabPinLabel(androidx.appcompat.view.ActionMode mode) {
+        MenuItem pin_item = mode.getMenu().findItem(R.id.cab_message_pin);
         if (mGp.freezeMessageViewScroll) {
-            mContextMessageButtonPinned.setImageResource(R.drawable.context_button_pinned_active);
+            pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_inactive);
+            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
         } else {
-            mContextMessageButtonPinned.setImageResource(R.drawable.context_button_pinned_inactive);
+            pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_active);
         }
-        mContextMessageViewMoveTop.setVisibility(LinearLayout.VISIBLE);
-        mContextMessageViewMoveBottom.setVisibility(LinearLayout.VISIBLE);
-        mContextMessageViewScrollDown.setVisibility(LinearLayout.VISIBLE);
-        mContextMessageViewScrollUp.setVisibility(LinearLayout.VISIBLE);
-        mContextMessageViewClear.setVisibility(LinearLayout.VISIBLE);
+    }
+
+    private void toggleMessagePin() {
+        mGp.freezeMessageViewScroll = !mGp.freezeMessageViewScroll;
+        if (!mGp.freezeMessageViewScroll) {
+            mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
+            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_inactivate_pinned));
+        }
+    }
+
+    private void confirmClearMessages() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                mGp.syncMessageListView.setSelection(0);
+                if (mGp.syncMessageListAdapter != null) mGp.syncMessageListAdapter.clear();
+                mUtil.addLogMsg("W", getString(R.string.msgs_log_msg_cleared));
+                CommonUtilities.saveMsgList(mGp);
+            }
+
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+            }
+        });
+        mUtil.showCommonDialog(true, "W",
+                mContext.getString(R.string.msgs_log_confirm_clear_all_msg), "", ntfy);
     }
 
     private void editSyncTask(String prof_name, boolean prof_act, int prof_num) {
@@ -5458,8 +5104,8 @@ public class ActivityMain extends AppCompatActivity {
         if (!mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
         else setSyncTaskContextButtonSelectMode();
 
-        if (!mGp.syncHistoryAdapter.isShowCheckBox()) setHistoryContextButtonNormalMode();
-        else setHistoryContextButtonSelectMode();
+        if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
+        else refreshHistoryCabTitle();
 
         mContextScheduleView.setVisibility(LinearLayout.VISIBLE);
 
@@ -5473,8 +5119,8 @@ public class ActivityMain extends AppCompatActivity {
         if (!mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
         else setSyncTaskContextButtonSelectMode();
 
-        if (!mGp.syncHistoryAdapter.isShowCheckBox()) setHistoryContextButtonNormalMode();
-        else setHistoryContextButtonSelectMode();
+        if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
+        else refreshHistoryCabTitle();
 
         mContextScheduleView.setVisibility(LinearLayout.INVISIBLE);
 

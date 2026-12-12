@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- phase30 (item 4): the merged-tab message-console contextual menu —
+     Clear (all messages, with confirm) and Pin/Unpin (freeze the
+     auto-scroll-to-bottom while a sync streams). The 7-button strip
+     (pinned/move-top/move-bottom/scroll-up/scroll-down/page-up/page-down)
+     is gone; native scrolling covers the rest. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:appv7="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/cab_message_pin"
+        android:title="@string/msgs_msg_cont_label_pinned_active"
+        appv7:showAsAction="ifRoom" />
+    <item android:id="@+id/cab_message_clear"
+        android:title="@string/msgs_msg_cont_label_clear"
+        android:icon="@android:drawable/ic_menu_delete"
+        appv7:showAsAction="ifRoom" />
+</menu>

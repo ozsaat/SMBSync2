@@ -134,8 +134,6 @@
         <string name="msgs_filter_list_filter_deleted">此项已删除。</string>
         <string name="msgs_hist_cont_label_copy">复制到剪贴板</string>
         <string name="msgs_hist_cont_label_delete">删除历史记录项</string>
-        <string name="msgs_hist_cont_label_move_bottom">移至底部</string>
-        <string name="msgs_hist_cont_label_move_top">移至顶部</string>
         <string name="msgs_hist_cont_label_select_all">选择所有历史记录项</string>
         <string name="msgs_hist_cont_label_share">分享</string>
         <string name="msgs_hist_cont_label_unselect_all">取消选择所有历史记录项</string>
@@ -287,8 +285,6 @@
         <string name="msgs_main_sync_test_mode_warnning">所选任务仅配置为测试。没有文件将被复制或删除。执行任务？</string>
         <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">点击添加按钮创建新的同步任务。</string>
         <string name="msgs_msg_cont_label_clear">清除消息</string>
-        <string name="msgs_msg_cont_label_move_bottom">移到底部</string>
-        <string name="msgs_msg_cont_label_move_top">移至顶部</string>
         <string name="msgs_msg_cont_label_pinned_active">禁用自动滚动</string>
         <string name="msgs_msg_cont_label_pinned_inactive">启用自动滚动</string>
         <string name="msgs_no_profile_entry">没有任务</string>
@@ -556,7 +552,6 @@
         <string name="msgs_specify_task_name">请指定任务名称</string>
         <string name="msgs_tab_name_history">历史</string>
         <string name="msgs_tab_name_schedule">计划</string>
-        <string name="msgs_tab_name_msg">消息</string>
         <string name="msgs_tab_name_prof">任务</string>
         <string name="msgs_terminate_application">退出SMBSync2</string>
     <!-- Maintenance -->
