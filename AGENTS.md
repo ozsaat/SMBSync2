@@ -106,7 +106,7 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   (MAIN/LAUNCHER, now explicit `exported="true"` — target 31 makes the
   attribute a hard build requirement for filter-carrying components).
   Remaining debt: the unfiltered activities (ActivitySettings/
-  ActivityPasswordSettings/ActivityNotification — no filter ⇒
+  ActivityPasswordSettings — no filter ⇒
   exported=false by default, but not yet explicit) and the
   `values/utilities_aar_exit_ids.xml` sweep (phase32). Also phase28-added:
   `SyncJobService` (expedited-JobScheduler fallback for refused
@@ -166,9 +166,11 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   era-guarded to <33 (framework components — `setNewLocale` returns
   the context unchanged on 33+); ActivitySettings' legacy shim stays
   BY DECISION until phase32 (framework PreferenceActivity).
-  `locale` was stripped from `android:configChanges` on 4 activity
+  `locale` was stripped from `android:configChanges` on 3 activity
   declarations (ActivityMain, ActivityPasswordSettings,
-  ActivityIntentHandler, ActivityNotification). POST_NOTIFICATIONS is
+  ActivityIntentHandler) — ActivityNotification was DELETED at phase30
+  (kill-process UX retirement; the app is now single-process, the
+  `:Notify` process and its SyncService fallback path are gone). POST_NOTIFICATIONS is
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
   run silently). Notification channels are CREATE-IF-ABSENT (the
@@ -402,12 +404,11 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   doctor restores the bit — keep it out of "unrelated" diffs.
 - `release/` is a gitignored OUTPUT directory the build copies APKs into
   (naming quirk of the inherited build) — do not confuse with sources.
-- Known pre-existing quirk (found at phase29-review, NOT yet fixed —
-  S2 frozen-key matter): the IT locale's key-carrying string value for
-  `settings_security_application_password_use_app_startup` is the typo
+- RESOLVED at phase30 (S2 frozen-key matter): the IT locale's typo key
   `settings_security_application_password_use_app_startsu`
-  (values-it/it_string_resource.xml), so the app-password startup gate
-  reads a DIFFERENT SharedPreferences key under Italian than every
-  other locale — switching per-app language away from/toward IT flips
-  the gate. A fix needs a read-old/write-new dual-key shim; route it
-  through phase30's credential-surface hygiene round.
+  (values-it/it_string_resource.xml) is FIXED in the value (canonical
+  `..._startup` key now carried by IT like every other locale), and
+  `GlobalParameters.readAppStartupPasswordGatePref`/`write...` implement
+  the read-old/write-new dual-key shim (the legacy `..._startsu` value
+  migrates across on read; the legacy key is never deleted) — oracle:
+  `AppStartupPrefShimTest` (6 tests). No lingering IT gate flip.

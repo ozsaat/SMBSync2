@@ -88,7 +88,6 @@ import android.widget.Toast;
 
 import com.sentaroh.android.SMBSync2.Log.LogFileListDialogFragment;
 import com.sentaroh.android.SMBSync2.Log.LogUtil;
-import com.sentaroh.android.Utilities.ContextButton.ContextButtonUtil;
 import com.sentaroh.android.Utilities.ContextMenu.CustomContextMenu;
 import com.sentaroh.android.Utilities.Dialog.CommonDialog;
 import com.sentaroh.android.Utilities.Dialog.MessageDialogFragment;
@@ -490,7 +489,6 @@ public class ActivityMain extends AppCompatActivity {
         // gone; the surviving actions live in long-press ActionMode CABs
         // (setMessageConsoleCabListener/setHistoryCabListener).
         setMessageConsoleCabListener();
-        setSyncTaskContextButtonListener();
         setSyncTaskListItemClickListener();
         setSyncTaskListLongClickListener();
         setSyncTaskContextButtonNormalMode();
@@ -499,7 +497,6 @@ public class ActivityMain extends AppCompatActivity {
         setHistoryViewItemClickListener();
         setHistoryViewLongClickListener();
 
-        setScheduleContextButtonListener();
         setScheduleViewItemClickListener();
         setScheduleViewLongClickListener();
         setScheduleContextButtonNormalMode();
@@ -900,7 +897,6 @@ public class ActivityMain extends AppCompatActivity {
         // phase30 (items 3+4): strips gone; CABs own the surviving
         // actions (see setMainListener twin note).
         setMessageConsoleCabListener();
-        setSyncTaskContextButtonListener();
         setSyncTaskListItemClickListener();
         setSyncTaskListLongClickListener();
 
@@ -909,7 +905,6 @@ public class ActivityMain extends AppCompatActivity {
         setHistoryViewLongClickListener();
 
         setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-        setScheduleContextButtonListener();
         setScheduleViewItemClickListener();
         setScheduleViewLongClickListener();
 
@@ -1363,7 +1358,14 @@ public class ActivityMain extends AppCompatActivity {
         if (mGp.settingScheduleSyncEnabled) menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule);
         else menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule_disabled);
 
-        if (isUiEnabled()) {
+        // phase30 (item 4): the strips' Add actions live in the
+        // overflow, shown only on their own tab and only while the UI
+        // is enabled (the strip era hid Add whenever !isUiEnabled()).
+        boolean ui_enabled = isUiEnabled();
+        menu.findItem(R.id.menu_top_add_sync_task).setVisible(ui_enabled && mCurrentTab.equals(mTabNameTask));
+        menu.findItem(R.id.menu_top_add_schedule).setVisible(ui_enabled && mCurrentTab.equals(mTabNameSchedule));
+
+        if (ui_enabled) {
 
             //only show top sync button if there is at least one auto and valid sync task
             //in sync task select mode: always show the top sync button if there is at least one valid sync task
@@ -1506,6 +1508,14 @@ public class ActivityMain extends AppCompatActivity {
                     SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
                     setScheduleContextButtonNormalMode();
                 }
+                return true;
+            case R.id.menu_top_add_sync_task:
+                // phase30 (item 4): the strip-era Add button re-homed here
+                if (isUiEnabled()) taskActionAdd();
+                return true;
+            case R.id.menu_top_add_schedule:
+                // phase30 (item 4): the strip-era Add button re-homed here
+                if (isUiEnabled()) scheduleActionAdd();
                 return true;
             case R.id.menu_top_browse_log:
                 invokeLogFileBrowser();
@@ -3346,244 +3356,285 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     //action when bottom buttons are pressed in schedule view when a schedule task is selected
-    private void setScheduleContextButtonListener() {
-        mContextScheduleButtonAdd.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ScheduleItem si = (ScheduleItem) objects[0];
-                        mGp.syncScheduleAdapter.add(si);
-                        mGp.syncScheduleAdapter.sort();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                        saveScheduleList();
-                        refreshOptionMenu();
-                        setScheduleTabMessage();
-                    }
+    // ---- phase30 (item 4): Schedule strip -> contextual action mode ------
+    // Same conversion as the Tasks tab: the context_view_schedule.xml
+    // strip is gone. Long-press toggles selection and opens the CAB
+    // (Activate/Inactivate/Copy/Rename/Delete/SelectAll/UnselectAll);
+    // Add-schedule moved to the options overflow.
+    private androidx.appcompat.view.ActionMode mScheduleActionMode = null;
 
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
-                        false, mGp.syncScheduleList, new ScheduleItem(), ntfy);
+    private void exitScheduleCab() {
+        if (mScheduleActionMode != null) {
+            androidx.appcompat.view.ActionMode am = mScheduleActionMode;
+            mScheduleActionMode = null;
+            am.finish();
+        }
+    }
+
+    private void startScheduleCab() {
+        if (mScheduleActionMode != null) {
+            setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+            return;
+        }
+        mScheduleActionMode = startSupportActionMode(
+                new androidx.appcompat.view.ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                mode.getMenuInflater().inflate(R.menu.cab_schedule, menu);
+                return true;
             }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonAdd, mContext.getString(R.string.msgs_schedule_cont_label_add));
 
-        mContextScheduleButtonDelete.setOnClickListener(new OnClickListener() {
             @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                                mGp.syncScheduleAdapter.remove(mGp.syncScheduleAdapter.getItem(i));
-                            }
-                        }
-                        if (mGp.syncScheduleAdapter.getCount() == 0) {
-                            mGp.syncScheduleMessage.setVisibility(TextView.VISIBLE);
-                        }
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.sort();
-                        mGp.syncScheduleAdapter.unselectAll();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        saveScheduleList();
-                        refreshOptionMenu();
-                        setScheduleTabMessage();
-                    }
+            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                return false;
+            }
 
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                String del_list = "";
-                for (int i = 0; i < mGp.syncScheduleAdapter.getCount(); i++) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                        del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
-                    }
+            @Override
+            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
+                int iid = item.getItemId();
+                if (iid == R.id.cab_sched_activate) {
+                    scheduleActionActivate();
+                    return true;
+                } else if (iid == R.id.cab_sched_inactivate) {
+                    scheduleActionInactivate();
+                    return true;
+                } else if (iid == R.id.cab_sched_copy) {
+                    scheduleActionCopy();
+                    return true;
+                } else if (iid == R.id.cab_sched_rename) {
+                    scheduleActionRename();
+                    return true;
+                } else if (iid == R.id.cab_sched_delete) {
+                    scheduleActionDelete();
+                    return true;
+                } else if (iid == R.id.cab_sched_select_all) {
+                    scheduleActionSelectAll();
+                    return true;
+                } else if (iid == R.id.cab_sched_unselect_all) {
+                    scheduleActionUnselectAll();
+                    return true;
                 }
-                mUtil.showCommonDialog(true, "W",
-                        mContext.getString(R.string.msgs_schedule_confirm_title_delete),
-                        mContext.getString(R.string.msgs_schedule_confirm_msg_delete) + "\n" + del_list, ntfy);
+                return false;
+            }
+
+            @Override
+            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
+                mScheduleActionMode = null;
+                mGp.syncScheduleAdapter.setSelectMode(false);
+                mGp.syncScheduleAdapter.unselectAll();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                setActionBarNormalMode();
+                refreshOptionMenu();
             }
         });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonDelete, mContext.getString(R.string.msgs_schedule_cont_label_delete));
+        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+    }
 
-        mContextScheduleButtonActivate.setOnClickListener(new OnClickListener() {
+    private void scheduleActionSelectAll() {
+        mGp.syncScheduleAdapter.setSelectMode(true);
+        mGp.syncScheduleAdapter.selectAll();
+        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+    }
+
+    private void scheduleActionUnselectAll() {
+        mGp.syncScheduleAdapter.unselectAll();
+        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+    }
+
+    private void scheduleActionActivate() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
             @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                            if (mGp.syncScheduleAdapter.getItem(i).isChecked && !mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                                mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = true;
-                                mGp.syncScheduleAdapter.getItem(i).isChanged = true;
-                                mGp.syncScheduleAdapter.getItem(i).scheduleLastExecTime = System.currentTimeMillis();
-                            }
-                        }
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.unselectAll();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                        saveScheduleList();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        refreshOptionMenu();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                String del_list = "";
-                for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
+            public void positiveResponse(Context context, Object[] objects) {
+                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
                     if (mGp.syncScheduleAdapter.getItem(i).isChecked && !mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                        del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+                        mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = true;
+                        mGp.syncScheduleAdapter.getItem(i).isChanged = true;
+                        mGp.syncScheduleAdapter.getItem(i).scheduleLastExecTime = System.currentTimeMillis();
                     }
                 }
-                mUtil.showCommonDialog(true, "W",
-                        mContext.getString(R.string.msgs_schedule_confirm_title_enable),
-                        mContext.getString(R.string.msgs_schedule_confirm_msg_enable) + "\n" + del_list, ntfy);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonActivate, mContext.getString(R.string.msgs_schedule_cont_label_activate));
-
-        mContextScheduleButtonInactivate.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                            if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                                mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = false;
-                                mGp.syncScheduleAdapter.getItem(i).isChanged = true;
-                            }
-                        }
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.unselectAll();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                        saveScheduleList();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        refreshOptionMenu();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                String del_list = "";
-                for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                        del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
-                    }
-                }
-                mUtil.showCommonDialog(true, "W",
-                        mContext.getString(R.string.msgs_schedule_confirm_title_disable),
-                        mContext.getString(R.string.msgs_schedule_confirm_msg_disable) + "\n" + del_list, ntfy);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonInactivate, mContext.getString(R.string.msgs_schedule_cont_label_inactivate));
-
-        mContextScheduleButtonRename.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.sort();
-                        mGp.syncScheduleAdapter.unselectAll();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                        saveScheduleList();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        refreshOptionMenu();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                ScheduleItem si = null;
-                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                        si = mGp.syncScheduleAdapter.getItem(i);
-                        break;
-                    }
-                }
-                if (si==null || si.scheduleName==null) {
-                    mUtil.addLogMsg("E","renameSchedule error, schedule item can not be found.");
-                    mUtil.showCommonDialog(false, "E", "renameSchedule error, schedule item can not be found.", "", null);
-                } else {
-                    renameSchedule(si, ntfy);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonRename, mContext.getString(R.string.msgs_schedule_cont_label_rename));
-
-        mContextScheduleButtonCopy.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ScheduleItem si = (ScheduleItem) objects[0];
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.add(si);
-                        mGp.syncScheduleAdapter.unselectAll();
-                        mGp.syncScheduleAdapter.sort();
-                        saveScheduleList();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        refreshOptionMenu();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                ScheduleItem si = null;
-                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                        si = mGp.syncScheduleAdapter.getItem(i);
-                        ScheduleItem new_si = si.clone();
-                        ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
-                                false, mGp.syncScheduleList, new_si, ntfy);
-                        break;
-                    }
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonCopy, mContext.getString(R.string.msgs_schedule_cont_label_copy));
-
-        mContextScheduleButtonSelectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mGp.syncScheduleAdapter.setSelectMode(true);
-                mGp.syncScheduleAdapter.selectAll();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonSelectAll, mContext.getString(R.string.msgs_schedule_cont_label_select_all));
-
-        mContextScheduleButtonUnselectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
+                mGp.syncScheduleAdapter.setSelectMode(false);
                 mGp.syncScheduleAdapter.unselectAll();
                 setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                saveScheduleList();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                refreshOptionMenu();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
             }
         });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextScheduleButtonUnselectAll, mContext.getString(R.string.msgs_schedule_cont_label_unselect_all));
+        String del_list = "";
+        for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.syncScheduleAdapter.getItem(i).isChecked && !mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+            }
+        }
+        mUtil.showCommonDialog(true, "W",
+                mContext.getString(R.string.msgs_schedule_confirm_title_enable),
+                mContext.getString(R.string.msgs_schedule_confirm_msg_enable) + "\n" + del_list, ntfy);
+    }
 
+    private void scheduleActionInactivate() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                        mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = false;
+                        mGp.syncScheduleAdapter.getItem(i).isChanged = true;
+                    }
+                }
+                mGp.syncScheduleAdapter.setSelectMode(false);
+                mGp.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                saveScheduleList();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                refreshOptionMenu();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        String del_list = "";
+        for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+            }
+        }
+        mUtil.showCommonDialog(true, "W",
+                mContext.getString(R.string.msgs_schedule_confirm_title_disable),
+                mContext.getString(R.string.msgs_schedule_confirm_msg_disable) + "\n" + del_list, ntfy);
+    }
+
+    private void scheduleActionDelete() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
+                        mGp.syncScheduleAdapter.remove(mGp.syncScheduleAdapter.getItem(i));
+                    }
+                }
+                if (mGp.syncScheduleAdapter.getCount() == 0) {
+                    mGp.syncScheduleMessage.setVisibility(TextView.VISIBLE);
+                }
+                mGp.syncScheduleAdapter.setSelectMode(false);
+                mGp.syncScheduleAdapter.sort();
+                mGp.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                saveScheduleList();
+                refreshOptionMenu();
+                setScheduleTabMessage();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        String del_list = "";
+        for (int i = 0; i < mGp.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
+                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+            }
+        }
+        mUtil.showCommonDialog(true, "W",
+                mContext.getString(R.string.msgs_schedule_confirm_title_delete),
+                mContext.getString(R.string.msgs_schedule_confirm_msg_delete) + "\n" + del_list, ntfy);
+    }
+
+    private void scheduleActionRename() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                mGp.syncScheduleAdapter.setSelectMode(false);
+                mGp.syncScheduleAdapter.sort();
+                mGp.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                saveScheduleList();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                refreshOptionMenu();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        ScheduleItem si = null;
+        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
+                si = mGp.syncScheduleAdapter.getItem(i);
+                break;
+            }
+        }
+        if (si==null || si.scheduleName==null) {
+            mUtil.addLogMsg("E","renameSchedule error, schedule item can not be found.");
+            mUtil.showCommonDialog(false, "E", "renameSchedule error, schedule item can not be found.", "", null);
+        } else {
+            renameSchedule(si, ntfy);
+        }
+    }
+
+    private void scheduleActionCopy() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                ScheduleItem si = (ScheduleItem) objects[0];
+                mGp.syncScheduleAdapter.setSelectMode(false);
+                mGp.syncScheduleAdapter.add(si);
+                mGp.syncScheduleAdapter.unselectAll();
+                mGp.syncScheduleAdapter.sort();
+                saveScheduleList();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                refreshOptionMenu();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        ScheduleItem si = null;
+        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
+                si = mGp.syncScheduleAdapter.getItem(i);
+                ScheduleItem new_si = si.clone();
+                ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
+                        false, mGp.syncScheduleList, new_si, ntfy);
+                break;
+            }
+        }
+    }
+
+    // The strip-era Add button click handler, re-homed as the overflow
+    // "Add schedule" action (single entry point for adding schedules).
+    private void scheduleActionAdd() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                ScheduleItem si = (ScheduleItem) objects[0];
+                mGp.syncScheduleAdapter.add(si);
+                mGp.syncScheduleAdapter.sort();
+                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                saveScheduleList();
+                refreshOptionMenu();
+                setScheduleTabMessage();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
+                false, mGp.syncScheduleList, new ScheduleItem(), ntfy);
     }
 
     private void renameSchedule(final ScheduleItem si, final NotifyEvent p_ntfy) {
@@ -3868,7 +3919,7 @@ public class ActivityMain extends AppCompatActivity {
                     mGp.syncScheduleAdapter.setSelectMode(true);
                     mGp.syncScheduleAdapter.getItem(i).isChecked = !mGp.syncScheduleAdapter.getItem(i).isChecked;
                     mGp.syncScheduleAdapter.notifyDataSetChanged();
-                    setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                    startScheduleCab();
                 }
                 return true;
             }
@@ -3884,14 +3935,24 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setScheduleContextButtonNormalMode() {
+        exitScheduleCab();
+        mGp.syncScheduleAdapter.setSelectMode(false);
+        mGp.syncScheduleAdapter.unselectAll();
+        mGp.syncScheduleAdapter.notifyDataSetChanged();
         setScheduleContextButtonMode(mGp.syncScheduleAdapter);
     }
 
+    // phase30 (item 4): strip gone — the select-mode refresher drives
+    // CAB title + menu-item visibility instead of strip visibility.
+    // Rules mirror the strip-era ones: Copy/Rename single-selection
+    // only; Activate shown when a disabled item is selected, Inactivate
+    // when an enabled one is.
     private void setScheduleContextButtonMode(AdapterScheduleList adapter) {
         boolean selected = false;
         int sel_cnt = 0;
+        int tot_cnt = adapter.getCount();
         boolean enabled = false, disabled = false;
-        for (int i = 0; i < adapter.getCount(); i++) {
+        for (int i = 0; i < tot_cnt; i++) {
             if (adapter.getItem(i).isChecked) {
                 selected = true;
                 sel_cnt++;
@@ -3900,67 +3961,35 @@ public class ActivityMain extends AppCompatActivity {
             }
         }
 
-        mContextScheduleButtonAddView.setVisibility(LinearLayout.VISIBLE);
-        mContextScheduleButtonActivateView.setVisibility(LinearLayout.INVISIBLE);
-        mContextScheduleButtonInactivateView.setVisibility(LinearLayout.INVISIBLE);
-        mContextScheduleButtonCopyView.setVisibility(LinearLayout.INVISIBLE);
-        mContextScheduleButtonRenameView.setVisibility(LinearLayout.INVISIBLE);
-        mContextScheduleButtonDeleteView.setVisibility(LinearLayout.INVISIBLE);
-        mContextScheduleButtonSelectAllView.setVisibility(LinearLayout.VISIBLE);
-        mContextScheduleButtonUnselectAllView.setVisibility(LinearLayout.INVISIBLE);
-
-//        final ImageButton btn_ok = (ImageButton) mDialog.findViewById(R.id.schedule_list_edit_dlg_save);
-//        final ImageButton btn_cancel = (ImageButton) mDialog.findViewById(R.id.schedule_list_edit_dlg_close);
-
-        if (adapter.isSelectMode()) {
-            if (sel_cnt == 0) {
-                mContextScheduleButtonAddView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonActivateView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonInactivateView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonCopyView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonRenameView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonDeleteView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonSelectAllView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonUnselectAllView.setVisibility(LinearLayout.INVISIBLE);
-            } else if (sel_cnt == 1) {
-                mContextScheduleButtonAddView.setVisibility(LinearLayout.INVISIBLE);
-                if (disabled) mContextScheduleButtonActivateView.setVisibility(LinearLayout.VISIBLE);
-                if (enabled) mContextScheduleButtonInactivateView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonCopyView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonRenameView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonDeleteView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonSelectAllView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonUnselectAllView.setVisibility(LinearLayout.VISIBLE);
-            } else if (sel_cnt >= 2) {
-                mContextScheduleButtonAddView.setVisibility(LinearLayout.INVISIBLE);
-                if (disabled) mContextScheduleButtonActivateView.setVisibility(LinearLayout.VISIBLE);
-                if (enabled) mContextScheduleButtonInactivateView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonCopyView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonRenameView.setVisibility(LinearLayout.INVISIBLE);
-                mContextScheduleButtonDeleteView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonSelectAllView.setVisibility(LinearLayout.VISIBLE);
-                mContextScheduleButtonUnselectAllView.setVisibility(LinearLayout.VISIBLE);
+        if (mScheduleActionMode != null) {
+            if (tot_cnt == 0) {
+                // deleting the last item leaves nothing to act on —
+                // leave the CAB instead of stranding a 0/0 bar
+                exitScheduleCab();
+                return;
             }
-//            btn_ok.setVisibility(Button.INVISIBLE);
-//            btn_cancel.setVisibility(Button.INVISIBLE);
-//            btn_ok.setEnabled(false);
-//            btn_cancel.setEnabled(false);
+            mScheduleActionMode.setTitle(sel_cnt + "/" + tot_cnt);
+            Menu cab_menu = mScheduleActionMode.getMenu();
+            MenuItem mi;
+            mi = cab_menu.findItem(R.id.cab_sched_activate);
+            if (mi != null) mi.setVisible(disabled && selected);
+            mi = cab_menu.findItem(R.id.cab_sched_inactivate);
+            if (mi != null) mi.setVisible(enabled && selected);
+            mi = cab_menu.findItem(R.id.cab_sched_copy);
+            if (mi != null) mi.setVisible(sel_cnt == 1);
+            mi = cab_menu.findItem(R.id.cab_sched_rename);
+            if (mi != null) mi.setVisible(sel_cnt == 1);
+            mi = cab_menu.findItem(R.id.cab_sched_delete);
+            if (mi != null) mi.setVisible(selected);
+            mi = cab_menu.findItem(R.id.cab_sched_select_all);
+            if (mi != null) mi.setVisible(sel_cnt != tot_cnt);
+            mi = cab_menu.findItem(R.id.cab_sched_unselect_all);
+            if (mi != null) mi.setVisible(selected);
         } else {
-            mContextScheduleButtonAddView.setVisibility(LinearLayout.VISIBLE);
-            mContextScheduleButtonActivateView.setVisibility(LinearLayout.INVISIBLE);
-            mContextScheduleButtonInactivateView.setVisibility(LinearLayout.INVISIBLE);
-            mContextScheduleButtonCopyView.setVisibility(LinearLayout.INVISIBLE);
-            mContextScheduleButtonRenameView.setVisibility(LinearLayout.INVISIBLE);
-            mContextScheduleButtonDeleteView.setVisibility(LinearLayout.INVISIBLE);
-            mContextScheduleButtonUnselectAllView.setVisibility(LinearLayout.INVISIBLE);
-            if (adapter.getCount() == 0) {
-                mContextScheduleButtonSelectAllView.setVisibility(LinearLayout.INVISIBLE);
-            }
-//            if (isScheduleListChanged()) btn_ok.setEnabled(true);
-//            else btn_ok.setEnabled(false);
-//            btn_cancel.setEnabled(true);
+            setActionBarNormalMode();
         }
 
+        refreshOptionMenu();
     }
 
     private boolean canListViewScrollDown(ListView lv) {
@@ -4310,154 +4339,220 @@ public class ActivityMain extends AppCompatActivity {
                         mGp.syncTaskAdapter.notifyDataSetChanged();
                     }
                     setSyncTaskContextButtonSelectMode();
+                    startSyncTaskCab();
                 }
                 return true;
             }
         });
     }
 
-    private ImageButton mContextSyncTaskButtonAutoTask = null;
-    private ImageButton mContextSyncTaskButtonManualTask = null;
-    private ImageButton mContextSyncTaskButtonAddSync = null;
-    private ImageButton mContextSyncTaskButtonCopySyncTask = null;
-    private ImageButton mContextSyncTaskButtonDeleteSyncTask = null;
-    private ImageButton mContextSyncTaskButtonRenameSyncTask = null;
-    private ImageButton mContextSyncTaskButtonMoveToUp = null;
-    private ImageButton mContextSyncTaskButtonMoveToDown = null;
-    private ImageButton mContextSyncTaskButtonSelectAll = null;
-    private ImageButton mContextSyncTaskButtonUnselectAll = null;
-
-    private LinearLayout mContextSyncTaskViewAutoTask = null;
-    private LinearLayout mContextSyncTaskViewManualTask = null;
-    private LinearLayout mContextSyncTaskViewAddSync = null;
-    private LinearLayout mContextSyncTaskViewCopySyncTask = null;
-    private LinearLayout mContextSyncTaskViewDeleteSyncTask = null;
-    private LinearLayout mContextSyncTaskViewRenameSyncTask = null;
-    private LinearLayout mContextSyncTaskViewMoveToUp = null;
-    private LinearLayout mContextSyncTaskViewMoveToDown = null;
-    private LinearLayout mContextSyncTaskViewSelectAll = null;
-    private LinearLayout mContextSyncTaskViewUnselectAll = null;
-
-    private ImageButton mContextScheduleButtonAdd = null;
-    private ImageButton mContextScheduleButtonActivate = null;
-    private ImageButton mContextScheduleButtonInactivate = null;
-    private ImageButton mContextScheduleButtonCopy = null;
-    private ImageButton mContextScheduleButtonRename = null;
-    private ImageButton mContextScheduleButtonDelete = null;
-    private ImageButton mContextScheduleButtonSelectAll = null;
-    private ImageButton mContextScheduleButtonUnselectAll = null;
-
-    private LinearLayout mContextScheduleView = null;
-
-    private LinearLayout mContextScheduleButtonAddView = null;
-    private LinearLayout mContextScheduleButtonActivateView = null;
-    private LinearLayout mContextScheduleButtonInactivateView = null;
-    private LinearLayout mContextScheduleButtonCopyView = null;
-    private LinearLayout mContextScheduleButtonRenameView = null;
-    private LinearLayout mContextScheduleButtonDeleteView = null;
-    private LinearLayout mContextScheduleButtonSelectAllView = null;
-    private LinearLayout mContextScheduleButtonUnselectAllView = null;
-
-
     // phase30 (items 3+4): the History + Messages context-strip button
     // fields are GONE — long-press ActionMode CABs (cab_history.xml /
     // cab_message.xml) carry the surviving actions.
 
     private void releaseImageResource() {
-        releaseImageBtnRes(mContextSyncTaskButtonAutoTask);
-        releaseImageBtnRes(mContextSyncTaskButtonManualTask);
-        releaseImageBtnRes(mContextSyncTaskButtonAddSync);
-        releaseImageBtnRes(mContextSyncTaskButtonCopySyncTask);
-        releaseImageBtnRes(mContextSyncTaskButtonDeleteSyncTask);
-        releaseImageBtnRes(mContextSyncTaskButtonRenameSyncTask);
-        releaseImageBtnRes(mContextSyncTaskButtonMoveToUp);
-        releaseImageBtnRes(mContextSyncTaskButtonMoveToDown);
-        releaseImageBtnRes(mContextSyncTaskButtonSelectAll);
-        releaseImageBtnRes(mContextSyncTaskButtonUnselectAll);
-
         mGp.syncTaskListView.setAdapter(null);
         mGp.syncHistoryListView.setAdapter(null);
     }
 
-    private void releaseImageBtnRes(ImageButton ib) {
-//    	((BitmapDrawable) ib.getDrawable()).getBitmap().recycle();
-        ib.setImageDrawable(null);
-//    	ib.setBackground(null);
-        ib.setBackgroundDrawable(null);
-        ib.setImageBitmap(null);
-    }
-
     private void createContextView() {
-        mContextSyncTaskButtonAutoTask = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_auto_task);
-        if (ThemeUtil.isLightThemeUsed(mActivity)) mContextSyncTaskButtonAutoTask.setImageResource(R.drawable.smbsync_auto_task_black);
-        mContextSyncTaskButtonManualTask = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_inactivate);
-        mContextSyncTaskButtonAddSync = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_add_sync);
-        mContextSyncTaskButtonCopySyncTask = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_copy);
-        mContextSyncTaskButtonDeleteSyncTask = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_delete);
-        mContextSyncTaskButtonRenameSyncTask = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_rename);
-        mContextSyncTaskButtonMoveToUp = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_up_arrow);
-        mContextSyncTaskButtonMoveToDown = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_down_arrow);
-        mContextSyncTaskButtonSelectAll = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_select_all);
-        mContextSyncTaskButtonUnselectAll = (ImageButton) mSyncTaskView.findViewById(R.id.context_button_unselect_all);
-
-        mContextSyncTaskViewAutoTask = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_auto_task_view);
-        mContextSyncTaskViewManualTask = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_inactivate_view);
-        mContextSyncTaskViewAddSync = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_add_sync_view);
-        mContextSyncTaskViewCopySyncTask = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_copy_view);
-        mContextSyncTaskViewDeleteSyncTask = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_delete_view);
-        mContextSyncTaskViewRenameSyncTask = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_rename_view);
-        mContextSyncTaskViewMoveToUp = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_up_arrow_view);
-        mContextSyncTaskViewMoveToDown = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_down_arrow_view);
-
-        mContextSyncTaskViewSelectAll = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_select_all_view);
-        mContextSyncTaskViewUnselectAll = (LinearLayout) mSyncTaskView.findViewById(R.id.context_button_unselect_all_view);
-
-        mContextScheduleView=(LinearLayout)mScheduleView.findViewById(R.id.context_view_schedule);
-
-        mContextScheduleButtonAddView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_add_view);
-        mContextScheduleButtonActivateView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_activate_view);
-        mContextScheduleButtonInactivateView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_inactivate_view);
-        mContextScheduleButtonCopyView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_copy_view);
-        mContextScheduleButtonRenameView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_rename_view);
-        mContextScheduleButtonDeleteView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_delete_view);
-        mContextScheduleButtonSelectAllView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_select_all_view);
-        mContextScheduleButtonUnselectAllView = (LinearLayout) mScheduleView.findViewById(R.id.context_button_unselect_all_view);
-
-        mContextScheduleButtonAdd = (ImageButton) mScheduleView.findViewById(R.id.context_button_add);
-        mContextScheduleButtonActivate = (ImageButton) mScheduleView.findViewById(R.id.context_button_activate);
-        mContextScheduleButtonInactivate = (ImageButton) mScheduleView.findViewById(R.id.context_button_inactivate);
-        mContextScheduleButtonCopy = (ImageButton) mScheduleView.findViewById(R.id.context_button_copy);
-        mContextScheduleButtonRename = (ImageButton) mScheduleView.findViewById(R.id.context_button_rename);
-        mContextScheduleButtonDelete = (ImageButton) mScheduleView.findViewById(R.id.context_button_delete);
-        mContextScheduleButtonSelectAll = (ImageButton) mScheduleView.findViewById(R.id.context_button_select_all);
-        mContextScheduleButtonUnselectAll = (ImageButton) mScheduleView.findViewById(R.id.context_button_unselect_all);
-
-        // phase30 (items 3+4): history/message strip findViewByIds deleted
-        // with the strips (CAB menus carry the actions).
     }
 
-    private void setContextButtonEnabled(final ImageButton btn, boolean enabled) {
-        if (enabled) {
-            btn.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    btn.setEnabled(true);
-                }
-            }, 1000);
-        } else {
-            btn.setEnabled(false);
+    // ---- phase30 (item 4): Tasks strip -> contextual action mode ----------
+    // The 10-button context strip (context_view_sync_task.xml) is gone.
+    // Long-press a task row (or overflow "Add sync task") to enter the
+    // CAB; the surviving actions are Activate/Inactivate/Copy/Rename/
+    // Delete/MoveUp/MoveDown/SelectAll/UnselectAll — the exact
+    // strip-era click handlers, re-homed as menu callbacks. Add-task
+    // moved to the options overflow (single entry point for the tab).
+    // Selection state is still adapter checkbox-driven (the ListView
+    // stays CHOICE_MODE_NONE); range-fill-on-long-press (fill between
+    // last anchor and pressed row) is preserved.
+    private androidx.appcompat.view.ActionMode mSyncTaskActionMode = null;
+
+    private void exitSyncTaskCab() {
+        if (mSyncTaskActionMode != null) {
+            androidx.appcompat.view.ActionMode am = mSyncTaskActionMode;
+            mSyncTaskActionMode = null;
+            am.finish();
         }
     }
 
-    //process bottom action buttons press (Auto, set to Manual, delete task, move task...)
-    private void setSyncTaskContextButtonListener() {
-        final NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(new NotifyEventListener() {
+    private void startSyncTaskCab() {
+        if (mSyncTaskActionMode != null) {
+            setSyncTaskContextButtonSelectMode();
+            return;
+        }
+        mSyncTaskActionMode = startSupportActionMode(
+                new androidx.appcompat.view.ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                mode.getMenuInflater().inflate(R.menu.cab_sync_task, menu);
+                return true;
+            }
+
+            @Override
+            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
+                return false;
+            }
+
+            @Override
+            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
+                int iid = item.getItemId();
+                if (iid == R.id.cab_task_activate) {
+                    if (isUiEnabled()) taskActionActivate();
+                    return true;
+                } else if (iid == R.id.cab_task_inactivate) {
+                    if (isUiEnabled()) taskActionInactivate();
+                    return true;
+                } else if (iid == R.id.cab_task_copy) {
+                    if (isUiEnabled()) taskActionCopy();
+                    return true;
+                } else if (iid == R.id.cab_task_rename) {
+                    if (isUiEnabled()) taskActionRename();
+                    return true;
+                } else if (iid == R.id.cab_task_delete) {
+                    if (isUiEnabled()) taskActionDelete();
+                    return true;
+                } else if (iid == R.id.cab_task_move_up) {
+                    if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_UP);
+                    return true;
+                } else if (iid == R.id.cab_task_move_down) {
+                    if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_DOWN);
+                    return true;
+                } else if (iid == R.id.cab_task_select_all) {
+                    taskActionSelectAll();
+                    return true;
+                } else if (iid == R.id.cab_task_unselect_all) {
+                    taskActionUnselectAll();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
+                mSyncTaskActionMode = null;
+                mGp.syncTaskAdapter.setAllItemChecked(false);
+                mGp.syncTaskAdapter.setShowCheckBox(false);
+                mGp.syncTaskAdapter.notifyDataSetChanged();
+                setActionBarNormalMode();
+                refreshOptionMenu();
+            }
+        });
+        setSyncTaskContextButtonSelectMode();
+    }
+
+    private void taskActionSelectAll() {
+        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
+            mGp.syncTaskAdapter.getItem(i).setChecked(true);
+        }
+        mGp.syncTaskAdapter.notifyDataSetChanged();
+        mGp.syncTaskAdapter.setShowCheckBox(true);
+        setSyncTaskContextButtonSelectMode();
+    }
+
+    private void taskActionUnselectAll() {
+        SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.syncTaskAdapter);
+        mGp.syncTaskAdapter.notifyDataSetChanged();
+        setSyncTaskContextButtonSelectMode();
+    }
+
+    private void taskActionActivate() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        confirmActivate(mGp.syncTaskAdapter, ntfy);
+    }
+
+    private void taskActionInactivate() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        confirmInactivate(mGp.syncTaskAdapter, ntfy);
+    }
+
+    private void taskActionCopy() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+            if (item.isChecked()) {
+                mTaskUtil.copySyncTask(item, ntfy);
+                break;
+            }
+        }
+    }
+
+    private void taskActionRename() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+            if (item.isChecked()) {
+                mTaskUtil.renameSyncTask(item, ntfy);
+                break;
+            }
+        }
+    }
+
+    private void taskActionDelete() {
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        mTaskUtil.deleteSyncTask(ntfy);
+    }
+
+    private static final int SYNC_TASK_MOVE_UP = 0, SYNC_TASK_MOVE_DOWN = 1;
+
+    // Re-homes the strip-era up/down arrow handlers (single-selection
+    // semantics preserved). The strip-era trailing visibility tweaks
+    // (hide arrow at list bounds) became CAB menu-item visibility in
+    // setSyncTaskContextButtonSelectMode.
+    private void taskActionMove(int direction) {
+        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+            if (item.isChecked()) {
+                int c_pos = item.getSyncTaskPosition();
+                if (direction == SYNC_TASK_MOVE_UP && c_pos > 0) {
+                    for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
+                        if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos - 1)) {
+                            mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
+                        }
+                    }
+                    item.setSyncTaskPosition(c_pos - 1);
+                    mGp.syncTaskAdapter.sort();
+                    SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
+                    mGp.syncTaskAdapter.notifyDataSetChanged();
+                    int set_pos = c_pos < 3 ? c_pos:c_pos-3;//show the 2 items before (moved item is set at c_pos-1)
+                    mGp.syncTaskListView.smoothScrollToPosition(set_pos);
+                } else if (direction == SYNC_TASK_MOVE_DOWN && c_pos < (mGp.syncTaskAdapter.getCount() - 1)) {
+                    for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
+                        if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
+                            mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
+                        }
+                    }
+                    item.setSyncTaskPosition(c_pos + 1);
+                    mGp.syncTaskAdapter.sort();
+                    SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
+                    mGp.syncTaskAdapter.notifyDataSetChanged();
+                    int last_pos = mGp.syncTaskAdapter.getCount() - 1;
+                    int set_pos = c_pos > (last_pos - 3) ? c_pos:c_pos+3;//show next 2 items (moved item is set at c_pos+1)
+                    mGp.syncTaskListView.smoothScrollToPosition(set_pos);
+                }
+                break;
+            }
+        }
+        setSyncTaskContextButtonSelectMode();
+    }
+
+    // The shared NotifyEventListener that the strip-era handlers built
+    // once in setSyncTaskContextButtonListener: on any task-list
+    // mutation the selection mode is refreshed, the scheduler info and
+    // the autosave run, and the empty-message visibility is updated.
+    private NotifyEventListener taskListChangedListener() {
+        return new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
                 if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
                 else setSyncTaskContextButtonNormalMode();
-//				checkSafExternalSdcardTreeUri(null);
                 ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
                 SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
                 if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
@@ -4466,209 +4561,24 @@ public class ActivityMain extends AppCompatActivity {
 
             @Override
             public void negativeResponse(Context c, Object[] o) {
-//				checkSafExternalSdcardTreeUri(null);
             }
-        });
+        };
+    }
 
-        mContextSyncTaskButtonAutoTask.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) confirmActivate(mGp.syncTaskAdapter, ntfy);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonAutoTask, mContext.getString(R.string.msgs_prof_cont_label_activate));
-
-        mContextSyncTaskButtonManualTask.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) confirmInactivate(mGp.syncTaskAdapter, ntfy);
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonManualTask, mContext.getString(R.string.msgs_prof_cont_label_inactivate));
-
-        mContextSyncTaskButtonAddSync.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonAddSync, false);
-                    SyncTaskItem pfli = new SyncTaskItem();
-//					pfli.setMasterDirectoryName("from");
-//					pfli.setTargetDirectoryName("to");
-                    pfli.setSyncTaskAuto(true);
-                    pfli.setMasterLocalMountPoint(mGp.internalRootDirectory);
-                    pfli.setTargetLocalMountPoint(mGp.internalRootDirectory);
-                    pfli.setSyncOptionUseExtendedDirectoryFilter1(true);
-                    SyncTaskEditor pmsp = SyncTaskEditor.newInstance();
-                    pmsp.showDialog(getSupportFragmentManager(), pmsp, "ADD", pfli,
-                            mTaskUtil, mUtil, mCommonDlg, mGp, ntfy);
-                    setContextButtonEnabled(mContextSyncTaskButtonAddSync, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonAddSync, mContext.getString(R.string.msgs_prof_cont_label_add_sync));
-
-        mContextSyncTaskButtonCopySyncTask.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonCopySyncTask, false);
-                    for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-                        SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
-                        if (item.isChecked()) {
-                            mTaskUtil.copySyncTask(item, ntfy);
-                            break;
-                        }
-                    }
-                    setContextButtonEnabled(mContextSyncTaskButtonCopySyncTask, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonCopySyncTask, mContext.getString(R.string.msgs_prof_cont_label_copy));
-
-        mContextSyncTaskButtonDeleteSyncTask.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonDeleteSyncTask, false);
-                    mTaskUtil.deleteSyncTask(ntfy);
-                    setContextButtonEnabled(mContextSyncTaskButtonDeleteSyncTask, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonDeleteSyncTask, mContext.getString(R.string.msgs_prof_cont_label_delete));
-
-        mContextSyncTaskButtonRenameSyncTask.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonRenameSyncTask, false);
-                    for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-                        SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
-                        if (item.isChecked()) {
-                            mTaskUtil.renameSyncTask(item, ntfy);
-                            break;
-                        }
-                    }
-                    setContextButtonEnabled(mContextSyncTaskButtonRenameSyncTask, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonRenameSyncTask, mContext.getString(R.string.msgs_prof_cont_label_rename));
-
-        mContextSyncTaskButtonMoveToUp.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-                        SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
-                        if (item.isChecked()) {
-                            int c_pos = item.getSyncTaskPosition();
-                            if (c_pos > 0) {
-                                for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
-                                    if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos - 1)) {
-                                        mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
-                                    }
-                                }
-                                item.setSyncTaskPosition(c_pos - 1);
-                                mGp.syncTaskAdapter.sort();
-                                SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                                mGp.syncTaskAdapter.notifyDataSetChanged();
-                                //mUtil.addDebugMsg(2, "I", "c_pos="+c_pos + ", first v_pos="+mGp.syncTaskListView.getFirstVisiblePosition() + ", last v_pos="+mGp.syncTaskListView.getLastVisiblePosition() + ", tot="+mGp.syncTaskAdapter.getCount());
-                                int set_pos = c_pos < 3 ? c_pos:c_pos-3;//show the 2 items before (moved item is set at c_pos-1)
-                                //mGp.syncTaskListView.setSelection(c_pos-1);
-                                mGp.syncTaskListView.smoothScrollToPosition(set_pos);
-
-                                if (item.getSyncTaskPosition() == 0) {
-                                    mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-                                    mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.VISIBLE);
-                                }
-                                if (item.getSyncTaskPosition() == (mGp.syncTaskAdapter.getCount() - 1)) {
-                                    mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.VISIBLE);
-                                    mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
-                                }
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonMoveToUp, mContext.getString(R.string.msgs_prof_cont_label_up));
-
-        mContextSyncTaskButtonMoveToDown.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-                        SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
-                        if (item.isChecked()) {
-                            int c_pos = item.getSyncTaskPosition();
-                            if (item.getSyncTaskPosition() < (mGp.syncTaskAdapter.getCount() - 1)) {
-                                for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
-                                    if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
-                                        mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
-                                    }
-                                }
-                                item.setSyncTaskPosition(c_pos + 1);
-                                mGp.syncTaskAdapter.sort();
-                                SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                                mGp.syncTaskAdapter.notifyDataSetChanged();
-                                int last_pos = mGp.syncTaskAdapter.getCount() - 1;
-                                int set_pos = c_pos > (last_pos - 3) ? c_pos:c_pos+3;//show next 2 items (moved item is set at c_pos+1)
-                                mGp.syncTaskListView.smoothScrollToPosition(set_pos);
-
-                                if (item.getSyncTaskPosition() == 0) {
-                                    mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-                                    mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.VISIBLE);
-                                }
-                                if (item.getSyncTaskPosition() == (mGp.syncTaskAdapter.getCount() - 1)) {
-                                    mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.VISIBLE);
-                                    mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
-                                }
-
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonMoveToDown, mContext.getString(R.string.msgs_prof_cont_label_down));
-
-        mContextSyncTaskButtonSelectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonSelectAll, false);
-                    for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-                        mGp.syncTaskAdapter.getItem(i).setChecked(true);
-                    }
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
-                    mGp.syncTaskAdapter.setShowCheckBox(true);
-                    setSyncTaskContextButtonSelectMode();
-                    setContextButtonEnabled(mContextSyncTaskButtonSelectAll, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonSelectAll, mContext.getString(R.string.msgs_prof_cont_label_select_all));
-
-        mContextSyncTaskButtonUnselectAll.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isUiEnabled()) {
-                    setContextButtonEnabled(mContextSyncTaskButtonUnselectAll, false);
-                    SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.syncTaskAdapter);
-                    //				for (int i=0;i<syncTaskListAdapter.getCount();i++) {
-                    //					ProfileUtility.setProfileToChecked(false, syncTaskListAdapter, i);
-                    //				}
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
-                    setSyncTaskContextButtonSelectMode();
-                    setContextButtonEnabled(mContextSyncTaskButtonUnselectAll, true);
-                }
-            }
-        });
-        ContextButtonUtil.setButtonLabelListener(mActivity, mContextSyncTaskButtonUnselectAll, mContext.getString(R.string.msgs_prof_cont_label_unselect_all));
-
+    // The strip-era Add button click handler, re-homed as the overflow
+    // "Add sync task" action (single entry point for adding tasks).
+    private void taskActionAdd() {
+        if (!isUiEnabled()) return;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(taskListChangedListener());
+        SyncTaskItem pfli = new SyncTaskItem();
+        pfli.setSyncTaskAuto(true);
+        pfli.setMasterLocalMountPoint(mGp.internalRootDirectory);
+        pfli.setTargetLocalMountPoint(mGp.internalRootDirectory);
+        pfli.setSyncOptionUseExtendedDirectoryFilter1(true);
+        SyncTaskEditor pmsp = SyncTaskEditor.newInstance();
+        pmsp.showDialog(getSupportFragmentManager(), pmsp, "ADD", pfli,
+                mTaskUtil, mUtil, mCommonDlg, mGp, ntfy);
     }
 
     private void confirmActivate(AdapterSyncTask pa, final NotifyEvent p_ntfy) {
@@ -4756,21 +4666,27 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     //set bottom action buttons visibility (Auto, Manual, delete, move... buttons when a task is selected in main view)
+    // phase30 (item 4): the Tasks strip is gone; this is now the CAB
+    // title/refresher (call sites kept their names through the
+    // conversion). Menu-item enablement mirrors the strip-era rules:
+    // Set-Auto/Set-Manual hidden for test-mode selections;
+    // Copy/Rename need exactly one selection.
     private void setSyncTaskContextButtonSelectMode() {
         int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.syncTaskAdapter);
         int tot_cnt = mGp.syncTaskAdapter.getCount();
-        setActionBarSelectMode(sel_cnt, tot_cnt);
 
         boolean any_selected = SyncTaskUtil.isSyncTaskSelected(mGp.syncTaskAdapter);
 
         boolean act_prof_selected = false, inact_prof_selected = false;
+        boolean test_mode_selected = false;
         if (any_selected) {
             for (int i = 0; i < tot_cnt; i++) {
                 if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
                     if (mGp.syncTaskAdapter.getItem(i).isSyncTestMode()) {
-                        //A Test Sync Task is selected: hide set to Auto/Manual bottom buttons
+                        //A Test Sync Task is selected: hide set to Auto/Manual menu items
                         act_prof_selected = false;
                         inact_prof_selected = false;
+                        test_mode_selected = true;
                         break;
                     }
                     if (mGp.syncTaskAdapter.getItem(i).isSyncTaskAuto()) act_prof_selected = true;
@@ -4779,48 +4695,37 @@ public class ActivityMain extends AppCompatActivity {
             }
         }
 
-        if (inact_prof_selected) {
-            if (any_selected) mContextSyncTaskViewAutoTask.setVisibility(ImageButton.VISIBLE);
-            else mContextSyncTaskViewAutoTask.setVisibility(ImageButton.INVISIBLE);
-        } else mContextSyncTaskViewAutoTask.setVisibility(ImageButton.INVISIBLE);
-
-        if (act_prof_selected) {
-            if (any_selected) mContextSyncTaskViewManualTask.setVisibility(ImageButton.VISIBLE);
-            else mContextSyncTaskViewManualTask.setVisibility(ImageButton.INVISIBLE);
-        } else mContextSyncTaskViewManualTask.setVisibility(ImageButton.INVISIBLE);
-
-        mContextSyncTaskViewAddSync.setVisibility(ImageButton.INVISIBLE);
-
-        if (sel_cnt == 1) mContextSyncTaskViewCopySyncTask.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewCopySyncTask.setVisibility(ImageButton.INVISIBLE);
-
-        if (any_selected) mContextSyncTaskViewDeleteSyncTask.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewDeleteSyncTask.setVisibility(ImageButton.INVISIBLE);
-
-        if (sel_cnt == 1) mContextSyncTaskViewRenameSyncTask.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewRenameSyncTask.setVisibility(ImageButton.INVISIBLE);
-
-        if (sel_cnt == 1) {
-            for (int i = 0; i < tot_cnt; i++) {
-                if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
-                    if (i == 0) mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-                    else mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.VISIBLE);
-                    if (i == (tot_cnt - 1))
-                        mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
-                    else mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.VISIBLE);
-                    break;
-                }
+        if (mSyncTaskActionMode != null) {
+            if (tot_cnt == 0) {
+                // deleting the last item leaves nothing to act on —
+                // leave the CAB instead of stranding a 0/0 bar
+                exitSyncTaskCab();
+                return;
             }
+            Menu cab_menu = mSyncTaskActionMode.getMenu();
+            mSyncTaskActionMode.setTitle(sel_cnt + "/" + tot_cnt);
+            MenuItem mi;
+            mi = cab_menu.findItem(R.id.cab_task_activate);
+            if (mi != null) mi.setVisible(!test_mode_selected && inact_prof_selected && any_selected);
+            mi = cab_menu.findItem(R.id.cab_task_inactivate);
+            if (mi != null) mi.setVisible(!test_mode_selected && act_prof_selected && any_selected);
+            mi = cab_menu.findItem(R.id.cab_task_copy);
+            if (mi != null) mi.setVisible(sel_cnt == 1);
+            mi = cab_menu.findItem(R.id.cab_task_rename);
+            if (mi != null) mi.setVisible(sel_cnt == 1);
+            mi = cab_menu.findItem(R.id.cab_task_delete);
+            if (mi != null) mi.setVisible(any_selected);
+            mi = cab_menu.findItem(R.id.cab_task_move_up);
+            if (mi != null) mi.setVisible(sel_cnt >= 1);
+            mi = cab_menu.findItem(R.id.cab_task_move_down);
+            if (mi != null) mi.setVisible(sel_cnt >= 1);
+            mi = cab_menu.findItem(R.id.cab_task_unselect_all);
+            if (mi != null) mi.setVisible(any_selected);
+            mi = cab_menu.findItem(R.id.cab_task_select_all);
+            if (mi != null) mi.setVisible(sel_cnt != tot_cnt);
         } else {
-            mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-            mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
+            setActionBarSelectMode(sel_cnt, tot_cnt);
         }
-
-        if (tot_cnt != sel_cnt) mContextSyncTaskViewSelectAll.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-
-        if (any_selected) mContextSyncTaskViewUnselectAll.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
 
         refreshOptionMenu();
     }
@@ -4833,18 +4738,6 @@ public class ActivityMain extends AppCompatActivity {
         mGp.syncTaskAdapter.setAllItemChecked(false);
         mGp.syncTaskAdapter.setShowCheckBox(false);
         mGp.syncTaskAdapter.notifyDataSetChanged();
-
-        mContextSyncTaskViewAutoTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewManualTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewAddSync.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewCopySyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewDeleteSyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewRenameSyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
-
     }
 
     private void setActionBarSelectMode(int sel_cnt, int tot_cnt) {
@@ -4862,6 +4755,8 @@ public class ActivityMain extends AppCompatActivity {
         actionBar.setDisplayHomeAsUpEnabled(false);
     }
 
+    // phase30 (item 4): strip gone — the normal mode clears selection
+    // and exits the CAB; Add-task moved to the options overflow.
     private void setSyncTaskContextButtonNormalMode() {
         setActionBarNormalMode();
 
@@ -4869,23 +4764,7 @@ public class ActivityMain extends AppCompatActivity {
         mGp.syncTaskAdapter.setShowCheckBox(false);
         mGp.syncTaskAdapter.notifyDataSetChanged();
 
-        mContextSyncTaskViewAutoTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewManualTask.setVisibility(ImageButton.INVISIBLE);
-        if (isUiEnabled()) mContextSyncTaskViewAddSync.setVisibility(ImageButton.VISIBLE);
-        else mContextSyncTaskViewAddSync.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewCopySyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewDeleteSyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewRenameSyncTask.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewMoveToUp.setVisibility(ImageButton.INVISIBLE);
-        mContextSyncTaskViewMoveToDown.setVisibility(ImageButton.INVISIBLE);
-        if (isUiEnabled()) {
-            if (!mGp.syncTaskAdapter.isEmptyAdapter())
-                mContextSyncTaskViewSelectAll.setVisibility(ImageButton.VISIBLE);
-            else mContextSyncTaskViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-        } else {
-            mContextSyncTaskViewSelectAll.setVisibility(ImageButton.INVISIBLE);
-        }
-        mContextSyncTaskViewUnselectAll.setVisibility(ImageButton.INVISIBLE);
+        exitSyncTaskCab();
 
         refreshOptionMenu();
     }
@@ -5107,8 +4986,6 @@ public class ActivityMain extends AppCompatActivity {
         if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
         else refreshHistoryCabTitle();
 
-        mContextScheduleView.setVisibility(LinearLayout.VISIBLE);
-
         refreshOptionMenu();
     }
 
@@ -5121,8 +4998,6 @@ public class ActivityMain extends AppCompatActivity {
 
         if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
         else refreshHistoryCabTitle();
-
-        mContextScheduleView.setVisibility(LinearLayout.INVISIBLE);
 
         refreshOptionMenu();
     }

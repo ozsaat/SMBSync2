@@ -15,6 +15,19 @@
         android:icon="@drawable/ic_128_execute_schedule"
         appv7:showAsAction="always"
         />
+    <!-- phase30 (item 4): the strips' Add buttons were the only entry
+         point for creating tasks/schedules; they moved here (visible
+         only on the matching tab — see onPrepareOptionsMenu). -->
+    <item android:id="@+id/menu_top_add_sync_task"
+          android:title="@string/msgs_prof_cont_label_add_sync"
+          android:icon="@android:drawable/ic_menu_add"
+          appv7:showAsAction="never"
+          />
+    <item android:id="@+id/menu_top_add_schedule"
+          android:title="@string/msgs_schedule_cont_label_add"
+          android:icon="@android:drawable/ic_menu_add"
+          appv7:showAsAction="never"
+          />
     <item android:id="@+id/menu_top_browse_log"
           android:title="@string/msgs_menu_browse_logfile" 
           android:icon="@drawable/ic_32_bw_browse_text"

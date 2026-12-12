@@ -26,5 +26,4 @@
         android:fadeScrollbars="false" >
     </ListView>
 
-    <include layout="@layout/context_view_schedule" />
 </LinearLayout>

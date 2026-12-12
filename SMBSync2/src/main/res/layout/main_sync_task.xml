@@ -27,6 +27,5 @@
         android:fadeScrollbars="false">
     </ListView>
 
-    <include layout="@layout/context_view_sync_task" />
     
 </LinearLayout>
