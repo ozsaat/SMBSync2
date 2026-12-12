@@ -31,7 +31,7 @@ import org.junit.Test;
  *   facade; the 2 commented SyncTaskUtil sites cite FILE/DIRECTORY by
  *   name; phase24's strip would strand renames).
  * - MessageDialogFragment/MessageDialogAppFragment/
- *   ProgressBarDialogFragment/ProgressSpinDialogFragment/
+ *   ProgressBarDialogFragment/
  *   PasswordInputDialogFragment/FileSelectDialogFragment/
  *   CommonFileSelector: the Bundle ARGUMENT-KEY string table (the
  *   serial surface crossing configuration changes; the
@@ -216,7 +216,7 @@ public class DialogClusterConstantsTest {
     @Test
     public void progressDialogs_argumentKeyTypoIsDescriptorFrozen()
             throws Exception {
-        // ProgressBar + ProgressSpin read "cacelTitleInit"/
+        // ProgressBar reads "cacelTitleInit"/
         // "cacelTitlePressed" (UPSTREAM TYPO). The typo round-trips
         // inside each class only, but the names are pinned so no
         // cleanup forks the write/read pair. There is no accessor; pin
@@ -237,14 +237,12 @@ public class DialogClusterConstantsTest {
         // survivor ZipUtil invokes exactly these two + dismiss()
         assertEquals(true, hasMethod(pb, "dismiss"));
 
-        Class<?> ps = Class.forName(
-                "com.sentaroh.android.Utilities.Dialog.ProgressSpinDialogFragment");
-        assertEquals(true, hasMethod(ps, "newInstance", String.class,
-                String.class, String.class, String.class));
-        assertEquals(true, hasMethod(ps, "updateMsgText", String.class));
-        // the_spin overrides dismiss() (pure super delegation — the
-        // descriptor the aar shipped; kept)
-        assertEquals(true, hasMethod(ps, "dismiss"));
+        // phase30 (item 5): ProgressSpinDialogFragment deleted — zero
+        // call sites in the aar port (dead from day one) and the
+        // progress-feedback consolidation retired it. Its rows went
+        // with the class; ProgressBarDialogFragment (the live sibling
+        // carrying the same cacelTitleInit/cacelTitlePressed pair)
+        // keeps pinning that table.
     }
 
     @Test
@@ -270,7 +268,7 @@ public class DialogClusterConstantsTest {
         // on empty outState bundles
         for (String cn : new String[] {
                 "MessageDialogFragment", "MessageDialogAppFragment",
-                "ProgressBarDialogFragment", "ProgressSpinDialogFragment",
+                "ProgressBarDialogFragment",
                 "PasswordInputDialogFragment", "FileSelectDialogFragment",
                 "CommonFileSelector" }) {
             Class<?> klass = Class.forName(
@@ -310,8 +308,6 @@ public class DialogClusterConstantsTest {
                 "negative" },
             { "ProgressBarDialogFragment.java", "cacelTitleInit",
                 "cacelTitlePressed" },
-            { "ProgressSpinDialogFragment.java", "cacelTitleInit",
-                "cacelTitlePressed" },
             { "PasswordInputDialogFragment.java", "min_length" },
             { "FileSelectDialogFragment.java", "lurl", "ldir", "filename",
                 "title", "enableCreate", "fileOnly", "directoryOnly",
@@ -342,7 +338,6 @@ public class DialogClusterConstantsTest {
         for (String cn : new String[] { "MessageDialogFragment.java",
                 "MessageDialogAppFragment.java",
                 "ProgressBarDialogFragment.java",
-                "ProgressSpinDialogFragment.java",
                 "PasswordInputDialogFragment.java",
                 "FileSelectDialogFragment.java",
                 "CommonFileSelector.java" }) {

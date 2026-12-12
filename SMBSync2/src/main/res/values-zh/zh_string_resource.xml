@@ -1248,7 +1248,6 @@
         <string name="msgs_password_input_preference_new_not_specified">新密码尚未输入。</string>
         <string name="msgs_password_input_preference_specify_new_password">请输入您的新密码。</string>
         <string name="msgs_password_input_preference_unmatch">新密码与确认密码不一致</string>
-        <string name="msgs_progress_spin_dlg_processing">正在处理中，请等待</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">它已经存在了</string>
         <string name="msgs_single_item_input_dlg_title">目录创建</string>
 </resources>

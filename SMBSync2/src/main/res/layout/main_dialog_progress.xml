@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- phase30 (item 5): the two inline progress panes consolidated into
+     ONE component file. The bar pane (determinate progress + cancel/
+     immediate) and the spin pane (indeterminate live-sync stream + task
+     name + cancel) remain SIBLING VIEWS under the same FrameLayout slot
+     with UNCHANGED child ids — GlobalParameters.progressBarView /
+     progressSpinView findViewByIds and every Java consumer keep working.
+     Child roots keep their ids: main_dialog_progress_bar_view /
+     main_dialog_progress_spin_view. The legacy two-layout split
+     (main_dialog_progress_bar.xml / main_dialog_progress_spin.xml)
+     is deleted. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:id="@+id/main_dialog_progress_bar_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        tools:ignore="RtlHardcoded" >
+
+<TextView 
+        android:id="@+id/main_dialog_progress_bar_msg" 
+        android:layout_marginTop="5dp" 
+        android:layout_marginLeft="5dp" 
+        android:layout_marginRight="5dp" 
+        android:layout_width="fill_parent" 
+        android:layout_height="wrap_content" 
+        android:text="" 
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <ProgressBar 
+        android:id="@+id/main_dialog_progress_bar_progress" 
+        android:layout_marginTop="5dp" 
+        android:layout_marginLeft="5dp" 
+        android:layout_marginRight="5dp" 
+        style="?android:attr/progressBarStyleHorizontal" 
+        android:layout_width="fill_parent" 
+        android:layout_height="wrap_content" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" >
+
+        <Button
+            android:id="@+id/main_dialog_progress_bar_btn_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginTop="5dp"
+            android:layout_marginRight="2dp"
+            android:text=""
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <Button
+            android:id="@+id/main_dialog_progress_bar_btn_immediate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginTop="5dp"
+            android:text=""
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    </LinearLayout>
+	
+    <include layout="@layout/divider_line1_turquoise" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/main_dialog_progress_spin_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        tools:ignore="RtlHardcoded" >
+
+<LinearLayout
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent"
+        android:layout_marginTop="5dp"
+        android:orientation="horizontal" >
+
+        <ProgressBar
+            android:id="@+id/main_dialog_progress_spin_progressBar"
+            android:indeterminateDrawable="@drawable/custom_progress_spin"
+            android:layout_width="wrap_content"
+            android:layout_height="fill_parent"
+            android:layout_gravity="center_vertical"
+            android:layout_marginLeft="5dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical" >
+
+            <TextView
+                android:id="@+id/main_dialog_progress_spin_syncprof"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_marginRight="5dp"
+                android:lines="1"
+                android:ellipsize="end"
+                android:text=""
+                android:textAppearance="?android:attr/textAppearanceSmall" />
+
+            <com.sentaroh.android.Utilities.Widget.NonWordwrapTextView
+                android:id="@+id/main_dialog_progress_spin_syncmsg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_marginRight="5dp"
+                android:ellipsize="end"
+                android:gravity="top"
+                android:maxLines="5"
+                android:text=""
+                android:textAppearance="?android:attr/textAppearanceSmall" />
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/main_dialog_progress_spin_btn_cancel"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/msgs_progress_spin_dlg_sync_cancel"
+        android:textAppearance="?android:attr/textAppearanceMedium" />
+
+    <include layout="@layout/divider_line1_turquoise" />
+
+    </LinearLayout>
+
+</merge>

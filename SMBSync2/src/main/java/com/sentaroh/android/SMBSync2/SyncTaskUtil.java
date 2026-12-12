@@ -1697,7 +1697,7 @@ public class SyncTaskUtil {
         tc.setEnabled();
         tc.setThreadResultSuccess();
 
-        final Dialog dialog=showProgressSpinIndicator(mActivity);
+        final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
 
         dialog.setOnCancelListener(new Dialog.OnCancelListener() {
             @Override
@@ -2593,7 +2593,7 @@ public class SyncTaskUtil {
     };
 
     private void isRemoteItemExists(final String new_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
-        final Dialog dialog=showProgressSpinIndicator(mActivity);
+        final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
         dialog.show();
         Thread th=new Thread(){
           @Override
@@ -2639,7 +2639,7 @@ public class SyncTaskUtil {
     }
 
     private void createRemoteDirectory(final String new_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
-        final Dialog dialog=showProgressSpinIndicator(mActivity);
+        final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
         dialog.show();
         Thread th=new Thread(){
             @Override
@@ -5486,7 +5486,7 @@ public class SyncTaskUtil {
     private void createLocalFilelist(boolean dironly, final String url, final String dir, final NotifyEvent p_ntfy) {
         mUtil.addDebugMsg(1, "I", "createLocalFilelist entered.");
         final long b_time=System.currentTimeMillis();
-        final Dialog pd=showProgressSpinIndicator(mActivity);
+        final Dialog pd=CommonDialog.showProgressSpinIndicator(mActivity);
         final ThreadCtrl tc = new ThreadCtrl();
         tc.setEnabled();
         tc.setThreadResultSuccess();
@@ -5568,7 +5568,7 @@ public class SyncTaskUtil {
         tc.setEnabled();
         tc.setThreadResultSuccess();
 
-        final Dialog dialog=showProgressSpinIndicator(mActivity);
+        final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
 
         dialog.setOnCancelListener(new Dialog.OnCancelListener() {
             @Override
@@ -5648,14 +5648,11 @@ public class SyncTaskUtil {
         return result;
     }
 
-    public Dialog showProgressSpinIndicator(Activity a) {
-        final Dialog dialog=new Dialog(a, android.R.style.Theme_Translucent);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.progress_spin_indicator_dlg);
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(false);
-        return dialog;
-    }
+    // phase30 (item 5): the duplicate spin-dialog factory here was
+    // deleted; all callers use CommonDialog.showProgressSpinIndicator
+    // (the aar-ported canonical one). The SyncTaskUtil variant differed
+    // only in the dialog theme literal (Translucent vs the aar's
+    // DeviceDefault_Dialog_NoTitle) — invisible for a spinner overlay.
 
     public void selectRemoteShareDlg(final String host_name, final String host_addr, String host_port,
                                      boolean ipc_enforced, boolean smb2_negotiation, String smb_proto, final NotifyEvent p_ntfy) {

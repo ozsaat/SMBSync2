@@ -1248,7 +1248,6 @@
         <string name="msgs_password_input_preference_new_not_specified">Новый пароль не указан</string>
         <string name="msgs_password_input_preference_specify_new_password">Укажите новый пароль</string>
         <string name="msgs_password_input_preference_unmatch">Новый пароль и пароль подтверждения не совпадают</string>
-        <string name="msgs_progress_spin_dlg_processing">В процессе обработки, пожалуйста, подождите.</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Указанное имя уже существует.</string>
         <string name="msgs_single_item_input_dlg_title">Создать каталог</string>
 </resources>

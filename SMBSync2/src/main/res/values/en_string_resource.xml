@@ -1248,7 +1248,6 @@
         <string name="msgs_password_input_preference_new_not_specified">New password not specified</string>
         <string name="msgs_password_input_preference_specify_new_password">Specify new password</string>
         <string name="msgs_password_input_preference_unmatch">Entered passwords do not match</string>
-        <string name="msgs_progress_spin_dlg_processing">Processing... please wait.</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Specified name already exists.</string>
         <string name="msgs_single_item_input_dlg_title">Create directory</string>
 </resources>

@@ -11,9 +11,7 @@
             android:layout_width="fill_parent"
             android:layout_height="wrap_content" >
 
-            <include layout="@layout/main_dialog_progress_bar" />
-
-            <include layout="@layout/main_dialog_progress_spin" />
+            <include layout="@layout/main_dialog_progress" />
 
             <include layout="@layout/main_dialog_confirm" />
             

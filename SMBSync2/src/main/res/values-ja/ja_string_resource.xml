@@ -1248,7 +1248,6 @@
         <string name="msgs_password_input_preference_new_not_specified">新パスワードが入力されていません</string>
         <string name="msgs_password_input_preference_specify_new_password">新パスワードを入れてください</string>
         <string name="msgs_password_input_preference_unmatch">新パスワードと確認パスワードが一致しません</string>
-        <string name="msgs_progress_spin_dlg_processing">処理中です、お待ちください。</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">既に存在しています</string>
         <string name="msgs_single_item_input_dlg_title">ディレクトリ作成</string>
 </resources>

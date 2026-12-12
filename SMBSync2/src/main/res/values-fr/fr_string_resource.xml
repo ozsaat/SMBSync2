@@ -1248,7 +1248,6 @@
         <string name="msgs_password_input_preference_new_not_specified">Le mot de passe n\'a pas été saisi.</string>
         <string name="msgs_password_input_preference_specify_new_password">Spécifier un nouveau mot de passe</string>
         <string name="msgs_password_input_preference_unmatch">Les mots de passe saisis ne sont pas identiques</string>
-        <string name="msgs_progress_spin_dlg_processing">Traitement en cours, veuillez patienter.</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Le nom spécifié existe déjà.</string>
         <string name="msgs_single_item_input_dlg_title">Créer un dossier</string>
 </resources>
