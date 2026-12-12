@@ -192,6 +192,9 @@
         <string name="msgs_main_permission_all_files_access_title">すべてのファイルへのアクセス許可</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2は内部ストレージ(SDCARD/USBメディアはオプション)のファイルを同期します。Android 11以降では、同期対象のファイルを読み書きするために「すべてのファイルへのアクセス」許可が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「すべてのファイルを管理」を許可してください。</string>
         <string name="msgs_main_permission_all_files_access_not_available">すべてのファイルへのアクセスを許可するためのシステム画面が見つかりませんでした。アプリケーションは内部ストレージのファイルを管理できません。</string>
+        <string name="msgs_main_notification_permission_title">通知</string>
+        <string name="msgs_main_notification_permission_request_msg">SMBSync2は、同期の進行状況や結果の通知、およびバックグラウンドでスケジュール同期を開始できなかった場合の警告を表示します。通知を許可すると、それらを確認できます。許可しなくても同期とスケジュールは実行されますが、通知は表示されません。</string>
+        <string name="msgs_main_notification_permission_declined_silent_mode">SMBSync2の通知が無効になっています。同期とスケジュールは引き続き実行されますが、通知は表示されません。(SMBSync2のシステム設定で再度通知を許可できます。)</string>
         <string name="msgs_schedule_exact_alarm_title">アラームとリマインダー</string>
         <string name="msgs_schedule_exact_alarm_request_msg">指定した時刻に正確にスケジュール同期を開始するために、SMBSync2はAndroid 12以降で「アラームとリマインダー」の特別な権限が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「アラームとリマインダーの設定を許可」を有効にしてください。許可しない場合でもスケジュール同期は実行されますが、開始時刻が遅れることがあります。</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">「アラームとリマインダー」権限を許可するためのシステム画面が見つかりませんでした。</string>
@@ -870,7 +873,7 @@
         <string name="app_name_for_notice_message">SMBSync2</string>
         <string name="app_name_auto_sync">StartSync</string>
     <!-- Setting log -->
-        <string name="settings_log_file_max_count">settings_log_file_max_count</string>
+        <string name="settings_log_file_max_count" translatable="false">settings_log_file_max_count</string>
         <string name="settings_log_file_max_count_dialog_title">世代数の選択</string>
         <string-array name="settings_log_file_max_count_list_entries">
             <item>1</item>
@@ -890,7 +893,7 @@
         </string-array >
         <string name="settings_log_file_max_count_summary">%s世代</string>
         <string name="settings_log_file_max_count_title">ログファイル世代数</string>
-        <string name="settings_log_level">settings_log_level</string>
+        <string name="settings_log_level" translatable="false">settings_log_level</string>
         <string name="settings_log_level_dialog_title">デバッグ情報レベルの設定</string>
         <string-array name="settings_log_level_list_entries">
             <item>0 - デバッグ情報なし</item>
@@ -906,21 +909,21 @@
         </string-array >
         <string name="settings_log_level_summary">現設定=%s</string>
         <string name="settings_log_level_title">デバッグ情報</string>
-        <string name="settings_log_option">settings_log_option</string>
+        <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">ログをファイルに記録する</string>
         <string name="settings_log_option_title">ログファイル</string>
         <string name="settings_log_preference_screen_title">ログ</string>
         <string name="settings_log_title">ログ</string>
-        <string name="settings_mgt_dir">settings_mgt_dir</string>
+        <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
         <string name="settings_mgt_dir_summary">無指定=</string>
         <string name="settings_mgt_dir_title">管理ファイルの保存ディレクトリ</string>
-        <string name="settings_put_logcat_option">settings_put_logcat_option</string>
+        <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">ログメッセージをLogcatに出力する</string>
         <string name="settings_put_logcat_option_title">Android Logcat</string>
     <!-- Setting main -->
         <string name="settings_security_title">セキュリティ</string>
         <string name="settings_security_application_password_title">アプリケーションパスワード</string>
-        <string name="settings_security_application_password">settings_application_password</string>
+        <string name="settings_security_application_password" translatable="false">settings_application_password</string>
         <string name="settings_security_application_password_setting_title">ここをタップしてセキュリティ設定してください</string>
         <string name="settings_security_application_password_created">アプリケーションパスワードは作成済み</string>
         <string name="settings_security_application_password_not_created">アプリケーションパスワードが未作成です</string>
@@ -933,41 +936,41 @@
         <string name="settings_security_application_password_confirm_remove">アプリケーションパスワードを削除してよろしいですか？</string>
         <string name="settings_security_application_password_protect_title">保護する項目</string>
         <string name="settings_security_application_password_use_app_startup_title">アプリを起動する時にパスワード認証を行う</string>
-        <string name="settings_security_application_password_use_app_startup">settings_security_application_password_use_app_startup</string>
+        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startup</string>
         <string name="settings_security_application_password_use_edit_task_title">同期タスクを編集する時にパスワード認証を行う</string>
-        <string name="settings_security_application_password_use_edit_task">settings_security_application_password_use_edit_task</string>
+        <string name="settings_security_application_password_use_edit_task" translatable="false">settings_security_application_password_use_edit_task</string>
         <string name="settings_security_application_password_use_export_task_title">「タスクリスト保存」する時にパスワード認証を行う</string>
-        <string name="settings_security_application_password_use_export_task">settings_security_application_password_use_export_task</string>
+        <string name="settings_security_application_password_use_export_task" translatable="false">settings_security_application_password_use_export_task</string>
         <string name="settings_security_init_smb_account_password_title">SMBフォルダーの編集で保存されたアカウント名とパスワードを非表示にする</string>
-        <string name="settings_security_init_smb_account_password">settings_security_init_smb_account_password</string>
+        <string name="settings_security_init_smb_account_password" translatable="false">settings_security_init_smb_account_password</string>
         <string name="settings_security_use_auth_timeout_title">認証の有効時間を３０分にする</string>
-        <string name="settings_security_use_auth_timeout">settings_security_use_auth_timeout</string>
+        <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">現設定=</string>
-        <string name="settings_device_orientation_portrait">settings_device_orientation_portrait</string>
+        <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">端末の向きをポートレイトに固定する</string>
         <string name="settings_device_orientation_portrait_title">端末の向き</string>
-        <string name="settings_device_orientation_landscape_tablet">settings_device_orientation_landscape_tablet</string>
+        <string name="settings_device_orientation_landscape_tablet" translatable="false">settings_device_orientation_landscape_tablet</string>
         <string name="settings_device_orientation_landscape_tablet_summary_ena">低密度の画面でも、常にマルチペインビューを横向きで表示する</string>
         <string name="settings_device_orientation_landscape_tablet_title">横向きモードのタブレットビュー</string>
-        <string name="settings_dim_screen_on_while_sync">settings_dim_screen_on_while_sync</string>
+        <string name="settings_dim_screen_on_while_sync" translatable="false">settings_dim_screen_on_while_sync</string>
         <string name="settings_dim_screen_on_while_sync_summary_ena">画面点灯時に同期を開始した場合は同期終了まで画面を点灯させる</string>
         <string name="settings_dim_screen_on_while_sync_title">同期中の画面点灯</string>
-        <string name="settings_error_option">settings_error_option</string>
+        <string name="settings_error_option" translatable="false">settings_error_option</string>
         <string name="settings_error_option_summary_ena">エラーを無視して、次の同期タスクを開始する</string>
         <string name="settings_error_option_title">エラー時の処理</string>
-        <string name="settings_exit_clean">settings_exit_clean</string>
+        <string name="settings_exit_clean" translatable="false">settings_exit_clean</string>
         <string name="settings_exit_clean_summary_ena">プロセスをKillする</string>
         <string name="settings_exit_clean_title">アプリ終了時の処理</string>
-        <string name="settings_exported_profile_encryption">settings_exported_profile_encryption</string>
-        <string name="settings_force_screen_on_while_sync">settings_force_screen_on_while_sync</string>
+        <string name="settings_exported_profile_encryption" translatable="false">settings_exported_profile_encryption</string>
+        <string name="settings_force_screen_on_while_sync" translatable="false">settings_force_screen_on_while_sync</string>
         <string name="settings_force_screen_on_while_sync_summary_ena">同期開始時に画面を点灯しスリープを解除します。</string>
         <string name="settings_force_screen_on_while_sync_title">スリープ中の同期開始遅延防止</string>
         <string name="settings_main_title">設定</string>
         <string name="settings_media_scanner_option_title">MediaScanner</string>
         <string name="settings_misc_title">その他</string>
-        <string name="settings_no_compress_file_type">settings_no_compress_file_type</string>
+        <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">圧縮しないファイルタイプ</string>
-        <string name="settings_notification_message_when_sync_ended">settings_notification_message_when_sync_ended</string>
+        <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
         <string name="settings_notification_message_when_sync_ended_dialog_title">通知メッセージの選択</string>
         <string-array name="settings_notification_message_when_sync_ended_list_entries">
             <item>通知メッセージを表示しない</item>
@@ -987,11 +990,11 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">正常終了したときに通知メッセージを表示する</string>
         <string name="settings_notification_message_when_sync_ended_title">通知メッセージ</string>
         <string name="settings_other_title">Other</string>
-        <string name="settings_playback_ringtone_volume">settings_playback_ringtone_volume</string>
+        <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
         <string name="settings_playback_ringtone_volume_disabled">デフォルト通知音が設定されていません。</string>
         <string name="settings_playback_ringtone_volume_summary">マスターボリュームの%s%%</string>
         <string name="settings_playback_ringtone_volume_title">通知音の音量</string>
-        <string name="settings_playback_ringtone_when_sync_ended">settings_playback_ringtone_when_sync_ended</string>
+        <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">通知音の条件</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
             <item>通知音を鳴らさない</item>
@@ -1011,7 +1014,7 @@
         <string name="settings_playback_ringtone_when_sync_ended_summary_success">同期が正常終了した時に通知音を鳴らす</string>
         <string name="settings_playback_ringtone_when_sync_ended_title">通知音</string>
         <string name="settings_smb_set_default_value_text">デフォルト値に戻す</string>
-        <string name="settings_smb_client_response_timeout">settings_smb_client_reponse_timeout</string>
+        <string name="settings_smb_client_response_timeout" translatable="false">settings_smb_client_reponse_timeout</string>
         <string name="settings_smb_client_response_timeout_dialog_title">Choose response timeout value(in milliseconds)</string>
         <string-array name="settings_smb_client_response_timeout_list_entries">
             <item>30000</item>
@@ -1027,10 +1030,10 @@
         </string-array >
         <string name="settings_smb_client_response_timeout_summary">Response timeout</string>
         <string name="settings_smb_client_response_timeout_title">Server Connection Timeout (SMBv1/2/3)</string>
-        <string name="settings_smb_disable_plain_text_passwords">settings_smb_disable_plain_text_passwords</string>
+        <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">Disable Plain Text Passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_title">Disable Plain Text Passwords (SMBv1)</string>
-        <string name="settings_smb_lm_compatibility">settings_smb_lm_compatibility</string>
+        <string name="settings_smb_lm_compatibility" translatable="false">settings_smb_lm_compatibility</string>
         <string name="settings_smb_lm_compatibility_dialog_title">LmCompatibility Level</string>
         <string-array name="settings_smb_lm_compatibility_list_entries">
             <item>0</item>
@@ -1049,21 +1052,21 @@
         <string name="settings_smb_lm_compatibility_summary">LmCompatibility Level</string>
         <string name="settings_smb_lm_compatibility_title">LmCompatibility Level (SMBv1)</string>
         <string name="settings_smb_title">SMB設定</string>
-        <string name="settings_smb_use_extended_security">settings_smb_use_extended_security</string>
+        <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Use Extended Security</string>
         <string name="settings_smb_use_extended_security_title">Use Extended Security (SMBv1)</string>
-        <string name="settings_suppress_warning_app_specific_dir">settings_suppress_warning_app_specific_dir</string>
+        <string name="settings_suppress_warning_app_specific_dir" translatable="false">settings_suppress_warning_app_specific_dir</string>
         <string name="settings_suppress_warning_app_specific_dir_summary_ena">アプリケーション固有ディレクトリの使用についての警告を表示しない</string>
         <string name="settings_suppress_warning_app_specific_dir_title">アプリケーション固有ディレクトリの使用</string>
-        <string name="settings_sync_history_log">settings_sync_history_log</string>
+        <string name="settings_sync_history_log" translatable="false">settings_sync_history_log</string>
         <string name="settings_sync_history_log_summary_ena">詳細ログを保存する</string>
         <string name="settings_sync_history_log_title">同期履歴</string>
-        <string name="settings_sync_message_use_standard_text_view">settings_sync_message_use_standard_text_view</string>
+        <string name="settings_sync_message_use_standard_text_view" translatable="false">settings_sync_message_use_standard_text_view</string>
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Android標準の処理を行う</string>
         <string name="settings_sync_message_use_standard_text_view_title">同期メッセージのテキスト処理</string>
         <string name="settings_sync_title">同期</string>
         <string name="settings_ui_title">ユーザーインターフェース</string>
-        <string name="settings_screen_theme_language">settings_screen_theme_language</string>
+        <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">言語</string>
         <string name="settings_screen_theme_language_dialog_title">言語を変更</string>
         <string-array name="settings_screen_theme_language_list_entries">
@@ -1075,16 +1078,16 @@
             <item>中文(zh)</item>
             <item>Italiano(it)</item>
         </string-array >
-        <string-array name="settings_screen_theme_language_list_values">
+        <string-array name="settings_screen_theme_language_list_values" translatable="false">
             <item>0</item>
-            <item>1</item>
-            <item>2</item>
-            <item>3</item>
-            <item>4</item>
-            <item>5</item>
-            <item>6</item>
+            <item>en</item>
+            <item>fr</item>
+            <item>ja</item>
+            <item>ru</item>
+            <item>zh</item>
+            <item>it</item>
         </string-array >
-        <string name="settings_screen_theme_week_number">settings_screen_theme_week_number</string>
+        <string name="settings_screen_theme_week_number" translatable="false">settings_screen_theme_week_number</string>
         <string name="settings_screen_theme_week_number_title">週番号の計算</string>
         <string name="settings_screen_theme_week_number_dialog_title">週番号計算の選択</string>
         <string name="settings_screen_theme_week_number_current_date">現在の日時 %1$s, 週番号 %2$s</string>
@@ -1100,7 +1103,7 @@
             <item>ISO</item>
             <item>MIDDLE_EAST</item>
         </string-array >
-        <string name="settings_screen_theme">settings_screen_theme</string>
+        <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
         <string name="settings_screen_theme_title">画面テーマ</string>
         <string name="settings_screen_theme_dialog_title">画面テーマ</string>
         <string-array name="settings_screen_theme_list_entries">
@@ -1113,7 +1116,7 @@
             <item>1</item>
             <item>2</item>
         </string-array >
-        <string name="settings_display_font_scale_factor">settings_display_font_scale_factor</string>
+        <string name="settings_display_font_scale_factor" translatable="false">settings_display_font_scale_factor</string>
         <string name="settings_display_font_scale_factor_title">文字サイズ</string>
         <string name="settings_display_font_scale_factor_dialog_title">文字サイズの選択</string>
         <string-array name="settings_display_font_scale_factor_list_entries">
@@ -1128,7 +1131,7 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_vibrate_when_sync_ended">settings_vibrate_when_sync_ended</string>
+        <string name="settings_vibrate_when_sync_ended" translatable="false">settings_vibrate_when_sync_ended</string>
         <string name="settings_vibrate_when_sync_ended_dialog_title">端末の振動の条件</string>
         <string-array name="settings_vibrate_when_sync_ended_list_entries">
             <item>端末を常に振動させない</item>
@@ -1147,10 +1150,10 @@
         <string name="settings_vibrate_when_sync_ended_summary_no">常に端末を振動させない</string>
         <string name="settings_vibrate_when_sync_ended_summary_success">同期が正常終了した時に端末を振動させる</string>
         <string name="settings_vibrate_when_sync_ended_title">端末の振動</string>
-        <string name="settings_enable_usb_uuid_list">settings_enable_edit_usb_uuid_list</string>
+        <string name="settings_enable_usb_uuid_list" translatable="false">settings_enable_edit_usb_uuid_list</string>
         <string name="settings_enable_usb_uuid_list_title">USB UUIDリスト</string>
         <string name="settings_enable_usb_uuid_list_summary_ena">USB UUIDリストを有効にする</string>
-        <string name="settings_wifi_lock">settings_wifi_lock</string>
+        <string name="settings_wifi_lock" translatable="false">settings_wifi_lock</string>
         <string name="settings_wifi_lock_summary_ena">同期中はWi-Fiをスリープさせない</string>
         <string name="settings_wifi_lock_title">Wi-Fiロック</string>
     <!-- Utilities aar resources (phase19 Stage C port) -->

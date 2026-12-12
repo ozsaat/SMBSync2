@@ -192,6 +192,9 @@
         <string name="msgs_main_permission_all_files_access_title">Разрешить Доступ ко Всем Файлам</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 синхронизирует файлы во внутренней памяти (и, при необходимости, на SD-карте/USB-носителе). В Android 11 и новее для чтения и записи синхронизируемых файлов требуется разрешение «Доступ ко всем файлам». Нажмите ОК, чтобы открыть системный экран и включить «Разрешить управление всеми файлами» для SMBSync2.</string>
         <string name="msgs_main_permission_all_files_access_not_available">Системный экран для предоставления доступа ко всем файлам не найден. Приложение не может управлять файлами во внутренней памяти.</string>
+        <string name="msgs_main_notification_permission_title">Уведомления</string>
+        <string name="msgs_main_notification_permission_request_msg">SMBSync2 показывает уведомления о ходе и результатах синхронизации, а также предупреждает, когда запланированная синхронизация не смогла запуститься в фоновом режиме. Разрешите уведомления, чтобы их видеть. Если вы не разрешите их, синхронизации и расписания будут по-прежнему выполняться, но уведомления показываться не будут.</string>
+        <string name="msgs_main_notification_permission_declined_silent_mode">Уведомления для SMBSync2 отключены. Синхронизации и расписания по-прежнему выполняются, но уведомления не показываются. (Вы можете снова разрешить уведомления в системных настройках SMBSync2.)</string>
         <string name="msgs_schedule_exact_alarm_title">Будильники и напоминания</string>
         <string name="msgs_schedule_exact_alarm_request_msg">Чтобы запускать синхронизацию по расписанию точно в указанное время, SMBSync2 требует специальное разрешение «Будильники и напоминания» на Android 12 и новее. Нажмите OK, чтобы открыть экран системы и включить «Разрешить настройку будильников и напоминаний» для SMBSync2. Если не предоставить его, синхронизация по расписанию всё равно будет выполняться, но время начала может быть задержано.</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">Экран системы для предоставления разрешения «Будильники и напоминания» не найден.</string>
@@ -870,7 +873,7 @@
         <string name="app_name_for_notice_message">SMBSync2</string>
         <string name="app_name_auto_sync">StartSync</string>
     <!-- Setting log -->
-        <string name="settings_log_file_max_count">settings_log_file_max_count</string>
+        <string name="settings_log_file_max_count" translatable="false">settings_log_file_max_count</string>
         <string name="settings_log_file_max_count_dialog_title">Максимальное количество файлов</string>
         <string-array name="settings_log_file_max_count_list_entries">
             <item>1</item>
@@ -890,7 +893,7 @@
         </string-array >
         <string name="settings_log_file_max_count_summary">Максимальное количество файлов журнала = %s</string>
         <string name="settings_log_file_max_count_title">Максимальное количество файлов журнала</string>
-        <string name="settings_log_level">settings_log_level</string>
+        <string name="settings_log_level" translatable="false">settings_log_level</string>
         <string name="settings_log_level_dialog_title">Выберите уровень сообщения отладки</string>
         <string-array name="settings_log_level_list_entries">
             <item>0 - Отключить отладочные сообщения</item>
@@ -906,21 +909,21 @@
         </string-array >
         <string name="settings_log_level_summary">Текущий уровень сообщения отладки = %s</string>
         <string name="settings_log_level_title">Уровень сообщения отладки</string>
-        <string name="settings_log_option">settings_log_option</string>
+        <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">Запись событий приложения и задачь в файл журнала</string>
         <string name="settings_log_option_title">Создать файл журнала</string>
         <string name="settings_log_preference_screen_title">логирование</string>
         <string name="settings_log_title">логирование</string>
-        <string name="settings_mgt_dir">settings_mgt_dir</string>
+        <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
         <string name="settings_mgt_dir_summary">Не указано =</string>
         <string name="settings_mgt_dir_title">Расположение файлов управления</string>
-        <string name="settings_put_logcat_option">settings_put_logcat_option</string>
+        <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">Отправка сообщений о событиях на Android Logcat</string>
         <string name="settings_put_logcat_option_title">Включить Android Logcat</string>
     <!-- Setting main -->
         <string name="settings_security_title">Безопасность</string>
         <string name="settings_security_application_password_title">Пароль приложения</string>
-        <string name="settings_security_application_password">settings_application_password</string>
+        <string name="settings_security_application_password" translatable="false">settings_application_password</string>
         <string name="settings_security_application_password_setting_title">Пожалуйста, нажмите здесь, чтобы установить детали безопасности</string>
         <string name="settings_security_application_password_created">Пароль приложения создан.</string>
         <string name="settings_security_application_password_not_created">Пароль приложения еще не создан.</string>
@@ -933,41 +936,41 @@
         <string name="settings_security_application_password_confirm_remove">Вы хотите удалить пароль приложения?</string>
         <string name="settings_security_application_password_protect_title">Элементы для защиты</string>
         <string name="settings_security_application_password_use_app_startup_title">Выполните аутентификацию по паролю приложения, когда \"Запустите приложение\"</string>
-        <string name="settings_security_application_password_use_app_startup">settings_security_application_password_use_app_startup</string>
+        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startup</string>
         <string name="settings_security_application_password_use_edit_task_title">Выполните проверку подлинности пароля приложения, когда \"Задача Edit\"</string>
-        <string name="settings_security_application_password_use_edit_task">settings_security_application_password_use_edit_task</string>
+        <string name="settings_security_application_password_use_edit_task" translatable="false">settings_security_application_password_use_edit_task</string>
         <string name="settings_security_application_password_use_export_task_title">Выполните проверку подлинности пароля приложения, когда \"Экспорт списка задач\"</string>
-        <string name="settings_security_application_password_use_export_task">settings_security_application_password_use_export_task</string>
+        <string name="settings_security_application_password_use_export_task" translatable="false">settings_security_application_password_use_export_task</string>
         <string name="settings_security_init_smb_account_password_title">Скрыть сохраненную учетную запись и пароль при редактировании папки SMB</string>
-        <string name="settings_security_init_smb_account_password">settings_security_init_smb_account_password</string>
+        <string name="settings_security_init_smb_account_password" translatable="false">settings_security_init_smb_account_password</string>
         <string name="settings_security_use_auth_timeout_title">Установить срок действия аутентификации по паролю 30 минут.</string>
-        <string name="settings_security_use_auth_timeout">settings_security_use_auth_timeout</string>
+        <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">текущие настройки =</string>
-        <string name="settings_device_orientation_portrait">settings_device_orientation_portrait</string>
+        <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Показать приложение в портретной ориентации</string>
         <string name="settings_device_orientation_portrait_title">Разрешить портретную ориентацию</string>
-        <string name="settings_device_orientation_landscape_tablet">settings_device_orientation_landscape_tablet</string>
+        <string name="settings_device_orientation_landscape_tablet" translatable="false">settings_device_orientation_landscape_tablet</string>
         <string name="settings_device_orientation_landscape_tablet_summary_ena">Всегда отображать многопанельное представление в альбомной ориентации, даже на экране с низкой плотностью</string>
         <string name="settings_device_orientation_landscape_tablet_title">Вид планшета в ландшафтном режиме</string>
-        <string name="settings_dim_screen_on_while_sync">settings_dim_screen_on_while_sync</string>
+        <string name="settings_dim_screen_on_while_sync" translatable="false">settings_dim_screen_on_while_sync</string>
         <string name="settings_dim_screen_on_while_sync_summary_ena">Если вы начнете синхронизацию, когда экран горит, экран будет гореть до конца синхронизации.</string>
         <string name="settings_dim_screen_on_while_sync_title">Активировать отображение во время выполнения задачи</string>
-        <string name="settings_error_option">settings_error_option</string>
+        <string name="settings_error_option" translatable="false">settings_error_option</string>
         <string name="settings_error_option_summary_ena">Продолжить выполнение при возникновении ошибки</string>
         <string name="settings_error_option_title">Обработка ошибок</string>
-        <string name="settings_exit_clean">settings_exit_clean</string>
+        <string name="settings_exit_clean" translatable="false">settings_exit_clean</string>
         <string name="settings_exit_clean_summary_ena">Убить процесс приложения после очистки приложения</string>
         <string name="settings_exit_clean_title">Выход посли очистки</string>
-        <string name="settings_exported_profile_encryption">settings_exported_profile_encryption</string>
-        <string name="settings_force_screen_on_while_sync">settings_force_screen_on_while_sync</string>
+        <string name="settings_exported_profile_encryption" translatable="false">settings_exported_profile_encryption</string>
+        <string name="settings_force_screen_on_while_sync" translatable="false">settings_force_screen_on_while_sync</string>
         <string name="settings_force_screen_on_while_sync_summary_ena">The screen lights up when the sync starts and wakes up</string>
         <string name="settings_force_screen_on_while_sync_title">Предотвращение задержки начала синхронизации во время сна</string>
         <string name="settings_main_title">Настройки</string>
         <string name="settings_media_scanner_option_title">MediaScanner</string>
         <string name="settings_misc_title">Разное</string>
-        <string name="settings_no_compress_file_type">settings_no_compress_file_type</string>
+        <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">Не сжимать эти типы файлов</string>
-        <string name="settings_notification_message_when_sync_ended">settings_notification_message_when_sync_ended</string>
+        <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
         <string name="settings_notification_message_when_sync_ended_dialog_title">Выберите тип уведомления</string>
         <string-array name="settings_notification_message_when_sync_ended_list_entries">
             <item>Отключить уведомления</item>
@@ -987,11 +990,11 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">Отображать только уведомления для задач, которые успешно завершены</string>
         <string name="settings_notification_message_when_sync_ended_title">Уведомления</string>
         <string name="settings_other_title">Другое</string>
-        <string name="settings_playback_ringtone_volume">settings_playback_ringtone_volume</string>
+        <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
         <string name="settings_playback_ringtone_volume_disabled">Звук уведомления по умолчанию не был установлен.</string>
         <string name="settings_playback_ringtone_volume_summary">%s%% системного тома</string>
         <string name="settings_playback_ringtone_volume_title">Громкость звука уведомлений</string>
-        <string name="settings_playback_ringtone_when_sync_ended">settings_playback_ringtone_when_sync_ended</string>
+        <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">Выберите условия воспроизведения звука</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
             <item>Отключить звук уведомления</item>
@@ -1011,7 +1014,7 @@
         <string name="settings_playback_ringtone_when_sync_ended_summary_success">Воспроизвести звук уведомления по умолчанию для задач, которые успешно завершены</string>
         <string name="settings_playback_ringtone_when_sync_ended_title">Звуки уведомлений</string>
         <string name="settings_smb_set_default_value_text">Восстановление значений по умолчанию</string>
-        <string name="settings_smb_client_response_timeout">settings_smb_client_reponse_timeout</string>
+        <string name="settings_smb_client_response_timeout" translatable="false">settings_smb_client_reponse_timeout</string>
         <string name="settings_smb_client_response_timeout_dialog_title">Выберите значение времени ожидания ответа (в миллисекундах)</string>
         <string-array name="settings_smb_client_response_timeout_list_entries">
             <item>30000</item>
@@ -1027,10 +1030,10 @@
         </string-array >
         <string name="settings_smb_client_response_timeout_summary">Время ожидания ответа</string>
         <string name="settings_smb_client_response_timeout_title">Время ожидания ответа клиента (SMBv1/2/3)</string>
-        <string name="settings_smb_disable_plain_text_passwords">settings_smb_disable_plain_text_passwords</string>
+        <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">Отключить обычные текстовые пароли</string>
         <string name="settings_smb_disable_plain_text_passwords_title">Отключить обычные текстовые пароли (SMBv1)</string>
-        <string name="settings_smb_lm_compatibility">settings_smb_lm_compatibility</string>
+        <string name="settings_smb_lm_compatibility" translatable="false">settings_smb_lm_compatibility</string>
         <string name="settings_smb_lm_compatibility_dialog_title">Уровень совместимости с Lm</string>
         <string-array name="settings_smb_lm_compatibility_list_entries">
             <item>0</item>
@@ -1049,21 +1052,21 @@
         <string name="settings_smb_lm_compatibility_summary">Уровень LmCompatibility</string>
         <string name="settings_smb_lm_compatibility_title">Уровень LmCompatibility (SMBv1)</string>
         <string name="settings_smb_title">Настройки SMB</string>
-        <string name="settings_smb_use_extended_security">settings_smb_use_extended_security</string>
+        <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Использовать расширенную безопасность</string>
         <string name="settings_smb_use_extended_security_title">Использовать расширенную безопасность (SMBv1)</string>
-        <string name="settings_suppress_warning_app_specific_dir">settings_suppress_warning_app_specific_dir</string>
+        <string name="settings_suppress_warning_app_specific_dir" translatable="false">settings_suppress_warning_app_specific_dir</string>
         <string name="settings_suppress_warning_app_specific_dir_summary_ena">Отключить предупреждение, когда конкретный каталог приложения включен в задачу синхронизации</string>
         <string name="settings_suppress_warning_app_specific_dir_title">Не предупреждать при синхронизации конкретного каталога приложения</string>
-        <string name="settings_sync_history_log">settings_sync_history_log</string>
+        <string name="settings_sync_history_log" translatable="false">settings_sync_history_log</string>
         <string name="settings_sync_history_log_summary_ena">Вести подробный журнал истории синхронизации</string>
         <string name="settings_sync_history_log_title">Синхронизация истории</string>
-        <string name="settings_sync_message_use_standard_text_view">settings_sync_message_use_standard_text_view</string>
+        <string name="settings_sync_message_use_standard_text_view" translatable="false">settings_sync_message_use_standard_text_view</string>
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Выполнить стандартную обработку Android</string>
         <string name="settings_sync_message_use_standard_text_view_title">Обработка текста синхронизированных сообщений</string>
         <string name="settings_sync_title">Синхронизация</string>
         <string name="settings_ui_title">Пользовательский интерфейс</string>
-        <string name="settings_screen_theme_language">settings_screen_theme_language</string>
+        <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">Language</string>
         <string name="settings_screen_theme_language_dialog_title">Изменить язык</string>
         <string-array name="settings_screen_theme_language_list_entries">
@@ -1075,16 +1078,16 @@
             <item>中文 (zh)</item>
             <item>Italiano (it)</item>
         </string-array >
-        <string-array name="settings_screen_theme_language_list_values">
+        <string-array name="settings_screen_theme_language_list_values" translatable="false">
             <item>0</item>
-            <item>1</item>
-            <item>2</item>
-            <item>3</item>
-            <item>4</item>
-            <item>5</item>
-            <item>6</item>
+            <item>en</item>
+            <item>fr</item>
+            <item>ja</item>
+            <item>ru</item>
+            <item>zh</item>
+            <item>it</item>
         </string-array >
-        <string name="settings_screen_theme_week_number">settings_screen_theme_week_number</string>
+        <string name="settings_screen_theme_week_number" translatable="false">settings_screen_theme_week_number</string>
         <string name="settings_screen_theme_week_number_title">Вычисление номера недели</string>
         <string name="settings_screen_theme_week_number_dialog_title">Выбор расчета номера недели</string>
         <string name="settings_screen_theme_week_number_current_date">Текущая дата и время %1$s, номер недели %2$s</string>
@@ -1100,7 +1103,7 @@
             <item>ISO</item>
             <item>MIDDLE_EAST</item>
         </string-array >
-        <string name="settings_screen_theme">settings_screen_theme</string>
+        <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
         <string name="settings_screen_theme_title">Тема экрана</string>
         <string name="settings_screen_theme_dialog_title">Тема экрана</string>
         <string-array name="settings_screen_theme_list_entries">
@@ -1113,7 +1116,7 @@
             <item>1</item>
             <item>2</item>
         </string-array >
-        <string name="settings_display_font_scale_factor">settings_display_font_scale_factor</string>
+        <string name="settings_display_font_scale_factor" translatable="false">settings_display_font_scale_factor</string>
         <string name="settings_display_font_scale_factor_title">Размер текста</string>
         <string name="settings_display_font_scale_factor_dialog_title">Размер текста</string>
         <string-array name="settings_display_font_scale_factor_list_entries">
@@ -1128,7 +1131,7 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_vibrate_when_sync_ended">settings_vibrate_when_sync_ended</string>
+        <string name="settings_vibrate_when_sync_ended" translatable="false">settings_vibrate_when_sync_ended</string>
         <string name="settings_vibrate_when_sync_ended_dialog_title">Выберите опцию для уведомления вибрации</string>
         <string-array name="settings_vibrate_when_sync_ended_list_entries">
             <item>Отключить вибрацию уведомлений</item>
@@ -1147,10 +1150,10 @@
         <string name="settings_vibrate_when_sync_ended_summary_no">Отключить вибрацию уведомлений</string>
         <string name="settings_vibrate_when_sync_ended_summary_success">Включить уведомление вибрации для задач, которые успешно завершены</string>
         <string name="settings_vibrate_when_sync_ended_title">Вибрация уведомлений</string>
-        <string name="settings_enable_usb_uuid_list">settings_enable_edit_usb_uuid_list</string>
+        <string name="settings_enable_usb_uuid_list" translatable="false">settings_enable_edit_usb_uuid_list</string>
         <string name="settings_enable_usb_uuid_list_title">список USB-UUID</string>
         <string name="settings_enable_usb_uuid_list_summary_ena">Включить список USB UUID</string>
-        <string name="settings_wifi_lock">settings_wifi_lock</string>
+        <string name="settings_wifi_lock" translatable="false">settings_wifi_lock</string>
         <string name="settings_wifi_lock_summary_ena">Не давать уходить в сон Wi-Fi до завершенной синхронизации</string>
         <string name="settings_wifi_lock_title">Блокировка Wi-Fi</string>
     <!-- Utilities aar resources (phase19 Stage C port) -->

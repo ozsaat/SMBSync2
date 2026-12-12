@@ -66,6 +66,9 @@ public class ShortcutAutoSync extends FragmentActivity {
     }
 
     @Override
+    // phase29: framework FragmentActivity — AppCompatDelegate cannot
+    // locale-overlay it; wrap stays BELOW API 33 only (33+ applies the
+    // per-app locales natively).
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(new GlobalParameters().setNewLocale(base, true));
     }

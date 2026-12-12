@@ -1246,6 +1246,31 @@ public class SyncTaskUtil {
                 }
             }
             pe.commit();
+            // phase29 (targetSdk 33, per-app language): an imported
+            // settings file may carry a language choice (legacy index
+            // or code — the import value is read through the codec's
+            // shim). It is an EXPLICIT app-driven choice: propagate it
+            // into the per-app locale store now, so the post-import
+            // restart prompt leads to the new language actually
+            // applying (without this, a marker-satisfied 33+ install
+            // would keep the OLD store and silently ignore the
+            // imported language).
+            String imported_lang_raw = prefs.getString(
+                    mContext.getString(R.string.settings_screen_theme_language),
+                    SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
+            // phase29-review: normalise the PREF itself too — a legacy
+            // numeric index stored verbatim is invisible to the new
+            // entryValues ListPreference radio (no matching value) and
+            // would degrade to "0" on the NEXT export (toLegacyIndex
+            // matches codes, not indices). Writing the codec-normalised
+            // CODE back makes import->export a lossless round-trip.
+            String imported_lang = LanguagePreferenceCodec.toLanguageCode(imported_lang_raw);
+            if (!imported_lang.equals(imported_lang_raw)) {
+                prefs.edit().putString(
+                        mContext.getString(R.string.settings_screen_theme_language),
+                        imported_lang).commit();
+            }
+            GlobalParameters.applyLanguagePreference(mContext, imported_lang);
 //			applySettingParms();
         }
         return result;
@@ -8894,8 +8919,15 @@ public class SyncTaskUtil {
         saveSettingsParmsToFileString(c, pw, "0",       encrypt_required, cp, c.getString(R.string.settings_vibrate_when_sync_ended));
         saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_device_orientation_portrait));
         saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_device_orientation_landscape_tablet));
+        // phase29/S2 export-compat: the language preference line keeps
+        // the LEGACY NUMERIC INDEX — a pre-phase29 binary importing this
+        // file indexes the entries array with it (its parser does
+        // Integer.parseInt(value)); a phase29+ binary routes both forms
+        // through LanguagePreferenceCodec.toLanguageCode.
         saveSettingsParmsToFileString(c, pw, SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM,
-                                                        encrypt_required, cp, c.getString(R.string.settings_screen_theme_language));
+                                                        encrypt_required, cp,
+                                                        c.getString(R.string.settings_screen_theme_language),
+                                                        true);
         saveSettingsParmsToFileString(c, pw, GlobalParameters.WEEK_NUMBER_CALCULATE_METHOD_DEFAULT,
                                                         encrypt_required, cp, c.getString(R.string.settings_screen_theme_week_number));
         saveSettingsParmsToFileString(c, pw, "0",       encrypt_required, cp, c.getString(R.string.settings_screen_theme));
@@ -8921,10 +8953,20 @@ public class SyncTaskUtil {
 
     private static void saveSettingsParmsToFileString(Context c, PrintWriter pw, String dflt,
                                                       boolean encrypt_required, final CipherParms cp, String key) {
+        saveSettingsParmsToFileString(c, pw, dflt, encrypt_required, cp, key, false);
+    }
+
+    // phase29: legacy_normalise=true routes the stored value through
+    // LanguagePreferenceCodec.toLegacyIndex on EXPORT (settings files
+    // stay importable by pre-phase29 binaries, S2 export-compat).
+    private static void saveSettingsParmsToFileString(Context c, PrintWriter pw, String dflt,
+                                                      boolean encrypt_required, final CipherParms cp, String key,
+                                                      boolean legacy_normalise) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         String k_type, k_val;
 
         k_val = prefs.getString(key, dflt);
+        if (legacy_normalise) k_val = LanguagePreferenceCodec.toLegacyIndex(k_val);
         k_type = SMBSYNC2_UNLOAD_SETTINGS_TYPE_STRING;
         String k_str =
                 SMBSYNC2_PROF_TYPE_SETTINGS + "\t" + key + "\t" + k_type + "\t" + k_val;

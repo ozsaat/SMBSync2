@@ -37,13 +37,25 @@ android {
         // activated at 31: SCHEDULE_EXACT_ALARM, expedited-job fallback,
         // exported-attribute enforcement (ActivityMain now explicit),
         // START_NOT_STICKY, PendingIntent mutability (already phase12).
-        targetSdkVersion 31
+        // phase29: the targetSdk 31 -> 33 lift (runtime notifications +
+        // per-app language). Same contract: re-pinned in the SAME commit
+        // as scripts/verify.sh's PINNED_TARGET_SDK. Behavior surface
+        // activated at 33: POST_NOTIFICATIONS runtime grant (folded into
+        // first-run + schedule-enable; denial survivable by design),
+        // per-app language via AppCompatDelegate.setApplicationLocales
+        // (+ android:localeConfig; attachBaseContext wrapping retired
+        // where AppCompat owns the overlay), themed/landscapeable
+        // notification nothing-to-do. APIs requiring >33 are NOT used
+        // (storage/alarms/FGS paths stay 31-era-consistent).
+        targetSdkVersion 33
 
 //
         // phase27/S5: first user-visible behavioural landing — 3.0.0/288.
         // phase28/S5: scheduled-sync reliability is user-visible (the
         // silent-scheduled-sync-death was a bug) — 289.
-        versionCode 289
+        // phase29/S5: notification permission + per-app language are
+        // user-visible — 290.
+        versionCode 290
         versionName "3.0.0"
 
         compileOptions {

@@ -2,7 +2,7 @@
 
 Enable/disable schedule.  
 
-On Android 12 and later, enabling the schedule also asks for the "Alarms &amp; reminders" permission so that the sync starts at the exact scheduled time. If you do not grant it, scheduled syncs still run, but the start time can be delayed (up to about one hour). You can change this later in the system settings ("Special app access" → "Alarms &amp; reminders").
+On Android 12 and later, enabling the schedule also asks for the "Alarms &amp; reminders" permission so that the sync starts at the exact scheduled time. If you do not grant it, scheduled syncs still run, but the start time can be delayed (up to about one hour). You can change this later in the system settings ("Special app access" → "Alarms &amp; reminders"). On Android 13 and later, it also asks for the notification permission so the missed-schedule warning can be shown; if you deny it, schedules still run, but no notifications are shown.
 
 ### Schedule type  
 

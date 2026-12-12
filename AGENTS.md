@@ -34,9 +34,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
 ## Environment pins (the frozen toolchain)
 
 - The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
-  KGP 2.3.20 · compileSdk 34 · targetSdk 31** (lifted from the upstream-frozen
+  KGP 2.3.20 · compileSdk 34 · targetSdk 33** (lifted from the upstream-frozen
   JDK 8 / 6.7.1 / 4.2 via phase02's 11/7.6/7.4.2; the Kotlin floor is
-  phase13; the SDK floor is phases 27/28: 29→30→31). Source `scripts/env.sh`
+  phase13; the SDK floor is phases 27/28/29: 29→30→31→33). Source `scripts/env.sh`
   before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
   (e.g. the machine default 21) breaks the pinned-build reproducibility.
   Kotlin verification tooling: ktlint-cli 1.8.0 (sha256-pinned inside
@@ -112,16 +112,56 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   `SyncJobService` (expedited-JobScheduler fallback for refused
   scheduled-sync FGS starts; unexported, BIND_JOB_SERVICE) and the
   `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` action on
-  SystemEventReceiver (system-sent protected action). Don't refactor the
+  SystemEventReceiver (system-sent protected action). phase29 added:
+  the app's first Application class (`Smbsync2Application`), the
+  `android:localeConfig="@xml/locales_config"` pointer and the
+  disabled/unexported `AppLocalesMetadataHolderService` (appcompat's
+  per-app-locale backing-store opt-in — the APP declares it, the aar
+  manifest carries nothing; verified against appcompat 1.7.1
+  bytecode). Don't refactor the
   manifest casually. Note: the shortcut activities stay
   `exported="true"` BY DECISION (legacy INSTALL_SHORTCUT protocol needs
   launcher-uid startActivity; unexported would break legacy-created
   shortcuts) — recorded with the phase11 commit; do not "fix" them
   without re-opening that decision.
-- **Storage-era code paths**: targetSdk 31 today (29→30 scoped storage at
-  phase27, 30→31 alarms+FGS at phase28); any storage code
-  touched must remain era-consistent (no API calls requiring >31
-  guarded incorrectly). targetSdk changes are Phase 3, never ride along.
+- **Storage-era code paths**: targetSdk 33 today (29→30 scoped storage at
+  phase27, 30→31 alarms+FGS at phase28, 31→33 notifications+per-app
+  language at phase29); any storage/alarm/FGS code touched must remain
+  era-consistent (their semantics stayed at the 31-era baseline — the
+  phase29 lift touched only the notification/language surfaces; no API
+  calls requiring >33, nothing >31 in the storage paths). targetSdk
+  changes are Phase 3, never ride along.
+- **Per-app language (phase29)**: API 33+ reads/writes the system
+  per-app locale store DIRECTLY via `android.app.LocaleManager` at
+  Application attachBaseContext (`Smbsync2Application` — the app's
+  first Application class) and from activity flows — appcompat 1.7.1's
+  `AppCompatDelegate.get/setApplicationLocales` is delegate-bound at
+  Application time (iterates `sActivityDelegates`; null before the
+  first activity) and silently no-ops there. PRECEDENCE: the OS store
+  is render truth; the legacy `settings_screen_theme_language` pref is
+  the settings-screen persistence (until phase32) and the one-shot
+  migration source (marker key, `GlobalParameters.
+  syncAppLocalesFromLegacyPref`); an OS-level clear is honoured and
+  normalized back into the pref; settings import propagates the
+  imported language to the store AND normalises the pref. The stored
+  value domain is now BCP-47 CODES ("en".."it"; "0"=system default) —
+  `LanguagePreferenceCodec` is the S2 read-old/write-new shim; exports
+  keep the legacy numeric index for pre-phase29-binary import compat;
+  the codec table + growth rule are pinned by
+  `LanguagePreferenceCodecTest` (a new locale MUST grow the codec
+  table, the test literal and all 6 res arrays together). 7-of-8
+  attachBaseContext locale wraps RETIRED (AppCompat activities) or
+  era-guarded to <33 (framework components — `setNewLocale` returns
+  the context unchanged on 33+); ActivitySettings' legacy shim stays
+  BY DECISION until phase32 (framework PreferenceActivity).
+  `locale` was stripped from `android:configChanges` on 4 activity
+  declarations (ActivityMain, ActivityPasswordSettings,
+  ActivityIntentHandler, ActivityNotification). POST_NOTIFICATIONS is
+  runtime on 33+: requested ONCE at first cold start (persisted
+  marker) + on schedule-enable; denial is survivable (syncs/schedules
+  run silently). Notification channels are CREATE-IF-ABSENT (the
+  delete+recreate-every-launch wipe is gone). versionCode 290 /
+  versionName 3.0.0 (S5).
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the
   quirk somewhere durable (skill/AGENTS.md).
@@ -214,6 +254,22 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   fail the gate).
   The BC-keep narrowing decision is recorded in proguard-rules.txt (also
   mirrored at MISSION_V2's phase26 bullet).
+- Per-app-language value codec LANDED (phase29-sdk33):
+  `LanguagePreferenceCodec` + `LanguagePreferenceCodecTest` (8 tests,
+  suite 380→388) pin the S2 read-old/write-new shim for the
+  settings-language entryValues migration (stored values are now
+  BCP-47 codes; legacy numeric indices "1".."6" are read through the
+  codec; exports keep the legacy index so pre-phase29 binaries can
+  still import — a pre-phase29 binary doing Integer.parseInt("en")
+  would crash). A new locale MUST grow the codec table, the test
+  literal AND all 6 res arrays together (the upstream
+  "add languages without any change in code" property is retired
+  until phase32). The Context-bound machinery
+  (`syncAppLocalesFromLegacyPref`, `applyLanguagePreference`,
+  the marker/clear/resurrection ladder) stays device-gated via the S8
+  matrix rows (collected green ×6 locales + system-default + in-app
+  change + OS-change fg/bg on the API-35 emulator, attempt-2 rows;
+  POST_NOTIFICATIONS grant/revoke legs green).
 - Credential store v10 LANDED (phase26-credstore): the internal task
   list now writes `profile_v10.txt` under AES-256-GCM
   (EncryptUtilV10: fresh 96-bit IV prepended, 256-bit SecureRandom key
@@ -310,3 +366,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   doctor restores the bit — keep it out of "unrelated" diffs.
 - `release/` is a gitignored OUTPUT directory the build copies APKs into
   (naming quirk of the inherited build) — do not confuse with sources.
+- Known pre-existing quirk (found at phase29-review, NOT yet fixed —
+  S2 frozen-key matter): the IT locale's key-carrying string value for
+  `settings_security_application_password_use_app_startup` is the typo
+  `settings_security_application_password_use_app_startsu`
+  (values-it/it_string_resource.xml), so the app-password startup gate
+  reads a DIFFERENT SharedPreferences key under Italian than every
+  other locale — switching per-app language away from/toward IT flips
+  the gate. A fix needs a read-old/write-new dual-key shim; route it
+  through phase30's credential-surface hygiene round.

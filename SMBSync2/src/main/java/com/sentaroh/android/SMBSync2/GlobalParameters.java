@@ -140,7 +140,7 @@ public class GlobalParameters extends CommonGlobalParms {
     public ThemeColorList themeColorList = null;
 
     public static String settingScreenThemeLanguage = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;//holds language code (fr, en... or "0" for system default)
-    public static String settingScreenThemeLanguageValue = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;//language value (array index) in listPreferences: "0" for system default, "1" for english...
+    public static String settingScreenThemeLanguageValue = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;//phase29: language value — a CODE ("en".."it") or "0" for system default (codec-normalised; pre-phase29 index records are read through LanguagePreferenceCodec's shim)
     public static String onStartSettingScreenThemeLanguageValue = SMBSYNC2_SCREEN_THEME_LANGUAGE_INIT;//on first App start, it will be assigned the active language value
     private static final boolean LANGUAGE_LOCALE_USE_NEW_API = true;//set false to force using deprecated setLocale() and not createConfigurationContext() in attachBaseContext
 
@@ -951,19 +951,30 @@ public class GlobalParameters extends CommonGlobalParms {
     }
 
 
-    //+ To use createConfigurationContext() non deprecated method:
-    //  - set LANGUAGE_LOCALE_USE_NEW_API to true
-    //  - use as wrapper in attachBaseContext() for all activities and App or extend all App/Activities from a base Activity Class with attachBaseContext()
-    //  - for App: implement also in onConfigurationChanged(), not needed in AppCompatActivity class
-    //  - in ActivityMain, when wrapping language in attachBaseContext(), we must first load language value by calling loadLanguagePreference(context)
-    //    because preferences manager is init later in onCreate()
-    //+ To use updateConfiguration() deprecated method on new API:
-    //  - set LANGUAGE_LOCALE_USE_NEW_API to false
-    //  - no need to use wrapper in attachBaseContext()
-    //  - call "mGp.setNewLocale(this, false)" in onCreate() and onConfigurationChanged() of all activities and App, not needed in Activity fragments
-    //  - SyncTaskEditor.java onCreate() and onConfigurationChanged() must be also edited
-    //  - all activities and App in AndroidManifest must have: android:configChanges="locale|orientation|screenSize|keyboardHidden|layoutDirection"
+    //+ phase29 (targetSdk 33, per-app language): the historic blanket
+    //  attachBaseContext() locale-wrapping is RETIRED from every
+    //  androidx.appcompat component (AppCompatActivity/AppCompatDelegate
+    //  applies the per-app locales itself — a second wrapping layer
+    //  fights it and would mask OS-settings changes). What remains:
+    //  - AppCompat activities (ActivityMain, ActivityPasswordSettings)
+    //      -> OVERRIDE REMOVED entirely.
+    //  - non-AppCompat components on API <33 (SyncService/Shortcut* /
+    //    ActivityIntentHandler / ActivityNotification — framework
+    //    classes that AppCompatDelegate cannot locale-overlay):
+    //      -> era-guarded wrap retained ONLY below API 33, where there
+    //         is no system per-app-locale mechanism to conflict with.
+    //  - ActivitySettings + its framework PreferenceFragment: the
+    //      legacy shim is KEPT (documented, not "fixed") until phase32
+    //      replaces the deprecated android.preference screen — the
+    //      framework PreferenceActivity is exactly the non-AppCompat
+    //      surface the era-guard still serves on <33, and on 33+ the
+    //      system applies the app locales to it natively.
+    //  - "locale" was stripped from android:configChanges on the four
+    //      androidx-era activity declarations (listed per activity in
+    //      the phase29 commit) so the system recreates/relocalises
+    //      them on locale change instead of swallowing it.
     public Context setNewLocale(Context c, boolean init) {
+        if (Build.VERSION.SDK_INT >= 33) return c;
         if (init) loadLanguagePreference(c);
         return updateLanguageResources(c, settingScreenThemeLanguage);
     }
@@ -1020,8 +1031,10 @@ public class GlobalParameters extends CommonGlobalParms {
     }
 
     //load language list value from listPreferences. New languages can be added with Excel template without any change in code.
-    //Language list entries must contain "(language_code)" string, exp "English (en)"
-    //"English" will be the preferences menu description and "en" the language code
+    //phase29 (targetSdk 33, per-app language): the ListPreference entryValues array now carries the
+    //language codes themselves ("en","fr","ja","ru","zh","it", "0"=system default) instead of the legacy
+    //array indices ("1".."6"), so this reads a CODE (or the legacy index through LanguagePreferenceCodec's
+    //read-old shim for pre-phase29 prefs and imported files).
     //settingScreenThemeLanguageValue and settingScreenThemeLanguage are updated only here by loadLanguagePreference()
     //loadLanguagePreference() is called on mainActivity start, any mainActivity result, SyncReceiver, and any init to GlobalParameters (onCreate of most activities)
     //onStartSettingScreenThemeLanguageValue: is the currently selected language by user that will be applied on next app launch
@@ -1032,15 +1045,225 @@ public class GlobalParameters extends CommonGlobalParms {
     //it reflects current user selected language that will be effective on next app start
     public void loadLanguagePreference(Context c) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        settingScreenThemeLanguageValue = prefs.getString(c.getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
-        String[] lang_entries = c.getResources().getStringArray(R.array.settings_screen_theme_language_list_entries);
-        if (settingScreenThemeLanguageValue.equals(SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM)) {
-            settingScreenThemeLanguage = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;
-        } else {
-            settingScreenThemeLanguage = lang_entries[Integer.parseInt(settingScreenThemeLanguageValue)].split("[\\(\\)]")[1]; // language entries are in the format "description (languageCode)"
-        }
+        settingScreenThemeLanguageValue = LanguagePreferenceCodec.toLanguageCode(
+                prefs.getString(c.getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM));
+        settingScreenThemeLanguage = settingScreenThemeLanguageValue;
         if (onStartSettingScreenThemeLanguageValue.equals(SMBSYNC2_SCREEN_THEME_LANGUAGE_INIT))
             onStartSettingScreenThemeLanguageValue=settingScreenThemeLanguageValue;
+    }
+
+    // phase29 (targetSdk 33): PRECEDENCE DECISION (documented in the
+    // phase29 commit + AGENTS.md): the OS per-app locale store
+    // (LocaleManager on 33+, AppCompatDelegate's autoStoreLocales
+    // SharedPreferences-backed store on <33) is the RENDER TRUTH. The
+    // legacy settings_screen_theme_language preference remains the
+    // SETTINGS SCREEN's persistence (its ListPreference stays wired to
+    // it until phase32 retires the framework PreferenceActivity) and
+    // the one-shot migration source on first launch: a pre-phase29
+    // upgrade seeds the OS store from it ONCE, then the two stores are
+    // synced app-pref -> legacy at every load (an OS-settings change
+    // is authoritative and propagates back into the settings screen).
+    // The reverse propagation (legacy -> OS) happens ONLY in
+    // ActivitySettings' change flow (applyLanguagePreference), never
+    // opportunistically — a stale legacy value can never resurrect
+    // itself over a user's OS-level choice after the first launch.
+
+    // Seed the per-app locale store from the legacy preference on first
+    // run of the phase29+ binary (migration), and keep the legacy
+    // preference synced FROM the app-pref store thereafter. Idempotent,
+    // safe from any process entry (receiver/service spins included: the
+    // AppLocalesMetadataHolderService read handles the fresh-process
+    // case on <33; on 33+ the system store is authoritative).
+    static public void syncAppLocalesFromLegacyPref(Context c) {
+        new GlobalParameters().loadLanguagePreference(c);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        String legacy_code = settingScreenThemeLanguage;
+        boolean api33_plus = Build.VERSION.SDK_INT >= 33;
+        androidx.core.os.LocaleListCompat app_locales = getLiveApplicationLocales(c);
+        if (app_locales.isEmpty()) {
+            if (!SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM.equals(legacy_code)) {
+                if (api33_plus && prefs.getBoolean(LANGUAGE_PHASE29_MIGRATION_DONE_KEY, false)) {
+                    // The store was CLEARED through the system per-app
+                    // language picker after the one-shot migration ran —
+                    // an explicit OS-level "use system default" choice.
+                    // Honor it as the render truth AND normalize the legacy
+                    // pref so the settings screen shows System Default.
+                    // (Without this the opportunistic seed below would
+                    // resurrect the cleared language at every cold start.)
+                    prefs.edit().putString(c.getString(R.string.settings_screen_theme_language),
+                            SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM).commit();
+                    settingScreenThemeLanguage = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;
+                    settingScreenThemeLanguageValue = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;
+                } else {
+                    // Adopt the legacy choice into the per-app store:
+                    // below 33 this is the pre-phase29 attachBaseContext
+                    // behaviour at every cold start (the appcompat store
+                    // is only ever written by our own selector); on 33+
+                    // this is the ONE-SHOT upgrade migration (guarded by
+                    // the marker, so a later OS-level clear sticks).
+                    applyApplicationLocales(c, legacy_code);
+                    if (api33_plus) {
+                        prefs.edit().putBoolean(LANGUAGE_PHASE29_MIGRATION_DONE_KEY, true).commit();
+                        // On 33+ the system resolved the LAUNCHING
+                        // activity's configuration before this process
+                        // spun, so THIS first launch still renders the old
+                        // locale. Record the adoption so the first
+                        // AppCompat activity replays it as soon as its
+                        // delegate is live (GlobalParameters.
+                        // replayPendingMigrationAdoption — one-shot):
+                        pendingMigrationAdoption = legacy_code;
+                    }
+                }
+            }
+        } else {
+            if (api33_plus && !prefs.getBoolean(LANGUAGE_PHASE29_MIGRATION_DONE_KEY, false)) {
+                // The store already carries a locale (set via the system
+                // picker before the first phase29+ launch) — the migration
+                // is satisfied; never opportunistic-seed over it.
+                prefs.edit().putBoolean(LANGUAGE_PHASE29_MIGRATION_DONE_KEY, true).commit();
+            }
+            // Propagate app-pref -> legacy pref so the settings screen
+            // keeps displaying the live choice (checked radio state).
+            // A locale we ship no translations for (picked through the
+            // OS per-app picker) is deliberately NOT persisted into OUR
+            // ListPreference — the screen only knows the 6 codes.
+            String os_code = app_locales.get(0).getLanguage();
+            if (LanguagePreferenceCodec.isLanguageCodeValue(os_code) && !os_code.equals(legacy_code)) {
+                prefs.edit().putString(
+                        c.getString(R.string.settings_screen_theme_language), os_code).commit();
+            }
+        }
+    }
+
+    // phase29: one-shot migration marker for the legacy language pref ->
+    // system per-app locale store handover (API 33+ only). Plain literal
+    // key (never user-visible; the FORCE_USB_UUID_LIST_KEY precedent).
+    final static public String LANGUAGE_PHASE29_MIGRATION_DONE_KEY="settings_screen_theme_language_phase29_migration_done";
+
+    // phase29: the adoption recorded by the Application-time migration
+    // seed when a 33+ FIRST launch cannot render the newly seeded locale
+    // (the launching activity's configuration was resolved before the
+    // process spun). Consumed exactly once by the first AppCompat
+    // activity (its AppCompatDelegate is live there): a null/empty
+    // value means "nothing pending". Cleared on read.
+    static private String pendingMigrationAdoption = null;
+
+    // phase29: Row-C first-launch relocalisation. Returns (and clears)
+    // the pending adoption, if any. The CALLER decides how to render the
+    // new locale: AppCompatDelegate.setApplicationLocales() from a live
+    // activity with the store already holding the value does NOT
+    // re-resolve that activity's configuration (a same-value write is
+    // not a change event), so the faithful replay is a recreate() of the
+    // calling activity — the launching activity restarts ONCE with the
+    // seeded locale applied (a single flash on a one-time upgrade path,
+    // not a repeating loop: the marker + the store being non-empty make
+    // the seed never run again).
+    static public String consumePendingMigrationAdoption() {
+        String pending = pendingMigrationAdoption;
+        pendingMigrationAdoption = null;
+        return pending;
+    }
+
+    // phase29: the AUTHORITATIVE per-app locale list, readable from ANY
+    // process entry point (Application.attachBaseContext included).
+    // AppCompatDelegate.getApplicationLocales() is DELEGATE-BOUND on
+    // 33+ (appcompat 1.7.1 bytecode: getLocaleManagerForApplication
+    // iterates sActivityDelegates and returns null before the first
+    // activity attaches — verified red on the emulator: at app start it
+    // reported the store empty while LocaleManager held [it], which
+    // would have made the one-shot migration stomp an OS-set locale).
+    // On 33+ the system LocaleManager is read directly from the given
+    // context (works during attachBaseContext, where getApplication-
+    // Context() is still null — the passed-in base context is used);
+    // below 33 fall back to the delegate view (the autoStoreLocales
+    // backing store IS what there is; an early read may be blind, but
+    // the pre-33 path only needs best-effort — the first activity
+    // attach corrects).
+    static private androidx.core.os.LocaleListCompat getLiveApplicationLocales(Context c) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                android.app.LocaleManager lm = (android.app.LocaleManager)
+                        c.getSystemService(android.app.LocaleManager.class);
+                if (lm != null) {
+                    android.os.LocaleList system_list = lm.getApplicationLocales();
+                    if (system_list != null) return androidx.core.os.LocaleListCompat.wrap(system_list);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
+    }
+
+    // Apply a language CODE ("en".."it") or the "0" system-default
+    // sentinel to the per-app locale store. Callers: the first-launch
+    // migration and ActivitySettings' in-app change flow. Every
+    // app-driven store write marks the handover done, so a LATER
+    // OS-level clear ("system default" in the OS picker) is recognised
+    // as such at the next cold start and is honoured (the pref is
+    // normalised instead of the cleared language resurrecting).
+    static public void applyLanguagePreference(Context c, String code) {
+        // Normalise BEFORE choosing "clear" vs "set"; a null context still
+        // works below 33 (appcompat store) and falls to the appcompat
+        // write on 33+ (delegate-bound — correct from an activity).
+        String normalized = LanguagePreferenceCodec.toLanguageCode(code);
+        applyApplicationLocales(c, normalized);
+        if (c != null && Build.VERSION.SDK_INT >= 33) {
+            PreferenceManager.getDefaultSharedPreferences(c).edit()
+                    .putBoolean(LANGUAGE_PHASE29_MIGRATION_DONE_KEY, true).commit();
+        }
+    }
+
+    // phase29: display label for a (normalised) language code — resolves
+    // through the entryValues array so a reordering of the entries
+    // array can never desync the mapping. The label KEEPS its
+    // "(code)" suffix (the legacy display format is preserved for the
+    // settings screen until phase32; the STORED VALUE is the code).
+    static public String languageEntryLabel(Context c, String code) {
+        String normalized = LanguagePreferenceCodec.toLanguageCode(code);
+        String[] entries = c.getResources().getStringArray(R.array.settings_screen_theme_language_list_entries);
+        String[] values = c.getResources().getStringArray(R.array.settings_screen_theme_language_list_values);
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(normalized)) {
+                return entries[i];
+            }
+        }
+        return entries[0];
+    }
+
+    static private void applyApplicationLocales(Context c, String code) {
+        // phase29: on 33+ the SYSTEM LocaleManager is written directly —
+        // AppCompatDelegate.setApplicationLocales() is delegate-bound the
+        // same way its getter is (blind before the first activity
+        // attaches; the Application-time migration seed would silently
+        // no-op). appcompat observes the system store and re-syncs its
+        // active delegates, so BOTH surfaces move. Below 33 the appcompat
+        // autoStoreLocales path is the store and stays in charge.
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                android.app.LocaleManager lm = c != null
+                        ? (android.app.LocaleManager) c.getSystemService(android.app.LocaleManager.class)
+                        : null;
+                if (lm != null) {
+                    if (SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM.equals(code)) {
+                        lm.setApplicationLocales(android.os.LocaleList.getEmptyLocaleList());
+                    } else {
+                        lm.setApplicationLocales(android.os.LocaleList.forLanguageTags(code));
+                    }
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+            // No resolvable manager from this call site: fall through to
+            // the appcompat write (correct wherever a delegate exists —
+            // the ActivitySettings change flow is one).
+        }
+        if (SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM.equals(code)) {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                    androidx.core.os.LocaleListCompat.getEmptyLocaleList());
+        } else {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                    androidx.core.os.LocaleListCompat.forLanguageTags(code));
+        }
     }
 
     public boolean isScreenThemeIsLight() {

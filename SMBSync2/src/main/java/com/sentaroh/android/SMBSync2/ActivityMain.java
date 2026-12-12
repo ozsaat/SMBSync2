@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -49,6 +50,7 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.StrictMode;
 import android.os.storage.StorageVolume;
+import android.preference.PreferenceManager;
 import android.provider.Settings;
 import com.google.android.material.tabs.TabLayout;
 import androidx.core.content.FileProvider;
@@ -187,11 +189,6 @@ public class ActivityMain extends AppCompatActivity {
     }
 
 
-    @Override
-    protected void attachBaseContext(Context base) {
-        super.attachBaseContext(new GlobalParameters().setNewLocale(base, true));
-    }
-
     /**
      * Called when the activity is first created.
      */
@@ -258,6 +255,24 @@ public class ActivityMain extends AppCompatActivity {
 
         int weekOfYear = calendar.get(Calendar.WEEK_OF_YEAR);
         mUtil.addDebugMsg(1, "I", "date="+calendar.getTime().toString()+", no="+weekOfYear+", firstDay="+calendar.getFirstDayOfWeek());
+
+        // phase29 (targetSdk 33, per-app language): if the Application-time
+        // migration seeded the per-app locale store, the launching activity
+        // was resolved BEFORE the seed and still renders the old locale.
+        // Its AppCompatDelegate is live now — replay the adoption by
+        // recreating ONCE with the seeded locale applied (see
+        // GlobalParameters.consumePendingMigrationAdoption). The
+        // rendered-locale guard keeps this a no-op when the launch already
+        // shows the adopted language (system-locale coincidence, or the
+        // pending flag survived from a service/receiver-only spin).
+        String pendingAdoption = GlobalParameters.consumePendingMigrationAdoption();
+        if (pendingAdoption != null && Build.VERSION.SDK_INT >= 33) {
+            String renderedLocale = getResources().getConfiguration().getLocales().get(0).getLanguage();
+            if (!renderedLocale.equals(pendingAdoption)) {
+                mUtil.addDebugMsg(1, "I", "phase29 migration adoption: recreating with locale " + pendingAdoption);
+                recreate();
+            }
+        }
 
     }
 
@@ -370,8 +385,7 @@ public class ActivityMain extends AppCompatActivity {
                     public void run() {
                         NotifyEvent stg__ntfy = new NotifyEvent(mContext);
                         stg__ntfy.setListener(new NotifyEventListener() {
-                            @Override
-                            public void positiveResponse(Context context, Object[] objects) {
+                            private void openServiceAfterPermissions() {
                                 NotifyEvent svc_ntfy = new NotifyEvent(mContext);
                                 svc_ntfy.setListener(new NotifyEventListener() {
                                     @Override
@@ -405,6 +419,37 @@ public class ActivityMain extends AppCompatActivity {
                                     public void negativeResponse(Context c, Object[] o) {}
                                 });
                                 openService(svc_ntfy);
+                            }
+
+                            @Override
+                            public void positiveResponse(Context context, Object[] objects) {
+                                // phase29 (targetSdk 33): fold the POST_NOTIFICATIONS
+                                // runtime request into the cold-start flow — after
+                                // storage, before the service open. Denial continues
+                                // the flow (survivable: syncs run silently).
+                                // phase29-review: ONCE — the persisted marker stops
+                                // the ask repeating at every process start.
+                                SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(mContext);
+                                if (sp.getBoolean(NOTIFICATION_PERMISSION_ASKED_ONCE_KEY, false)) {
+                                    openServiceAfterPermissions();
+                                    return;
+                                }
+                                sp.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED_ONCE_KEY, true).commit();
+                                NotifyEvent notif__ntfy = new NotifyEvent(mContext);
+                                notif__ntfy.setListener(new NotifyEventListener() {
+                                    @Override
+                                    public void positiveResponse(Context context, Object[] objects) {
+                                        openServiceAfterPermissions();
+                                    }
+
+                                    @Override
+                                    public void negativeResponse(Context context, Object[] objects) {
+                                        // A denied POST_NOTIFICATIONS still opens the
+                                        // service — denial is survivable BY DESIGN.
+                                        openServiceAfterPermissions();
+                                    }
+                                });
+                                maybeRequestNotificationPermission(notif__ntfy);
                             }
 
                             @Override
@@ -1571,24 +1616,28 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
-                if (!mGp.settingScheduleSyncEnabled && Build.VERSION.SDK_INT >= 31 && !canScheduleExactAlarmsSafe()) {
-                    // phase28 (targetSdk 31): enabling the scheduler needs
-                    // "Alarms & reminders" special app access — show the
-                    // in-app rationale, then deep-link to the system screen
-                    // (ACTION_REQUEST_SCHEDULE_EXACT_ALARM). The grant has no
-                    // callback: onActivityResult re-checks and, once
-                    // granted, completes the enable here. Denial keeps the
-                    // scheduler armed inexact (setAndAllowWhileIdle fallback
-                    // in SyncReceiver.setTimer) — schedules still fire, just
-                    // not to-the-minute.
-                    showRequestExactAlarmPermission();
-                    return;
+                // phase29 (targetSdk 33): the schedule-enable path folds the
+                // POST_NOTIFICATIONS request — the missed-schedule recovery
+                // notification is the schedule feature's audible surface.
+                // Whatever the outcome the enable proceeds (survivable).
+                if (!mGp.settingScheduleSyncEnabled) {
+                    NotifyEvent notif__ntfy = new NotifyEvent(mContext);
+                    notif__ntfy.setListener(new NotifyEventListener() {
+                        @Override
+                        public void positiveResponse(Context c, Object[] o) {
+                            proceedEnableScheduler();
+                        }
+                        @Override
+                        public void negativeResponse(Context c, Object[] o) {
+                            mUtil.addLogMsg("I",
+                                    mContext.getString(R.string.msgs_main_notification_permission_declined_silent_mode));
+                            proceedEnableScheduler();
+                        }
+                    });
+                    maybeRequestNotificationPermission(notif__ntfy);
+                } else {
+                    proceedEnableScheduler();
                 }
-                mGp.setScheduleEnabled(mContext, !mGp.settingScheduleSyncEnabled);
-                invalidateOptionsMenu();
-                setScheduleTabMessage();
-                ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
-                ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
             }
             @Override
             public void negativeResponse(Context context, Object[] objects) {}
@@ -1597,6 +1646,29 @@ public class ActivityMain extends AppCompatActivity {
         if (mGp.settingScheduleSyncEnabled) msg=mContext.getString(R.string.msgs_schedule_list_edit_confirm_scheduler_to_disabled);
         else msg=mContext.getString(R.string.msgs_schedule_list_edit_confirm_scheduler_to_enabled);
         mCommonDlg.showCommonDialog(true,"W",msg,"",ntfy);
+    }
+
+    // phase29: the former toggleScheduleEnabled confirm-body — runs after
+    // the POST_NOTIFICATIONS leg resolved either way.
+    private void proceedEnableScheduler() {
+        if (!mGp.settingScheduleSyncEnabled && Build.VERSION.SDK_INT >= 31 && !canScheduleExactAlarmsSafe()) {
+            // phase28 (targetSdk 31): enabling the scheduler needs
+            // "Alarms & reminders" special app access — show the
+            // in-app rationale, then deep-link to the system screen
+            // (ACTION_REQUEST_SCHEDULE_EXACT_ALARM). The grant has no
+            // callback: onActivityResult re-checks and, once
+            // granted, completes the enable here. Denial keeps the
+            // scheduler armed inexact (setAndAllowWhileIdle fallback
+            // in SyncReceiver.setTimer) — schedules still fire, just
+            // not to-the-minute.
+            showRequestExactAlarmPermission();
+            return;
+        }
+        mGp.setScheduleEnabled(mContext, !mGp.settingScheduleSyncEnabled);
+        invalidateOptionsMenu();
+        setScheduleTabMessage();
+        ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
+        ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
     }
 
     // phase28: result code for the Alarms-and-reminders settings deep-link —
@@ -1658,6 +1730,80 @@ public class ActivityMain extends AppCompatActivity {
         setScheduleTabMessage();
         ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
+    }
+
+    // phase29 (targetSdk 33): POST_NOTIFICATIONS runtime-request helpers.
+    // Denied permission is survivable BY DESIGN: every notify() call
+    // becomes a silent no-op at the platform level (NotificationManager
+    // drops posts for a denied app on 33+; notify() does not throw),
+    // syncs + schedules run exactly as before — the sync service posts
+    // its ongoing-notification only for the UI drawer anyway, and
+    // showNoticeMsg/showMissedScheduleNotification are advisory. The
+    // request is folded into (a) the cold-start permission flow —
+    // phase29-review: ONCE, via a persisted marker; an unmarked ask
+    // would repeat at EVERY process start (mStartStatus is per-process)
+    // — and (b) the schedule-enable path, which keeps re-asking on
+    // every explicit schedule enable (an intentional act, the right
+    // moment to remind). Second chances: OS per-app settings, or the
+    // next schedule enable.
+    private final int REQUEST_PERMISSIONS_POST_NOTIFICATIONS = 4;
+
+    // phase29: cold-start ask-once marker (plain literal key, the
+    // FORCE_USB_UUID_LIST_KEY precedent — never user-visible).
+    static final String NOTIFICATION_PERMISSION_ASKED_ONCE_KEY =
+            "post_notifications_runtime_request_shown_once";
+
+    private boolean isNotificationPermissionGranted() {
+        // targetApi<33 constant read guarded per era rules: the constant
+        // is resolved against compileSdk 34 but the PERMISSION_DENIED
+        // fallthrough below 33 keeps the pre-33 behaviour (granted).
+        if (Build.VERSION.SDK_INT < 33) return true;
+        return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showRequestNotificationPermission(final NotifyEvent p_after) {
+        // In-app rationale first (the app-level "why"), then the system
+        // dialog. Whatever the outcome, the caller flow CONTINUES:
+        // denial must never block a sync/schedule (survivability).
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            private void continueAfterRequest() {
+                if (p_after != null) p_after.notifyToListener(isNotificationPermissionGranted(), null);
+                else if (!isNotificationPermissionGranted()) {
+                    mUtil.addLogMsg("I",
+                            mContext.getString(R.string.msgs_main_notification_permission_declined_silent_mode));
+                }
+            }
+
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        REQUEST_PERMISSIONS_POST_NOTIFICATIONS);
+                mNtfyPostNotificationsPermission = p_after;
+            }
+
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+                // User dismissed the rationale — do not spring the system
+                // dialog; continue silently (second chance comes from the
+                // OS per-app settings or the next schedule-enable).
+                continueAfterRequest();
+            }
+        });
+        mUtil.showCommonDialog(false, "W",
+                mContext.getString(R.string.msgs_main_notification_permission_title),
+                mContext.getString(R.string.msgs_main_notification_permission_request_msg), ntfy);
+    }
+
+    private NotifyEvent mNtfyPostNotificationsPermission = null;
+
+    private void maybeRequestNotificationPermission(final NotifyEvent p_after) {
+        if (Build.VERSION.SDK_INT >= 33 && !isNotificationPermissionGranted()) {
+            showRequestNotificationPermission(p_after);
+        } else {
+            if (p_after != null) p_after.notifyToListener(true, null);
+        }
     }
 
     private void addShortcut() {
@@ -2625,6 +2771,19 @@ public class ActivityMain extends AppCompatActivity {
                         mContext.getString(R.string.msgs_main_permission_external_storage_title),
                         mContext.getString(R.string.msgs_main_permission_external_storage_denied_msg), ntfy_term);
             }
+        } else if (REQUEST_PERMISSIONS_POST_NOTIFICATIONS == requestCode) {
+            // phase29 (targetSdk 33): whatever the outcome, notify the
+            // waiting flow and CONTINUE — denial is survivable (syncs
+            // run, silently; the OS drops the posts, nothing throws).
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (!granted) {
+                mUtil.addLogMsg("I",
+                        mContext.getString(R.string.msgs_main_notification_permission_declined_silent_mode));
+            }
+            NotifyEvent ntfy = mNtfyPostNotificationsPermission;
+            mNtfyPostNotificationsPermission = null;
+            if (ntfy != null) ntfy.notifyToListener(granted, null);
         }
     }
 

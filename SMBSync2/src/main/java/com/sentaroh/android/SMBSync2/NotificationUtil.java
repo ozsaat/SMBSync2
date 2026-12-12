@@ -94,6 +94,16 @@ public class NotificationUtil {
                 .bigText(gwa.notificationLastShowedMessage);
 
         if (Build.VERSION.SDK_INT>=26) {
+            // phase29 (targetSdk 33): channels are CREATE-IF-ABSENT.
+            // The historic delete+recreate-every-launch wiped the user's
+            // importance/sound/vibration settings on every SyncService
+            // start (initNotification runs in the service's onCreate).
+            // createNotificationChannel is a NO-OP when the channel id
+            // already exists, so a live, user-configured channel is
+            // never touched; the defaults below only seed FIRST
+            // creation. This mirrors the phase28 bootstrap in
+            // showMissedScheduleNotification (which already avoided the
+            // delete).
             NotificationChannel def_ch = new NotificationChannel(
                     "SMBSync2",
                     "SMBSync2",
@@ -103,7 +113,6 @@ public class NotificationUtil {
             def_ch.setSound(null,null);
             def_ch.enableVibration(false);
             def_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.deleteNotificationChannel(NOTIFICATION_CHANNEL_DEFAULT);
             gwa.notificationManager.createNotificationChannel(def_ch);
 
             NotificationChannel sound_ch = new NotificationChannel(
@@ -115,7 +124,6 @@ public class NotificationUtil {
             sound_ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), null);
             sound_ch.enableVibration(false);
             sound_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.deleteNotificationChannel("Sound");
             gwa.notificationManager.createNotificationChannel(sound_ch);
 
             NotificationChannel vibrate_ch = new NotificationChannel(
@@ -127,7 +135,6 @@ public class NotificationUtil {
             vibrate_ch.setSound(null, null);
             vibrate_ch.enableVibration(true);
             vibrate_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.deleteNotificationChannel("Vibrate");
             gwa.notificationManager.createNotificationChannel(vibrate_ch);
 
             NotificationChannel vibrate_sound_ch = new NotificationChannel(
@@ -139,7 +146,6 @@ public class NotificationUtil {
             vibrate_sound_ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), null);
             vibrate_sound_ch.enableVibration(true);
             vibrate_sound_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.deleteNotificationChannel(NOTIFICATION_CHANNEL_BOTH);
             gwa.notificationManager.createNotificationChannel(vibrate_sound_ch);
 
         }

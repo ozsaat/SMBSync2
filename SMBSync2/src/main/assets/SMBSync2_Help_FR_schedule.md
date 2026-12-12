@@ -2,7 +2,7 @@
 
 Activer/désactiver le calendrier.  
 
-Sur Android 12 et versions ultérieures, l'activation de la planification demande également l'autorisation « Alarmes et rappels » afin que la synchronisation démarre à l'heure exacte prévue. Si vous ne l'accordez pas, les synchronisations planifiées s'exécutent quand même, mais l'heure de début peut être retardée (jusqu'à environ une heure). Vous pouvez modifier ce choix plus tard dans les paramètres du système (« Accès spécial aux applications » → « Alarmes et rappels »).
+Sur Android 12 et versions ultérieures, l'activation de la planification demande également l'autorisation « Alarmes et rappels » afin que la synchronisation démarre à l'heure exacte prévue. Si vous ne l'accordez pas, les synchronisations planifiées s'exécutent quand même, mais l'heure de début peut être retardée (jusqu'à environ une heure). Vous pouvez modifier ce choix plus tard dans les paramètres du système (« Accès spécial aux applications » → « Alarmes et rappels »). Sur Android 13 et versions ultérieures, l'autorisation de notifications est également demandée afin de pouvoir afficher l'avertissement de synchronisation manquée ; si vous la refusez, les planifications s'exécutent quand même, mais aucune notification n'est affichée.
 
 ### Type deplanification  
 

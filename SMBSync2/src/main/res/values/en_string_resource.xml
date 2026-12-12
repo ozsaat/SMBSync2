@@ -192,6 +192,9 @@
         <string name="msgs_main_permission_all_files_access_title">Allow Access to All Files</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 synchronizes files in the internal storage (and optionally in the SDCARD/USB storage). On Android 11 and later, it needs the "All files access" permission to read and write the files you synchronize. Tap OK to open the system screen and enable "Allow access to manage all files" for SMBSync2.</string>
         <string name="msgs_main_permission_all_files_access_not_available">The system screen for granting access to all files was not found. The application cannot manage the files in the internal storage.</string>
+        <string name="msgs_main_notification_permission_title">Notifications</string>
+        <string name="msgs_main_notification_permission_request_msg">SMBSync2 shows notifications for sync progress and results, and warns you when a scheduled sync could not start in the background. Allow notifications so you can see them. If you do not allow them, syncs and schedules still run, but no notifications are shown.</string>
+        <string name="msgs_main_notification_permission_declined_silent_mode">Notifications are disabled for SMBSync2. Syncs and schedules still run, but no notifications are shown. (You can allow notifications again in the system settings for SMBSync2.)</string>
         <string name="msgs_schedule_exact_alarm_title">Alarms &amp; reminders</string>
         <string name="msgs_schedule_exact_alarm_request_msg">To start scheduled syncs at the exact specified time, SMBSync2 needs the "Alarms &amp; reminders" special permission on Android 12 and later. Tap OK to open the system screen and enable "Allow setting alarms and reminders" for SMBSync2. If you do not grant it, scheduled syncs still run, but their start time can be delayed.</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">The system screen for granting the "Alarms &amp; reminders" permission was not found.</string>
@@ -870,7 +873,7 @@
         <string name="app_name_for_notice_message">SMBSync2</string>
         <string name="app_name_auto_sync">StartSync</string>
     <!-- Setting log -->
-        <string name="settings_log_file_max_count">settings_log_file_max_count</string>
+        <string name="settings_log_file_max_count" translatable="false">settings_log_file_max_count</string>
         <string name="settings_log_file_max_count_dialog_title">Max Number of Files</string>
         <string-array name="settings_log_file_max_count_list_entries">
             <item>1</item>
@@ -890,7 +893,7 @@
         </string-array >
         <string name="settings_log_file_max_count_summary">Max Number of Log Files=%s</string>
         <string name="settings_log_file_max_count_title">Max Number of Log Files</string>
-        <string name="settings_log_level">settings_log_level</string>
+        <string name="settings_log_level" translatable="false">settings_log_level</string>
         <string name="settings_log_level_dialog_title">Select debug message level</string>
         <string-array name="settings_log_level_list_entries">
             <item>0 - Exclude debug messages</item>
@@ -906,21 +909,21 @@
         </string-array >
         <string name="settings_log_level_summary">Current debug message level=%s</string>
         <string name="settings_log_level_title">Debug Message Level</string>
-        <string name="settings_log_option">settings_log_option</string>
+        <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">Record app and task events in a log file</string>
         <string name="settings_log_option_title">Create Log File</string>
         <string name="settings_log_preference_screen_title">Logging</string>
         <string name="settings_log_title">Logging</string>
-        <string name="settings_mgt_dir">settings_mgt_dir</string>
+        <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
         <string name="settings_mgt_dir_summary">Not specified=</string>
         <string name="settings_mgt_dir_title">Path to Configuration Files</string>
-        <string name="settings_put_logcat_option">settings_put_logcat_option</string>
+        <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">Send event messages to Android Logcat</string>
         <string name="settings_put_logcat_option_title">Enable Android Logcat</string>
     <!-- Setting main -->
         <string name="settings_security_title">Security</string>
         <string name="settings_security_application_password_title">Application Password</string>
-        <string name="settings_security_application_password">settings_application_password</string>
+        <string name="settings_security_application_password" translatable="false">settings_application_password</string>
         <string name="settings_security_application_password_setting_title">Set Security Level</string>
         <string name="settings_security_application_password_created">Application password has been created.</string>
         <string name="settings_security_application_password_not_created">Application password has not been created yet.</string>
@@ -933,41 +936,41 @@
         <string name="settings_security_application_password_confirm_remove">Do you want to remove App password?</string>
         <string name="settings_security_application_password_protect_title">Password protection settings</string>
         <string name="settings_security_application_password_use_app_startup_title">Prompt for password on application start</string>
-        <string name="settings_security_application_password_use_app_startup">settings_security_application_password_use_app_startup</string>
+        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startup</string>
         <string name="settings_security_application_password_use_edit_task_title">Prompt for password when editing a task</string>
-        <string name="settings_security_application_password_use_edit_task">settings_security_application_password_use_edit_task</string>
+        <string name="settings_security_application_password_use_edit_task" translatable="false">settings_security_application_password_use_edit_task</string>
         <string name="settings_security_application_password_use_export_task_title">Prompt for password when exporting sync settings</string>
-        <string name="settings_security_application_password_use_export_task">settings_security_application_password_use_export_task</string>
+        <string name="settings_security_application_password_use_export_task" translatable="false">settings_security_application_password_use_export_task</string>
         <string name="settings_security_init_smb_account_password_title">Hide the saved account name and password when editing the SMB sync settings</string>
-        <string name="settings_security_init_smb_account_password">settings_security_init_smb_account_password</string>
+        <string name="settings_security_init_smb_account_password" translatable="false">settings_security_init_smb_account_password</string>
         <string name="settings_security_use_auth_timeout_title">Require user to reauthenticate after 30 minutes</string>
-        <string name="settings_security_use_auth_timeout">settings_security_use_auth_timeout</string>
+        <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">current path=</string>
-        <string name="settings_device_orientation_portrait">settings_device_orientation_portrait</string>
+        <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Display app in portrait mode</string>
         <string name="settings_device_orientation_portrait_title">Force Portrait Mode</string>
-        <string name="settings_device_orientation_landscape_tablet">settings_device_orientation_landscape_tablet</string>
+        <string name="settings_device_orientation_landscape_tablet" translatable="false">settings_device_orientation_landscape_tablet</string>
         <string name="settings_device_orientation_landscape_tablet_summary_ena">Always display the multi-pane view in landscape orientation even on a low density screen</string>
         <string name="settings_device_orientation_landscape_tablet_title">Tablet View in Landscape Mode</string>
-        <string name="settings_dim_screen_on_while_sync">settings_dim_screen_on_while_sync</string>
+        <string name="settings_dim_screen_on_while_sync" translatable="false">settings_dim_screen_on_while_sync</string>
         <string name="settings_dim_screen_on_while_sync_summary_ena">Keep the screen on if synchronization is started while the display was turned on.</string>
         <string name="settings_dim_screen_on_while_sync_title">Prevent Sync Start Delay</string>
-        <string name="settings_error_option">settings_error_option</string>
+        <string name="settings_error_option" translatable="false">settings_error_option</string>
         <string name="settings_error_option_summary_ena">Continue execution when an error occurs</string>
         <string name="settings_error_option_title">Error Handling</string>
-        <string name="settings_exit_clean">settings_exit_clean</string>
+        <string name="settings_exit_clean" translatable="false">settings_exit_clean</string>
         <string name="settings_exit_clean_summary_ena">If the application process is killed, exit cleanly</string>
         <string name="settings_exit_clean_title">Exit Cleanly</string>
-        <string name="settings_exported_profile_encryption">settings_exported_profile_encryption</string>
-        <string name="settings_force_screen_on_while_sync">settings_force_screen_on_while_sync</string>
+        <string name="settings_exported_profile_encryption" translatable="false">settings_exported_profile_encryption</string>
+        <string name="settings_force_screen_on_while_sync" translatable="false">settings_force_screen_on_while_sync</string>
         <string name="settings_force_screen_on_while_sync_summary_ena">Wake up device and keep display on when sync starts (enable if sync doesn\'t start or complete during sleep)</string>
         <string name="settings_force_screen_on_while_sync_title">Prevent Sleep Sync Start Delay</string>
         <string name="settings_main_title">Settings</string>
         <string name="settings_media_scanner_option_title">MediaScanner</string>
         <string name="settings_misc_title">Miscellaneous</string>
-        <string name="settings_no_compress_file_type">settings_no_compress_file_type</string>
+        <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">Don\'t Compress these File Types</string>
-        <string name="settings_notification_message_when_sync_ended">settings_notification_message_when_sync_ended</string>
+        <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
         <string name="settings_notification_message_when_sync_ended_dialog_title">Select notifications to display</string>
         <string-array name="settings_notification_message_when_sync_ended_list_entries">
             <item>Disable all notifications</item>
@@ -987,11 +990,11 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">Only show notifications for tasks that complete successfully</string>
         <string name="settings_notification_message_when_sync_ended_title">Notification Messages</string>
         <string name="settings_other_title">Other</string>
-        <string name="settings_playback_ringtone_volume">settings_playback_ringtone_volume</string>
+        <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
         <string name="settings_playback_ringtone_volume_disabled">The default notification sound has not been set.</string>
         <string name="settings_playback_ringtone_volume_summary">%s%% of system volume</string>
         <string name="settings_playback_ringtone_volume_title">Notification Sound Volume</string>
-        <string name="settings_playback_ringtone_when_sync_ended">settings_playback_ringtone_when_sync_ended</string>
+        <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">Select when to play the default notification sound</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
             <item>Disable notification sound</item>
@@ -1011,7 +1014,7 @@
         <string name="settings_playback_ringtone_when_sync_ended_summary_success">Play default notification sound for tasks that complete successfully</string>
         <string name="settings_playback_ringtone_when_sync_ended_title">Notifications Sound</string>
         <string name="settings_smb_set_default_value_text">Restore default values</string>
-        <string name="settings_smb_client_response_timeout">settings_smb_client_reponse_timeout</string>
+        <string name="settings_smb_client_response_timeout" translatable="false">settings_smb_client_reponse_timeout</string>
         <string name="settings_smb_client_response_timeout_dialog_title">Choose server connection timeout (in milliseconds)</string>
         <string-array name="settings_smb_client_response_timeout_list_entries">
             <item>30000</item>
@@ -1027,10 +1030,10 @@
         </string-array >
         <string name="settings_smb_client_response_timeout_summary">Response timeout</string>
         <string name="settings_smb_client_response_timeout_title">Server Connection Timeout (SMBv1/2/3)</string>
-        <string name="settings_smb_disable_plain_text_passwords">settings_smb_disable_plain_text_passwords</string>
+        <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">Always Encrypt Passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_title">Encrypt Passwords (SMBv1)</string>
-        <string name="settings_smb_lm_compatibility">settings_smb_lm_compatibility</string>
+        <string name="settings_smb_lm_compatibility" translatable="false">settings_smb_lm_compatibility</string>
         <string name="settings_smb_lm_compatibility_dialog_title">LmCompatibility Level</string>
         <string-array name="settings_smb_lm_compatibility_list_entries">
             <item>0</item>
@@ -1049,21 +1052,21 @@
         <string name="settings_smb_lm_compatibility_summary">LmCompatibility Level</string>
         <string name="settings_smb_lm_compatibility_title">LmCompatibility Level (SMBv1)</string>
         <string name="settings_smb_title">SMB Settings</string>
-        <string name="settings_smb_use_extended_security">settings_smb_use_extended_security</string>
+        <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Use Extended Security</string>
         <string name="settings_smb_use_extended_security_title">Use Extended Security (SMBv1)</string>
-        <string name="settings_suppress_warning_app_specific_dir">settings_suppress_warning_app_specific_dir</string>
+        <string name="settings_suppress_warning_app_specific_dir" translatable="false">settings_suppress_warning_app_specific_dir</string>
         <string name="settings_suppress_warning_app_specific_dir_summary_ena">Disable warning when the app settings folder is included in the sync task</string>
         <string name="settings_suppress_warning_app_specific_dir_title">Settings Folder Synchronization</string>
-        <string name="settings_sync_history_log">settings_sync_history_log</string>
+        <string name="settings_sync_history_log" translatable="false">settings_sync_history_log</string>
         <string name="settings_sync_history_log_summary_ena">Keep detailed sync history log</string>
         <string name="settings_sync_history_log_title">Sync History</string>
-        <string name="settings_sync_message_use_standard_text_view">settings_sync_message_use_standard_text_view</string>
+        <string name="settings_sync_message_use_standard_text_view" translatable="false">settings_sync_message_use_standard_text_view</string>
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Perform standard Android processing</string>
         <string name="settings_sync_message_use_standard_text_view_title">Rendering of Sync Messages</string>
         <string name="settings_sync_title">Synchronization</string>
         <string name="settings_ui_title">User Interface</string>
-        <string name="settings_screen_theme_language">settings_screen_theme_language</string>
+        <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">Language</string>
         <string name="settings_screen_theme_language_dialog_title">Change Language</string>
         <string-array name="settings_screen_theme_language_list_entries">
@@ -1075,16 +1078,16 @@
             <item>中文 (zh)</item>
             <item>Italiano (it)</item>
         </string-array >
-        <string-array name="settings_screen_theme_language_list_values">
+        <string-array name="settings_screen_theme_language_list_values" translatable="false">
             <item>0</item>
-            <item>1</item>
-            <item>2</item>
-            <item>3</item>
-            <item>4</item>
-            <item>5</item>
-            <item>6</item>
+            <item>en</item>
+            <item>fr</item>
+            <item>ja</item>
+            <item>ru</item>
+            <item>zh</item>
+            <item>it</item>
         </string-array >
-        <string name="settings_screen_theme_week_number">settings_screen_theme_week_number</string>
+        <string name="settings_screen_theme_week_number" translatable="false">settings_screen_theme_week_number</string>
         <string name="settings_screen_theme_week_number_title">Week Number Calculation</string>
         <string name="settings_screen_theme_week_number_dialog_title">Selecting the week number calculation</string>
         <string name="settings_screen_theme_week_number_current_date">Current date and time %1$s, week number %2$s</string>
@@ -1100,7 +1103,7 @@
             <item>ISO</item>
             <item>MIDDLE_EAST</item>
         </string-array >
-        <string name="settings_screen_theme">settings_screen_theme</string>
+        <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
         <string name="settings_screen_theme_title">Screen Theme</string>
         <string name="settings_screen_theme_dialog_title">Screen theme</string>
         <string-array name="settings_screen_theme_list_entries">
@@ -1113,7 +1116,7 @@
             <item>1</item>
             <item>2</item>
         </string-array >
-        <string name="settings_display_font_scale_factor">settings_display_font_scale_factor</string>
+        <string name="settings_display_font_scale_factor" translatable="false">settings_display_font_scale_factor</string>
         <string name="settings_display_font_scale_factor_title">Text size</string>
         <string name="settings_display_font_scale_factor_dialog_title">Select text size</string>
         <string-array name="settings_display_font_scale_factor_list_entries">
@@ -1128,7 +1131,7 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_vibrate_when_sync_ended">settings_vibrate_when_sync_ended</string>
+        <string name="settings_vibrate_when_sync_ended" translatable="false">settings_vibrate_when_sync_ended</string>
         <string name="settings_vibrate_when_sync_ended_dialog_title">Select when to vibrate on notifications</string>
         <string-array name="settings_vibrate_when_sync_ended_list_entries">
             <item>Never vibrate on notifications</item>
@@ -1147,10 +1150,10 @@
         <string name="settings_vibrate_when_sync_ended_summary_no">Never vibrate on notifications</string>
         <string name="settings_vibrate_when_sync_ended_summary_success">Vibrate on notification for tasks that complete successfully</string>
         <string name="settings_vibrate_when_sync_ended_title">Vibrate on Notifications</string>
-        <string name="settings_enable_usb_uuid_list">settings_enable_edit_usb_uuid_list</string>
+        <string name="settings_enable_usb_uuid_list" translatable="false">settings_enable_edit_usb_uuid_list</string>
         <string name="settings_enable_usb_uuid_list_title">USB UUID List</string>
         <string name="settings_enable_usb_uuid_list_summary_ena">Enable USB UUID list</string>
-        <string name="settings_wifi_lock">settings_wifi_lock</string>
+        <string name="settings_wifi_lock" translatable="false">settings_wifi_lock</string>
         <string name="settings_wifi_lock_summary_ena">Keep the Wi-Fi radio awake until sync is completed</string>
         <string name="settings_wifi_lock_title">Wi-Fi Locking</string>
     <!-- Utilities aar resources (phase19 Stage C port) -->

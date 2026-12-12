@@ -192,6 +192,9 @@
         <string name="msgs_main_permission_all_files_access_title">允许访问所有文件</string>
         <string name="msgs_main_permission_all_files_access_request_msg">SMBSync2 同步内部存储中的文件（可选还包括 SD 卡/USB 存储中的文件）。在 Android 11 及更高版本中，需要“所有文件访问权限”才能读写您要同步的文件。点按“确定”打开系统设置界面，为 SMBSync2 启用“允许管理所有文件”。</string>
         <string name="msgs_main_permission_all_files_access_not_available">未找到用于授予所有文件访问权限的系统界面。应用程序无法管理内部存储中的文件。</string>
+        <string name="msgs_main_notification_permission_title">通知</string>
+        <string name="msgs_main_notification_permission_request_msg">SMBSync2 会显示同步进度和结果的通知，并在计划同步无法在后台启动时发出提醒。请允许通知以便查看它们。即使不允许，同步和计划仍会运行，只是不会显示通知。</string>
+        <string name="msgs_main_notification_permission_declined_silent_mode">SMBSync2 的通知已禁用。同步和计划仍会运行，但不会显示通知。（您可以在系统的 SMBSync2 设置中重新允许通知。）</string>
         <string name="msgs_schedule_exact_alarm_title">闹钟和提醒</string>
         <string name="msgs_schedule_exact_alarm_request_msg">为了在指定的准确时间开始计划同步，SMBSync2 在 Android 12 及更高版本上需要“闹钟和提醒”特殊权限。点击确定打开系统设置界面，为 SMBSync2 启用“允许设置闹钟和提醒”。如果不授予该权限，计划同步仍会运行，但开始时间可能会延迟。</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">未找到用于授予“闹钟和提醒”权限的系统界面。</string>
@@ -870,7 +873,7 @@
         <string name="app_name_for_notice_message">SMBSync2</string>
         <string name="app_name_auto_sync">StartSync</string>
     <!-- Setting log -->
-        <string name="settings_log_file_max_count">settings_log_file_max_count</string>
+        <string name="settings_log_file_max_count" translatable="false">settings_log_file_max_count</string>
         <string name="settings_log_file_max_count_dialog_title">最大文件数</string>
         <string-array name="settings_log_file_max_count_list_entries">
             <item>5</item>
@@ -890,7 +893,7 @@
         </string-array >
         <string name="settings_log_file_max_count_summary">日志文件的最大数量=%s</string>
         <string name="settings_log_file_max_count_title">日志文件最大数量</string>
-        <string name="settings_log_level">settings_log_level</string>
+        <string name="settings_log_level" translatable="false">settings_log_level</string>
         <string name="settings_log_level_dialog_title">选择调试消息级别</string>
         <string-array name="settings_log_level_list_entries">
             <item>0 - 不包含调试消息</item>
@@ -906,21 +909,21 @@
         </string-array >
         <string name="settings_log_level_summary">当前调试消息级别=%s</string>
         <string name="settings_log_level_title">调试消息级别</string>
-        <string name="settings_log_option">settings_log_option</string>
+        <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">在日志文件中记录应用程序和任务事件</string>
         <string name="settings_log_option_title">创建日志文件</string>
         <string name="settings_log_preference_screen_title">日志</string>
         <string name="settings_log_title">日志</string>
-        <string name="settings_mgt_dir">settings_mgt_dir</string>
+        <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
         <string name="settings_mgt_dir_summary">未指定=</string>
         <string name="settings_mgt_dir_title">配置文件的路径</string>
-        <string name="settings_put_logcat_option">settings_put_logcat_option</string>
+        <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">将事件消息发送到Android Logcat</string>
         <string name="settings_put_logcat_option_title">启用安卓系统日志(Android Logcat)</string>
     <!-- Setting main -->
         <string name="settings_security_title">安全</string>
         <string name="settings_security_application_password_title">应用密码</string>
-        <string name="settings_security_application_password">settings_application_password</string>
+        <string name="settings_security_application_password" translatable="false">settings_application_password</string>
         <string name="settings_security_application_password_setting_title">设定安全等级</string>
         <string name="settings_security_application_password_created">应用密码已创建。</string>
         <string name="settings_security_application_password_not_created">应用密码尚未创建。</string>
@@ -933,41 +936,41 @@
         <string name="settings_security_application_password_confirm_remove">您要删除应用密码吗？</string>
         <string name="settings_security_application_password_protect_title">密码保护设置</string>
         <string name="settings_security_application_password_use_app_startup_title">启动应用程序时提示输入密码</string>
-        <string name="settings_security_application_password_use_app_startup">settings_security_application_password_use_app_startup</string>
+        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startup</string>
         <string name="settings_security_application_password_use_edit_task_title">编辑任务时提示输入密码</string>
-        <string name="settings_security_application_password_use_edit_task">settings_security_application_password_use_edit_task</string>
+        <string name="settings_security_application_password_use_edit_task" translatable="false">settings_security_application_password_use_edit_task</string>
         <string name="settings_security_application_password_use_export_task_title">导出同步设置时提示输入密码</string>
-        <string name="settings_security_application_password_use_export_task">settings_security_application_password_use_export_task</string>
+        <string name="settings_security_application_password_use_export_task" translatable="false">settings_security_application_password_use_export_task</string>
         <string name="settings_security_init_smb_account_password_title">编辑SMB同步设置时隐藏保存的帐户名和密码</string>
-        <string name="settings_security_init_smb_account_password">settings_security_init_smb_account_password</string>
+        <string name="settings_security_init_smb_account_password" translatable="false">settings_security_init_smb_account_password</string>
         <string name="settings_security_use_auth_timeout_title">要求用户在30分钟后重新认证</string>
-        <string name="settings_security_use_auth_timeout">settings_security_use_auth_timeout</string>
+        <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">当前路径=</string>
-        <string name="settings_device_orientation_portrait">settings_device_orientation_portrait</string>
+        <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">以纵向模式显示应用</string>
         <string name="settings_device_orientation_portrait_title">强制纵向模式</string>
-        <string name="settings_device_orientation_landscape_tablet">settings_device_orientation_landscape_tablet</string>
+        <string name="settings_device_orientation_landscape_tablet" translatable="false">settings_device_orientation_landscape_tablet</string>
         <string name="settings_device_orientation_landscape_tablet_summary_ena">即使在低分辨率屏幕上也始终以横向显示多窗格视图</string>
         <string name="settings_device_orientation_landscape_tablet_title">横向模式下的平板电脑视图</string>
-        <string name="settings_dim_screen_on_while_sync">settings_dim_screen_on_while_sync</string>
+        <string name="settings_dim_screen_on_while_sync" translatable="false">settings_dim_screen_on_while_sync</string>
         <string name="settings_dim_screen_on_while_sync_summary_ena">如果在点亮屏幕时开始同步，保持屏幕开启。</string>
         <string name="settings_dim_screen_on_while_sync_title">防止同步启动延迟</string>
-        <string name="settings_error_option">settings_error_option</string>
+        <string name="settings_error_option" translatable="false">settings_error_option</string>
         <string name="settings_error_option_summary_ena">发生错误时继续执行</string>
         <string name="settings_error_option_title">错误处理</string>
-        <string name="settings_exit_clean">settings_exit_clean</string>
+        <string name="settings_exit_clean" translatable="false">settings_exit_clean</string>
         <string name="settings_exit_clean_summary_ena">如果应用程序进程被终止，请完全退出</string>
         <string name="settings_exit_clean_title">完全退出</string>
-        <string name="settings_exported_profile_encryption">settings_exported_profile_encryption</string>
-        <string name="settings_force_screen_on_while_sync">settings_force_screen_on_while_sync</string>
+        <string name="settings_exported_profile_encryption" translatable="false">settings_exported_profile_encryption</string>
+        <string name="settings_force_screen_on_while_sync" translatable="false">settings_force_screen_on_while_sync</string>
         <string name="settings_force_screen_on_while_sync_summary_ena">唤醒设备并在同步开始时保持显示开启状态（如果在睡眠过程中同步未开始或完成则启用）</string>
         <string name="settings_force_screen_on_while_sync_title">防止睡眠同步启动延迟</string>
         <string name="settings_main_title">设定值</string>
         <string name="settings_media_scanner_option_title">媒体扫描</string>
         <string name="settings_misc_title">杂项</string>
-        <string name="settings_no_compress_file_type">settings_no_compress_file_type</string>
+        <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">不要压缩这些文件类型</string>
-        <string name="settings_notification_message_when_sync_ended">settings_notification_message_when_sync_ended</string>
+        <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
         <string name="settings_notification_message_when_sync_ended_dialog_title">选择要显示的通知</string>
         <string-array name="settings_notification_message_when_sync_ended_list_entries">
             <item>禁用所有通知</item>
@@ -987,11 +990,11 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">仅显示成功完成任务的通知</string>
         <string name="settings_notification_message_when_sync_ended_title">通知</string>
         <string name="settings_other_title">其他</string>
-        <string name="settings_playback_ringtone_volume">settings_playback_ringtone_volume</string>
+        <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
         <string name="settings_playback_ringtone_volume_disabled">尚未设置默认通知声音。</string>
         <string name="settings_playback_ringtone_volume_summary">%s %%系统音量</string>
         <string name="settings_playback_ringtone_volume_title">通知音量</string>
-        <string name="settings_playback_ringtone_when_sync_ended">settings_playback_ringtone_when_sync_ended</string>
+        <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">选择何时播放默认通知声音</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
             <item>禁用提示音</item>
@@ -1011,7 +1014,7 @@
         <string name="settings_playback_ringtone_when_sync_ended_summary_success">播放成功完成任务的默认通知声音</string>
         <string name="settings_playback_ringtone_when_sync_ended_title">通知声音</string>
         <string name="settings_smb_set_default_value_text">恢复默认值</string>
-        <string name="settings_smb_client_response_timeout">settings_smb_client_reponse_timeout</string>
+        <string name="settings_smb_client_response_timeout" translatable="false">settings_smb_client_reponse_timeout</string>
         <string name="settings_smb_client_response_timeout_dialog_title">选择服务器连接超时（以毫秒为单位）</string>
         <string-array name="settings_smb_client_response_timeout_list_entries">
             <item>30000</item>
@@ -1027,10 +1030,10 @@
         </string-array >
         <string name="settings_smb_client_response_timeout_summary">响应超时</string>
         <string name="settings_smb_client_response_timeout_title">服务器连接超时(SMBv1/2/3)</string>
-        <string name="settings_smb_disable_plain_text_passwords">settings_smb_disable_plain_text_passwords</string>
+        <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">一律加密密码</string>
         <string name="settings_smb_disable_plain_text_passwords_title">加密密码(SMBv1)</string>
-        <string name="settings_smb_lm_compatibility">settings_smb_lm_compatibility</string>
+        <string name="settings_smb_lm_compatibility" translatable="false">settings_smb_lm_compatibility</string>
         <string name="settings_smb_lm_compatibility_dialog_title">Lm兼容性等级</string>
         <string-array name="settings_smb_lm_compatibility_list_entries">
             <item>0</item>
@@ -1049,21 +1052,21 @@
         <string name="settings_smb_lm_compatibility_summary">Lm兼容性等级</string>
         <string name="settings_smb_lm_compatibility_title">Lm兼容性等级(SMBv1)</string>
         <string name="settings_smb_title">SMB设定</string>
-        <string name="settings_smb_use_extended_security">settings_smb_use_extended_security</string>
+        <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">使用扩展安全性</string>
         <string name="settings_smb_use_extended_security_title">使用扩展安全性(SMBv1)</string>
-        <string name="settings_suppress_warning_app_specific_dir">settings_suppress_warning_app_specific_dir</string>
+        <string name="settings_suppress_warning_app_specific_dir" translatable="false">settings_suppress_warning_app_specific_dir</string>
         <string name="settings_suppress_warning_app_specific_dir_summary_ena">当同步任务中包含应用程序设置文件夹时，禁用警告</string>
         <string name="settings_suppress_warning_app_specific_dir_title">设置文件夹同步</string>
-        <string name="settings_sync_history_log">settings_sync_history_log</string>
+        <string name="settings_sync_history_log" translatable="false">settings_sync_history_log</string>
         <string name="settings_sync_history_log_summary_ena">保留详细的同步历史记录日志</string>
         <string name="settings_sync_history_log_title">同步记录</string>
-        <string name="settings_sync_message_use_standard_text_view">settings_sync_message_use_standard_text_view</string>
+        <string name="settings_sync_message_use_standard_text_view" translatable="false">settings_sync_message_use_standard_text_view</string>
         <string name="settings_sync_message_use_standard_text_view_summary_ena">执行标准的Android处理</string>
         <string name="settings_sync_message_use_standard_text_view_title">同步消息的呈现</string>
         <string name="settings_sync_title">同步</string>
         <string name="settings_ui_title">用户界面</string>
-        <string name="settings_screen_theme_language">settings_screen_theme_language</string>
+        <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">语言</string>
         <string name="settings_screen_theme_language_dialog_title">改变语言</string>
         <string-array name="settings_screen_theme_language_list_entries">
@@ -1075,16 +1078,16 @@
             <item>中文 (zh)</item>
             <item>Italiano (it)</item>
         </string-array >
-        <string-array name="settings_screen_theme_language_list_values">
+        <string-array name="settings_screen_theme_language_list_values" translatable="false">
             <item>0</item>
-            <item>1</item>
-            <item>2</item>
-            <item>3</item>
-            <item>4</item>
-            <item>5</item>
-            <item>6</item>
+            <item>en</item>
+            <item>fr</item>
+            <item>ja</item>
+            <item>ru</item>
+            <item>zh</item>
+            <item>it</item>
         </string-array >
-        <string name="settings_screen_theme_week_number">settings_screen_theme_week_number</string>
+        <string name="settings_screen_theme_week_number" translatable="false">settings_screen_theme_week_number</string>
         <string name="settings_screen_theme_week_number_title">周数计算</string>
         <string name="settings_screen_theme_week_number_dialog_title">选择周数计算</string>
         <string name="settings_screen_theme_week_number_current_date">当前日期和时间 %1$s, 周数 %2$s</string>
@@ -1100,7 +1103,7 @@
             <item>ISO</item>
             <item>MIDDLE_EAST</item>
         </string-array >
-        <string name="settings_screen_theme">settings_screen_theme</string>
+        <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
         <string name="settings_screen_theme_title">屏幕主题</string>
         <string name="settings_screen_theme_dialog_title">屏幕主题</string>
         <string-array name="settings_screen_theme_list_entries">
@@ -1113,7 +1116,7 @@
             <item>1</item>
             <item>2</item>
         </string-array >
-        <string name="settings_display_font_scale_factor">settings_display_font_scale_factor</string>
+        <string name="settings_display_font_scale_factor" translatable="false">settings_display_font_scale_factor</string>
         <string name="settings_display_font_scale_factor_title">文字大小</string>
         <string name="settings_display_font_scale_factor_dialog_title">选择文字大小</string>
         <string-array name="settings_display_font_scale_factor_list_entries">
@@ -1128,7 +1131,7 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_vibrate_when_sync_ended">settings_vibrate_when_sync_ended</string>
+        <string name="settings_vibrate_when_sync_ended" translatable="false">settings_vibrate_when_sync_ended</string>
         <string name="settings_vibrate_when_sync_ended_dialog_title">选择何时在通知时振动</string>
         <string-array name="settings_vibrate_when_sync_ended_list_entries">
             <item>不要在通知时振动</item>
@@ -1147,10 +1150,10 @@
         <string name="settings_vibrate_when_sync_ended_summary_no">永不振动通知</string>
         <string name="settings_vibrate_when_sync_ended_summary_success">振动通知成功完成的任务</string>
         <string name="settings_vibrate_when_sync_ended_title">振动通知</string>
-        <string name="settings_enable_usb_uuid_list">settings_enable_edit_usb_uuid_list</string>
+        <string name="settings_enable_usb_uuid_list" translatable="false">settings_enable_edit_usb_uuid_list</string>
         <string name="settings_enable_usb_uuid_list_title">USB UUID列表</string>
         <string name="settings_enable_usb_uuid_list_summary_ena">启用USB UUID列表</string>
-        <string name="settings_wifi_lock">settings_wifi_lock</string>
+        <string name="settings_wifi_lock" translatable="false">settings_wifi_lock</string>
         <string name="settings_wifi_lock_summary_ena">保持Wi-Fi无线电保持唤醒状态，直到同步完成</string>
         <string name="settings_wifi_lock_title">Wi-Fi锁定</string>
     <!-- Utilities aar resources (phase19 Stage C port) -->

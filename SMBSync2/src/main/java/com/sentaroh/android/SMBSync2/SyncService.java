@@ -85,6 +85,9 @@ public class SyncService extends Service {
     private MediaStatusChangeReceiver mMediaStatusChangeReceiver = new MediaStatusChangeReceiver();
 
     @Override
+    // phase29: framework Service — AppCompatDelegate cannot locale-overlay
+    // it, so the legacy wrap remains BELOW API 33 only (on 33+ the system
+    // applies the per-app locales to the service process natively).
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(new GlobalParameters().setNewLocale(base, true));
     }

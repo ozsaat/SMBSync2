@@ -1,3 +1,9 @@
+#### 2026-12-12 Ver3.0.0 (290)
+
+- Prepared for Android 13 and later: SMBSync2 now asks for the notification permission once, at the first start, and again whenever you enable the schedule. If you deny it, syncs and schedules still run, but no notifications are shown. (On older Android versions notifications work as before, no permission is asked.)
+- The app now uses the Android per-app language setting (Settings > Apps > SMBSync2 > Language, Android 13 and later). Changing the language in the app applies immediately without restarting when possible. On Android 7-12 your language choice made in the app is remembered automatically.
+- Fixed: the notification channel settings you change in the system (importance, sound, vibration) are no longer reset every time the app starts.
+
 #### 2026-12-10 Ver3.0.0 (289)
 
 - Fixed: on Android 12 and later, scheduled syncs could silently fail to start when the app was in the background. If a scheduled sync cannot start in the background, a notification is now shown that starts the sync when tapped.

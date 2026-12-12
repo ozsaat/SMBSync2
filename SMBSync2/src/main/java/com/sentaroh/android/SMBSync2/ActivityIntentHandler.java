@@ -39,6 +39,9 @@ public class ActivityIntentHandler extends Activity {
     private CommonUtilities mUtil = null;
 
     @Override
+    // phase29: framework Activity — AppCompatDelegate cannot locale-overlay
+    // it; wrap stays BELOW API 33 only (33+ applies the per-app locales
+    // natively).
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(new GlobalParameters().setNewLocale(base, false));
     }

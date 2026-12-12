@@ -2,7 +2,7 @@
 
 Abilitazione/disabilitazione del programma.  
 
-Su Android 12 e versioni successive, l'attivazione della pianificazione richiede anche l'autorizzazione « Sveglie e promemoria » affinché la sincronizzazione inizi all'ora esatta pianificata. Se non la concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma l'ora di avvio può essere ritardata (fino a circa un'ora). Puoi modificare questa scelta in seguito nelle impostazioni di sistema (« Accesso speciale alle app » → « Sveglie e promemoria »).
+Su Android 12 e versioni successive, l'attivazione della pianificazione richiede anche l'autorizzazione « Sveglie e promemoria » affinché la sincronizzazione inizi all'ora esatta pianificata. Se non la concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma l'ora di avvio può essere ritardata (fino a circa un'ora). Puoi modificare questa scelta in seguito nelle impostazioni di sistema (« Accesso speciale alle app » → « Sveglie e promemoria »). Su Android 13 e versioni successive viene richiesta anche l'autorizzazione delle notifiche, così da poter mostrare l'avviso di sincronizzazione mancata; se la neghi, le pianificazioni vengono comunque eseguite, ma non viene mostrata alcuna notifica.
 
 ### Tipo dipianificazione  
 

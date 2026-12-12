@@ -90,3 +90,5 @@ Utilizzato per avviare la sincronizzazione da una pianificazione o da un'applica
 Utilizzato per aggiungere un collegamento di avvio della sincronizzazione al desktop.  
 ### 2.3.8.Sveglie e promemoria (accesso speciale dell'app, Android 12 e versioni successive)  
 Utilizzato per avviare le sincronizzazioni pianificate all'ora esatta prevista. Se non lo concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma possono partire con fino a circa un'ora di ritardo, e SMBSync2 mostra una notifica se il sistema non consente di avviare una sincronizzazione pianificata in background.
+### 2.3.9.Notifiche (Android 13 e versioni successive)  
+Utilizzate per mostrare l'avanzamento e i risultati delle sincronizzazioni e per avvisare quando una sincronizzazione pianificata non può essere avviata in background. Se non le concedi, sincronizzazioni e pianificazioni vengono comunque eseguite, ma non viene mostrata alcuna notifica. (Su Android 12 e versioni precedenti, le notifiche vengono mostrate senza alcuna richiesta.)

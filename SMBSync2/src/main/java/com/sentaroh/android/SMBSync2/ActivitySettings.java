@@ -88,6 +88,11 @@ public class ActivitySettings extends PreferenceActivity {
     }
 
     @Override
+    // phase29: framework PreferenceActivity — the legacy shim is KEPT
+    // here BY DECISION (documented, not "fixed") until phase32 replaces
+    // the deprecated android.preference screen: AppCompatDelegate cannot
+    // locale-overlay this class, so setNewLocale still serves it on
+    // API <33; on 33+ the system applies the per-app locales natively.
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(new GlobalParameters().setNewLocale(base, false));
     }
@@ -103,7 +108,10 @@ public class ActivitySettings extends PreferenceActivity {
         else if (mCurrentScreenTheme.equals(SMBSYNC2_SCREEN_THEME_LIGHT)) setTheme(R.style.MainLight);
         else if (mCurrentScreenTheme.equals(SMBSYNC2_SCREEN_THEME_BLACK)) setTheme(R.style.MainBlack);
 
-        mCurrentThemeLangaue=shared_pref.getString(getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
+        // phase29: stored value is a language code now (legacy index still
+        // read via the shim) — normalise for the change-detection compare.
+        mCurrentThemeLangaue=LanguagePreferenceCodec.toLanguageCode(
+                shared_pref.getString(getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM));
 
         super.onCreate(savedInstanceState);
 
@@ -550,8 +558,11 @@ public class ActivitySettings extends PreferenceActivity {
 
             mInitVolume = shared_pref.getInt(getString(R.string.settings_playback_ringtone_volume), 100);
 
-            mCurrentScreenTheme=shared_pref.getString(getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD);
-            mCurrentThemeLangaue=shared_pref.getString(getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
+        mCurrentScreenTheme=shared_pref.getString(getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD);
+        // phase29: stored value is a language code now (legacy index still
+        // read via the shim) — normalise for the change-detection compare.
+        mCurrentThemeLangaue=LanguagePreferenceCodec.toLanguageCode(
+                shared_pref.getString(getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM));
             mCurrentFontScaleFactor=shared_pref.getString(getString(R.string.settings_display_font_scale_factor), GlobalParameters.FONT_SCALE_FACTOR_NORMAL);
 
             checkSettingValue(mUtil, shared_pref, getString(R.string.settings_notification_message_when_sync_ended), getActivity());
@@ -636,13 +647,20 @@ public class ActivitySettings extends PreferenceActivity {
                 }
             } else if (key_string.equals(c.getString(R.string.settings_screen_theme_language))) {
                 isChecked = true;
-                String lang_value=shared_pref.getString(key_string, SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
-                String[] lang_msgs = c.getResources().getStringArray(R.array.settings_screen_theme_language_list_entries);
-                String sum_msg = lang_msgs[Integer.parseInt(lang_value)];
+                // phase29: the stored value is a language CODE (entryValues
+                // migration) — or a legacy index via the read-old shim.
+                String lang_value=LanguagePreferenceCodec.toLanguageCode(
+                        shared_pref.getString(key_string, SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM));
+                String sum_msg = GlobalParameters.languageEntryLabel(c, lang_value);
                 pref_key.setSummary(sum_msg);
                 if (!lang_value.equals(mCurrentThemeLangaue)) {
+                    // phase29: propagate the in-app choice into the per-app
+                    // locale store (the render truth — see the precedence
+                    // decision in GlobalParameters), then relaunch this
+                    // preference screen as before.
+                    GlobalParameters.applyLanguagePreference(getActivity(), lang_value);
                     getActivity().finish();//relaunch current preferences activity. Will trigger to prompt for restart app when back to main activity
-                    mGp.setNewLocale(getActivity(), true);
+                    mGp.loadLanguagePreference(getActivity());
                     Intent intent = new Intent(getActivity(), ActivitySettings.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
                     getActivity().startActivity(intent);

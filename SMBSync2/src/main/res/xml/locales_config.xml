@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- phase29 (targetSdk 33, per-app language): the localeConfig manifest
+     pointer — this is what populates the system's per-app language
+     picker (Settings > Apps > SMBSync2 > Language) with the app's six
+     shipped locales. android:localeConfig on <application> reads it;
+     AppCompatDelegate.setApplicationLocales writes the store that both
+     the picker and the in-app selector drive. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en"/>
+    <locale android:name="fr"/>
+    <locale android:name="it"/>
+    <locale android:name="ja"/>
+    <locale android:name="ru"/>
+    <locale android:name="zh"/>
+</locale-config>
