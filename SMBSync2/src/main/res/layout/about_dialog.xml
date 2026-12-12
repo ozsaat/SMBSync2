@@ -1,64 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- phase30 (item 6): single scrollable page — the nested CustomTabLayout
+     + CustomViewPager (three one-WebView pages, swipe disabled, tabs only
+     switching whole pages) collapsed into ONE vertical stack the user
+     scrolls naturally. Function/Privacy/Change-log keep their section
+     headers so the content stays findable. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/about_dialog_scroll"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
-    android:orientation="vertical" >
+    android:fillViewport="true" >
 
     <LinearLayout
-        android:id="@+id/about_dialog_title_view"
-        android:layout_width="match_parent"
+        android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" >
 
+        <LinearLayout
+            android:id="@+id/about_dialog_title_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" >
+
+            <TextView
+                android:id="@+id/about_dialog_title"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_marginRight="5dp"
+                android:textAppearance="?android:attr/textAppearanceLarge" />
+
+        </LinearLayout>
+
         <TextView
-            android:id="@+id/about_dialog_title"
+            android:id="@+id/about_dialog_section_function"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:layout_marginLeft="5dp"
             android:layout_marginRight="5dp"
-            android:textAppearance="?android:attr/textAppearanceLarge" />
+            android:layout_marginTop="5dp"
+            android:text="@string/msgs_about_dlg_func_btn"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
 
-    </LinearLayout>
-
-    <LinearLayout
-        android:orientation="vertical"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        >
-        <com.sentaroh.android.SMBSync2.CustomTabLayout
-            android:id="@+id/tab_layout"
+        <WebView
+            android:id="@+id/about_dialog_function"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            app:tabIndicatorColor="#0088CC"
-            app:tabIndicatorHeight="5dp"
-            app:tabBackground="@drawable/tab_bg_selector"
-            app:tabTextColor="@color/tab_textcolor_selector"
-            app:tabTextAppearance="@style/TextAppearance.AppCompat.Medium"
-            app:tabMaxWidth="0dp"
-            app:tabGravity="fill"
-            app:tabMode="scrollable" />
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp" />
 
-        <com.sentaroh.android.Utilities.Widget.CustomViewPager
-            android:id="@+id/about_view_pager"
+        <TextView
+            android:id="@+id/about_dialog_section_privacy"
             android:layout_width="fill_parent"
-            android:layout_height="0dp"
-            android:layout_marginLeft="0dp"
-            android:layout_marginRight="0dp"
-            android:layout_weight="1"/>
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp"
+            android:layout_marginTop="5dp"
+            android:text="@string/msgs_about_dlg_privacy_btn"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <WebView
+            android:id="@+id/about_dialog_privacy"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp" />
+
+        <TextView
+            android:id="@+id/about_dialog_section_change"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp"
+            android:layout_marginTop="5dp"
+            android:text="@string/msgs_about_dlg_change_btn"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <WebView
+            android:id="@+id/about_dialog_change_history"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_marginRight="5dp" />
 
         <Button
             android:id="@+id/about_dialog_btn_ok"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
+            android:layout_marginTop="5dp"
             android:text="@string/msgs_common_dialog_close"
-            android:textAppearance="?android:attr/textAppearanceLarge"/>
+            android:textAppearance="?android:attr/textAppearanceLarge" />
 
     </LinearLayout>
-    
-</LinearLayout>
 
-
-
+</ScrollView>

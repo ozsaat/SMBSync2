@@ -2241,6 +2241,12 @@ public class ActivityMain extends AppCompatActivity {
     private void aboutSMBSync() {
         final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // phase30 (item 6): single scrollable page — the nested
+        // CustomTabLayout + CustomViewPager (three one-WebView pages,
+        // swiping disabled) collapsed into one ScrollView-stack of the
+        // three help documents. Function/Privacy/Change-log keep their
+        // section headers (in-layout TextViews), so the old tab titles
+        // still label the sections.
         dialog.setContentView(R.layout.about_dialog);
 
         final LinearLayout title_view = (LinearLayout) dialog.findViewById(R.id.about_dialog_title_view);
@@ -2249,86 +2255,23 @@ public class ActivityMain extends AppCompatActivity {
         title.setTextColor(mGp.themeColorList.title_text_color);
         title.setText(getString(R.string.msgs_dlg_title_about) + " (Ver " + SystemInfo.getApplVersionName(mContext) + ")");
 
-        // get our tabHost from the xml
-        final CustomTabLayout tab_layout = (CustomTabLayout) dialog.findViewById(R.id.tab_layout);
-        tab_layout.addTab(mContext.getString(R.string.msgs_about_dlg_func_btn));
-        tab_layout.addTab(mContext.getString(R.string.msgs_about_dlg_privacy_btn));
-        tab_layout.addTab(mContext.getString(R.string.msgs_about_dlg_change_btn));
-
-        tab_layout.adjustTabWidth();
-
-        LayoutInflater vi = (LayoutInflater) getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-
         int zf=(int)((float)100* GlobalParameters.getFontScaleFactorValue(mActivity));
 
-        LinearLayout ll_func = (LinearLayout) vi.inflate(R.layout.about_dialog_func, null);
-        final WebView func_view = (WebView) ll_func.findViewById(R.id.about_dialog_function);
-//        String html_func=CommonUtilities.convertMakdownToHtml(mContext, getString(R.string.msgs_dlg_title_about_func_desc));
-//        func_view.loadData(html_func, "text/html; charset=UTF-8", null);
+        final WebView func_view = (WebView) dialog.findViewById(R.id.about_dialog_function);
         func_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         setWebViewListener(func_view, zf);
 
-        LinearLayout ll_privacy = (LinearLayout) vi.inflate(R.layout.about_dialog_privacy, null);
-        final WebView privacy_view = (WebView) ll_privacy.findViewById(R.id.about_dialog_privacy);
-//        String html_privacy=CommonUtilities.convertMakdownToHtml(mContext, getString(R.string.msgs_dlg_title_about_privacy_desc));
-//        privacy_view.loadData(html_privacy, "text/html; charset=UTF-8", null);
+        final WebView privacy_view = (WebView) dialog.findViewById(R.id.about_dialog_privacy);
         privacy_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         setWebViewListener(privacy_view, zf);
 
-        LinearLayout ll_change = (LinearLayout) vi.inflate(R.layout.about_dialog_change, null);
-        final WebView change_view = (WebView) ll_change.findViewById(R.id.about_dialog_change_history);
-//        String html_change=CommonUtilities.convertMakdownToHtml(mContext, getString(R.string.msgs_dlg_title_about_change_desc));
-//        change_view.loadData(html_change, "text/html; charset=UTF-8", null);
+        final WebView change_view = (WebView) dialog.findViewById(R.id.about_dialog_change_history);
         change_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         setWebViewListener(change_view, zf);
 
         loadHelpFile(func_view, getString(R.string.msgs_dlg_title_about_func_desc));
         loadHelpFile(privacy_view, getString(R.string.msgs_dlg_title_about_privacy_desc));
         loadHelpFile(change_view, getString(R.string.msgs_dlg_title_about_change_desc));
-
-        final CustomViewPagerAdapter adapter = new CustomViewPagerAdapter(mActivity,
-                new WebView[]{func_view, privacy_view, change_view});
-        final CustomViewPager viewPager = (CustomViewPager) dialog.findViewById(R.id.about_view_pager);
-//	    mMainViewPager.setBackgroundColor(mThemeColorList.window_color_background);
-        viewPager.setAdapter(adapter);
-        viewPager.setOffscreenPageLimit(3);
-        viewPager.setSwipeEnabled(false);
-        viewPager.setOnPageChangeListener(new ViewPager.OnPageChangeListener(){
-            @Override
-            public void onPageSelected(int position) {
-//                mUtil.addDebugMsg(2,"I","onPageSelected entered, pos="+position);
-                tab_layout.getTabAt(position).select();
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int state) {
-//                mUtil.addDebugMsg(2,"I","onPageScrollStateChanged entered, state="+state);
-            }
-
-            @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-//		    	util.addDebugMsg(2,"I","onPageScrolled entered, pos="+position);
-            }
-        });
-
-        tab_layout.setOnTabSelectedListener(new TabLayout.OnTabSelectedListener(){
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-//                mUtil.addDebugMsg(2,"I","onTabSelected entered, state="+tab);
-                viewPager.setCurrentItem(tab.getPosition());
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-//                mUtil.addDebugMsg(2,"I","onTabUnselected entered, state="+tab);
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-//                mUtil.addDebugMsg(2,"I","onTabReselected entered, state="+tab);
-            }
-
-        });
 
         final Button btnOk = (Button) dialog.findViewById(R.id.about_dialog_btn_ok);
 
