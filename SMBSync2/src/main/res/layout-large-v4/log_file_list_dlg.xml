@@ -18,7 +18,7 @@
             android:layout_marginLeft="5dp"
             android:scaleType="centerCrop"
             android:background="#00000000"
-            android:src="@drawable/abc_ic_ab_back_mtrl_am_alpha" />
+            android:src="@drawable/abc_ic_ab_back_material" />
 
         <TextView
             android:id="@+id/log_file_list_dlg_title"
