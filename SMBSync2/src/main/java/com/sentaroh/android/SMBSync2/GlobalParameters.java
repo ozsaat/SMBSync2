@@ -116,6 +116,47 @@ public class GlobalParameters extends CommonGlobalParms {
 
     private final static String GRANT_COARSE_LOCATION_REQUIRED_KEY="settings_sync_grant_coarse_location_required";
 
+    // phase30 (S2 read-old/write-new, the phase29-review IT-typo quirk):
+    // the IT locale's key-carrying string value for
+    // settings_security_application_password_use_app_startup shipped the
+    // TYPOED literal "..._startsu" — so under Italian the app-password
+    // startup gate read/wrote a DIFFERENT SharedPreferences key than every
+    // other locale. The canonical value is now in all 6 locales; every
+    // READ goes through this shim (canonical first, then the typoed
+    // legacy literal — a pre-phase30 IT install may hold its gate value
+    // under it); every WRITE goes canonical, and the first read-migration
+    // COPIES a surviving legacy value over so it is never lost. Export
+    // always wrote the EN table literal (the settings-file writer ran on
+    // the default locale), so imported files are unaffected.
+    private final static String APP_STARTUP_PASSWORD_PREF_KEY_LEGACY_IT_TYPO =
+            "settings_security_application_password_use_app_startsu";
+    public static boolean readAppStartupPasswordGatePref(Context c, SharedPreferences prefs) {
+        return readAppStartupPasswordGatePref(
+                c.getString(R.string.settings_security_application_password_use_app_startup), prefs);
+    }
+    public static void writeAppStartupPasswordGatePref(Context c, SharedPreferences prefs, boolean value) {
+        writeAppStartupPasswordGatePref(
+                c.getString(R.string.settings_security_application_password_use_app_startup), value, prefs);
+    }
+    // String-key core (JVM-oracle seam — mirrors the AppStartupPrefShimTest
+    // harness; Context-bound callers resolve the canonical key above).
+    public static boolean readAppStartupPasswordGatePref(String canonical_key, SharedPreferences prefs) {
+        if (prefs.contains(canonical_key)) return prefs.getBoolean(canonical_key, false);
+        if (prefs.contains(APP_STARTUP_PASSWORD_PREF_KEY_LEGACY_IT_TYPO)) {
+            boolean legacy_value = prefs.getBoolean(APP_STARTUP_PASSWORD_PREF_KEY_LEGACY_IT_TYPO, false);
+            // one-shot migration: canonicalise without deleting the
+            // legacy key (a pre-phase30 IT binary must keep finding its
+            // own value on downgrade — deletion would silently flip the
+            // gate back under an older build).
+            prefs.edit().putBoolean(canonical_key, legacy_value).commit();
+            return legacy_value;
+        }
+        return false;
+    }
+    public static void writeAppStartupPasswordGatePref(String canonical_key, boolean value, SharedPreferences prefs) {
+        prefs.edit().putBoolean(canonical_key, value).commit();
+    }
+
     public ArrayBlockingQueue<SyncRequestItem> syncRequestQueue = new ArrayBlockingQueue<SyncRequestItem>(1000);
 
     public ThreadCtrl syncThreadConfirm = new ThreadCtrl();
@@ -489,6 +530,12 @@ public class GlobalParameters extends CommonGlobalParms {
         if (!prefs.contains(c.getString(R.string.settings_security_application_password)))
             prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password), false).commit();
 
+        // phase30: seed-migration through the read-old shim — a pre-
+        // phase30 IT install's legacy-keyed value is copied into the
+        // canonical key on first load (readAppStartupPasswordGatePref
+        // performs the copy), then the canonical key is present.
+        if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_app_startup)))
+            readAppStartupPasswordGatePref(c, prefs);
         if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_app_startup)))
             prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password_use_app_startup), false).commit();
 
@@ -633,7 +680,9 @@ public class GlobalParameters extends CommonGlobalParms {
         settingSyncMessageUseStandardTextView =prefs.getBoolean(c.getString(R.string.settings_sync_message_use_standard_text_view), false);
 
         settingSecurityApplicationPasswordHashValue =ApplicationPasswordUtil.getApplicationPasswordHashValue(prefs);
-        settingSecurityApplicationPasswordUseAppStartup = prefs.getBoolean(c.getString(R.string.settings_security_application_password_use_app_startup), false);
+        // phase30: S2 read-old/write-new shim — see
+        // readAppStartupPasswordGatePref (IT-typo legacy key migration).
+        settingSecurityApplicationPasswordUseAppStartup = readAppStartupPasswordGatePref(c, prefs);
         settingSecurityApplicationPasswordUseEditTask = prefs.getBoolean(c.getString(R.string.settings_security_application_password_use_edit_task), false);
         settingSecurityApplicationPasswordUseExport = prefs.getBoolean(c.getString(R.string.settings_security_application_password_use_export_task), false);
         settingSecurityReinitSmbAccountPasswordValue = prefs.getBoolean(c.getString(R.string.settings_security_init_smb_account_password), false);

@@ -933,7 +933,7 @@
         <string name="settings_security_application_password_confirm_remove">Vuoi rimuovere App password?</string>
         <string name="settings_security_application_password_protect_title">Impostazioni protezione password</string>
         <string name="settings_security_application_password_use_app_startup_title">Richiedi password all\'avvio dell\'applicazione</string>
-        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startsu</string>
+        <string name="settings_security_application_password_use_app_startup" translatable="false">settings_security_application_password_use_app_startup</string>
         <string name="settings_security_application_password_use_edit_task_title">Richiedi password quando si modifica un task</string>
         <string name="settings_security_application_password_use_edit_task" translatable="false">settings_security_application_password_use_edit_task</string>
         <string name="settings_security_application_password_use_export_task_title">Richiedi password mentre si esportano le impostazioni di sync</string>

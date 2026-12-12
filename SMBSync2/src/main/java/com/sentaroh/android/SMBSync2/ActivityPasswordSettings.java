@@ -141,13 +141,17 @@ public class ActivityPasswordSettings extends AppCompatActivity {
                 prefs.edit().putBoolean(mContext.getString(R.string.settings_security_use_auth_timeout), isChecked).commit();
             }
         });
-        mCtvSettingAppStartup.setChecked(prefs.getBoolean(mContext.getString(R.string.settings_security_application_password_use_app_startup), false));
+        // phase30: S2 read-old/write-new shim — the IT locale's legacy
+        // typoed key literal migrates on first read; writes go
+        // canonical (GlobalParameters.readAppStartupPasswordGatePref /
+        // writeAppStartupPasswordGatePref).
+        mCtvSettingAppStartup.setChecked(GlobalParameters.readAppStartupPasswordGatePref(mContext, prefs));
         mCtvSettingAppStartup.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 boolean isChecked = !((CheckedTextView) v).isChecked();
                 ((CheckedTextView) v).setChecked(isChecked);
-                prefs.edit().putBoolean(mContext.getString(R.string.settings_security_application_password_use_app_startup), isChecked).commit();
+                GlobalParameters.writeAppStartupPasswordGatePref(mContext, prefs, isChecked);
 //                if (isChecked) {
 //                    mCtvSettingUseEditTask.setEnabled(false);
 //                    mCtvSettingUseExportTask.setEnabled(false);

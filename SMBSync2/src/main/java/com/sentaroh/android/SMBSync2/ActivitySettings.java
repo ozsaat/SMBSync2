@@ -799,7 +799,10 @@ public class ActivitySettings extends PreferenceActivity {
                     contents_string="-"+c.getString(R.string.settings_security_application_password_created);
                     if (shared_pref.getBoolean(c.getString(R.string.settings_security_use_auth_timeout), true))
                         contents_string+="\n-"+c.getString(R.string.settings_security_use_auth_timeout_title);
-                    if (shared_pref.getBoolean(c.getString(R.string.settings_security_application_password_use_app_startup), false))
+                    // phase30: S2 read-old shim — the IT legacy typoed
+                    // key migrates through the same helper every other
+                    // reader uses.
+                    if (GlobalParameters.readAppStartupPasswordGatePref(c, shared_pref))
                         contents_string+="\n-"+c.getString(R.string.settings_security_application_password_use_app_startup_title);
                     if (shared_pref.getBoolean(c.getString(R.string.settings_security_application_password_use_edit_task), false))
                         contents_string+="\n-"+c.getString(R.string.settings_security_application_password_use_edit_task_title);
