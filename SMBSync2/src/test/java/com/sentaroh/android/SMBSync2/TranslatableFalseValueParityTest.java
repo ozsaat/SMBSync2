@@ -23,7 +23,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,6 +57,10 @@ import org.w3c.dom.NodeList;
  * format templates pinned per upstream) — the quirk lived inside that
  * class. JVM-host assumption follows the LanguagePreferenceCodecResParityTest
  * precedent: the res tree is located by walking up from the working dir.
+ * Scope note: string-array carriers of translatable="false" (the
+ * 37th, settings_screen_theme_language_list_values) are deliberately
+ * NOT read here — getElementsByTagName("string") misses them — their
+ * values are frozen by LanguagePreferenceCodecResParityTest instead.
  */
 public class TranslatableFalseValueParityTest {
 
@@ -94,7 +98,9 @@ public class TranslatableFalseValueParityTest {
     public void translatableFalseValues_areIdenticalInEveryLocale() throws Exception {
         java.util.Map<String, String> en_values = readTranslatableFalseValues(
                 RES_ROOT.resolve("values").resolve("en_string_resource.xml"));
-        assertNotNull("EN base must define translatable=\"false\" strings", en_values);
+        assertFalse("EN base must define translatable=\"false\" strings "
+                + "(a mass flag-strip would hollow the value-parity loop below "
+                + "into a vacuous pass)", en_values.isEmpty());
         // sanity: the quirk-class string itself is in the frozen set
         assertEquals("settings_security_application_password_use_app_startup",
                 en_values.get("settings_security_application_password_use_app_startup"));

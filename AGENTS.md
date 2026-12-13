@@ -179,7 +179,18 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   delete+recreate-every-launch wipe is gone). versionCode 291 /
   versionName 3.1.0 (S5 — the phase30 UX release: 3 tabs, CABs, menu
   collapse, About single page, kill-menu removal, screenshot/clipboard
-  hardening). Deferred surface debt (phase29-review docs
+  hardening). Phase30-review lens notes (recorded dispositions, none
+  blocking): the foreground sync-end sound/vibration now reaches the
+  user only via the notification (post-notification channels own the
+  semantics) — under denied POST_NOTIFICATIONS, disabled notifications
+  or a silenced channel the old MediaPlayer leg's cue is gone (the
+  phase29 "denial is survivable, syncs run silently" doctrine extends
+  to this cue; disclose in help assets when phase32 touches them); the
+  About "storage selection" button is debug-build-only and hidden on
+  API 30+ (release users never see it — the changelog enumeration was
+  corrected at phase30-review); the message-console CAB's pin-toggle
+  toast fires on CLICK only (strip-era parity — the refresh helper
+  must not toast). Deferred surface debt (phase29-review docs
   lens, recorded): (1) the legacy RESTART PROMPT still appears on
   OS-change-with-`locale`-stripped surfaces (bg + relaunch offers
   Restart/Later; "Later" keeps live localisation — the in-app-change
@@ -416,3 +427,40 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   the read-old/write-new dual-key shim (the legacy `..._startsu` value
   migrates across on read; the legacy key is never deleted) — oracle:
   `AppStartupPrefShimTest` (6 tests). No lingering IT gate flip.
+- CAB async-confirm race class (phase30-review, test lens): a CAB action
+  whose confirm dialog resolves asynchronously must NEVER call
+  `mode.finish()` eagerly before the dialog resolves — onDestroyActionMode
+  clears the selection the positive handler still needs (the
+  History-delete no-op, device-proven 5→3 by the worker round). The
+  surviving pattern: the positive handler snapshots/exits the CAB
+  itself (Task delete snapshots indices synchronously; History/Schedule
+  positive handlers re-read live selection behind the modal — safe while
+  the modal preserves it). The one residual sibling shape: Schedule's
+  delete re-reads live `isChecked` behind its confirm — safe today, but
+  if a phase32 sweep touches it, snapshot first. CAB ui-disable
+  asymmetry is deliberate strip-era parity: Schedule's container was
+  hidden during syncs (now: setUiDisabled exits its CAB), Task/History
+  strips were only refreshed (now: their CABs stay open, items are
+  isUiEnabled-gated).
+- Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
+  only semantic consumer (ActivityNotification's MediaPlayer.setVolume)
+  was deleted with the kill-process UX; channel-posted notifications
+  ignore per-notification volume. Surviving readers are debug dumps and
+  the settings preview only. Phase32 settings sweep owns retiring or
+  relabelling it (S2: key-carrying string, read-old/write-new if the
+  row is dropped).
+- Orphan allowlist ratchet at phase30-review: 102→98 (the 4 consumer-free
+  progress-spin-dlg strings swept from all 6 locales — S9 residue from
+  item 5 the workers' round missed); JA pin-label polarity fixed to
+  match the EN-oriented mapping under the new CAB wiring
+  (msgs_msg_cont_label_pinned_active/inactive — JA alone was inverted;
+  RU unselect-all mistranslation "Delete all" corrected).
+- phase30-review stranding notes (build lens, no action owed): the
+  lint baseline carries ~222 dead pins for phase30-deleted res files
+  (harmless — matched findings vanish; regenerate via
+  scripts/bootstrap-lint-baseline.sh at a deliberate drain point);
+  5 second-order orphan drawables (button_bg_color_selector_pressed/
+  unselected, tab_under_line_pressed/selected/unselected) outlived
+  their deleted referencers but carry pre-existing UnusedResources
+  pins — delete them in the phase31/32 res sweep when the editor/
+  settings layouts are touched, not as a lone change.

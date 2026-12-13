@@ -1,7 +1,7 @@
 #### 2026-12-12 Ver3.1.0 (291)
 
-- The main screen was redesigned around the standard Android patterns. The four tabs became three: the message list moved into the History tab, and the History/Message items now use the standard long-press multi-selection (contextual action bar) instead of the bottom button strips. The task and schedule lists also use long-press multi-selection; "Add sync task" and "Add schedule" moved into the menu at the top right.
-- The menu was simplified: items that belong to the app's information page (battery optimization, system info, database maintenance, storage selection) moved into the "About SMBSync2" dialog, and the About page now shows the function descriptions, privacy notice and change log on a single page.
+- The main screen was redesigned around the standard Android patterns. The four tabs became three: the message list moved into the History tab, and the History/Task/Schedule lists now use the standard long-press multi-selection (contextual action bar) instead of the bottom button strips. The merged message list keeps a long-press menu for clearing and for freezing the auto-scroll. "Add sync task" and "Add schedule" moved into the menu at the top right.
+- The menu was simplified: items that belong to the app's information page (battery optimization, system info, database maintenance) moved into the "About SMBSync2" dialog, and the About page now shows the function descriptions, privacy notice and change log on a single page.
 - Removed the "terminate application" menu item (Android manages the process; the sync service and scheduler continue to work).
 - Password dialogs and the password settings screen are now protected against screenshots and the recent-apps preview; password fields support password managers and no longer feed the keyboard's learning dictionary.
 - Copied history rows and system info are marked as sensitive content on Android 13 and later, so the clipboard preview does not show them.

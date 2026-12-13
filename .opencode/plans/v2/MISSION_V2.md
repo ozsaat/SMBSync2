@@ -799,7 +799,12 @@ full-screen editor (tablet-safe, modern soft-input handling). Dialog→screen
 promotion with the existing fields/flows preserved; `layout-land`/
 `layout-large` twins collapse to responsive layouts as touched. Own phase,
 no riders. Credential fields (SMB user/password) gain FLAG_SECURE + autofill
-hints as they're promoted. DoD: full task-creation/editing walkthrough on
+hints as they're promoted. (phase30-review security note: phase30's
+ride-along already added autofill/IME hints to the editor's password
+layouts — `edit_sync_folder_dlg_zip.xml` + SMB twins, all 3 layout
+buckets — but FLAG_SECURE was NOT applied to the host dialog; the
+editor promotion owns closing that gap, it must not survive the
+rewrite.) DoD: full task-creation/editing walkthrough on
 emulator + phone + tablet AVDs; 6-locale spot check on editor help pointers.
 
 ### phase32 — settings modernisation (`phase32-settings`)

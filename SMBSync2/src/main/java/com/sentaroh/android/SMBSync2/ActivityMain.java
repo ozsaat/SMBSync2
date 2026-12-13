@@ -4860,7 +4860,6 @@ public class ActivityMain extends AppCompatActivity {
         MenuItem pin_item = mode.getMenu().findItem(R.id.cab_message_pin);
         if (mGp.freezeMessageViewScroll) {
             pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_inactive);
-            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
         } else {
             pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_active);
         }
@@ -4868,7 +4867,9 @@ public class ActivityMain extends AppCompatActivity {
 
     private void toggleMessagePin() {
         mGp.freezeMessageViewScroll = !mGp.freezeMessageViewScroll;
-        if (!mGp.freezeMessageViewScroll) {
+        if (mGp.freezeMessageViewScroll) {
+            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
+        } else {
             mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_inactivate_pinned));
         }

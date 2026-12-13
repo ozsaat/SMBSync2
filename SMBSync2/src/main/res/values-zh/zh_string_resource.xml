@@ -698,10 +698,6 @@
         <string name="msgs_ip_address_range_dlg_end_range_error">结束地址必须为2到254。</string>
         <string name="msgs_ip_address_range_dlg_not_private">无法搜索公网地址。</string>
         <string name="msgs_progress_dlg_canceling">正在取消…</string>
-        <string name="msgs_progress_spin_dlg_filelist_getting">正在获取文件列表…</string>
-        <string name="msgs_progress_spin_dlg_filelist_cancel">取消</string>
-        <string name="msgs_progress_spin_dlg_test_logon">登录到SMB服务器</string>
-        <string name="msgs_progress_spin_dlg_test_logon_cancel">取消登录</string>
     <!-- Scheduler -->
         <string name="msgs_menu_scheduler">计划</string>
         <string name="msgs_scheduler_main_dlg_hdr_title">编辑计划</string>

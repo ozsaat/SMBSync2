@@ -136,7 +136,7 @@
         <string name="msgs_hist_cont_label_delete">Удалить историю</string>
         <string name="msgs_hist_cont_label_select_all">Выбрать все элементы истории</string>
         <string name="msgs_hist_cont_label_share">Общий ресурс</string>
-        <string name="msgs_hist_cont_label_unselect_all">Удалить все элементы истории</string>
+        <string name="msgs_hist_cont_label_unselect_all">Снять выделение со всех элементов истории</string>
         <string name="msgs_import_prof_fail">Не удалось импортировать список задач</string>
         <string name="msgs_import_prof_fail_no_valid_item">%s не содержит допустимых элементов задачи.</string>
         <string name="msgs_info_storage_copy_clipboard">Копировать</string>
@@ -698,10 +698,6 @@
         <string name="msgs_ip_address_range_dlg_end_range_error">Конечный адрес должен быть от 2 до 254.</string>
         <string name="msgs_ip_address_range_dlg_not_private">Невозможно найти публичные адреса.</string>
         <string name="msgs_progress_dlg_canceling">Отмена ...</string>
-        <string name="msgs_progress_spin_dlg_filelist_getting">Получение списка файлов…</string>
-        <string name="msgs_progress_spin_dlg_filelist_cancel">Отмена</string>
-        <string name="msgs_progress_spin_dlg_test_logon">Вход на сервер SMB</string>
-        <string name="msgs_progress_spin_dlg_test_logon_cancel">Отменить вход</string>
     <!-- Scheduler -->
         <string name="msgs_menu_scheduler">Расписание</string>
         <string name="msgs_scheduler_main_dlg_hdr_title">Изменить расписание</string>

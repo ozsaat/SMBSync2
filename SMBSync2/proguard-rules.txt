@@ -22,8 +22,11 @@
 -keep class com.sentaroh.android.SMBSync2.BuildConfig { *; }
 
 # AIDL stubs (ISvcClient/ISvcCallback): the binder DESCRIPTOR strings are
-# derived from the interface FQCNs and the :Notify process talks to the
-# main process through this surface. Covers the Stub/Proxy inner classes.
+# derived from the interface FQCNs. The :Notify cross-process leg is gone
+# (phase30 retired ActivityNotification; the app is single-process), but
+# ActivityMain still binds SyncService in-process through this surface,
+# and the Stub/Proxy inner classes are reflection-reached by the binder
+# machinery.
 -keep class com.sentaroh.android.SMBSync2.ISvcClient { *; }
 -keep class com.sentaroh.android.SMBSync2.ISvcClient$* { *; }
 -keep class com.sentaroh.android.SMBSync2.ISvcCallback { *; }

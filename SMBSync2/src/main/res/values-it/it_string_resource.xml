@@ -698,10 +698,6 @@
         <string name="msgs_ip_address_range_dlg_end_range_error">Fine indirizzo deve essere 2 su 254.</string>
         <string name="msgs_ip_address_range_dlg_not_private">Non abilitato alla ricerca di indirizzi pubblici.</string>
         <string name="msgs_progress_dlg_canceling">Annullamento…</string>
-        <string name="msgs_progress_spin_dlg_filelist_getting">Ottenimento lista file…</string>
-        <string name="msgs_progress_spin_dlg_filelist_cancel">Annulla</string>
-        <string name="msgs_progress_spin_dlg_test_logon">Logon da server SMB</string>
-        <string name="msgs_progress_spin_dlg_test_logon_cancel">Annulla logon</string>
     <!-- Scheduler -->
         <string name="msgs_menu_scheduler">Piani</string>
         <string name="msgs_scheduler_main_dlg_hdr_title">Modifica Pianificazione</string>
