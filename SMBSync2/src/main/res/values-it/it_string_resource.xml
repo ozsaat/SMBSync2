@@ -955,7 +955,6 @@
         <string name="settings_force_screen_on_while_sync_title">Previene Sleep Sync Ritardo Inizio</string>
         <string name="settings_main_title">Impostazioni</string>
         <string name="settings_media_scanner_option_title">MediaScanner</string>
-        <string name="settings_misc_title">Varie</string>
         <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">Non comprimere questi Tipi di File</string>
         <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
@@ -978,10 +977,10 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">Mostra notifiche solo per i task completati con successo</string>
         <string name="settings_notification_message_when_sync_ended_title">Notifica Messaggi</string>
         <string name="settings_other_title">Altro</string>
+        <string name="settings_notification_group_title">Notifiche</string>
+        <string name="settings_smb_advanced_fold_summary">Opzioni SMBv1 e timeout di connessione al server</string>
+        <string name="settings_smb_advanced_fold_title">Opzioni SMB avanzate</string>
         <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
-        <string name="settings_playback_ringtone_volume_disabled">Il suono di notifica di default non è stato settato.</string>
-        <string name="settings_playback_ringtone_volume_summary">%s%% del volume di sistema</string>
-        <string name="settings_playback_ringtone_volume_title">Notifica Suono Volume</string>
         <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">Seleziona quando riprodurre il suono di notifica di default</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
@@ -1058,7 +1057,7 @@
         <string name="settings_screen_theme_language_title">Lingua</string>
         <string name="settings_screen_theme_language_dialog_title">Cambia Lingua</string>
         <string-array name="settings_screen_theme_language_list_entries">
-            <item>System default</item>
+            <item>Impostazione predefinita del sistema</item>
             <item>English (en)</item>
             <item>Français (fr)</item>
             <item>日本語 (ja)</item>
@@ -1237,12 +1236,8 @@
         <string name="msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer">Logon failure : user not allowed to log on to this computer.</string>
         <string name="msgs_ntstatus_unsuccesful">A device attached to the system is not functioning.</string>
         <string name="msgs_password_input_preference_conf_not_specified">Password di conferma non specificata</string>
-        <string name="msgs_password_input_preference_hint_confirm_password">Conferma la password</string>
-        <string name="msgs_password_input_preference_hint_new_password">Nuova password</string>
-        <string name="msgs_password_input_preference_less_than_min_length">Si prega di specificare almeno una password di %s caratteri.</string>
         <string name="msgs_password_input_preference_match">La password inserita è valida</string>
         <string name="msgs_password_input_preference_new_not_specified">Nuova password non specificata</string>
-        <string name="msgs_password_input_preference_specify_new_password">Specificare la nuova password</string>
         <string name="msgs_password_input_preference_unmatch">Le password inserite non corrispondono</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Il nome specificato esiste già.</string>
         <string name="msgs_single_item_input_dlg_title">Creare un elenco</string>

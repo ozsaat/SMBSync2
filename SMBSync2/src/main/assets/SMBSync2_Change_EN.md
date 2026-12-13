@@ -1,3 +1,11 @@
+#### 2026-12-13 Ver3.2.1 (293)
+
+- The settings screen was rebuilt with the modern Android component library. All options are now on a single scrolling page, grouped by purpose: Synchronization, User Interface, Notifications, Advanced SMB Options (in a fold), Logging, and Security. Existing settings are kept and shown exactly as before.
+- The application password screen is now opened directly from the Security entry in the settings (the separate password screen entry was removed). It continues to be protected against screenshots.
+- Security: SMB account names shown in connection error messages are now always masked, regardless of the security settings.
+- Removed the "Notification Sound Volume" setting, which no longer had any effect since notifications are played by the system with their own channel volume.
+- Internal maintenance: migrated the settings screen from the deprecated Android preference component. No changes to the synchronization itself.
+
 #### 2026-12-13 Ver3.2.0 (292)
 
 - The sync task editor now opens as a full screen instead of a small dialog, and uses the whole screen on phones and tablets in both orientations. The fields and options are unchanged, and the screen adjusts when the on-screen keyboard is shown.

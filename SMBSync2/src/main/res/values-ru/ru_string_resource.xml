@@ -955,7 +955,6 @@
         <string name="settings_force_screen_on_while_sync_title">Предотвращение задержки начала синхронизации во время сна</string>
         <string name="settings_main_title">Настройки</string>
         <string name="settings_media_scanner_option_title">MediaScanner</string>
-        <string name="settings_misc_title">Разное</string>
         <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">Не сжимать эти типы файлов</string>
         <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
@@ -978,10 +977,10 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">Отображать только уведомления для задач, которые успешно завершены</string>
         <string name="settings_notification_message_when_sync_ended_title">Уведомления</string>
         <string name="settings_other_title">Другое</string>
+        <string name="settings_notification_group_title">Уведомления</string>
+        <string name="settings_smb_advanced_fold_summary">Параметры SMBv1 и время ожидания соединения с сервером</string>
+        <string name="settings_smb_advanced_fold_title">Дополнительные параметры SMB</string>
         <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
-        <string name="settings_playback_ringtone_volume_disabled">Звук уведомления по умолчанию не был установлен.</string>
-        <string name="settings_playback_ringtone_volume_summary">%s%% системного тома</string>
-        <string name="settings_playback_ringtone_volume_title">Громкость звука уведомлений</string>
         <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">Выберите условия воспроизведения звука</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
@@ -1237,12 +1236,8 @@
         <string name="msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer">Сбой при входе в систему : пользователь не может войти в систему на этом компьютере.</string>
         <string name="msgs_ntstatus_unsuccesful">Устройство, подключенное к системе, не работает.</string>
         <string name="msgs_password_input_preference_conf_not_specified">Пароль Confitm не указан</string>
-        <string name="msgs_password_input_preference_hint_confirm_password">Подтвердить пароль</string>
-        <string name="msgs_password_input_preference_hint_new_password">Новый пароль</string>
-        <string name="msgs_password_input_preference_less_than_min_length">Пожалуйста, укажите пароль, состоящий не менее чем из %s символов.</string>
         <string name="msgs_password_input_preference_match">Новое совпадение пароля и подтверждения пароля</string>
         <string name="msgs_password_input_preference_new_not_specified">Новый пароль не указан</string>
-        <string name="msgs_password_input_preference_specify_new_password">Укажите новый пароль</string>
         <string name="msgs_password_input_preference_unmatch">Новый пароль и пароль подтверждения не совпадают</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Указанное имя уже существует.</string>
         <string name="msgs_single_item_input_dlg_title">Создать каталог</string>

@@ -1,15 +1,203 @@
 <?xml version="1.0" encoding="utf-8"?>
-<preference-headers xmlns:android="http://schemas.android.com/apk/res/android">
-	<header android:title="@string/settings_sync_title"
-	    android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsSync"/>
-    <header android:title="@string/settings_ui_title"
-	    android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsUi"/>
-    <header android:title="@string/settings_log_title"
-	    android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsLog"/>
-	<header android:title="@string/settings_smb_title"
-	    android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsSmb"/>
-    <header android:title="@string/settings_security_title"
-        android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsSecurity"/>
-	<header android:title="@string/settings_misc_title"
-	    android:fragment="com.sentaroh.android.SMBSync2.ActivitySettings$SettingsMisc"/>
-</preference-headers>
+<!--
+     phase32: the modernised settings tree (androidx.preference,
+     PreferenceFragmentCompat). Key-carrier rows keep the app's
+     @string-indirected S2 FROZEN keys byte-exactly (Mission S2);
+     legacy hardcoded literals keep their literal form (they are
+     the stored SharedPreferences keys). The historical 6-header
+     multipane map (Sync/UI/Log/SMB/Security/Misc) collapses to a
+     single scroll screen with grouped categories + a folded
+     Advanced SMB subscreen.
+-->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:key="settings_category_sync"
+        android:title="@string/settings_sync_title">
+        <CheckBoxPreference
+            android:key="@string/settings_error_option"
+            android:title="@string/settings_error_option_title"
+            android:summary="@string/settings_error_option_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_wifi_lock"
+            android:title="@string/settings_wifi_lock_title"
+            android:summary="@string/settings_wifi_lock_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_sync_history_log"
+            android:title="@string/settings_sync_history_log_title"
+            android:summary="@string/settings_sync_history_log_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_force_screen_on_while_sync"
+            android:title="@string/settings_force_screen_on_while_sync_title"
+            android:summary="@string/settings_force_screen_on_while_sync_summary_ena" />
+        <EditTextPreference
+            android:key="@string/settings_no_compress_file_type"
+            android:title="@string/settings_no_compress_file_type_title"
+            android:inputType="text" />
+        <com.sentaroh.android.Utilities.Preference.DirectorySelectPreferenceCompat
+            android:key="@string/settings_mgt_dir"
+            android:title="@string/settings_mgt_dir_title"
+            android:summary="@string/settings_mgt_dir_summary" />
+        <CheckBoxPreference
+            android:key="@string/settings_enable_usb_uuid_list"
+            android:title="@string/settings_enable_usb_uuid_list_title"
+            android:summary="@string/settings_enable_usb_uuid_list_summary_ena" />
+        <!-- Misc row folded here (phase32 regroup) -->
+        <CheckBoxPreference
+            android:key="settings_exit_clean"
+            android:title="@string/settings_exit_clean_title"
+            android:summary="@string/settings_exit_clean_summary_ena" />
+        <!-- Misc row folded here (phase32 regroup) -->
+        <CheckBoxPreference
+            android:key="settings_sync_message_use_standard_text_view"
+            android:title="@string/settings_sync_message_use_standard_text_view_title"
+            android:summary="@string/settings_sync_message_use_standard_text_view_summary_ena" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="settings_category_ui"
+        android:title="@string/settings_ui_title">
+        <ListPreference
+            android:key="@string/settings_screen_theme"
+            android:title="@string/settings_screen_theme_title"
+            android:dialogTitle="@string/settings_screen_theme_dialog_title"
+            android:entries="@array/settings_screen_theme_list_entries"
+            android:entryValues="@array/settings_screen_theme_list_values" />
+        <ListPreference
+            android:key="@string/settings_screen_theme_language"
+            android:title="@string/settings_screen_theme_language_title"
+            android:dialogTitle="@string/settings_screen_theme_language_dialog_title"
+            android:entries="@array/settings_screen_theme_language_list_entries"
+            android:entryValues="@array/settings_screen_theme_language_list_values" />
+        <ListPreference
+            android:key="@string/settings_screen_theme_week_number"
+            android:title="@string/settings_screen_theme_week_number_title"
+            android:dialogTitle="@string/settings_screen_theme_week_number_dialog_title"
+            android:entries="@array/settings_screen_theme_week_number_list_entries"
+            android:entryValues="@array/settings_screen_theme_week_number_list_values" />
+        <ListPreference
+            android:key="@string/settings_display_font_scale_factor"
+            android:title="@string/settings_display_font_scale_factor_title"
+            android:dialogTitle="@string/settings_display_font_scale_factor_dialog_title"
+            android:entries="@array/settings_display_font_scale_factor_list_entries"
+            android:entryValues="@array/settings_display_font_scale_factor_list_values" />
+        <CheckBoxPreference
+            android:key="@string/settings_device_orientation_portrait"
+            android:title="@string/settings_device_orientation_portrait_title"
+            android:summary="@string/settings_device_orientation_portrait_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_device_orientation_landscape_tablet"
+            android:title="@string/settings_device_orientation_landscape_tablet_title"
+            android:summary="@string/settings_device_orientation_landscape_tablet_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_dim_screen_on_while_sync"
+            android:title="@string/settings_dim_screen_on_while_sync_title"
+            android:summary="@string/settings_dim_screen_on_while_sync_summary_ena" />
+        <CheckBoxPreference
+            android:key="@string/settings_suppress_warning_app_specific_dir"
+            android:title="@string/settings_suppress_warning_app_specific_dir_title"
+            android:summary="@string/settings_suppress_warning_app_specific_dir_summary_ena" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="settings_category_notification"
+        android:title="@string/settings_notification_group_title">
+        <ListPreference
+            android:key="@string/settings_notification_message_when_sync_ended"
+            android:title="@string/settings_notification_message_when_sync_ended_title"
+            android:summary="@string/settings_notification_message_when_sync_ended_summary_no"
+            android:dialogTitle="@string/settings_notification_message_when_sync_ended_dialog_title"
+            android:entries="@array/settings_notification_message_when_sync_ended_list_entries"
+            android:entryValues="@array/settings_notification_message_when_sync_ended_list_values" />
+        <ListPreference
+            android:key="@string/settings_playback_ringtone_when_sync_ended"
+            android:title="@string/settings_playback_ringtone_when_sync_ended_title"
+            android:summary="@string/settings_playback_ringtone_when_sync_ended_summary_no"
+            android:dialogTitle="@string/settings_playback_ringtone_when_sync_ended_dialog_title"
+            android:entries="@array/settings_playback_ringtone_when_sync_ended_list_entries"
+            android:entryValues="@array/settings_playback_ringtone_when_sync_ended_list_values" />
+        <ListPreference
+            android:key="@string/settings_vibrate_when_sync_ended"
+            android:title="@string/settings_vibrate_when_sync_ended_title"
+            android:summary="@string/settings_vibrate_when_sync_ended_summary_no"
+            android:dialogTitle="@string/settings_vibrate_when_sync_ended_dialog_title"
+            android:entries="@array/settings_vibrate_when_sync_ended_list_entries"
+            android:entryValues="@array/settings_vibrate_when_sync_ended_list_values" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="settings_category_smb"
+        android:title="@string/settings_smb_title">
+        <PreferenceScreen
+            android:key="settings_smb_advanced_fold"
+            android:title="@string/settings_smb_advanced_fold_title"
+            android:summary="@string/settings_smb_advanced_fold_summary">
+            <PreferenceCategory
+                android:key="settings_category_smb_advanced"
+                android:title="@string/settings_smb_advanced_fold_title">
+                <Preference
+                    android:key="settings_smb_set_default_value"
+                    android:title="@string/settings_smb_set_default_value_text" />
+                <ListPreference
+                    android:key="@string/settings_smb_lm_compatibility"
+                    android:title="@string/settings_smb_lm_compatibility_title"
+                    android:summary="@string/settings_smb_lm_compatibility_summary"
+                    android:dialogTitle="@string/settings_smb_lm_compatibility_dialog_title"
+                    android:entries="@array/settings_smb_lm_compatibility_list_entries"
+                    android:entryValues="@array/settings_smb_lm_compatibility_list_values" />
+                <CheckBoxPreference
+                    android:key="@string/settings_smb_use_extended_security"
+                    android:title="@string/settings_smb_use_extended_security_title"
+                    android:summary="@string/settings_smb_use_extended_security_summary_ena" />
+                <CheckBoxPreference
+                    android:key="@string/settings_smb_disable_plain_text_passwords"
+                    android:title="@string/settings_smb_disable_plain_text_passwords_title"
+                    android:summary="@string/settings_smb_disable_plain_text_passwords_summary_ena" />
+                <ListPreference
+                    android:key="settings_smb_client_reponse_timeout"
+                    android:title="@string/settings_smb_client_response_timeout_title"
+                    android:summary="@string/settings_smb_client_response_timeout_summary"
+                    android:dialogTitle="@string/settings_smb_client_response_timeout_dialog_title"
+                    android:entries="@array/settings_smb_client_response_timeout_list_entries"
+                    android:entryValues="@array/settings_smb_client_response_timeout_list_values" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="settings_category_log"
+        android:title="@string/settings_log_title">
+        <CheckBoxPreference
+            android:key="settings_log_option"
+            android:title="@string/settings_log_option_title"
+            android:summary="@string/settings_log_option_summary_ena" />
+        <CheckBoxPreference
+            android:key="settings_put_logcat_option"
+            android:title="@string/settings_put_logcat_option_title"
+            android:summary="@string/settings_put_logcat_option_summary_ena" />
+        <ListPreference
+            android:key="settings_log_level"
+            android:title="@string/settings_log_level_title"
+            android:summary="@string/settings_log_level_summary"
+            android:dialogTitle="@string/settings_log_level_dialog_title"
+            android:entries="@array/settings_log_level_list_entries"
+            android:entryValues="@array/settings_log_level_list_values" />
+        <ListPreference
+            android:key="settings_log_file_max_count"
+            android:title="@string/settings_log_file_max_count_title"
+            android:summary="@string/settings_log_file_max_count_summary"
+            android:dialogTitle="@string/settings_log_file_max_count_dialog_title"
+            android:entries="@array/settings_log_file_max_count_list_entries"
+            android:entryValues="@array/settings_log_file_max_count_list_values" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="settings_category_security"
+        android:title="@string/settings_security_title">
+        <Preference
+            android:key="@string/settings_security_application_password"
+            android:title="@string/settings_security_application_password_setting_title" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

@@ -955,7 +955,6 @@
         <string name="settings_force_screen_on_while_sync_title">防止睡眠同步启动延迟</string>
         <string name="settings_main_title">设定值</string>
         <string name="settings_media_scanner_option_title">媒体扫描</string>
-        <string name="settings_misc_title">杂项</string>
         <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">不要压缩这些文件类型</string>
         <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
@@ -978,10 +977,10 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">仅显示成功完成任务的通知</string>
         <string name="settings_notification_message_when_sync_ended_title">通知</string>
         <string name="settings_other_title">其他</string>
+        <string name="settings_notification_group_title">通知</string>
+        <string name="settings_smb_advanced_fold_summary">SMBv1选项和服务器连接超时</string>
+        <string name="settings_smb_advanced_fold_title">高级SMB选项</string>
         <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
-        <string name="settings_playback_ringtone_volume_disabled">尚未设置默认通知声音。</string>
-        <string name="settings_playback_ringtone_volume_summary">%s %%系统音量</string>
-        <string name="settings_playback_ringtone_volume_title">通知音量</string>
         <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">选择何时播放默认通知声音</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
@@ -1058,7 +1057,7 @@
         <string name="settings_screen_theme_language_title">语言</string>
         <string name="settings_screen_theme_language_dialog_title">改变语言</string>
         <string-array name="settings_screen_theme_language_list_entries">
-            <item>System default</item>
+            <item>系统默认</item>
             <item>English (en)</item>
             <item>Français (fr)</item>
             <item>日本語 (ja)</item>
@@ -1237,12 +1236,8 @@
         <string name="msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer">无法登录，因为账户被限制登录。</string>
         <string name="msgs_ntstatus_unsuccesful">连接到系统的设备不工作。</string>
         <string name="msgs_password_input_preference_conf_not_specified">你没有输入确认密码。</string>
-        <string name="msgs_password_input_preference_hint_confirm_password">确认密码</string>
-        <string name="msgs_password_input_preference_hint_new_password">新密码</string>
-        <string name="msgs_password_input_preference_less_than_min_length">密码必须至少有%s个字符</string>
         <string name="msgs_password_input_preference_match">您的新密码和您的确认密码一致。</string>
         <string name="msgs_password_input_preference_new_not_specified">新密码尚未输入。</string>
-        <string name="msgs_password_input_preference_specify_new_password">请输入您的新密码。</string>
         <string name="msgs_password_input_preference_unmatch">新密码与确认密码不一致</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">它已经存在了</string>
         <string name="msgs_single_item_input_dlg_title">目录创建</string>

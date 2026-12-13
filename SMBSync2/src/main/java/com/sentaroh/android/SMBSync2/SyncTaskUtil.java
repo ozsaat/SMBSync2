@@ -1828,13 +1828,16 @@ public class SyncTaskUtil {
             else url = "smb://" + host + ":" + port;// + "/"+share+"/";
         }
 
+        // phase32 security (routed from phase31 review): SMB usernames
+        // are MASKED BY DEFAULT in logon/browse error text — the
+        // "User=…" echo renders in unsecured common-message dialogs
+        // that can land in user-shared screenshots/bug reports. The
+        // legacy gate (settingSecurityReinitSmbAccountPasswordValue)
+        // stays for the EDITOR's account re-init semantics; the echo
+        // mask is unconditional here (ReadSmbFilelist precedent).
         String un="";
-        if (mGp.settingSecurityReinitSmbAccountPasswordValue  && !mGp.settingSecurityApplicationPasswordHashValue.equals("")) {
-            if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-            else un=null;
-        } else {
-            un=ra.smb_user_name;
-        }
+        if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
+        else un=null;
 
 
         JcifsAuth auth=null;
@@ -2622,13 +2625,11 @@ public class SyncTaskUtil {
               } catch (JcifsException e) {
                   e.printStackTrace();
                   String cause="";
+                  // phase32 security: mask-by-default (see the
+                  // test-logon note above)
                   String un="";
-                  if (mGp.settingSecurityReinitSmbAccountPasswordValue  && !mGp.settingSecurityApplicationPasswordHashValue.equals("")) {
-                      if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-                      else un=null;
-                  } else {
-                      un=ra.smb_user_name;
-                  }
+                  if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
+                  else un=null;
                   String[] e_msg= JcifsUtil.analyzeNtStatusCode(e, new_dir, un);
                   if (e.getCause()!=null) {
                       String tc=e.getCause().toString();
@@ -2669,12 +2670,11 @@ public class SyncTaskUtil {
                 } catch (JcifsException e) {
                     e.printStackTrace();
                     String cause="";
+                    // phase32 security: mask-by-default (see the
+                    // test-logon note above)
                     String un="";
-                    if (mGp.settingSecurityReinitSmbAccountPasswordValue) {
-                        un=(ra.smb_user_name.equals(""))?"":"????????";
-                    } else {
-                        un=ra.smb_user_name;
-                    }
+                    if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
+                    else un=null;
                     String[] e_msg=JcifsUtil.analyzeNtStatusCode(e, new_dir, un);
                     if (e.getCause()!=null) {
                         String tc=e.getCause().toString();

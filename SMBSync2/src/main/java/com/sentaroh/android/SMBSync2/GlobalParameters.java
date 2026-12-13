@@ -1005,7 +1005,8 @@ public class GlobalParameters extends CommonGlobalParms {
     //  androidx.appcompat component (AppCompatActivity/AppCompatDelegate
     //  applies the per-app locales itself — a second wrapping layer
     //  fights it and would mask OS-settings changes). What remains:
-    //  - AppCompat activities (ActivityMain, ActivityPasswordSettings)
+    //  - AppCompat activities (ActivityMain; ActivityPasswordSettings
+    //      until its phase32 deletion/absorption into the settings tree)
     //      -> OVERRIDE REMOVED entirely.
     //  - non-AppCompat components on API <33 (SyncService/Shortcut* /
     //    ActivityIntentHandler — framework
@@ -1014,11 +1015,11 @@ public class GlobalParameters extends CommonGlobalParms {
     //      -> era-guarded wrap retained ONLY below API 33, where there
     //         is no system per-app-locale mechanism to conflict with.
     //  - ActivitySettings + its framework PreferenceFragment: the
-    //      legacy shim is KEPT (documented, not "fixed") until phase32
-    //      replaces the deprecated android.preference screen — the
-    //      framework PreferenceActivity is exactly the non-AppCompat
-    //      surface the era-guard still serves on <33, and on 33+ the
-    //      system applies the app locales to it natively.
+    //      legacy shim was KEPT through phase31 BY DECISION; phase32
+    //      reparented the screen to AppCompatActivity + androidx
+    //      PreferenceFragmentCompat, so the shim is RETIRED with the
+    //      deprecated parent (AppCompatDelegate overlays the new screen
+    //      on every tier; on 33+ the system store is authoritative).
     //  - "locale" was stripped from android:configChanges on the four
     //      androidx-era activity declarations (listed per activity in
     //      the phase29 commit) so the system recreates/relocalises

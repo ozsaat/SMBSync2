@@ -955,7 +955,6 @@
         <string name="settings_force_screen_on_while_sync_title">Délai de Sync en Mode Veille</string>
         <string name="settings_main_title">Paramètres</string>
         <string name="settings_media_scanner_option_title">Actualiser la Galerie</string>
-        <string name="settings_misc_title">Divers</string>
         <string name="settings_no_compress_file_type" translatable="false">settings_no_compress_file_type</string>
         <string name="settings_no_compress_file_type_title">Ne pas Compresser ces Fichiers</string>
         <string name="settings_notification_message_when_sync_ended" translatable="false">settings_notification_message_when_sync_ended</string>
@@ -978,10 +977,10 @@
         <string name="settings_notification_message_when_sync_ended_summary_success">Afficher uniquement les notifications des tâches réussies</string>
         <string name="settings_notification_message_when_sync_ended_title">Messages de Notification</string>
         <string name="settings_other_title">Autre</string>
+        <string name="settings_notification_group_title">Notifications</string>
+        <string name="settings_smb_advanced_fold_summary">Options SMBv1 et délai de connexion au serveur</string>
+        <string name="settings_smb_advanced_fold_title">Options SMB avancées</string>
         <string name="settings_playback_ringtone_volume" translatable="false">settings_playback_ringtone_volume</string>
-        <string name="settings_playback_ringtone_volume_disabled">Aucun son de notification par défaut défini.</string>
-        <string name="settings_playback_ringtone_volume_summary">%s%% du volume de son</string>
-        <string name="settings_playback_ringtone_volume_title">Volume des Notifications</string>
         <string name="settings_playback_ringtone_when_sync_ended" translatable="false">settings_playback_ringtone_when_sync_ended</string>
         <string name="settings_playback_ringtone_when_sync_ended_dialog_title">Choisir quand le son des notifications est activé</string>
         <string-array name="settings_playback_ringtone_when_sync_ended_list_entries">
@@ -1237,12 +1236,8 @@
         <string name="msgs_ntstatus_logon_failure_user_not_allowed_to_log_on_to_this_computer">Échec de connexion : l\'utilisateur n\'est pas autorisé à se connecter à cet ordinateur.</string>
         <string name="msgs_ntstatus_unsuccesful">Un dispositif relié au système ne fonctionne pas.</string>
         <string name="msgs_password_input_preference_conf_not_specified">Le mot de passe de confirmation n\'a pas été saisi.</string>
-        <string name="msgs_password_input_preference_hint_confirm_password">Confirmer le mot de passe</string>
-        <string name="msgs_password_input_preference_hint_new_password">Nouveau mot de passe</string>
-        <string name="msgs_password_input_preference_less_than_min_length">Le mot de passe doit comporter au moins %s caractères</string>
         <string name="msgs_password_input_preference_match">Le mot de passe saisi est valide</string>
         <string name="msgs_password_input_preference_new_not_specified">Le mot de passe n\'a pas été saisi.</string>
-        <string name="msgs_password_input_preference_specify_new_password">Spécifier un nouveau mot de passe</string>
         <string name="msgs_password_input_preference_unmatch">Les mots de passe saisis ne sont pas identiques</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Le nom spécifié existe déjà.</string>
         <string name="msgs_single_item_input_dlg_title">Créer un dossier</string>

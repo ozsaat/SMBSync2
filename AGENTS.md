@@ -78,9 +78,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   mechanical control (bcprov PRESENCE at pinned 1.87 is asserted by
   its (a2) check; jcifs's slf4j/bcprov + metax's xmpcore excludes
   stay mandatory); treat the classpath as fragile.
-  Jetifier-era residues: `values/utilities_aar_exit_ids.xml` carries
-  aar-R.txt-only id symbols the dead PasswordInputDialogFragment port
-  still compiles against (sweep at phase32). The exfiltrated support-era
+  Jetifier-era residues: `values/utilities_aar_exit_ids.xml` and the
+  dead PasswordInputDialogFragment port it served are DELETED
+  (phase32 sweep, as pinned). The exfiltrated support-era
   `abc_ic_ab_back_mtrl_am_alpha.png` was DELETED at phase30: both
   `log_file_list_dlg.xml` layouts now read appcompat 1.7.1's VECTOR
   `abc_ic_ab_back_material` — a PRIVATE (non-public.txt) appcompat
@@ -107,10 +107,13 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   unexported). Phase28 (targetSdk 31) closed the ActivityMain residue
   (MAIN/LAUNCHER, now explicit `exported="true"` — target 31 makes the
   attribute a hard build requirement for filter-carrying components).
-  Remaining debt: the unfiltered activities (ActivitySettings/
-  ActivityPasswordSettings — no filter ⇒
-  exported=false by default, but not yet explicit) and the
-  `values/utilities_aar_exit_ids.xml` sweep (phase32). Also phase28-added:
+  Remaining debt: the unfiltered activities (ActivitySettings — no
+  filter ⇒ exported=false by default, but not yet explicit;
+  ActivityPasswordSettings was DELETED at phase32 — its screen is
+  absorbed into the settings tree). The
+  `values/utilities_aar_exit_ids.xml` sweep LANDED at phase32 (the
+  dead PasswordInputDialogFragment port deleted with its aar-R id
+  symbols). Also phase28-added:
   `SyncJobService` (expedited-JobScheduler fallback for refused
   scheduled-sync FGS starts; unexported, BIND_JOB_SERVICE) and the
   `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` action on
@@ -166,8 +169,10 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   or re-import from a legacy-index export. 7-of-8
   attachBaseContext locale wraps RETIRED (AppCompat activities) or
   era-guarded to <33 (framework components — `setNewLocale` returns
-  the context unchanged on 33+); ActivitySettings' legacy shim stays
-  BY DECISION until phase32 (framework PreferenceActivity).
+  the context unchanged on 33+); ActivitySettings' legacy shim is
+  RETIRED at phase32 (the framework PreferenceActivity became an
+  AppCompatActivity + androidx PreferenceFragmentCompat host, so
+  AppCompatDelegate overlays it on every tier).
   `locale` was stripped from `android:configChanges` on 3 activity
   declarations (ActivityMain, ActivityPasswordSettings,
   ActivityIntentHandler) — ActivityNotification was DELETED at phase30
@@ -175,10 +180,13 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   `:Notify` process and its SyncService fallback path are gone). POST_NOTIFICATIONS is
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
-  run silently). Notification channels are CREATE-IF-ABSENT (the
-  delete+recreate-every-launch wipe is gone). versionCode 292 /
-  versionName 3.2.0 (S5 — phase31: the SyncTaskEditor dialog promoted
-  to a real full-screen Fragment — tablet-safe, adjustResize soft
+   run silently). Notification channels are CREATE-IF-ABSENT (the
+   delete+recreate-every-launch wipe is gone). versionCode 293 /
+   versionName 3.2.1 (S5 — phase32: the androidx.preference settings
+   migration — single grouped tree, password panel absorbed, volume
+   row retired, credential-echo masking default-on; the phase31 release
+   was 3.2.0/292: the SyncTaskEditor dialog promoted
+   to a real full-screen Fragment — tablet-safe, adjustResize soft
   input, host-window + nested-folder-dialog FLAG_SECURE on the SMB/ZIP
   credential surfaces, layout-land/-large editor twins collapsed; the
   phase30 UX release was 3.1.0/291: 3 tabs, CABs, menu collapse, About
@@ -198,11 +206,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   OS-change-with-`locale`-stripped surfaces (bg + relaunch offers
   Restart/Later; "Later" keeps live localisation — the in-app-change
   path live-relocalises without any prompt). Retaining it was
-  deliberate; retiring the prompt is a phase30/32 sweep candidate.
-  (2) The IT/ZH settings-language selector's "System default" label is
-  the untranslated EN literal (upstream vintage — FR/JA/RU translate
-  theirs); fix it when the phase32 settings rework touches the
-  selector, not as a lone string edit.
+  deliberate; retiring the prompt is a phase32 settings-sweep item
+  STILL OPEN at the phase32 migration commit (the prompt logic lives
+  in ActivityMain.reloadSettingParms, which the settings migration
+  does not touch — see the phase32 commit body for the disposition).
+  (2) The IT/ZH settings-language selector's "System default" label
+  is FIXED at phase32 (translated first entries in both locales).
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the
   quirk somewhere durable (skill/AGENTS.md).
@@ -469,9 +478,16 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   (onDestroy → `killProcess` under `settingExitClean`, default true) —
   the process can self-kill a few seconds after the relaunch with or
   without the editor open (phase30 3.1.0 kills identically; "Exit
-  SMBSync2" is the signature in the message log). Legacy
-  exit-clean semantics; any retirement is a phase32+ service-flow
-  decision, not an editor-surface fix.
+   SMBSync2" is the signature in the message log). Legacy
+   exit-clean semantics; any retirement is a phase32+ service-flow
+   decision, not an editor-surface fix. ASSESSED AT PHASE32 and
+   DELIBERATELY DEFERRED (recorded in the phase32 commit body): the
+   race lives in SyncService's destroy path + ActivityMain's
+   config-relaunch flow, untouched by the settings migration; fixing it
+   means redesigning the legacy exit-clean teardown (a service-flow
+   change spanning SyncService lifecycle semantics), out of this
+   phase's scope by the freeze-before-modernise rule. Re-route: any
+   future service/WorkManager phase (phase34 arch ladder) owns it.
 - CAB async-confirm race class (phase30-review, test lens): a CAB action
   whose confirm dialog resolves asynchronously must NEVER call
   `mode.finish()` eagerly before the dialog resolves — onDestroyActionMode
@@ -488,11 +504,20 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   strips were only refreshed (now: their CABs stay open, items are
   isUiEnabled-gated).
 - Recorded follow-up (phase31 security lens, PRE-EXISTING, phase32
-  surface — not a regression of the promotion): SMB usernames can render
+  surface — RESOLVED at phase32): SMB usernames rendered
   in UNSECURED common-message dialogs ("User=…" in browse/connect error
-  paths when the re-init account-mask setting is off —
-  SyncTaskUtil.analyzeNtStatusCode consumers). Options: mask by default
-  or FLAG_SECURE the credential-echo dialog family; do not ride phase31.
+  paths when the re-init account-mask setting was off —
+   SyncTaskUtil.analyzeNtStatusCode consumers). phase32 made the echo
+   MASK-BY-DEFAULT (unconditional at the three SyncTaskUtil call sites;
+   ReadSmbFilelist already masked unconditionally — the norm). The
+   re-init SETTING's editor semantics (credential re-entry prompts)
+   are untouched; only the error-text echo flipped. Residual
+   debug-log-surface debt (phase32 docs+test lenses, recorded, no
+   action): the FOURTH site (`testSmbLogonDlg`, SyncTaskUtil ~1721)
+   still echoes the raw username to addDebugMsg under the legacy
+   conditional gate — it feeds ONLY the debug log (never a dialog;
+   its dialog path masks at testSmbAuth), pre-existing, deferred as a
+   logging-surface decision for a future phase.
 - Recorded follow-ups (phase31-review build lens, phase32 touch-owners,
   none blocking): (1) `syncTaskEditorHidden`'s teardown guards test
   `isFinishing()` only — fold in `isChangingConfigurations()` so a
@@ -508,16 +533,23 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   credential field, revisit. (4) phase31-review docs lens fixed the
   phase30-stale body copy in the 6 `*_edit_sync_task_list.md` help files
   (bottom-strip Add/Delete instructions → overflow-menu Create/CAB
-  Delete, per current menu_top/cab_sync_task); the other help files'
-  body copy still describes pre-phase30 strips and is a phase32
-  help-sweep item (2018-vintage unreferenced screenshots ditto).
+   Delete, per current menu_top/cab_sync_task); the other help files'
+   body copy still describes pre-phase30 strips — ASSESSED AT PHASE32
+   and DELIBERATELY DEFERRED (no settings-topic help file exists, and
+   the docs lens verified no existing help text contradicts phase32's
+   settings rework; the pre-phase30 strip copy + 2018-vintage
+   unreferenced screenshots remain a help-sweep item for a future
+   phase that owns help assets, e.g. the phase33 visual pass/S4
+   screenshot regeneration — see the phase32 commit body).
 - Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
   only semantic consumer (ActivityNotification's MediaPlayer.setVolume)
   was deleted with the kill-process UX; channel-posted notifications
-  ignore per-notification volume. Surviving readers are debug dumps and
-  the settings preview only. Phase32 settings sweep owns retiring or
-  relabelling it (S2: key-carrying string, read-old/write-new if the
-  row is dropped).
+  ignore per-notification volume. RETIRED at phase32: the settings ROW
+  is deleted (with its SeekBarPreference widget class + the
+  title/summary/disabled strings, swept from all 6 locales), but the
+  KEY-CARRYING string + every reader STAY (S2 read-old discipline:
+  GlobalParameters default-seed + load, SyncTaskUtil export line, the
+  debug dumps — import/export round-trip unaffected).
 - Orphan allowlist ratchet at phase30-review: 102→98 (the 4 consumer-free
   progress-spin-dlg strings swept from all 6 locales — S9 residue from
   item 5 the workers' round missed); JA pin-label polarity fixed to

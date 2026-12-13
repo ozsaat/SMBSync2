@@ -153,14 +153,16 @@
              component. This is the known phase11 residue (AGENTS.md
              "Remaining debt: ActivityMain"); with targetSdk 31 the build
              hard-errors without it. MAIN/LAUNCHER => true. The
-             unfiltered activities (ActivitySettings/ActivityPasswordSettings)
-             default exported=false WITHOUT the
-             attribute, so they stay attribute-less by decision, as before.
+             unfiltered activities default exported=false WITHOUT the
+             attribute, so they stay attribute-less by decision, as
+             before (ActivitySettings — still unfiltered; phase32
+             reparented it to AppCompatActivity, no filter gained).
 
              phase29 (targetSdk 33, per-app language): "locale" was
              stripped from android:configChanges on the activity
              declarations that carried it — ActivityMain,
-             ActivityPasswordSettings, ActivityIntentHandler
+             ActivityPasswordSettings (deleted at phase32 — its screen
+             is absorbed into the settings tree), ActivityIntentHandler
              (and ActivityNotification until its phase30 deletion) — so
              the system delivers locale
              changes as a config change (recreate/relocalise) instead
@@ -195,13 +197,9 @@
         </activity>
         <!-- android:noHistory="true"  -->
 
-        <activity
-            android:name="com.sentaroh.android.SMBSync2.ActivityPasswordSettings"
-            android:label="@string/app_name"
-            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale"
-            android:screenOrientation="unspecified"
-            android:icon="@drawable/smbsync">
-        </activity>
+        <!-- phase32: ActivityPasswordSettings DELETED — its screen is
+             absorbed into the settings tree (SettingsFragment's
+             app-password panel, reached from the Security row). -->
 
         <!-- The documented external sync-trigger API (Tasker/AutoMagic,
              ACTION_START_SYNC/ACTION_AUTO_SYNC): a real product feature,

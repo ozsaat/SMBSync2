@@ -57,8 +57,8 @@ android {
         // user-visible — 290.
         // phase30/S5: main-screen UX redesign (3 tabs, CABs, menu
         // collapse, About single page) — 291 / 3.1.0.
-        versionCode 292
-        versionName "3.2.0"
+        versionCode 293
+        versionName "3.2.1"
 
         compileOptions {
             sourceCompatibility JavaVersion.VERSION_1_8
@@ -306,6 +306,14 @@ dependencies {
     implementation 'androidx.viewpager:viewpager:1.0.0'
     implementation 'com.google.android.material:material:1.13.0'
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    // phase32 (settings modernisation): the PreferenceActivity->
+    // PreferenceFragmentCompat migration. 1.2.1 is the terminus of
+    // the line whose parents sit inside the resolved graph already
+    // (appcompat 1.7.1/fragment 1.8.9/recyclerview 1.3.2 all satisfy
+    // its POM floors; the 1.2.2+ line demands compileSdk 36). Its
+    // androidx.* transitives (interpolator etc.) are gate-exempt by
+    // the deps gate's built-in allow-rule.
+    implementation 'androidx.preference:preference:1.2.1'
 
     // phase10 Maven-ise (bit-identical to the former files() pin —
     // sha256 verified equal to the Central twin): metadata-extractor is

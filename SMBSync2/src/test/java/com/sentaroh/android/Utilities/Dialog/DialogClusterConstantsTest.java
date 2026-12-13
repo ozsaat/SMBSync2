@@ -32,13 +32,15 @@ import org.junit.Test;
  *   name; phase24's strip would strand renames).
  * - MessageDialogFragment/MessageDialogAppFragment/
  *   ProgressBarDialogFragment/
- *   PasswordInputDialogFragment/FileSelectDialogFragment/
+ *   FileSelectDialogFragment/
  *   CommonFileSelector: the Bundle ARGUMENT-KEY string table (the
  *   serial surface crossing configuration changes; the
  *   UPSTREAM TYPO "cacelTitleInit"/"cacelTitlePressed" is
  *   descriptor-frozen — the keys round-trip inside each class, but the
  *   names are pinned so a "cleanup" cannot silently fork them), and
  *   the WORKAROUND_FOR_BUG_19917_KEY saved-state key.
+ *   (phase32: PasswordInputDialogFragment DELETED — its rows went
+ *   with the class; see the note at the min-length row site.)
  * - FileSelectDialogFragment$/CommonFileSelector$
  *   SavedViewContentsValue: package-private inner-state FIELD-NAME
  *   surfaces via reflection (pins the MISSPELLED mainDailog* names —
@@ -46,10 +48,12 @@ import org.junit.Test;
  *   surface; a "fix" here would be a shape change riding the port).
  * - MessageDialogAppFragment: parent-class pin — it must keep the
  *   FRAMEWORK android.app.DialogFragment parent (its hosts are
- *   framework-FragmentManager activities: ActivitySettings extends
- *   PreferenceActivity, ShortcutAutoSync/ActivityIntentHandler call
- *   getFragmentManager()); reparenting to androidx in this port would
- *   change which host managers accept it (phase30/32 territory).
+ *   framework-FragmentManager activities: ShortcutAutoSync/
+ *   ActivityIntentHandler call getFragmentManager(); phase32 migrated
+ *   ActivitySettings off the framework PreferenceActivity, so it is no
+ *   longer a consumer of this fragment); reparenting to androidx in this
+ *   port would change which host managers accept it (phase30/32
+ *   territory).
  *
  * NOT JVM-pinnable and NOT asserted (device-gated, census rows):
  * Fragment lifecycle/dialog rendering/getArguments Bundle behaviour
@@ -245,19 +249,18 @@ public class DialogClusterConstantsTest {
         // keeps pinning that table.
     }
 
-    @Test
-    public void passwordInput_minLengthSurfaceIsFrozen() throws Exception {
-        Class<?> klass = Class.forName(
-                "com.sentaroh.android.Utilities.Dialog.PasswordInputDialogFragment");
-        assertEquals(true, hasMethod(klass, "newInstance", String.class,
-                int.class));
-        // private checkPassword(Button) — the length-threshold state
-        // machine (0 = non-empty+equal, >0 = >=min then equal)
-        Method m = klass.getDeclaredMethod("checkPassword",
-                android.widget.Button.class);
-        assertTrue(Modifier.isPrivate(m.getModifiers()));
-        assertEquals(void.class, m.getReturnType());
-    }
+    // phase32 (settings modernisation): PasswordInputDialogFragment is
+    // DELETED — the phase20 census boundary decision ("the class dies or
+    // revives at phase32 with the android.preference cluster") resolved
+    // to death: zero app call sites since the phase20 port, and the
+    // phase32 settings rewrite leaves none. Its oracle rows (the
+    // min-length surface, the min_length bundle literal, the
+    // WORKAROUND_FOR_BUG_19917_KEY member row) go with the class. The
+    // live password-input surfaces (SyncTaskUtil's export/import
+    // dialogs + ApplicationPasswordUtil's create/auth dialogs, all
+    // raw-Dialog password_input_dlg hosts) were never pinned by these
+    // rows (they are not fragments).
+    //
 
     // ---- saved-state / argument key constant pins (ldc-exact) ------------
 
@@ -269,7 +272,7 @@ public class DialogClusterConstantsTest {
         for (String cn : new String[] {
                 "MessageDialogFragment", "MessageDialogAppFragment",
                 "ProgressBarDialogFragment",
-                "PasswordInputDialogFragment", "FileSelectDialogFragment",
+                "FileSelectDialogFragment",
                 "CommonFileSelector" }) {
             Class<?> klass = Class.forName(
                     "com.sentaroh.android.Utilities.Dialog." + cn);
@@ -308,7 +311,6 @@ public class DialogClusterConstantsTest {
                 "negative" },
             { "ProgressBarDialogFragment.java", "cacelTitleInit",
                 "cacelTitlePressed" },
-            { "PasswordInputDialogFragment.java", "min_length" },
             { "FileSelectDialogFragment.java", "lurl", "ldir", "filename",
                 "title", "enableCreate", "fileOnly", "directoryOnly",
                 "includeRoot", "hideMp", "singleSelect",
@@ -333,12 +335,12 @@ public class DialogClusterConstantsTest {
                                 + key + "\\E" + ".*"));
             }
         }
-        // the 19917 workaround key: written in 7 files (the instance
-        // state holders), verbatim everywhere
+        // the 19917 workaround key: written in the surviving instance-
+        // state holders, verbatim everywhere (phase32: the
+        // PasswordInputDialogFragment member row went with its class)
         for (String cn : new String[] { "MessageDialogFragment.java",
                 "MessageDialogAppFragment.java",
                 "ProgressBarDialogFragment.java",
-                "PasswordInputDialogFragment.java",
                 "FileSelectDialogFragment.java",
                 "CommonFileSelector.java" }) {
             String src = new String(java.nio.file.Files.readAllBytes(
