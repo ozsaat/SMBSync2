@@ -125,6 +125,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
         super.onDestroy()
     }
 
+    override fun onStart() {
+        super.onStart()
+        // phase32-review: a back-stack pop restores this fragment WITHOUT
+        // re-running onCreatePreferences — without this re-assert the root
+        // screen kept the fold's action-bar title after BACK returned from
+        // the Advanced SMB Options sub-screen (device-proven: title node
+        // still read the fold title over the root list).
+        val rootKeyArg = arguments?.getString(ARG_ROOT_KEY)
+        if (rootKeyArg == SMB_ADVANCED_FOLD_KEY) {
+            requireActivity().setTitle(R.string.settings_smb_advanced_fold_title)
+        } else {
+            requireActivity().setTitle(R.string.settings_main_title)
+        }
+    }
+
     override fun onViewCreated(
         view: View,
         savedInstanceState: Bundle?,
@@ -646,6 +661,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 val isChecked = !(v as CheckedTextView).isChecked
                 v.isChecked = isChecked
                 write(isChecked)
+                // the toggle feeds the Security row's composite summary —
+                // refresh it live (legacy parity: the old panel relaunched
+                // through onActivityResult, which re-derived the summary)
+                updateSecurityRowSummary()
             }
         }
 
