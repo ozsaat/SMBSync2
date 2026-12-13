@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">所选任务不存在：</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">由于忽略了指定的同步任务，因此不会执行。</string>
         <string name="msgs_main_sync_test_mode_warnning">所选任务仅配置为测试。没有文件将被复制或删除。执行任务？</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">点击添加按钮创建新的同步任务。</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">使用右上角的菜单创建新的同步任务。</string>
         <string name="msgs_msg_cont_label_clear">清除消息</string>
         <string name="msgs_msg_cont_label_pinned_active">禁用自动滚动</string>
         <string name="msgs_msg_cont_label_pinned_inactive">启用自动滚动</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">其中一个启用的计划无效，无法执行。请禁用它并再次尝试。计划=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">其中一个已启用的计划由于其配置的设置而无法执行。Schedule=%1$s, Error=%2$s。</string>
         <string name="msgs_schedule_rename_schedule">重命名计划</string>
-        <string name="msgs_schedule_list_edit_no_schedule">按添加按钮创建新计划。</string>
+        <string name="msgs_schedule_list_edit_no_schedule">使用右上角的菜单创建新计划。</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">由于禁用了计划服务，因此不会执行计划任务。要启用计划服务，请点击此窗口右上角的日历图标。您还必须启用每个同步计划前面的切换开关才能执行。</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">执行选定的计划</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">执行所有启用的计划</string>

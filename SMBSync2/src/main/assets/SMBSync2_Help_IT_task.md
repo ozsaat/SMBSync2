@@ -1,6 +1,6 @@
 ### Modalità Test (non copia o cancella file)  
 
-Se spuntata, nessun file viene cancellato, copiato o sovrascritto. Non vengono apportate modifiche ai file sia sul target che sul master. Si prega di utilizzare la modalità Test per controllare i file che saranno cancellati/copiati/sostituiti durante la reale attività di sincronizzazione. Le operazioni eseguite sui file appariranno nella scheda Messaggi.   
+Se spuntata, nessun file viene cancellato, copiato o sovrascritto. Non vengono apportate modifiche ai file sia sul target che sul master. Si prega di utilizzare la modalità Test per controllare i file che saranno cancellati/copiati/sostituiti durante la reale attività di sincronizzazione. Le operazioni eseguite sui file appariranno nella scheda Cronologia (l'elenco dei messaggi è stato integrato lì; la vecchia scheda Messaggi è stata rimossa).   
 
 ### Auto sync  
 

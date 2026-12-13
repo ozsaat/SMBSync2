@@ -80,10 +80,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   stay mandatory); treat the classpath as fragile.
   Jetifier-era residues: `values/utilities_aar_exit_ids.xml` carries
   aar-R.txt-only id symbols the dead PasswordInputDialogFragment port
-  still compiles against (sweep at phase32);
-  `drawable/abc_ic_ab_back_mtrl_am_alpha.png` is the exfiltrated
-  last support-era res file (log_file_list_dlg.xml layouts read it;
-  sweep candidate at phase30's drawable cull).
+  still compiles against (sweep at phase32). The exfiltrated support-era
+  `abc_ic_ab_back_mtrl_am_alpha.png` was DELETED at phase30: both
+  `log_file_list_dlg.xml` layouts now read appcompat 1.7.1's VECTOR
+  `abc_ic_ab_back_material` — a PRIVATE (non-public.txt) appcompat
+  symbol, relied on deliberately (works today, lint 8.7.3 silent); a
+  future appcompat lift must re-check that symbol or vendor the vector.
 - **Locale parity**: 6 locales (en/fr/it/ja/ru/zh). English strings live in
   `values/en_string_resource.xml` (`values/strings.xml` is an empty
   upstream placeholder carrying no strings); each translated locale is
@@ -174,8 +176,10 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
   run silently). Notification channels are CREATE-IF-ABSENT (the
-  delete+recreate-every-launch wipe is gone). versionCode 290 /
-  versionName 3.0.0 (S5). Deferred surface debt (phase29-review docs
+  delete+recreate-every-launch wipe is gone). versionCode 291 /
+  versionName 3.1.0 (S5 — the phase30 UX release: 3 tabs, CABs, menu
+  collapse, About single page, kill-menu removal, screenshot/clipboard
+  hardening). Deferred surface debt (phase29-review docs
   lens, recorded): (1) the legacy RESTART PROMPT still appears on
   OS-change-with-`locale`-stripped surfaces (bg + relaunch offers
   Restart/Later; "Later" keeps live localisation — the in-app-change

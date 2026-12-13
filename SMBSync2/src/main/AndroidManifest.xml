@@ -152,7 +152,7 @@
              an explicit android:exported on EVERY intent-filter-carrying
              component. This is the known phase11 residue (AGENTS.md
              "Remaining debt: ActivityMain"); with targetSdk 31 the build
-             hard-errors without it.              MAIN/LAUNCHER => true. The
+             hard-errors without it. MAIN/LAUNCHER => true. The
              unfiltered activities (ActivitySettings/ActivityPasswordSettings)
              default exported=false WITHOUT the
              attribute, so they stay attribute-less by decision, as before.

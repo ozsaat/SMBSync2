@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">Выбранная задача не существует:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">Указанная синхронизирующая задача не будет выполняться, потому что она была проигнорирована.</string>
         <string name="msgs_main_sync_test_mode_warnning">Выбранная задача настроена только для теста. Никакие файлы не будут скопированы или удалены. Выполнить задачу?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Нажатие добавляет кнопку для создания новой синхронизирующей задачи.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Создайте новую задачу синхронизации через меню в правом верхнем углу.</string>
         <string name="msgs_msg_cont_label_clear">Очистить сообщения</string>
         <string name="msgs_msg_cont_label_pinned_active">Отключите автопрокрутку</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Включите автопрокрутку</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">Одна из включенных задач расписания недействительна и не может быть выполнена. Пожалуйста, отключите его и попробуйте еще раз. Расписание=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">Одна из включенных задач планирования не может быть выполнена, потому что ее настройки не позволяют этого. Задача =%1$s, Ошибка=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Переименовать расписание</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Нажмите кнопку Добавить, чтобы создать новое расписание.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Создайте новое расписание через меню в правом верхнем углу.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">Запланированные задачи не будут выполняться, так как служба планирования отключена. Чтобы включить службу планирования, нажмите значок календаря в правом верхнем углу этого окна. Также необходимо включить тумблер перед каждым планом синхронизации для его выполнения.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Выполнить выбранное расписание</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Выполнить все включенные расписания</string>

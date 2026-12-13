@@ -16,6 +16,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.WindowManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -534,6 +535,9 @@ public class CommonLogFileListDialogFragment
     private void getProblemDescription(String fp, final Button btn_send_password) {
         final Dialog dialog = new Dialog(this.getActivity());
         dialog.requestWindowFeature(1);
+        // phase30 credential-surface hardening: this dialog carries the
+        // log zip's password — no screenshots/recents thumbnails
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setContentView(R.layout.confirm_send_log_option_dlg);
         LinearLayout ll_dlg_view = (LinearLayout) dialog.findViewById(R.id.confirm_send_log_option_dlg_view);
         LinearLayout title_view = (LinearLayout) dialog.findViewById(R.id.confirm_send_log_option_dlg_title_view);

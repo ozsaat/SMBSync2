@@ -3399,20 +3399,23 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
                 int iid = item.getItemId();
+                // mutating actions gated on isUiEnabled(), mirroring the
+                // Tasks CAB (phase30-review security finding: the strip
+                // era hid the whole container while a sync ran)
                 if (iid == R.id.cab_sched_activate) {
-                    scheduleActionActivate();
+                    if (isUiEnabled()) scheduleActionActivate();
                     return true;
                 } else if (iid == R.id.cab_sched_inactivate) {
-                    scheduleActionInactivate();
+                    if (isUiEnabled()) scheduleActionInactivate();
                     return true;
                 } else if (iid == R.id.cab_sched_copy) {
-                    scheduleActionCopy();
+                    if (isUiEnabled()) scheduleActionCopy();
                     return true;
                 } else if (iid == R.id.cab_sched_rename) {
-                    scheduleActionRename();
+                    if (isUiEnabled()) scheduleActionRename();
                     return true;
                 } else if (iid == R.id.cab_sched_delete) {
-                    scheduleActionDelete();
+                    if (isUiEnabled()) scheduleActionDelete();
                     return true;
                 } else if (iid == R.id.cab_sched_select_all) {
                     scheduleActionSelectAll();
@@ -4080,8 +4083,14 @@ public class ActivityMain extends AppCompatActivity {
                         mode.finish();
                         return true;
                     case R.id.cab_history_delete:
+                        // NO eager mode.finish() here: onDestroyActionMode
+                        // clears all checkboxes, but the confirm dialog
+                        // resolves asynchronously and the positive
+                        // handler re-reads isChecked — finishing first
+                        // made delete a silent no-op (phase30-review
+                        // blocking finding, device-reproduced). The
+                        // positive handler exits the CAB itself.
                         if (isUiEnabled()) confirmDeleteHistory();
-                        mode.finish();
                         return true;
                     case R.id.cab_history_select_all:
                         setHistoryItemSelectAll();
@@ -4525,8 +4534,9 @@ public class ActivityMain extends AppCompatActivity {
 
     // Re-homes the strip-era up/down arrow handlers (single-selection
     // semantics preserved). The strip-era trailing visibility tweaks
-    // (hide arrow at list bounds) became CAB menu-item visibility in
-    // setSyncTaskContextButtonSelectMode.
+    // (hide arrow at list bounds) are DROPPED — the menu items stay
+    // visible and no-op at bounds (guards below); visibility rule is
+    // sel_cnt==1, set in setSyncTaskContextButtonSelectMode.
     private void taskActionMove(int direction) {
         for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
             SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
@@ -4737,9 +4747,13 @@ public class ActivityMain extends AppCompatActivity {
             mi = cab_menu.findItem(R.id.cab_task_delete);
             if (mi != null) mi.setVisible(any_selected);
             mi = cab_menu.findItem(R.id.cab_task_move_up);
-            if (mi != null) mi.setVisible(sel_cnt >= 1);
+            // sel_cnt == 1: strip-era rule — move acted on one item only;
+            // the bounds-hiding (first row hides Up etc.) is DROPPED, the
+            // action no-ops at bounds (taskActionMove's c_pos>0/last-pos
+            // guards remain)
+            if (mi != null) mi.setVisible(sel_cnt == 1);
             mi = cab_menu.findItem(R.id.cab_task_move_down);
-            if (mi != null) mi.setVisible(sel_cnt >= 1);
+            if (mi != null) mi.setVisible(sel_cnt == 1);
             mi = cab_menu.findItem(R.id.cab_task_unselect_all);
             if (mi != null) mi.setVisible(any_selected);
             mi = cab_menu.findItem(R.id.cab_task_select_all);
@@ -5019,6 +5033,10 @@ public class ActivityMain extends AppCompatActivity {
 
         if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
         else refreshHistoryCabTitle();
+
+        // phase30-review: the strip era hid the schedule container while
+        // a sync ran; the CAB equivalent is leaving it
+        if (mScheduleActionMode != null) exitScheduleCab();
 
         refreshOptionMenu();
     }

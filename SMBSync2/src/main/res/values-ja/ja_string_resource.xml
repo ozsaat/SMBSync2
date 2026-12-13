@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">選択されたタスクは存在しません。タスク=</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">指定された同期タスクは無視されたため実行されません。</string>
         <string name="msgs_main_sync_test_mode_warnning">選択された同期タスクにテストモードの同期タスクが含まれています。テストモードの同期タスクではファイルのコピーや削除が行われません。同期を開始しますか？</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">追加ボタンをタップして同期タスクを作成してください。</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">右上のメニューから同期タスクを作成してください。</string>
         <string name="msgs_msg_cont_label_clear">メッセージの消去</string>
         <string name="msgs_msg_cont_label_pinned_active">自動スクロールを有効にする</string>
         <string name="msgs_msg_cont_label_pinned_inactive">自動スクロールを無効にする</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">スケジュールにエラーがあるため実行できません、無効にしてください。 スケジュール=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">スケジュールにエラーがあるため実行できません。 スケジュール=%1$s, エラー=%2$s</string>
         <string name="msgs_schedule_rename_schedule">スケジュールの改名</string>
-        <string name="msgs_schedule_list_edit_no_schedule">追加ボタンを押してスケジュールを作成してください。</string>
+        <string name="msgs_schedule_list_edit_no_schedule">右上のメニューからスケジュールを作成してください。</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">スケジュールが無効になっているためスケジュール同期は実行されません。スケジュール同期を行うには画面上部のスケジュールアイコンをタップして有効にしてください。</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">選択されたスケジュールを実行する</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">全ての有効なスケジュールを実行する</string>

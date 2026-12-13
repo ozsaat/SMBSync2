@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">La tâche sélectionnée n\'existe pas:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">La tâche sélectionnée ne sera pas exécutée, car elle a été ignorée.</string>
         <string name="msgs_main_sync_test_mode_warnning">La tâche sélectionnée est configurée en mode Test. Aucun fichier ne sera copié ou effacé. Exécuter la tâche ?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Appuyer sur le bouton ajouter pour créer une nouvelle tâche.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Utilisez le menu en haut à droite pour créer une nouvelle tâche.</string>
         <string name="msgs_msg_cont_label_clear">Effacer le message</string>
         <string name="msgs_msg_cont_label_pinned_active">Désactiver l\'autodéfilement</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Activer l\'autodéfilement</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">Une des tâches de planification activées contient des erreurs et ne peut pas être exécutée. Merci de la désactiver et d\'essayer à nouveau. Tâche=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">Une des tâches de planification activées ne peut pas être exécutée, car ses paramètres ne le permettent pas. Tâche=%1$s, Erreur=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Renommer la planification</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Appuyer sur ajouter pour créer une nouvelle planification.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Utilisez le menu en haut à droite pour créer une nouvelle planification.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">Les tâches planifiées ne seront pas exécutées, car le service de planification est désactivé. Pour l\'activer, appuyer sur l\'icône du calendrier dans le coin supérieur droit de cet écran. Vous devez aussi activer l\'interrupteur en face de chacun des plans à exécuter.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Exécuter les planifications sélectionnées</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Exéuter toutes les plânification activées</string>

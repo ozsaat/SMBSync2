@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">Le task selezionate non esistono:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">Lo specifico sync task non verrà eseguita perchè è stata ignorata.</string>
         <string name="msgs_main_sync_test_mode_warnning">Le task selezionate sono configurate per solo test.  Nessun file verrà copiati o eliminato. Eseguire il task?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Premi sul bottone aggiungi per creare una nuova sync task.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Usa il menu in alto a destra per creare una nuova sync task.</string>
         <string name="msgs_msg_cont_label_clear">Pulisci messaggi</string>
         <string name="msgs_msg_cont_label_pinned_active">Disabilita auto-scroll</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Abilita auto-scroll</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">Una delle pianificazioni abilitate non è valida e non può essere eseguita. Per favore disabilitala e riprova. Pianificazione=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">Una delle pianificazioni selezionate non può essere eseguita a causa delle sue impostazioni configurate. Pianificazione=%1$s, Errore=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Rinomina pianificazione</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Premi sul bottone aggiungi per creare una nuova pianificazione.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Usa il menu in alto a destra per creare una nuova pianificazione.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">La task pianificata non verrà eseguita a causa il servizio di pianificazione è disabilitata. Per abilitare il servizio pianificazione, premi l\'icona calendario nell\'angolo superiore destro di questa finestra. Devi anche abilitare lo switch situato di fronte ad ogni pianificazione sync su esegui.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Esegui le pianificazioni selezionate</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Esegui tutti pianificazioni abilitate</string>

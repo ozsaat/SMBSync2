@@ -283,7 +283,7 @@
         <string name="msgs_main_sync_selected_task_not_found">Selected task does not exist:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">The specified sync task will not be executed because it was ignored.</string>
         <string name="msgs_main_sync_test_mode_warnning">Selected task is configured for test only.  No files will be copied or deleted.  Execute the task?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Press add button to create new sync task.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Use the menu at the top right to create a new sync task.</string>
         <string name="msgs_msg_cont_label_clear">Clear message</string>
         <string name="msgs_msg_cont_label_pinned_active">Disable auto-scroll</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Enable auto-scroll</string>
@@ -791,7 +791,7 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">One of the enabled schedules is invalid and cannot be executed. Please disable it and try again. Schedule=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">One of the enabled schedules cannot be executed because of its configured settings. Schedule=%1$s, Error=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Rename schedule</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Press add button to create new schedule.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Use the menu at the top right to create a new schedule.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">Scheduled tasks will not be executed because the scheduling service is disabled. To enable the scheduling service, tap the calendar icon in the top right corner of this window. You must  also enable the toggle switch in front of each sync plan to execute.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Execute the selected schedules</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Execute all enabled schedules</string>
