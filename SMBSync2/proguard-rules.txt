@@ -138,7 +138,7 @@
 # reflectively (framework classes are not renamed — these keeps pin the
 # reflecting code itself).
 -keep class com.sentaroh.android.SMBSync2.CommonUtilities { *; }
-# SyncTaskEditor.java:2595 getStorageVolumeUuidApi23/isStorageVolumeExists
+# SyncTaskEditor.java:2617/2623 getStorageVolumeUuidApi23/isStorageVolumeExists
 # Api23 — same hidden-API StorageVolume reflection family. Loosened forms
 # (method-name match, not exact signatures): an exact-signature rule silently unbinds
 # under any harmless signature tweak (R8 does not warn on unmatched

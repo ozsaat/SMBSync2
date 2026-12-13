@@ -248,6 +248,12 @@ public class ActivityMain extends AppCompatActivity {
         mGp.initJcifsOption(mContext);
         listSettingsOption();
 
+        // phase31-review: setContentView above inflated a fresh (GONE)
+        // editor overlay container — if a retained editor restored inside
+        // super.onCreate registered before the view existed, show it now
+        // (config-change relaunch survival; see reapplySyncTaskEditorHostState).
+        reapplySyncTaskEditorHostState();
+
         ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER_IF_NOT_SET);
         setSyncTaskContextButtonHide();
 
@@ -934,6 +940,14 @@ public class ActivityMain extends AppCompatActivity {
         if (isUiEnabled()) setUiEnabled();
         else setUiDisabled();
         vsa = null;
+
+        // phase31-review: setContentView re-created the editor overlay
+        // container — re-assert the host state a retained editor
+        // registered before the view existed (config-change relaunch:
+        // FragmentManager restores + onAttach fires inside
+        // super.onCreate, BEFORE setContentView — the original
+        // registration found a null container and could not show it).
+        reapplySyncTaskEditorHostState();
     }
 
     private ViewSaveArea saveViewContent() {
@@ -5090,6 +5104,29 @@ public class ActivityMain extends AppCompatActivity {
         if (container != null) container.setVisibility(View.VISIBLE);
         if (mActionBar != null) mActionBar.hide();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    /**
+     * Re-applies the CURRENT editor registration to freshly inflated
+     * views/windows. Needed whenever setContentView runs while a
+     * retained editor is open: the editor's onAttach (registration)
+     * can precede the view existing — a config-change relaunch
+     * restores the retained fragment inside super.onCreate, before
+     * setContentView inflates the GONE container. Without this, the
+     * editor stays invisible while the window is FLAG_SECURE-black
+     * (the registration set the flag but could not show the
+     * container). Idempotent — a no-op when no editor is registered
+     * or the container already shows it.
+     */
+    private void reapplySyncTaskEditorHostState() {
+        if (!isSyncTaskEditorOpen()) return;
+        View container = findViewById(R.id.sync_task_editor_container);
+        if (container != null && container.getVisibility() != View.VISIBLE) {
+            container.setVisibility(View.VISIBLE);
+        }
+        if (mActionBar != null) mActionBar.hide();
+        // FLAG_SECURE/out-flag ordering is already paired by
+        // opened/hidden; this path only runs for a live editor.
     }
 
     /**

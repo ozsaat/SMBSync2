@@ -448,7 +448,30 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   process-death-restored instance. `reloadScreen` (setContentView) is
   editor-unsafe: `onConfigurationChanged` defers it while the editor is
   open (`mReloadScreenDeferredByEditor`) and replays it on close — new
-  callers of reloadScreen must honour the same guard.
+  callers of reloadScreen must honour the same guard (the one legacy
+  unguarded caller, reloadSettingParms, is unreachable with the editor
+  open today; hoist the guard into reloadScreen when phase32 touches
+  that flow). CONFIG-RECREATION STRANDING (phase31-review): a retained
+  editor restored inside `super.onCreate` registers BEFORE
+  `setContentView` inflates the (GONE) container — registration found a
+  null container, leaving an invisible editor inside a FLAG_SECURE-black
+  window (deterministic, reproduced 4×; pre-dates the fix on the
+  baseline too). Two idempotent re-asserts close it:
+  `ActivityMain.reapplySyncTaskEditorHostState()` at the onCreate tail
+  AND the reloadScreen tail (shows the container + hides the action bar
+  for the CURRENT registration; FLAG_SECURE pairing stays owned by
+  opened/hidden), plus `SyncTaskEditor.onStart()` re-asserting
+  `syncTaskEditorOpened(this)` (with the terminate-guard early-return
+  preserved). Device-witnessed post-fix: density-storm mid-edit keeps
+  the editor visible + SECURE + back-quiet-exit, edit state retained.
+  Related PRE-EXISTING (at least phase30-vintage, NOT phase31): a
+  config-driven relaunch races SyncService's exit-clean teardown
+  (onDestroy → `killProcess` under `settingExitClean`, default true) —
+  the process can self-kill a few seconds after the relaunch with or
+  without the editor open (phase30 3.1.0 kills identically; "Exit
+  SMBSync2" is the signature in the message log). Legacy
+  exit-clean semantics; any retirement is a phase32+ service-flow
+  decision, not an editor-surface fix.
 - CAB async-confirm race class (phase30-review, test lens): a CAB action
   whose confirm dialog resolves asynchronously must NEVER call
   `mode.finish()` eagerly before the dialog resolves — onDestroyActionMode
@@ -470,6 +493,24 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   paths when the re-init account-mask setting is off —
   SyncTaskUtil.analyzeNtStatusCode consumers). Options: mask by default
   or FLAG_SECURE the credential-echo dialog family; do not ride phase31.
+- Recorded follow-ups (phase31-review build lens, phase32 touch-owners,
+  none blocking): (1) `syncTaskEditorHidden`'s teardown guards test
+  `isFinishing()` only — fold in `isChangingConfigurations()` so a
+  dying-on-config-change activity cannot replay the deferred reloadScreen
+  on itself (bounded waste today: per-instance fields prevent
+  cross-talk). (2) `edit_sync_task_dlg.xml`'s `tools:ignore` grew to
+  Overdraw,NestedWeights without the in-file rationale comment
+  main_screen.xml carries — add the one-liner next layout touch.
+  (3) The IME-state question (dialog-era SOFT_INPUT_STATE_ALWAYS_HIDDEN
+  was dropped with the dialog window) was device-verified GREEN at
+  phase31-review: the promoted editor opens with no view focused and
+  mInputShown=false — if a future change introduces an initially-focused
+  credential field, revisit. (4) phase31-review docs lens fixed the
+  phase30-stale body copy in the 6 `*_edit_sync_task_list.md` help files
+  (bottom-strip Add/Delete instructions → overflow-menu Create/CAB
+  Delete, per current menu_top/cab_sync_task); the other help files'
+  body copy still describes pre-phase30 strips and is a phase32
+  help-sweep item (2018-vintage unreferenced screenshots ditto).
 - Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
   only semantic consumer (ActivityNotification's MediaPlayer.setVolume)
   was deleted with the kill-process UX; channel-posted notifications

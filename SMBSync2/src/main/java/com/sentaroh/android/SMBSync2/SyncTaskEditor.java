@@ -238,7 +238,22 @@ public class SyncTaskEditor extends Fragment {
     final public void onStart() {
         super.onStart();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        if (mTerminateRequired) closeEditorScreen();
+        if (mTerminateRequired) {
+            closeEditorScreen();
+            return;
+        }
+        // phase31-review: belt-and-braces re-assert of the host
+        // registration. On a config-change relaunch the retained fragment
+        // is restored inside super.onCreate — onAttach registration CAN
+        // run there (and then finds a null container: registration
+        // semantics fine, visibility missed until the host tail reapply)
+        // and in some framings restoration completes without a fresh
+        // onAttach for the new activity at all. Re-asserting here makes
+        // onStart independent of which framing occurred; the host's
+        // reference guard no-ops when registration is already correct.
+        if (getActivity() instanceof ActivityMain) {
+            ((ActivityMain) getActivity()).syncTaskEditorOpened(this);
+        }
     }
 
     @Override
