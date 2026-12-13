@@ -176,10 +176,13 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
   run silently). Notification channels are CREATE-IF-ABSENT (the
-  delete+recreate-every-launch wipe is gone). versionCode 291 /
-  versionName 3.1.0 (S5 — the phase30 UX release: 3 tabs, CABs, menu
-  collapse, About single page, kill-menu removal, screenshot/clipboard
-  hardening). Phase30-review lens notes (recorded dispositions, none
+  delete+recreate-every-launch wipe is gone). versionCode 292 /
+  versionName 3.2.0 (S5 — phase31: the SyncTaskEditor dialog promoted
+  to a real full-screen Fragment — tablet-safe, adjustResize soft
+  input, host-window + nested-folder-dialog FLAG_SECURE on the SMB/ZIP
+  credential surfaces, layout-land/-large editor twins collapsed; the
+  phase30 UX release was 3.1.0/291: 3 tabs, CABs, menu collapse, About
+  single page, kill-menu removal, screenshot/clipboard hardening). Phase30-review lens notes (recorded dispositions, none
   blocking): the foreground sync-end sound/vibration now reaches the
   user only via the notification (post-notification channels own the
   semantics) — under denied POST_NOTIFICATIONS, disabled notifications
@@ -427,6 +430,25 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   the read-old/write-new dual-key shim (the legacy `..._startsu` value
   migrates across on read; the legacy key is never deleted) — oracle:
   `AppStartupPrefShimTest` (6 tests). No lingering IT gate flip.
+- Full-screen editor host seams (phase31, promotion invariants — do not
+  refactor casually): `SyncTaskEditor` is a plain `Fragment` hosted in
+  `main_screen.xml`'s `sync_task_editor_container` FrameLayout overlay.
+  Registration is REFERENCE-GUARDED on the host (`syncTaskEditorOpened`
+  no-ops when the slot is held by the same fragment; `syncTaskEditorHidden`
+  clears container/FLAG_SECURE/action-bar only for the CURRENT editor —
+  a replaced fragment must not steal the successor's slot, and no
+  counter exists: the reference IS the depth). Back presses are routed
+  from `ActivityMain.onKeyDown` through `onBackPressedByHost()` into the
+  same Cancel-button logic (nosave-confirm preserved); the nested folder
+  editors REMAIN Dialogs with their own window key-listeners +
+  FLAG_SECURE. `setRetainInstance(true)` is kept deliberately: it carries
+  edit state across a same-process activity recreation (system-locale or
+  density change mid-edit — `locale` was stripped from configChanges at
+  phase29), while the `mTerminateRequired` guard self-removes a
+  process-death-restored instance. `reloadScreen` (setContentView) is
+  editor-unsafe: `onConfigurationChanged` defers it while the editor is
+  open (`mReloadScreenDeferredByEditor`) and replays it on close — new
+  callers of reloadScreen must honour the same guard.
 - CAB async-confirm race class (phase30-review, test lens): a CAB action
   whose confirm dialog resolves asynchronously must NEVER call
   `mode.finish()` eagerly before the dialog resolves — onDestroyActionMode
@@ -442,6 +464,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   hidden during syncs (now: setUiDisabled exits its CAB), Task/History
   strips were only refreshed (now: their CABs stay open, items are
   isUiEnabled-gated).
+- Recorded follow-up (phase31 security lens, PRE-EXISTING, phase32
+  surface — not a regression of the promotion): SMB usernames can render
+  in UNSECURED common-message dialogs ("User=…" in browse/connect error
+  paths when the re-init account-mask setting is off —
+  SyncTaskUtil.analyzeNtStatusCode consumers). Options: mask by default
+  or FLAG_SECURE the credential-echo dialog family; do not ride phase31.
 - Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
   only semantic consumer (ActivityNotification's MediaPlayer.setVolume)
   was deleted with the kill-process UX; channel-posted notifications
@@ -455,12 +483,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   match the EN-oriented mapping under the new CAB wiring
   (msgs_msg_cont_label_pinned_active/inactive — JA alone was inverted;
   RU unselect-all mistranslation "Delete all" corrected).
-- phase30-review stranding notes (build lens, no action owed): the
-  lint baseline carries ~222 dead pins for phase30-deleted res files
-  (harmless — matched findings vanish; regenerate via
-  scripts/bootstrap-lint-baseline.sh at a deliberate drain point);
-  5 second-order orphan drawables (button_bg_color_selector_pressed/
-  unselected, tab_under_line_pressed/selected/unselected) outlived
-  their deleted referencers but carry pre-existing UnusedResources
-  pins — delete them in the phase31/32 res sweep when the editor/
-  settings layouts are touched, not as a lone change.
+- phase30-review stranding notes (build lens) — RESOLVED at phase31:
+  the 5 second-order orphan drawables (button_bg_color_selector_pressed/
+  unselected, tab_under_line_pressed/selected/unselected) outlived their
+  phase30-deleted referencers; the phase31 editor-layout sweep was their
+  routed trigger and they are DELETED (zero live references verified).
+  The lint baseline's dead-pin population GREW at phase31 (the ~222
+  phase30 pins plus new pins matching the 14 deleted layout-land/-large
+  editor twins) — harmless (matched findings vanish); regenerate via
+  scripts/bootstrap-lint-baseline.sh at a deliberate drain point.

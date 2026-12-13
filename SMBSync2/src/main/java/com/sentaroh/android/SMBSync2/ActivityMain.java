@@ -586,6 +586,13 @@ public class ActivityMain extends AppCompatActivity {
                             ", New language=", newConfig.locale.getLanguage());
         }
         if (Build.VERSION.SDK_INT<26) mActivity.getResources().updateConfiguration(newConfig, mActivity.getResources().getDisplayMetrics());
+        // phase31: while the promoted full-screen editor is open it owns
+        // the window; it re-binds its own views (reInitViewWidget) and the
+        // deferred reload runs when it closes.
+        if (isSyncTaskEditorOpen()) {
+            mReloadScreenDeferredByEditor = true;
+            return;
+        }
         reloadScreen(false);
     }
 
@@ -2145,6 +2152,13 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(2, "i", "main onKeyDown enterd, kc=" + keyCode);
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
+                // phase31: while the promoted full-screen editor is open it
+                // owns the back key (nosave-confirm flow, dialog-era parity
+                // — the old Dialog window intercepted KEYCODE_BACK itself).
+                if (isSyncTaskEditorOpen()) {
+                    mSyncTaskEditor.onBackPressedByHost();
+                    return true;
+                }
                 if (isUiEnabled()) {
                     terminateApplication();
                 } else {
@@ -5044,6 +5058,61 @@ public class ActivityMain extends AppCompatActivity {
 
     private boolean isUiEnabled() {
         return enableMainUi;
+    }
+
+    // ---------------------------------------------------------------
+    // phase31: host-side plumbing for the promoted full-screen
+    // SyncTaskEditor (was a DialogFragment owning its own window).
+    // ---------------------------------------------------------------
+
+    private SyncTaskEditor mSyncTaskEditor = null;
+    // phase31: an orientation/font change arrived while the editor was
+    // open — the main screen must still honour it once the editor closes.
+    private boolean mReloadScreenDeferredByEditor = false;
+
+    private boolean isSyncTaskEditorOpen() {
+        return mSyncTaskEditor != null && mSyncTaskEditor.isAdded();
+    }
+
+    /**
+     * Marks the editor fragment as open and shows the container overlay.
+     * Called from SyncTaskEditor.onAttach — the fragment notifies the
+     * host because the container visibility, the action bar and the
+     * window FLAG_SECURE are host-owned. Reference-guarded: exactly one
+     * editor can occupy the container, and a replaced fragment must not
+     * steal the successor's registration (no counter — the reference IS
+     * the depth).
+     */
+    public void syncTaskEditorOpened(SyncTaskEditor editor) {
+        if (mSyncTaskEditor == editor) return;
+        mSyncTaskEditor = editor;
+        View container = findViewById(R.id.sync_task_editor_container);
+        if (container != null) container.setVisibility(View.VISIBLE);
+        if (mActionBar != null) mActionBar.hide();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    /**
+     * Host-side unregister — from SyncTaskEditor.onDestroyView (OK, Cancel,
+     * terminate-guard, activity teardown). Uses the reference to drop only
+     * its OWN registration (a replaced fragment must not clear the NEW
+     * one's flags).
+     */
+    public void syncTaskEditorHidden(SyncTaskEditor editor) {
+        if (mSyncTaskEditor == editor) {
+            mSyncTaskEditor = null;
+            View container = findViewById(R.id.sync_task_editor_container);
+            if (container != null) container.setVisibility(View.GONE);
+            if (!isFinishing()) {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+            if (mActionBar != null && !isFinishing()) mActionBar.show();
+            if (!isFinishing()) refreshOptionMenu();
+            if (mReloadScreenDeferredByEditor && !isFinishing()) {
+                mReloadScreenDeferredByEditor = false;
+                reloadScreen(false);
+            }
+        }
     }
 
     final public void refreshOptionMenu() {

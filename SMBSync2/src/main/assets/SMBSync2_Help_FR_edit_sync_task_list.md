@@ -9,5 +9,5 @@ Appuyez sur la case à cocher ou le nom de la liste de tâches pour le sélectio
 Appuyez sur l'icône d'ajout en bas à gauche de l'écran.  
 
 ### Manuels  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_Desc_EN.htm)  
+[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
+[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

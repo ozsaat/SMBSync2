@@ -38,7 +38,6 @@ import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.preference.PreferenceManager;
 import com.google.android.material.textfield.TextInputLayout;
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -116,10 +115,14 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_FILE_TYPE_VIDEO;
 import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PREFIX_V1;
 import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PREFIX_V2;
 
-public class SyncTaskEditor extends DialogFragment {
+public class SyncTaskEditor extends Fragment {
     private final static String SUB_APPLICATION_TAG = "SyncTask ";
 
-    private Dialog mDialog = null;
+    private View mEditorView = null;
+    // phase31: still names the "not shown through showDialog()" guard the
+    // DialogFragment carried — a fragment restored by the system after
+    // process death arrives with no edit state, so it terminates itself
+    // exactly like the dialog-era `if (mTerminateRequired) dismiss()` path.
     private boolean mTerminateRequired = true;
     private Context mContext = null;
     private SyncTaskEditor mFragment = null;
@@ -127,8 +130,6 @@ public class SyncTaskEditor extends DialogFragment {
     private SyncTaskUtil mTaskUtil = null;
     private CommonUtilities mUtil = null;
     private CommonDialog mCommonDlg = null;
-
-    private FragmentManager mFragMgr = null;
 
     public static SyncTaskEditor newInstance() {
         SyncTaskEditor frag = new SyncTaskEditor();
@@ -161,31 +162,46 @@ public class SyncTaskEditor extends DialogFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        View view = super.onCreateView(inflater, container, savedInstanceState);
-        CommonDialog.setDlgBoxSizeLimit(mDialog, true);
+        // phase31: dialog promoted to a full-screen editor — inflate the
+        // screen layout directly instead of hosting it in a Dialog window.
+        if (mTerminateRequired) {
+            // Restored with no edit state (process death) — self-remove;
+            // mirrors the dialog-era early-dismiss guard.
+            mEditorView = new View(getActivity());
+            return mEditorView;
+        }
+        mEditorView = inflater.inflate(R.layout.edit_sync_task_dlg, container, false);
         setHasOptionsMenu(true);//force refresh options menu state (needed to update Top Sync button Toast info message when changing task from Manual to Auto)
-        return view;
+        initViewWidget();
+        editSyncTask(mOpType, mCurrentSyncTaskItem);
+        return mEditorView;
+    }
+
+    @Override
+    public void onDestroyView() {
+        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+        // phase31: unregister from the host (container visibility,
+        // FLAG_SECURE, pending screen reload) on every path that tears the
+        // editor view down — OK, Cancel, terminate-guard, activity teardown.
+        notifyHostEditorHidden();
+        mEditorView = null;
+        super.onDestroyView();
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // phase31: kept from the dialog era — retains the edit state
+        // (mOpType/mCurrentSyncTaskItem/SyncTaskItem fields) across a
+        // same-process activity recreation (system-locale or density
+        // change mid-edit); the terminate-guard below still covers
+        // process-death restoration.
         setRetainInstance(true);
         if (mContext == null) mContext = this.getActivity();
         mFragment = this;
-        mFragMgr = this.getFragmentManager();
         if (mUtil == null) mUtil = new CommonUtilities(mContext, "SyncTaskEditor", mGp, getFragmentManager());
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         mCommonDlg = new CommonDialog(mContext, getActivity().getSupportFragmentManager());
-        if (mTerminateRequired) {
-            this.dismiss();
-        }
-    }
-
-    @Override
-    final public void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
     }
 
     @Override
@@ -195,66 +211,40 @@ public class SyncTaskEditor extends DialogFragment {
         mGp=GlobalWorkArea.getGlobalParameters(mContext);
         if (mUtil == null) mUtil = new CommonUtilities(mContext, "SyncTaskEditor", mGp, getFragmentManager());
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+        // phase31: register with the host (overlay container visibility,
+        // action bar hide, window FLAG_SECURE). onAttach — not
+        // showDialog — is the earliest point getActivity() exists; the
+        // host's reference guard makes the re-attach registration a no-op
+        // if this fragment already holds the slot.
+        if (!mTerminateRequired && getActivity() instanceof ActivityMain) {
+            ((ActivityMain) getActivity()).syncTaskEditorOpened(this);
+        }
     }
 
     @Override
     final public void onDetach() {
         super.onDetach();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+        notifyHostEditorHidden();
+    }
+
+    private void notifyHostEditorHidden() {
+        if (getActivity() instanceof ActivityMain) {
+            ((ActivityMain) getActivity()).syncTaskEditorHidden(this);
+        }
     }
 
     @Override
     final public void onStart() {
-        CommonDialog.setDlgBoxSizeLimit(mDialog, true);
         super.onStart();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        if (mTerminateRequired) mDialog.cancel();
+        if (mTerminateRequired) closeEditorScreen();
     }
 
     @Override
     final public void onStop() {
         super.onStop();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-    }
-
-    @Override
-    public void onDestroyView() {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        if (getDialog() != null && getRetainInstance())
-            getDialog().setDismissMessage(null);
-        super.onDestroyView();
-    }
-
-    @Override
-    public void onCancel(DialogInterface di) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        if (!mTerminateRequired) {
-            final Button btnCancel = (Button) mDialog.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
-            btnCancel.performClick();
-        }
-        mFragment.dismiss();
-        super.onCancel(di);
-    }
-
-    @Override
-    public void onDismiss(DialogInterface di) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        super.onDismiss(di);
-    }
-
-    @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-
-        mDialog = new Dialog(getActivity(), mGp.applicationTheme);
-        mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        mDialog.setCanceledOnTouchOutside(false);
-        mDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        if (!mTerminateRequired) {
-            initViewWidget();
-            editSyncTask(mOpType, mCurrentSyncTaskItem);
-        }
-        return mDialog;
     }
 
     class SavedViewContents {
@@ -323,81 +313,81 @@ public class SyncTaskEditor extends DialogFragment {
     private SavedViewContents saveViewContents() {
         SavedViewContents sv = new SavedViewContents();
 
-        final EditText et_sync_main_task_name = (EditText) mDialog.findViewById(R.id.edit_sync_task_task_name);
-        final CheckedTextView ctv_auto = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_ctv_auto);
-        final Spinner spinnerSyncOption = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
+        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
+        final Spinner spinnerSyncOption = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
 
-		final Button swap_master_target = (Button)mDialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-//		final Button master_folder_edit_btn=(Button) mDialog.findViewById(R.id.edit_sync_task_edit_master_btn);
-        final Button master_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-//		final Button target_folder_edit_btn=(Button) mDialog.findViewById(R.id.edit_sync_task_edit_target_btn);
-        final Button target_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_target_folder_info_btn);
+        final Button swap_master_target = (Button)mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
+//  final Button master_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_master_btn);
+        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
+//  final Button target_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_target_btn);
+        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
 
-        final Button sync_task_edit_btn_ok = (Button) mDialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
+        final Button sync_task_edit_btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
 
-        final Button dir_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
+        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
+        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
 
-        final CheckedTextView ctvTestMode = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
+        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
 
-        final CheckedTextView ct_specific_file_type = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_specific);
-//        final LinearLayout ll_specific_file_type_view = (LinearLayout) mDialog.findViewById(R.id.sync_filter_file_type_detail_view);
-        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_video);
+        final CheckedTextView ct_specific_file_type = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
+//        final LinearLayout ll_specific_file_type_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
+        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
+        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
+        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
 
-        final CheckedTextView ct_specific_directory = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_sub_directory_specific);
-//        final LinearLayout ll_specific_directory_view = (LinearLayout) mDialog.findViewById(R.id.sync_filter_sub_directory_detail_view);
+        final CheckedTextView ct_specific_directory = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
+//        final LinearLayout ll_specific_directory_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
 
         final CheckedTextView ctv_task_sync_when_cahrging =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        final Spinner spinnerSyncWifiStatus = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
+        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
+        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
+        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
         final CheckedTextView ctv_task_skip_if_ssid_invalid =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
         final CheckedTextView ctv_sync_allow_global_ip_addr =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctvRetry = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
+        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
+        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
+        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
+        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
+        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
+        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
+        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
+        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
+        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
+        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
         final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
+        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
+        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
+        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
+        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
+        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
+        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
         final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
         final CheckedTextView ctv_ignore_dst_difference =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
         final Spinner spinnerSyncDstOffsetValue =
-                (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
+                (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
         final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
         final CheckedTextView ctv_sync_remove_master_if_empty =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
 
-        final Spinner sp_file_size_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
+        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
+        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
+        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
 
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mDialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
 
-        final Spinner sp_file_date_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_date_value);
+        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
+        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
 
         sv.sync_task_edit_ok_button_enabled =sync_task_edit_btn_ok.isEnabled();
         sv.sync_task_swap_mater_target_button_enabled=swap_master_target.isEnabled();
@@ -477,83 +467,83 @@ public class SyncTaskEditor extends DialogFragment {
     }
 
     private void restoreViewContents(final SavedViewContents sv) {
-        final EditText et_sync_main_task_name = (EditText) mDialog.findViewById(R.id.edit_sync_task_task_name);
-        final CheckedTextView ctv_auto = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_ctv_auto);
-        final Spinner spinnerSyncOption = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
+        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
+        final Spinner spinnerSyncOption = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
 
-		final Button swap_master_target = (Button)mDialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-//		final Button master_folder_edit_btn=(Button) mDialog.findViewById(R.id.edit_sync_task_edit_master_btn);
-        final Button master_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-//		final Button target_folder_edit_btn=(Button) mDialog.findViewById(R.id.edit_sync_task_edit_target_btn);
-        final Button target_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_target_folder_info_btn);
+        final Button swap_master_target = (Button)mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
+//  final Button master_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_master_btn);
+        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
+//  final Button target_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_target_btn);
+        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
 
-        final Button btn_ok = (Button) mDialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
+        final Button btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
 
-        final Button dir_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
+        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
+        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
 
-        final LinearLayout ll_special_option_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_special_option_view);
+        final LinearLayout ll_special_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_special_option_view);
 
-        final CheckedTextView ctvTestMode = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
+        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
 
-        final CheckedTextView ct_specific_file_type = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_specific);
-        final LinearLayout ll_specific_file_type_view = (LinearLayout) mDialog.findViewById(R.id.sync_filter_file_type_detail_view);
-        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_video);
+        final CheckedTextView ct_specific_file_type = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
+        final LinearLayout ll_specific_file_type_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
+        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
+        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
+        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
 
-        final CheckedTextView ct_specific_directory = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_sub_directory_specific);
-        final LinearLayout ll_specific_directory_view = (LinearLayout) mDialog.findViewById(R.id.sync_filter_sub_directory_detail_view);
+        final CheckedTextView ct_specific_directory = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
+        final LinearLayout ll_specific_directory_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
 
         final CheckedTextView ctv_task_sync_when_cahrging =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        final Spinner spinnerSyncWifiStatus = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
+        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
+        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
+        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
         final CheckedTextView ctv_task_skip_if_ssid_invalid =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
         final CheckedTextView ctv_sync_allow_global_ip_addr =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctvRetry = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
+        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
+        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
+        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
+        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
+        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
+        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
+        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
+        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
+        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
+        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
         final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
+        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
+        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
+        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
+        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
+        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
+        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
         final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
         final CheckedTextView ctv_ignore_dst_difference =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
         final Spinner spinnerSyncDstOffsetValue =
-                (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
+                (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
         final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
         final CheckedTextView ctv_sync_remove_master_if_empty =
-                (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
+                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
 
-        final Spinner sp_file_size_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
+        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
+        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
+        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
 
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mDialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
 
-        final Spinner sp_file_date_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_date_value);
+        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
+        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
 
         Handler hndl1 = new Handler();
         hndl1.postDelayed(new Runnable() {
@@ -674,7 +664,6 @@ public class SyncTaskEditor extends DialogFragment {
             initViewWidget();
             restoreViewContents(sv);
             restoreEditSyncFolderContents();
-            CommonDialog.setDlgBoxSizeLimit(mDialog, true);
         }
     }
 
@@ -730,9 +719,35 @@ public class SyncTaskEditor extends DialogFragment {
 //    	mCommonDlg=cd;
         mNotifyComplete = ntfy;
         FragmentTransaction ft = fm.beginTransaction();
-        ft.add(frag, null);
+        // phase31: full-screen editor — takes over the dedicated host
+        // container overlaying the tab screen; the host hides the action
+        // bar and secures the window while it is open.
+        ft.replace(R.id.sync_task_editor_container, frag);
         ft.commitAllowingStateLoss();
 //	    show(fm,APPLICATION_TAG);
+    }
+
+    // phase31: replaces DialogFragment.dismiss/dismissAllowingStateLoss —
+    // the promoted screen closes by removing itself from the host
+    // container. Called only from the OK/Cancel completion paths, after
+    // the notify decision has been made (semantics unchanged).
+    private void closeEditorScreen() {
+        // Resolve the CURRENT host's FragmentManager at call time — a
+        // cached one can be stale across activity recreation.
+        FragmentManager fm = getFragmentManager();
+        if (fm == null) return;
+        FragmentTransaction ft = fm.beginTransaction();
+        ft.remove(this);
+        ft.commitAllowingStateLoss();
+    }
+
+    // phase31: back-key hook routed from ActivityMain (the promoted screen
+    // has no dialog window to intercept KEYCODE_BACK). Triggers exactly
+    // the same Cancel-button logic (nosave-confirm when edits exist).
+    public void onBackPressedByHost() {
+        if (mEditorView == null || mTerminateRequired) return;
+        final Button btnCancel = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
+        btnCancel.performClick();
     }
 
     private void setDialogMsg(final TextView tv, final String msg) {
@@ -2080,6 +2095,10 @@ public class SyncTaskEditor extends DialogFragment {
             mEditFolderNotify=ntfy;
             t_dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             t_dialog.setCanceledOnTouchOutside(false);
+            // phase31: SMB account/password and ZIP password fields live in
+            // this dialog; block screenshots/recents preview (deferred from
+            // phase30 to the editor-promotion phase).
+            t_dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             t_dialog.setContentView(R.layout.edit_sync_folder_dlg);
         }
         final Dialog dialog = t_dialog;
@@ -2095,7 +2114,7 @@ public class SyncTaskEditor extends DialogFragment {
 
         final TextView dlg_msg = (TextView) dialog.findViewById(R.id.edit_sync_folder_dlg_msg);
 
-        final Spinner spinnerSyncType = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
 
         final Spinner sp_sync_folder_type = (Spinner) dialog.findViewById(R.id.edit_sync_folder_dlg_folder_type);
  //       setSpinnerSyncFolderType(sti, sp_sync_folder_type, sfev.folder_type, sfev.folder_master);
@@ -3044,8 +3063,8 @@ public class SyncTaskEditor extends DialogFragment {
 //        dialog.show();
 //    }
 
-    private void invokeEditDirFilterDlg(final Dialog dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+    private void invokeEditDirFilterDlg(final View dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
         final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
         final TextView dlg_dir_filter = (TextView) dialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
         NotifyEvent ntfy = new NotifyEvent(mContext);
@@ -3054,7 +3073,7 @@ public class SyncTaskEditor extends DialogFragment {
             @Override
             public void positiveResponse(Context c, Object[] o) {
                 dlg_dir_filter.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -3066,9 +3085,9 @@ public class SyncTaskEditor extends DialogFragment {
 
     }
 
-    private void invokeEditFileFilterDlg(Dialog dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
+    private void invokeEditFileFilterDlg(View dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
         final TextView dlg_file_filter = (TextView) dialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
         final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
         NotifyEvent ntfy = new NotifyEvent(mContext);
         //Listen setRemoteShare response
@@ -3077,7 +3096,7 @@ public class SyncTaskEditor extends DialogFragment {
             public void positiveResponse(Context arg0, Object[] arg1) {
                 dlg_file_filter.setText(buildFileFilterInfo(n_sti.getFileFilter()));
 //				Log.v("","siz="+n_sti.getFileFilter().size());
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -3343,7 +3362,7 @@ public class SyncTaskEditor extends DialogFragment {
     }
 
     private void setSpinnerSyncFolderType(SyncTaskItem sti, Spinner spinner, String cv, boolean master) {
-        final Spinner spinnerSyncType = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
         CommonUtilities.setSpinnerBackground(mContext, spinner, mGp.isScreenThemeIsLight());
         final CustomSpinnerAdapter adapter =
                 new CustomSpinnerAdapter(mContext, android.R.layout.simple_spinner_item);
@@ -3407,7 +3426,7 @@ public class SyncTaskEditor extends DialogFragment {
     }
 
     private void setSpinnerSyncFolderTypeWithUsb(SyncTaskItem sti, Spinner spinner, String cv, boolean master) {
-        final Spinner spinnerSyncType = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
         CommonUtilities.setSpinnerBackground(mContext, spinner, mGp.isScreenThemeIsLight());
         final CustomSpinnerAdapter adapter =
                 new CustomSpinnerAdapter(mContext, android.R.layout.simple_spinner_item);
@@ -3496,7 +3515,7 @@ public class SyncTaskEditor extends DialogFragment {
         spinnerSyncOption.setPrompt(mContext.getString(R.string.msgs_main_sync_profile_dlg_syncopt_prompt));
         spinnerSyncOption.setAdapter(adapterSyncOption);
 
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
 //        if (ctvEnsureTargetExactMirror.isChecked()) adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror_image));
 //        else adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror));
         adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror));
@@ -3684,37 +3703,38 @@ public class SyncTaskEditor extends DialogFragment {
         mGp.safMgr.loadSafFile();
 
         // カスタムダイアログの生成
-        mDialog.setContentView(R.layout.edit_sync_task_dlg);
+        // phase31: the screen layout was already inflated in
+        // onCreateView; editSyncTask only binds values/listeners to it.
 
-        LinearLayout ll_dlg_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_dlg_view);
+        LinearLayout ll_dlg_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_dlg_view);
 //        ll_dlg_view.setBackgroundColor(mGp.themeColorList.title_background_color);
 
-        final LinearLayout title_view = (LinearLayout) mDialog.findViewById(R.id.edit_profile_sync_title_view);
+        final LinearLayout title_view = (LinearLayout) mEditorView.findViewById(R.id.edit_profile_sync_title_view);
         title_view.setBackgroundColor(mGp.themeColorList.title_background_color);
-        final TextView dlg_title = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title);
+        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
         dlg_title.setTextColor(mGp.themeColorList.title_text_color);
 //        dlg_title.setBackgroundColor(mGp.themeColorList.title_background_color);
 
-        final TextView dlg_title_sub = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title_sub);
+        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
         dlg_title_sub.setTextColor(mGp.themeColorList.title_text_color);
 //        dlg_title_sub.setBackgroundColor(mGp.themeColorList.title_background_color);
 
-        final TextView dlg_msg = (TextView) mDialog.findViewById(R.id.edit_sync_task_msg);
+        final TextView dlg_msg = (TextView) mEditorView.findViewById(R.id.edit_sync_task_msg);
         dlg_msg.setTextColor(mGp.themeColorList.text_color_error);
         dlg_msg.setVisibility(TextView.GONE);
 
-        final Button btn_ok = (Button) mDialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
+        final Button btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
         CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
 
-        final Button swap_master_target = (Button) mDialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-        final Button master_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-        final ImageView master_folder_icon = (ImageView) mDialog.findViewById(R.id.edit_sync_task_master_folder_info_icon);
+        final Button swap_master_target = (Button) mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
+        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
+        final ImageView master_folder_icon = (ImageView) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_icon);
 //        master_folder_icon.bringToFront();
-        final Button target_folder_info = (Button) mDialog.findViewById(R.id.edit_sync_task_target_folder_info_btn);
-        final ImageView target_folder_icon = (ImageView) mDialog.findViewById(R.id.edit_sync_task_target_folder_info_icon);
+        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
+        final ImageView target_folder_icon = (ImageView) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_icon);
 //        target_folder_icon.bringToFront();
 
-        final EditText et_sync_main_task_name = (EditText) mDialog.findViewById(R.id.edit_sync_task_task_name);
+        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
         if (type.equals("EDIT")) {
             et_sync_main_task_name.setTextColor(Color.LTGRAY);
             et_sync_main_task_name.setText(n_sti.getSyncTaskName());
@@ -3732,12 +3752,12 @@ public class SyncTaskEditor extends DialogFragment {
             dlg_title_sub.setVisibility(TextView.GONE);
             n_sti.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);
         }
-        final CheckedTextView ctv_auto = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_ctv_auto);
+        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
         CommonUtilities.setCheckedTextView(ctv_auto);
         ctv_auto.setChecked(n_sti.isSyncTaskAuto());
         setCtvListenerForEditSyncTask(ctv_auto, type, n_sti, dlg_msg);
 
-        final Spinner spinnerSyncType = (Spinner) mDialog.findViewById(R.id.edit_sync_task_sync_type);
+        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
         setSpinnerSyncTaskType(spinnerSyncType, n_sti);
         spinnerSyncType.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
@@ -3753,34 +3773,34 @@ public class SyncTaskEditor extends DialogFragment {
                     }
 
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-        final LinearLayout ll_wifi_condition_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_wifi_condition_view);
-        final LinearLayout ll_wifi_wl_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_wl_view);
-//        final LinearLayout ll_wifi_wl_ap_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ap_list_view);
-        final LinearLayout ll_wifi_wl_address_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_address_list_view);
-//        final Button edit_wifi_ap_list = (Button) mDialog.findViewById(R.id.edit_sync_task_option_btn_edit_ap_white_list);
-        final Button edit_wifi_addr_list = (Button) mDialog.findViewById(R.id.edit_sync_task_option_btn_edit_address_white_list);
+        final LinearLayout ll_wifi_condition_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_wifi_condition_view);
+        final LinearLayout ll_wifi_wl_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_wl_view);
+//        final LinearLayout ll_wifi_wl_ap_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_view);
+        final LinearLayout ll_wifi_wl_address_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_address_list_view);
+//        final Button edit_wifi_ap_list = (Button) mEditorView.findViewById(R.id.edit_sync_task_option_btn_edit_ap_white_list);
+        final Button edit_wifi_addr_list = (Button) mEditorView.findViewById(R.id.edit_sync_task_option_btn_edit_address_white_list);
 //        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAccessPointWhiteList(), edit_wifi_ap_list);
         setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAddressWhiteList(), edit_wifi_addr_list);
-        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
+        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
         ctv_sync_allow_global_ip_addr.setChecked(n_sti.isSyncOptionSyncAllowGlobalIpAddress());
         setCtvListenerForEditSyncTask(ctv_sync_allow_global_ip_addr, type, n_sti, dlg_msg);
-        final CheckedTextView ctv_task_skip_if_ssid_invalid = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
+        final CheckedTextView ctv_task_skip_if_ssid_invalid = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
         ctv_task_skip_if_ssid_invalid.setChecked(n_sti.isSyncOptionTaskSkipIfConnectAnotherWifiSsid());
         setCtvListenerForEditSyncTask(ctv_task_skip_if_ssid_invalid, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctv_task_sync_when_cahrging = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
+        final CheckedTextView ctv_task_sync_when_cahrging = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
 //        CommonUtilities.setCheckedTextView(ctv_task_sync_when_cahrging);
         ctv_task_sync_when_cahrging.setChecked(n_sti.isSyncOptionSyncWhenCharging());
         setCtvListenerForEditSyncTask(ctv_task_sync_when_cahrging, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
+        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
         ctv_never_overwrite_target_file_newer_than_the_master_file.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3794,40 +3814,40 @@ public class SyncTaskEditor extends DialogFragment {
                             mContext.getString(R.string.msgs_common_dialog_cancel),
                             null );
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctv_never_overwrite_target_file_newer_than_the_master_file.setChecked(n_sti.isSyncOptionNeverOverwriteTargetFileIfItIsNewerThanTheMasterFile());
         //setCtvListenerForEditSyncTask(ctv_never_overwrite_target_file_newer_than_the_master_file, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
+        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
         ctv_ignore_dst_difference.setChecked(n_sti.isSyncOptionIgnoreDstDifference());
 
-        final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
+        final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
         ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.setChecked(n_sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters());
         setCtvListenerForEditSyncTask(ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
+        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
         ctv_sync_remove_master_if_empty.setChecked(n_sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty());
         setCtvListenerForEditSyncTask(ctv_sync_remove_master_if_empty, type, n_sti, dlg_msg);
 
-        final LinearLayout ll_advanced_network_option_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_advanced_network_option_view);
-        final CheckedTextView ctvRetry = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
+        final LinearLayout ll_advanced_network_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_advanced_network_option_view);
+        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
         CommonUtilities.setCheckedTextView(ctvRetry);
         if (n_sti.getSyncOptionRetryCount().equals("0")) ctvRetry.setChecked(false);
         else ctvRetry.setChecked(true);
         setCtvListenerForEditSyncTask(ctvRetry, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
+        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
         CommonUtilities.setCheckedTextView(ctvSyncUseRemoteSmallIoArea);
         ctvSyncUseRemoteSmallIoArea.setChecked(n_sti.isSyncOptionUseSmallIoBuffer());
         setCtvListenerForEditSyncTask(ctvSyncUseRemoteSmallIoArea, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
+        final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
         ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write.setChecked(n_sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite());
         setCtvListenerForEditSyncTask(ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write, type, n_sti, dlg_msg);
 
-        final Spinner spinnerSyncWifiStatus = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
+        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
         setSpinnerSyncTaskWifiOption(spinnerSyncWifiStatus, n_sti.getSyncOptionWifiStatusOption());
 
         if ((n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) || n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) &&
@@ -3871,7 +3891,7 @@ public class SyncTaskEditor extends DialogFragment {
 //                    ll_wifi_wl_ap_view.setVisibility(Button.GONE);
                     ll_wifi_wl_address_view.setVisibility(Button.VISIBLE);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -3879,29 +3899,29 @@ public class SyncTaskEditor extends DialogFragment {
             }
         });
 
-        setSyncTaskFieldHelpListener(mDialog, n_sti);
+        setSyncTaskFieldHelpListener(mEditorView, n_sti);
 
         master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
         master_folder_info.requestLayout();
         target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
         target_folder_info.requestLayout();
 
-        final Spinner sp_file_size_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_size_value);
-        final TextInputLayout et_file_size_value_view=(TextInputLayout)mDialog.findViewById(R.id.sync_filter_file_size_value_view);
+        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
+        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
+        final TextInputLayout et_file_size_value_view=(TextInputLayout)mEditorView.findViewById(R.id.sync_filter_file_size_value_view);
         et_file_size_value.setText(n_sti.getSyncFilterFileSizeValue());
-        final Spinner sp_file_size_unit=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
+        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
         setSpinnerSyncTaskFileSizeTypeFilter(sp_file_size_type, n_sti.getSyncFilterFileSizeType());
         setSpinnerSyncTaskFileSizeUnitFilter(sp_file_size_unit, n_sti.getSyncFilterFileSizeUnit());
-        final Spinner sp_file_date_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_date_value);
-        final TextInputLayout et_file_date_value_view=(TextInputLayout)mDialog.findViewById(R.id.sync_filter_file_date_value_view);
+        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
+        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
+        final TextInputLayout et_file_date_value_view=(TextInputLayout)mEditorView.findViewById(R.id.sync_filter_file_date_value_view);
         et_file_date_value.setText(n_sti.getSyncFilterFileDateValue());
         setSpinnerSyncTaskFileDateTypeFilter(sp_file_date_type, n_sti.getSyncFilterFileDateType());
 
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mDialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
+        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
 
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
         et_ignore_file_name_length_value.setText(String.valueOf(n_sti.getSyncOptionMaxFileNameLength()));
         et_ignore_file_name_length_value.addTextChangedListener(new TextWatcher() {
             @Override
@@ -3912,7 +3932,7 @@ public class SyncTaskEditor extends DialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
@@ -3926,17 +3946,17 @@ public class SyncTaskEditor extends DialogFragment {
         boolean is_all_sub_dir = false;
         if (n_sti.getDirFilter().size() == 0) is_all_sub_dir = true;
 
-        final Button dir_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mDialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
-//		final TextView dlg_file_filter=(TextView) mDialog.findViewById(R.id.sync_filter_summary_file_filter);
+        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
+        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
+//  final TextView dlg_file_filter=(TextView) mEditorView.findViewById(R.id.sync_filter_summary_file_filter);
         file_filter_btn.setText(buildFileFilterInfo(n_sti.getFileFilter()));
-//		final TextView dlg_dir_filter=(TextView) mDialog.findViewById(R.id.sync_filter_summary_dir_filter);
+//  final TextView dlg_dir_filter=(TextView) mEditorView.findViewById(R.id.sync_filter_summary_dir_filter);
         dir_filter_btn.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
 
-        final LinearLayout ll_file_filter_detail = (LinearLayout) mDialog.findViewById(R.id.sync_filter_file_type_detail_view);
-        final LinearLayout ll_dir_filter_detail = (LinearLayout) mDialog.findViewById(R.id.sync_filter_sub_directory_detail_view);
+        final LinearLayout ll_file_filter_detail = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
+        final LinearLayout ll_dir_filter_detail = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
 
-        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_specific);
+        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
         ctvSyncFileTypeSpecific.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3948,14 +3968,14 @@ public class SyncTaskEditor extends DialogFragment {
                     n_sti.getFileFilter().clear();
                     file_filter_btn.setText(buildFileFilterInfo(n_sti.getFileFilter()));
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvSyncFileTypeSpecific.setChecked(!is_all_file_type);
         if (!is_all_file_type) ll_file_filter_detail.setVisibility(Button.VISIBLE);
         else ll_file_filter_detail.setVisibility(Button.GONE);
 
-        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_audio);
+        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
         ctvSyncFileTypeAudio.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3970,12 +3990,12 @@ public class SyncTaskEditor extends DialogFragment {
                     mUtil.showCommonDialog(false, "I",
                             mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvSyncFileTypeAudio.setChecked(n_sti.isSyncFileTypeAudio());
 
-        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_image);
+        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
         ctvSyncFileTypeImage.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -3990,12 +4010,12 @@ public class SyncTaskEditor extends DialogFragment {
                     mUtil.showCommonDialog(false, "I",
                             mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvSyncFileTypeImage.setChecked(n_sti.isSyncFileTypeImage());
 
-        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_video);
+        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
         ctvSyncFileTypeVideo.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -4010,7 +4030,7 @@ public class SyncTaskEditor extends DialogFragment {
                     mUtil.showCommonDialog(false, "I",
                             mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvSyncFileTypeVideo.setChecked(n_sti.isSyncFileTypeVideo());
@@ -4018,7 +4038,7 @@ public class SyncTaskEditor extends DialogFragment {
         sp_file_size_type.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -4030,7 +4050,7 @@ public class SyncTaskEditor extends DialogFragment {
             public void onClick(View v) {
                 boolean isChecked = !ctvIgnore_0_byte_file.isChecked();
                 ctvIgnore_0_byte_file.setChecked(isChecked);
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvIgnore_0_byte_file.setChecked(n_sti.isSyncOptionIgnoreFileSize0ByteFile());
@@ -4045,7 +4065,7 @@ public class SyncTaskEditor extends DialogFragment {
                     et_file_size_value_view.setVisibility(EditText.VISIBLE);
                     sp_file_size_unit.setVisibility(EditText.VISIBLE);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -4060,7 +4080,7 @@ public class SyncTaskEditor extends DialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
@@ -4073,7 +4093,7 @@ public class SyncTaskEditor extends DialogFragment {
                 } else {
                     et_file_date_value_view.setVisibility(EditText.VISIBLE);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -4089,11 +4109,11 @@ public class SyncTaskEditor extends DialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_sub_directory_specific);
+        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
         ctvSyncSpecificSubDir.setChecked(!is_all_sub_dir);
         ctvSyncSpecificSubDir.setOnClickListener(new OnClickListener() {
             @Override
@@ -4106,17 +4126,17 @@ public class SyncTaskEditor extends DialogFragment {
                     n_sti.getDirFilter().clear();
                     dir_filter_btn.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         if (!is_all_sub_dir) ll_dir_filter_detail.setVisibility(Button.VISIBLE);
         else ll_dir_filter_detail.setVisibility(Button.GONE);
 
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
+        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
         CommonUtilities.setCheckedTextView(ctvProcessRootDirFile);
         ctvProcessRootDirFile.setChecked(n_sti.isSyncProcessRootDirFile());
 
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
+        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
         CommonUtilities.setCheckedTextView(ctvSyncSubDir);
         ctvSyncSubDir.setChecked(n_sti.isSyncOptionSyncSubDirectory());
 
@@ -4140,42 +4160,42 @@ public class SyncTaskEditor extends DialogFragment {
                 } else {
                     ctvSyncSubDir.setEnabled(true);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
         setCtvListenerForEditSyncTask(ctvSyncSubDir, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
+        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
         CommonUtilities.setCheckedTextView(ctvSyncEmptyDir);
         ctvSyncEmptyDir.setChecked(n_sti.isSyncOptionSyncEmptyDirectory());
         setCtvListenerForEditSyncTask(ctvSyncEmptyDir, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
+        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
         CommonUtilities.setCheckedTextView(ctvSyncHiddenDir);
         ctvSyncHiddenDir.setChecked(n_sti.isSyncOptionSyncHiddenDirectory());
         setCtvListenerForEditSyncTask(ctvSyncHiddenDir, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
+        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
         CommonUtilities.setCheckedTextView(ctvSyncHiddenFile);
         ctvSyncHiddenFile.setChecked(n_sti.isSyncOptionSyncHiddenFile());
         setCtvListenerForEditSyncTask(ctvSyncHiddenFile, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
+        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
         ctvProcessOverride.setChecked(n_sti.isSyncOverrideCopyMoveFile());
         setCtvListenerForEditSyncTask(ctvProcessOverride, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
+        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
         CommonUtilities.setCheckedTextView(ctvConfirmOverride);
         ctvConfirmOverride.setChecked(n_sti.isSyncConfirmOverrideOrDelete());
         setCtvListenerForEditSyncTask(ctvConfirmOverride, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
+        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
         CommonUtilities.setCheckedTextView(ctvDeleteFirst);
         ctvDeleteFirst.setChecked(n_sti.isSyncOptionDeleteFirstWhenMirror());
         setCtvListenerForEditSyncTask(ctvDeleteFirst, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
         CommonUtilities.setCheckedTextView(ctvEnsureTargetExactMirror);
         ctvEnsureTargetExactMirror.setChecked(n_sti.isSyncOptionEnsureTargetIsExactMirror());
 //        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
@@ -4194,7 +4214,7 @@ public class SyncTaskEditor extends DialogFragment {
                 } else {//if unchecked, no unexpected deletes will ever be done on the target (delete only files/dir included by filters AND removed from master), do not display warning
                     ctvEnsureTargetExactMirror.setChecked(isChecked);
 //                    setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                    checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                    checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                 }
 
                 ntfy.setListener(new NotifyEventListener() {
@@ -4202,25 +4222,25 @@ public class SyncTaskEditor extends DialogFragment {
                     public void positiveResponse(Context context, Object[] objects) {
                         ctvEnsureTargetExactMirror.setChecked(isChecked);//true
 //                        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
                     @Override
                     public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
                 });
             }
         });
 
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final LinearLayout ll_ctUseExtendedDirectoryFilter1 = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_sync_use_extended_filter1);
+        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
+        final LinearLayout ll_ctUseExtendedDirectoryFilter1 = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_use_extended_filter1);
         CommonUtilities.setCheckedTextView(ctUseExtendedDirectoryFilter1);
         ctUseExtendedDirectoryFilter1.setChecked(n_sti.isSyncOptionUseExtendedDirectoryFilter1());
         if (n_sti.isSyncOptionUseDirectoryFilterV2()) ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.GONE);
         else ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.VISIBLE);
         setCtvListenerForEditSyncTask(ctUseExtendedDirectoryFilter1, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
+        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
         CommonUtilities.setCheckedTextView(ctUseDirectoryFilterV2);
         ctUseDirectoryFilterV2.setChecked(n_sti.isSyncOptionUseDirectoryFilterV2());
         ctUseDirectoryFilterV2.setOnClickListener(new OnClickListener() {
@@ -4235,11 +4255,11 @@ public class SyncTaskEditor extends DialogFragment {
                         if (isChecked) ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.GONE);
                         else ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.VISIBLE);
 
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
                     @Override
                     public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
                 });
                 mUtil.showCommonDialog(true, "D",
@@ -4258,8 +4278,8 @@ public class SyncTaskEditor extends DialogFragment {
 //            ctvEnsureTargetExactMirror.setChecked(false);
 //        }
 
-        final LinearLayout ll_special_option_view = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_special_option_view);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
+        final LinearLayout ll_special_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_special_option_view);
+        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
         ll_special_option_view.setVisibility(LinearLayout.GONE);
         ctvShowSpecialOption.setChecked(false);
         ctvShowSpecialOption.setOnClickListener(new OnClickListener() {
@@ -4272,7 +4292,7 @@ public class SyncTaskEditor extends DialogFragment {
             }
         });
 
-        final CheckedTextView ctvDoNotResetFileLastMod = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
+        final CheckedTextView ctvDoNotResetFileLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
         CommonUtilities.setCheckedTextView(ctvDoNotResetFileLastMod);
         ctvDoNotResetFileLastMod.setChecked(n_sti.isSyncDoNotResetFileLastModified());
 //        setCtvListenerForEditSyncTask(ctvDoNotResetFileLastMod, type, n_sti, dlg_msg);
@@ -4285,12 +4305,12 @@ public class SyncTaskEditor extends DialogFragment {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
                         ctvDoNotResetFileLastMod.setChecked(true);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
 
                     @Override
                     public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
                 });
                 if (isChecked) {
@@ -4302,18 +4322,18 @@ public class SyncTaskEditor extends DialogFragment {
                             ntfy);
                 } else {
                     ctvDoNotResetFileLastMod.setChecked(false);
-                    checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                    checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                 }
             }
         });
 
 
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
+        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
         CommonUtilities.setCheckedTextView(ctvUseSmbsyncLastMod);
         ctvUseSmbsyncLastMod.setChecked(n_sti.isSyncDetectLastModifiedBySmbsync());
         setCtvListenerForEditSyncTask(ctvUseSmbsyncLastMod, type, n_sti, dlg_msg);
 
-        final CheckedTextView ctvTestMode = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
+        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
         ctvTestMode.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -4324,7 +4344,7 @@ public class SyncTaskEditor extends DialogFragment {
                 } else {
                     ctv_auto.setEnabled(true);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         ctvTestMode.setChecked(n_sti.isSyncTestMode());
@@ -4334,11 +4354,11 @@ public class SyncTaskEditor extends DialogFragment {
             ctv_auto.setEnabled(true);
         }
 
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
+        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
         ctDeterminChangedFileByTime.setChecked(n_sti.isSyncOptionDifferentFileByTime());
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
+        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
         ctvDeterminChangedFileSizeGtTarget.setChecked(n_sti.isSyncDifferentFileSizeGreaterThanTagetFile());
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
+        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
         CommonUtilities.setCheckedTextView(ctvDiffUseFileSize);
         ctvDiffUseFileSize.setChecked(n_sti.isSyncOptionDifferentFileBySize());
         ctvDiffUseFileSize.setOnClickListener(new OnClickListener() {
@@ -4359,7 +4379,7 @@ public class SyncTaskEditor extends DialogFragment {
                                 null );
                     }
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
@@ -4368,14 +4388,14 @@ public class SyncTaskEditor extends DialogFragment {
         if (ctvDiffUseFileSize.isChecked()) ctvDeterminChangedFileSizeGtTarget.setEnabled(true);
         else ctvDeterminChangedFileSizeGtTarget.setEnabled(false);
 
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
+        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
         setSpinnerSyncTaskDiffTimeValue(spinnerSyncDiffTimeValue, n_sti.getSyncOptionDifferentFileAllowableTime());
 
-        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mDialog.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
+        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
 
-        final Spinner spinnerSyncDstOffsetValue = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
+        final Spinner spinnerSyncDstOffsetValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
         setSpinnerSyncTaskDstOffsetValue(spinnerSyncDstOffsetValue, n_sti.getSyncOptionOffsetOfDst());
-        final LinearLayout ll_offset_dst_view=(LinearLayout)mDialog.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value_view);
+        final LinearLayout ll_offset_dst_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value_view);
         if (n_sti.isSyncOptionIgnoreDstDifference()) {
             ll_offset_dst_view.setVisibility(LinearLayout.VISIBLE);
         } else {
@@ -4417,7 +4437,7 @@ public class SyncTaskEditor extends DialogFragment {
                                 null );
                     }
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
@@ -4431,14 +4451,14 @@ public class SyncTaskEditor extends DialogFragment {
                 } else {
                     ll_offset_dst_view.setVisibility(LinearLayout.GONE);
                 }
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
 
         spinnerSyncDstOffsetValue.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
@@ -4448,14 +4468,12 @@ public class SyncTaskEditor extends DialogFragment {
         spinnerSyncDiffTimeValue.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
-
-        CommonDialog.setDlgBoxSizeLimit(mDialog, true);
 
         et_sync_main_task_name.addTextChangedListener(new TextWatcher() {
             @Override
@@ -4469,7 +4487,7 @@ public class SyncTaskEditor extends DialogFragment {
             @Override
             public void afterTextChanged(Editable s) {
                 n_sti.setSyncTaskName(s.toString());
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
         if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) CommonDialog.setViewEnabled(getActivity(), swap_master_target,false);
@@ -4482,8 +4500,8 @@ public class SyncTaskEditor extends DialogFragment {
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
-                        final TextView dlg_title = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title);
-                        final TextView dlg_title_sub = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title_sub);
+                        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
+                        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
                         dlg_title.requestLayout();
                         dlg_title_sub.requestLayout();
                         SyncFolderEditValue nsfev = (SyncFolderEditValue) o[0];
@@ -4512,7 +4530,7 @@ public class SyncTaskEditor extends DialogFragment {
                         target_folder_info.requestLayout();
 
                         setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                         if (!prev_master_folder_type.equals(n_sti.getMasterFolderType())) {
                             ll_wifi_condition_view.setVisibility(LinearLayout.VISIBLE);
                             ll_advanced_network_option_view.setVisibility(LinearLayout.VISIBLE);
@@ -4637,7 +4655,7 @@ public class SyncTaskEditor extends DialogFragment {
                         target_folder_info.requestLayout();
 
                         setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
 
                     @Override
@@ -4659,8 +4677,8 @@ public class SyncTaskEditor extends DialogFragment {
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
-                        final TextView dlg_title = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title);
-                        final TextView dlg_title_sub = (TextView) mDialog.findViewById(R.id.edit_profile_sync_title_sub);
+                        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
+                        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
                         dlg_title.requestLayout();
                         dlg_title_sub.requestLayout();
                         String prev_target_folder_type = n_sti.getTargetFolderType();
@@ -4706,7 +4724,7 @@ public class SyncTaskEditor extends DialogFragment {
                         else CommonDialog.setViewEnabled(getActivity(), swap_master_target, true);
 
                         setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
 
                         if (!prev_target_folder_type.equals(n_sti.getTargetFolderType())) {
                             ll_wifi_condition_view.setVisibility(LinearLayout.VISIBLE);
@@ -4814,12 +4832,12 @@ public class SyncTaskEditor extends DialogFragment {
 //                    @Override
 //                    public void positiveResponse(Context arg0, Object[] arg1) {
 //                        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAccessPointWhiteList(), edit_wifi_ap_list);
-//                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+//                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
 //                    }
 //
 //                    @Override
 //                    public void negativeResponse(Context arg0, Object[] arg1) {
-//                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+//                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
 //                    }
 //
 //                });
@@ -4836,12 +4854,12 @@ public class SyncTaskEditor extends DialogFragment {
                     @Override
                     public void positiveResponse(Context arg0, Object[] arg1) {
                         setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAddressWhiteList(), edit_wifi_addr_list);
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
 
                     @Override
                     public void negativeResponse(Context arg0, Object[] arg1) {
-                        checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
                     }
 
                 });
@@ -4852,17 +4870,17 @@ public class SyncTaskEditor extends DialogFragment {
         // file filterボタンの指定
         file_filter_btn.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                invokeEditFileFilterDlg(mDialog, n_sti, type, dlg_msg);
+                invokeEditFileFilterDlg(mEditorView, n_sti, type, dlg_msg);
             }
         });
         // directory filterボタンの指定
         dir_filter_btn.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                invokeEditDirFilterDlg(mDialog, n_sti, type, dlg_msg);
+                invokeEditDirFilterDlg(mEditorView, n_sti, type, dlg_msg);
             }
         });
 
-        final Button btn_cancel = (Button) mDialog.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
+        final Button btn_cancel = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
         btn_cancel.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
                 mGp.syncTaskAdapter.notifyDataSetChanged();
@@ -4872,7 +4890,7 @@ public class SyncTaskEditor extends DialogFragment {
                         @Override
                         public void positiveResponse(Context context, Object[] objects) {
                             mUtil.addDebugMsg(1,"I","editSyncTask edit cancelled, type="+type+", task="+pfli.getSyncTaskName());
-                            mFragment.dismiss();
+                            closeEditorScreen();
                             if (mNotifyComplete != null)
                                 mNotifyComplete.notifyToListener(false, null);
                         }
@@ -4886,33 +4904,19 @@ public class SyncTaskEditor extends DialogFragment {
                             mContext.getString(R.string.msgs_profile_sync_folder_dlg_confirm_msg_nosave), ntfy);
                 } else {
                     mUtil.addDebugMsg(1,"I","editSyncTask edit cancelled");
-                    mFragment.dismiss();
+                    closeEditorScreen();
                     if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
                 }
             }
         });
         // Cancelリスナーの指定
-        mDialog.setOnKeyListener(new DialogInterface.OnKeyListener() {
-            @Override
-            public boolean onKey(DialogInterface dialogInterface, int kc, KeyEvent keyEvent) {
-                switch (kc) {
-                    case KEYCODE_BACK:
-                        if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
-                            btn_cancel.performClick();
-                        }
-                        return true;
-                    // break;
-                    default:
-                        // break;
-                }
-
-                return false;
-            }
-        });
+        // phase31: the dialog window (and its back-key interceptor) died
+        // with the promotion — back presses are routed here from
+        // ActivityMain.onKeyDown via onBackPressedByHost().
         // OKボタンの指定
         btn_ok.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                final SyncTaskItem new_stli = buildSyncTaskListItem(mDialog, n_sti);
+                final SyncTaskItem new_stli = buildSyncTaskListItem(mEditorView, n_sti);
                 if (new_stli.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR))
                     new_stli.setTargetUseTakenDateTimeToDirectoryNameKeyword(false);
                 NotifyEvent ntfy_target_dir_not_specified = new NotifyEvent(mContext);
@@ -4942,7 +4946,7 @@ public class SyncTaskEditor extends DialogFragment {
                         if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
                         SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
                         SyncTaskUtil.autosaveSyncTaskList(mGp, getActivity(), mUtil, mCommonDlg, mGp.syncTaskList);
-                        mFragment.dismissAllowingStateLoss();
+                        closeEditorScreen();
                         mUtil.addDebugMsg(1,"I","editSyncTask edit saved, type="+type+", task="+new_stli.getSyncTaskName());
                         ((ActivityMain)getActivity()).refreshOptionMenu();
 
@@ -4969,7 +4973,7 @@ public class SyncTaskEditor extends DialogFragment {
             public void onClick(View v) {
                 boolean isChecked = !((CheckedTextView) v).isChecked();
                 ((CheckedTextView) v).setChecked(isChecked);
-                checkSyncTaskOkButtonEnabled(mDialog, type, n_sti, dlg_msg);
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
             }
         });
     }
@@ -5110,7 +5114,7 @@ public class SyncTaskEditor extends DialogFragment {
         spinner.setSelection(cv);
     }
 
-    private SyncTaskItem buildSyncTaskListItem(Dialog dialog, SyncTaskItem base_stli) {
+    private SyncTaskItem buildSyncTaskListItem(View dialog, SyncTaskItem base_stli) {
         final EditText et_sync_main_task_name = (EditText) dialog.findViewById(R.id.edit_sync_task_task_name);
         final CheckedTextView ctv_auto = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_ctv_auto);
 
@@ -5120,12 +5124,12 @@ public class SyncTaskEditor extends DialogFragment {
         final CheckedTextView ctv_task_skip_if_ssid_invalid = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
 
         final CheckedTextView ctv_task_sync_when_cahrging = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
-        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-        final Spinner spinnerSyncDstOffsetValue = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
+        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
+        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
+        final Spinner spinnerSyncDstOffsetValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
 
-        final CheckedTextView ctv_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
-        final CheckedTextView ctv_do_not_use_rename_when_smb_file_write = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
+        final CheckedTextView ctv_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
+        final CheckedTextView ctv_do_not_use_rename_when_smb_file_write = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
 
         final Button swap_master_target = (Button) dialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
         final Button master_folder_info = (Button) dialog.findViewById(R.id.edit_sync_task_master_folder_info_btn);
@@ -5154,16 +5158,16 @@ public class SyncTaskEditor extends DialogFragment {
         final CheckedTextView ctvShowSpecialOption = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
         final CheckedTextView ctvDoNotResetFileLasyMod = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
         final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
+        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
         final CheckedTextView ctvRetry = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
         final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
         final CheckedTextView ctvTestMode = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
         final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
         final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
 
-        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
+        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
 
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
+        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
 
         final Spinner spinnerSyncDiffTimeValue = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
         final Button btn_ok = (Button) dialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
@@ -5173,7 +5177,7 @@ public class SyncTaskEditor extends DialogFragment {
         final Spinner sp_file_size_unit=(Spinner)dialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
 
         final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)dialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
 
         final Spinner sp_file_date_type=(Spinner)dialog.findViewById(R.id.sync_filter_file_date_type_spinner);
         final EditText et_file_date_value=(EditText)dialog.findViewById(R.id.sync_filter_file_date_value);
@@ -5331,7 +5335,7 @@ public class SyncTaskEditor extends DialogFragment {
     private void setSyncTaskTypeFromSpinnere(Spinner spinner, SyncTaskItem n_stli) {
         String so = null;
 
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
 //        if (ctvEnsureTargetExactMirror.isChecked()) so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror_image);
 //        else so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror);
         so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror);
@@ -5349,7 +5353,7 @@ public class SyncTaskEditor extends DialogFragment {
             n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE);
     }
 
-    private void setSyncTaskFieldHelpListener(Dialog dialog, SyncTaskItem sti) {
+    private void setSyncTaskFieldHelpListener(View dialog, SyncTaskItem sti) {
         final ImageButton help_sync_option = (ImageButton) dialog.findViewById(R.id.edit_profile_sync_help);
 //        help_sync_option.setBackgroundColor(mGp.themeColorList.dialog_title_background_color);
 //		final ImageButton help_folder_dir = (ImageButton)dialog.findViewById(R.id.edit_sync_folder_dlg_directory_help);
@@ -5391,53 +5395,53 @@ public class SyncTaskEditor extends DialogFragment {
         });
     }
 
-    private void checkSyncTaskOkButtonEnabled(Dialog dialog, String type, SyncTaskItem n_sti, TextView dlg_msg) {
+    private void checkSyncTaskOkButtonEnabled(View dialog, String type, SyncTaskItem n_sti, TextView dlg_msg) {
 //        Thread.dumpStack();
-        final LinearLayout ll_file_filter = (LinearLayout) mDialog.findViewById(R.id.sync_filter_file_detail_view);
+        final LinearLayout ll_file_filter = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_detail_view);
 
 //        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
 //        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
 //        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
 
-        final LinearLayout ll_ctvProcessOverride = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_process_override_delete_file);
-//        final LinearLayout ll_ctvConfirmOverride = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_confirm_override_delete_file);
+        final LinearLayout ll_ctvProcessOverride = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_process_override_delete_file);
+//        final LinearLayout ll_ctvConfirmOverride = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_confirm_override_delete_file);
 
 //        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
 //        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final LinearLayout ll_ctvDoNotResetFileLastMod = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_do_mot_reset_file_last_mod_time);
-//        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
+        final LinearLayout ll_ctvDoNotResetFileLastMod = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_do_mot_reset_file_last_mod_time);
+//        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
 
-        final LinearLayout ll_ctvUseSmbsyncLastMod = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_use_smbsync_last_mod_time_view);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-//        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
+        final LinearLayout ll_ctvUseSmbsyncLastMod = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_use_smbsync_last_mod_time_view);
+        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
+//        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
 //        final CheckedTextView ctvRetry = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
 //        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
 //        final CheckedTextView ctvTestMode = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
 
-        final LinearLayout ll_ctvDiffUseFileSize = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_sync_diff_use_file_size);
-        final LinearLayout ll_ctDeterminChangedFileByTime = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_view);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mDialog.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
+        final LinearLayout ll_ctvDiffUseFileSize = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_diff_use_file_size);
+        final LinearLayout ll_ctDeterminChangedFileByTime = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_view);
+        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
+        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
 
-        final LinearLayout ll_sync_remove_master_if_empty = (LinearLayout) mDialog.findViewById(R.id.edit_sync_task_option_ll_remove_directory_if_empty_when_move_view);
+        final LinearLayout ll_sync_remove_master_if_empty = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_remove_directory_if_empty_when_move_view);
 
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
+        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
 
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
+        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
+        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
 
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final LinearLayout ll_sync_delete_first_when_mirror=(LinearLayout)mDialog.findViewById(R.id.edit_sync_task_option_ll_sync_delete_first_when_mirror);
+        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
+        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
+        final LinearLayout ll_sync_delete_first_when_mirror=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_delete_first_when_mirror);
 
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final LinearLayout ll_sync_ensure_target_is_exact_mirror=(LinearLayout)mDialog.findViewById(R.id.edit_sync_task_option_ll_sync_ensure_target_is_exact_mirror);
+        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
+        final LinearLayout ll_sync_ensure_target_is_exact_mirror=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_ensure_target_is_exact_mirror);
 
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
 
-        final EditText et_sync_main_task_name = (EditText) mDialog.findViewById(R.id.edit_sync_task_task_name);
+        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
 
-        final Button swap_master_target = (Button) mDialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
+        final Button swap_master_target = (Button) mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
 
         final Button btn_ok = (Button) dialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
 
@@ -5514,7 +5518,7 @@ public class SyncTaskEditor extends DialogFragment {
                 CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
                 setDialogMsg(dlg_msg, e_msg);
             } else {
-                final Spinner spinnerSyncWifiStatus = (Spinner) mDialog.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
+                final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
 //                if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_specific_ap))) {
 //                    if (n_sti.getSyncOptionWifiConnectedAccessPointWhiteList().size() == 0) {
 //                        CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
@@ -5584,7 +5588,7 @@ public class SyncTaskEditor extends DialogFragment {
     }
 
     private boolean isSyncTaskChanged(SyncTaskItem curr_stli, SyncTaskItem org_stli) {
-        SyncTaskItem new_stli = buildSyncTaskListItem(mDialog, curr_stli);
+        SyncTaskItem new_stli = buildSyncTaskListItem(mEditorView, curr_stli);
         String n_type = new_stli.getSyncTaskType();
         String c_type = mCurrentSyncTaskItem.getSyncTaskType();
 
@@ -5595,25 +5599,25 @@ public class SyncTaskEditor extends DialogFragment {
     //EditSyncTask: display erronous file and folder filters
     //filter_entry: filter line entered by user, can be multiple filter items separated by ";": filter_item1;filter_item2;filter_item3...
     //error_filter_item: the filter_item with error
-    private String checkFilter(Dialog dialog, String type, SyncTaskItem n_sti) {
+    private String checkFilter(View dialog, String type, SyncTaskItem n_sti) {
         String result = "";
-        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_specific);
-        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_file_type_video);
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_sub_directory_specific);
+        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
+        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
+        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
+        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
+        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
 
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mDialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
+        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
 
-        final Spinner sp_file_size_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mDialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
+        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
+        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
+        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
 
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mDialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mDialog.findViewById(R.id.edit_sync_task_option_max_file_name_length);
+        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
+        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
 
-        final Spinner sp_file_date_type=(Spinner)mDialog.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mDialog.findViewById(R.id.sync_filter_file_date_value);
+        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
+        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
 
         boolean error_detected = false;
 
@@ -5847,7 +5851,7 @@ public class SyncTaskEditor extends DialogFragment {
         return result;
     }
 
-    private String checkStorageStatus(Dialog dialog, String type, SyncTaskItem n_sti) {
+    private String checkStorageStatus(View dialog, String type, SyncTaskItem n_sti) {
         String emsg = "";
         if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
             if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
@@ -5958,9 +5962,9 @@ public class SyncTaskEditor extends DialogFragment {
         return msg;
     }
 
-    private String checkMasterTargetCombination(Dialog dialog, SyncTaskItem sti) {
+    private String checkMasterTargetCombination(View dialog, SyncTaskItem sti) {
         String result = "";
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mDialog.findViewById(R.id.sync_filter_sub_directory_specific);
+        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
         if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
             if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
                 result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());

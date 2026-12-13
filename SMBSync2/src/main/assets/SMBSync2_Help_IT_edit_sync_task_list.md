@@ -9,5 +9,5 @@ Tocca la casella di controllo o il nome dell'elenco delle attività per selezion
 Tocca l'icona di aggiunta in basso a sinistra dello schermo.  
 
 ### Manuali  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_Desc_EN.htm)  
+[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
+[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

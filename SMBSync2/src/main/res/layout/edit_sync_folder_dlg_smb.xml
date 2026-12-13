@@ -146,6 +146,8 @@
                     android:layout_height="wrap_content"
                     android:hint="@string/msgs_profile_edit_sync_folder_dlg_remote_smb_username"
                     android:inputType="text"
+                    android:autofillHints="username"
+                    android:imeOptions="flagNoPersonalizedLearning"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
 
                 <EditText

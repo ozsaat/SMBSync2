@@ -9,5 +9,5 @@
 画面下部左端の追加アイコンをタップしてください。  
 
 ### ドキュメント  
-[よくある質問](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_FAQ_JA.htm)  
-[機能の説明](https://sentaroh.github.io/Documents/SMBSync3/SMBSync3_Desc_JA.htm)  
+[よくある質問](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
+[機能の説明](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)  

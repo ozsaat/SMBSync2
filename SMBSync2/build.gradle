@@ -57,8 +57,8 @@ android {
         // user-visible — 290.
         // phase30/S5: main-screen UX redesign (3 tabs, CABs, menu
         // collapse, About single page) — 291 / 3.1.0.
-        versionCode 291
-        versionName "3.1.0"
+        versionCode 292
+        versionName "3.2.0"
 
         compileOptions {
             sourceCompatibility JavaVersion.VERSION_1_8

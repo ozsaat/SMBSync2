@@ -1,3 +1,10 @@
+#### 2026-12-13 Ver3.2.0 (292)
+
+- The sync task editor now opens as a full screen instead of a small dialog, and uses the whole screen on phones and tablets in both orientations. The fields and options are unchanged, and the screen adjusts when the on-screen keyboard is shown.
+- While the task editor and the folder selection are open, the screen is protected against screenshots and the recent-apps preview, because SMB account and ZIP passwords can be entered there.
+- The SMB account name field now supports autofill and password managers.
+- Internal maintenance: unused screen layouts were removed. No functional changes to the synchronization itself.
+
 #### 2026-12-12 Ver3.1.0 (291)
 
 - The main screen was redesigned around the standard Android patterns. The four tabs became three: the message list moved into the History tab, and the History/Task/Schedule lists now use the standard long-press multi-selection (contextual action bar) instead of the bottom button strips. The merged message list keeps a long-press menu for clearing and for freezing the auto-scroll. "Add sync task" and "Add schedule" moved into the menu at the top right.

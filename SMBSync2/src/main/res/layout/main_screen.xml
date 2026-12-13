@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"  
-    android:layout_width="match_parent"  
-    android:layout_height="match_parent"  
-    android:orientation="vertical" >
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:ignore="Overdraw" >
 
+    <!-- phase31: editor promotion — the promoted full-screen SyncTaskEditor
+         fragment lives in a FrameLayout overlay above the tab content, so
+         orientation/font reloads (setContentView in reloadScreen) can
+         destroy and re-inflate it without losing the main screen state.
+         The overlay paints the theme windowBackground (opaque): intentional
+         over the activity background so nothing bleeds through. -->
     <LinearLayout
         android:id="@+id/main_screen_view"
         android:layout_width="fill_parent"
@@ -36,4 +42,12 @@
         <include layout="@layout/main_schedule_info" />
 
     </LinearLayout>
-</LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/sync_task_editor_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" >
+    </FrameLayout>
+
+</FrameLayout>

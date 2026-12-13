@@ -173,6 +173,7 @@
             android:name="com.sentaroh.android.SMBSync2.ActivityMain"
             android:exported="true"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale"
             android:screenOrientation="unspecified" 
             android:alwaysRetainTaskState="true"
