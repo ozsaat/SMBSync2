@@ -185,10 +185,15 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
    run silently). Notification channels are CREATE-IF-ABSENT (the
-   delete+recreate-every-launch wipe is gone). versionCode 293 /
-   versionName 3.2.1 (S5 — phase32: the androidx.preference settings
-   migration — single grouped tree, password panel absorbed, volume
-   row retired, credential-echo masking default-on; the phase31 release
+   delete+recreate-every-launch wipe is gone). versionCode 294 /
+   versionName 3.3.0 (S5 — phase33: the Material 3 re-skin release —
+   M3 theme parents + dynamic-color opt-in, CustomTabLayout
+   public-API reimpl + tab strip restyle, Material Symbols glyphs +
+   adaptive launcher icon, About "Open-source notices" section, help
+   sweep + sync-end-cue disclosure; the phase32 release was 3.2.1/293:
+   the androidx.preference settings migration — single grouped tree,
+   password panel absorbed, volume row retired, credential-echo
+   masking default-on; the phase31 release
    was 3.2.0/292: the SyncTaskEditor dialog promoted
    to a real full-screen Fragment — tablet-safe, adjustResize soft
    input, host-window + nested-folder-dialog FLAG_SECURE on the SMB/ZIP

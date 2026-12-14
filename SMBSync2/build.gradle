@@ -57,8 +57,14 @@ android {
         // user-visible — 290.
         // phase30/S5: main-screen UX redesign (3 tabs, CABs, menu
         // collapse, About single page) — 291 / 3.1.0.
-        versionCode 293
-        versionName "3.2.1"
+        // phase33/S5: Material 3 re-skin (M3 themes + dynamic colors,
+        // tab strip restyle, Material Symbols icons, adaptive launcher
+        // icon, open-source notices page) — 294 / 3.3.0. The plan's
+        // "3.0 release cut" name was already spent at the phase27
+        // storage-model landing (3.0.0/288, per the S5 monotonic
+        // rule); this is the documented successor cut.
+        versionCode 294
+        versionName "3.3.0"
 
         compileOptions {
             sourceCompatibility JavaVersion.VERSION_1_8

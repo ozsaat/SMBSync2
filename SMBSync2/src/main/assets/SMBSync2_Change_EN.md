@@ -1,3 +1,12 @@
+#### 2026-12-14 Ver3.3.0 (294)
+
+- The app was re-skinned with Material 3, the current Android design standard. On Android 12 and later, a new "Dynamic colors" setting can be enabled to take the wallpaper colors (Material You); on older Android versions the built-in Material 3 palette is used automatically. The three screen themes (Standard, Light, Black) remain selectable in the settings.
+- All in-app icons were redrawn as modern vector glyphs (Material Symbols). They scale sharply at any display size and follow the theme's ink color. The top-bar schedule toggle keeps distinct icons for the enabled and disabled state.
+- The app icon is now an adaptive launcher icon (Android 8 and later): a themeable rounded icon that the launcher can mask, with the sync arrows emblem.
+- The "About SMBSync2" page gained an "Open-source notices" section that lists the third-party libraries the app is built with and their licenses.
+- Internal maintenance: the main screen tabs and dialogs are now styled with Material 3. No changes to the synchronization itself.
+- Note: the sound and vibration cues at the end of a synchronization are delivered through the completion notification — if notifications are disabled for the app (or the permission is denied on Android 13 and later), these cues will not play.
+
 #### 2026-12-13 Ver3.2.1 (293)
 
 - The settings screen was rebuilt with the modern Android component library. All options are now on a single scrolling page, grouped by purpose: Synchronization, User Interface, Notifications, Advanced SMB Options (in a fold), Logging, and Security. Existing settings are kept and shown exactly as before.
