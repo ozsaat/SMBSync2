@@ -3,9 +3,9 @@ The MIT License (MIT)
 Copyright (c) 2020 Sentaroh
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
 and to permit persons to whom the Software is furnished to do so, subject to
 the following conditions:
 
@@ -13,11 +13,11 @@ The above copyright notice and this permission notice shall be included in all c
 substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.
 
 */
 package com.sentaroh.android.SMBSync2;
@@ -28,11 +28,37 @@ import androidx.annotation.Nullable;
 import com.google.android.material.tabs.TabLayout;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.View;
 import android.widget.LinearLayout;
 
 
-
+/**
+ * phase33b: tab-width equalisation and touch-blocking reimplemented on
+ * PUBLIC MDC APIs only. The phase24-port-era code reached into
+ * getChildAt(0) — the private SlidingTabIndicator — and cast its
+ * children to LinearLayout, an MDC-internal shape MISSION_V2 verified
+ * to break across MDC versions. The replacements:
+ *
+ * adjustTabWidth(): every Tab exposes its attached TabView through the
+ * PUBLIC field Tab.view (TabView itself is a public final
+ * androidx-stable LinearLayout since MDC 1.1). TabTextAppearance/M3
+ * sizing is left to MDC; only the legacy equal-weight distribution is
+ * applied, mirroring the old behaviour (weight=1, WRAP_CONTENT width —
+ * MDC's SlidingTabIndicator is a horizontal LinearLayout, so weights
+ * distribute the strip evenly across the three tabs).
+ *
+ * Touch-blocking (setEnabled(false)): the old code attached
+ * consuming OnTouchListeners to the indicator's children (again via
+ * getChildAt(0)). The public shape is a DISPATCH gate on the
+ * TabLayout itself — ViewGroup.dispatchTouchEvent is a framework
+ * public API that receives EVERY touch before any child or
+ * TabView.performClick, so a disabled CustomTabLayout cannot start a
+ * tab switch by touch (children never see the event). Pre-existing
+ * reachability class, unchanged by the reimplementation (and shared
+ * with the old child-listener shape): an accessibility
+ * ACTION_CLICK still routes to performClick around the gate — no
+ * caller of setEnabled(false) exists in the tree today (latent
+ * parity surface; only the legacy touch path was ever blocked).
+ */
 public class CustomTabLayout extends TabLayout {
     private Context c=null;
     public CustomTabLayout(@NonNull Context context) {
@@ -59,13 +85,16 @@ public class CustomTabLayout extends TabLayout {
     }
 
     public void adjustTabWidth() {
-        LinearLayout tab_layout=((LinearLayout)this.getChildAt(0));
-        for(int i = 0; i<tab_layout.getChildCount(); i++) {
-            LinearLayout layout = ((LinearLayout) tab_layout.getChildAt(i));
-            LinearLayout.LayoutParams layoutParams = (LinearLayout.LayoutParams) layout.getLayoutParams();
-            layoutParams.weight = 1.0f; // e.g. 0.5f
-            layoutParams.width= LinearLayout.LayoutParams.WRAP_CONTENT;
-            layout.setLayoutParams(layoutParams);
+        for (int i = 0; i < getTabCount(); i++) {
+            Tab tab = getTabAt(i);
+            if (tab == null || tab.view == null) continue;
+            LinearLayout tab_view = tab.view;
+            LinearLayout.LayoutParams lp =
+                    (LinearLayout.LayoutParams) tab_view.getLayoutParams();
+            if (lp == null) continue;
+            lp.weight = 1.0f;
+            lp.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+            tab_view.setLayoutParams(lp);
         }
     }
 
@@ -91,23 +120,16 @@ public class CustomTabLayout extends TabLayout {
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
+        mTabInputEnabled = enabled;
+    }
 
-        LinearLayout tabStrip = ((LinearLayout)getChildAt(0));
-        if (enabled) {
-            for(int i = 0; i < tabStrip.getChildCount(); i++) {
-                tabStrip.getChildAt(i).setOnTouchListener(null);
-            }
-        } else {
-            for(int i = 0; i < tabStrip.getChildCount(); i++) {
-                tabStrip.getChildAt(i).setOnTouchListener(new View.OnTouchListener() {
-                    @Override
-                    public boolean onTouch(View v, MotionEvent event) {
-                        return true;
-                    }
-                });
-            }
-        }
+    // phase33b: the setEnabled(false) touch-block gate (see class doc).
+    private boolean mTabInputEnabled = true;
 
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (!mTabInputEnabled) return true;
+        return super.dispatchTouchEvent(ev);
     }
 
 }

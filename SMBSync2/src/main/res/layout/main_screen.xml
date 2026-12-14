@@ -18,15 +18,22 @@
         android:layout_height="fill_parent"
         android:orientation="vertical" >
 
+        <!-- phase33b: tab strip re-skinned to M3 semantics — the
+             hardcoded-ARGB pipe on this surface is killed (the
+             #0088CC 5dp indicator, tab_bg_selector drawables and the
+             #222222/#00ff00 text selector): MDC defaults now drive
+             indicator, background and text colors through the M3
+             theme (phase33a parents). tabIndicatorHeight keeps the
+             legacy 5dp emphasis; tabTextAppearance moves to the M3
+             label style. tabMaxWidth=0 + fill gravity preserve the
+             legacy equal-width three-tab distribution together with
+             CustomTabLayout.adjustTabWidth(). -->
         <com.sentaroh.android.SMBSync2.CustomTabLayout
             android:id="@+id/main_tab_layout"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            app:tabIndicatorColor="#0088CC"
             app:tabIndicatorHeight="5dp"
-            app:tabBackground="@drawable/tab_bg_selector"
-            app:tabTextColor="@color/tab_textcolor_selector"
-            app:tabTextAppearance="@style/TextAppearance.AppCompat.Medium"
+            app:tabTextAppearance="?attr/textAppearanceTitleMedium"
             app:tabMaxWidth="0dp"
             app:tabGravity="fill"
             app:tabMode="scrollable" />
