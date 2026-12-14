@@ -8970,6 +8970,10 @@ public class SyncTaskUtil {
         // "settings"-prefixed key; pre-phase33 binaries ignore the
         // unknown line on import).
         saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_use_dynamic_color));
+        // phase34: bulk-conflict safeguard limit — same generic-ride
+        // rationale (pre-phase34 binaries ignore the unknown line).
+        saveSettingsParmsToFileString(c, pw, String.valueOf(SyncConflictPolicyResolver.BULK_COLLISION_LIMIT_DEFAULT),
+                                                        encrypt_required, cp, c.getString(R.string.settings_conflict_bulk_collision_limit));
         saveSettingsParmsToFileBoolean(c, pw, true,     encrypt_required, cp, c.getString(R.string.settings_dim_screen_on_while_sync));
         saveSettingsParmsToFileString(c, pw, GlobalParameters.FONT_SCALE_FACTOR_NORMAL,
                                                         encrypt_required, cp, c.getString(R.string.settings_display_font_scale_factor));

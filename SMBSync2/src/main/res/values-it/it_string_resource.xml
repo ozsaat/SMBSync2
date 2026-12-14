@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La data e l\'ora delle immagini scattate non possono essere ottenute dai dati EXIF.  Utilizzare invece l\'ora e la data di aggiornamento del file (%s)?  File=%s\n(Disabilita l\'opzione \"Conferma\" archiviazione per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copia annullata]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Conferma sovrascrittura del file \n%s\n(Disabilita l\'opzione \"Conferma prima di sovrascrivere/cancellare\" per questa sync task per non mostrare questo messaggio in futuro)</string>
+        <string name="msgs_mirror_confirm_conflict_title">Un file con lo stesso nome esiste già nella destinazione e non è mai stato sincronizzato da questa attività. Cosa fare?</string>
+        <string name="msgs_mirror_confirm_conflict_body">File di origine \n%1$s\nFile di destinazione \n%2$s\n(Imposta l\'opzione \"Politica di conflitto per i file di destinazione preesistenti\" per questa attività di sincronizzazione per risolvere automaticamente tali conflitti)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Eliminazione annullata]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Conferma eliminazione cartella \n%s\n(Disabilita l\'opzione \"Conferma prima di sovrascrivere/cancellare\"  per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">Conferma eliminazione file \n%s\n(Disabilita l\'opzione \"Conferma prima di sovrascrivere/cancellare\" per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_move_cancel">[Spostamento annullato]</string>
         <string name="msgs_mirror_confirm_move_confirm">Conferma spostamento del file \n%s\n(Disabilita l\'opzione \"Conferma prima di sovrascrivere/cancellare\" per questa sync task per non mostrare questo messaggio in futuro)</string>
         <string name="msgs_mirror_confirm_no_btn">No</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">Sovrascrivi</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">Sovrascrivi tutto</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">Non copiare</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">Salta tutto</string>
         <string name="msgs_mirror_confirm_noall_btn">No su tutti</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">Premi qui per confermare archiviazione file.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">Premi qui per confermare sovrascrittura file.</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">Premi qui per risolvere il conflitto dei nomi dei file.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">Premi qui per confermare eliminazione cartelle.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">Premi qui per confermare eliminazione file.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">Premi qui per confermare spostamento file.</string>
@@ -936,6 +943,10 @@
         <string name="settings_security_use_auth_timeout_title">Richiedi riautenticazione utente dopo 30 minuti</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">percorso corrente=</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">Limite di protezione dai conflitti di nome in blocco</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">Numero massimo di conflitti di nome risolti per cartella prima che i file rimanenti vengano ignorati (0 disattiva la protezione). Usato dalla politica di conflitto \"Mantieni entrambe le copie\".
+Valore attuale=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Mostra app in modalità verticale</string>
         <string name="settings_device_orientation_portrait_title">Forza Modalità Verticale</string>

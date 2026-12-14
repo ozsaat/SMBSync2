@@ -126,6 +126,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_M
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_CANCEL;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_NO;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_NOALL;
+import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_YES;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_YESALL;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_KEY_STORE_ALIAS;
@@ -5392,13 +5393,19 @@ public class ActivityMain extends AppCompatActivity {
     private void showConfirmDialog(final String method, final String msg,
                                    final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
                                    final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) {
-//        if (method.equals(SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE)) {
-//            TwoWaySyncFile.showConfirmDialogConflict(mGp, mUtil, mSvcClient,
-//                    method, msg, pair_a_path, pair_a_length, pair_a_last_mod, pair_b_path, pair_b_length, pair_b_last_mod);
-//        } else {
-//            showConfirmDialogOverride(method, msg, pair_a_path);
-//        }
-        showConfirmDialogOverride(method, msg, pair_a_path);
+        // phase34: the CONFLICT_FILE arm was dead-commented since the
+        // upstream TwoWaySync separation (98718704/9fa429da, 2019) —
+        // revived for the per-task ASK conflict policy, but riding the
+        // STANDARD override dialog (YES/NO/YESALL/NOALL map 1:1 onto
+        // Overwrite / Don't copy / Overwrite all / Skip all) instead
+        // of the old Pair-A/B picker whose UI vestiges
+        // (confirmConflictView) stay retired.
+        if (method.equals(SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE)) {
+            showConfirmDialogConflictFile(pair_a_path, pair_a_length, pair_a_last_mod,
+                    pair_b_path, pair_b_length, pair_b_last_mod);
+        } else {
+            showConfirmDialogOverride(method, msg, pair_a_path);
+        }
 
     }
 
@@ -5470,6 +5477,104 @@ public class ActivityMain extends AppCompatActivity {
         };
         mGp.confirmNoAll.setOnClickListener(mGp.confirmNoAllListener);
         // Task cancelボタンの指定
+        mGp.confirmCancelListener = new OnClickListener() {
+            public void onClick(View v) {
+                mGp.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.progressSpinView.setVisibility(prog_view);
+                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_CANCEL);
+            }
+        };
+        mGp.confirmCancel.setOnClickListener(mGp.confirmCancelListener);
+
+        // phase34: the override dialog's four buttons carry YES/NO/
+        // YESALL/NOALL labels from the layout; the CONFLICT leg needs
+        // Overwrite / Don't copy / Overwrite all / Skip all. Relabel
+        // per invocation and RESTORE the stock texts on every
+        // non-conflict invocation (the buttons outlive this dialog).
+        mGp.confirmYes.setText(R.string.msgs_mirror_confirm_yes_btn);
+        mGp.confirmNo.setText(R.string.msgs_mirror_confirm_no_btn);
+        mGp.confirmYesAll.setText(R.string.msgs_mirror_confirm_yesall_btn);
+        mGp.confirmNoAll.setText(R.string.msgs_mirror_confirm_noall_btn);
+    }
+
+    /**
+     * phase34: the per-task ASK conflict-policy dialog — built on the
+     * stock override dialog (same wait/notify AIDL machinery, same
+     * YES/NO/YESALL/NOALL replies) with conflict-specific wording.
+     * YES/YESALL = overwrite the unsynced destination item,
+     * NO/NOALL = leave it (skip the incoming file), CANCEL = abort
+     * the sync task (syncThreadCtrl.setDisabled() in the engine leg).
+     */
+    private void showConfirmDialogConflictFile(final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
+                                                final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) {
+        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+        final int prog_view=mGp.progressSpinView.getVisibility();
+        mGp.progressSpinView.setVisibility(ProgressBar.GONE);
+
+        mGp.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
+        mGp.confirmConflictView.setVisibility(LinearLayout.GONE);
+        mGp.confirmDialogShowed = true;
+        mGp.confirmDialogFilePathPairA = pair_a_path;
+        mGp.confirmDialogFileLengthPairA = pair_a_length;
+        mGp.confirmDialogFileLastModPairA = pair_a_last_mod;
+        mGp.confirmDialogFilePathPairB = pair_b_path;
+        mGp.confirmDialogFileLengthPairB = pair_b_length;
+        mGp.confirmDialogFileLastModPairB = pair_b_last_mod;
+        mGp.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
+        mGp.confirmDialogMessage = "";
+
+        mGp.confirmView.setVisibility(LinearLayout.VISIBLE);
+        mGp.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
+        mGp.confirmView.bringToFront();
+
+        String msg_text = getString(R.string.msgs_mirror_confirm_conflict_title)
+                + "\n\n"
+                + String.format(getString(R.string.msgs_mirror_confirm_conflict_body), pair_a_path, pair_b_path);
+        mGp.confirmMsg.setText(msg_text);
+
+        // phase34: relabel the shared four-button row for this leg
+        // (restored to stock by showConfirmDialogOverride on its next
+        // invocation — the buttons outlive any single dialog).
+        mGp.confirmYes.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite);
+        mGp.confirmNo.setText(R.string.msgs_mirror_confirm_conflict_btn_keep);
+        mGp.confirmYesAll.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite_all);
+        mGp.confirmNoAll.setText(R.string.msgs_mirror_confirm_conflict_btn_keep_all);
+
+        // Same listener wiring as the override leg (YES/NO/YESALL/
+        // NOALL/CANCEL into the generic AIDL reply) — only the labels
+        // differ, so duplicate the override listeners verbatim.
+        mGp.confirmYesListener = new OnClickListener() {
+            public void onClick(View v) {
+                mGp.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.progressSpinView.setVisibility(prog_view);
+                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YES);
+            }
+        };
+        mGp.confirmYes.setOnClickListener(mGp.confirmYesListener);
+        mGp.confirmYesAllListener = new OnClickListener() {
+            public void onClick(View v) {
+                mGp.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.progressSpinView.setVisibility(prog_view);
+                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YESALL);
+            }
+        };
+        mGp.confirmYesAll.setOnClickListener(mGp.confirmYesAllListener);
+        mGp.confirmNoListener = new OnClickListener() {
+            public void onClick(View v) {
+                mGp.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.progressSpinView.setVisibility(prog_view);
+                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NO);
+            }
+        };
+        mGp.confirmNo.setOnClickListener(mGp.confirmNoListener);
+        mGp.confirmNoAllListener = new OnClickListener() {
+            public void onClick(View v) {
+                mGp.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.progressSpinView.setVisibility(prog_view);
+                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NOALL);
+            }
+        };
+        mGp.confirmNoAll.setOnClickListener(mGp.confirmNoAllListener);
         mGp.confirmCancelListener = new OnClickListener() {
             public void onClick(View v) {
                 mGp.confirmView.setVisibility(LinearLayout.GONE);

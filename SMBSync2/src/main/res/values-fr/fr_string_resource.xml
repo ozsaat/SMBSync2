@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La date de capture de l\'image ne peut pas être obtenue depuis l\'entête EXIF. Utiliser la date de mise à jour du fichier image (%s)? Fichier=%s\n(Désactiver l\'option \"Confirmer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copie annulée]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirmer le remplacement du fichier \n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
+        <string name="msgs_mirror_confirm_conflict_title">Un fichier portant le même nom existe déjà à la destination et il n\'a jamais été synchronisé par cette tâche. Que faire ?</string>
+        <string name="msgs_mirror_confirm_conflict_body">Fichier source \n%1$s\nFichier de destination \n%2$s\n(Définissez l\'option \"Politique de conflit pour les fichiers de destination préexistants\" pour cette tâche de synchronisation afin de résoudre automatiquement ces conflits)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Suppression annulée]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Confirmer la suppression du dossier\n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">Confirmer la suppression du fichier\n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_move_cancel">[Déplacement annulé]</string>
         <string name="msgs_mirror_confirm_move_confirm">Confirmer le déplacement du fichier\n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_no_btn">Non</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">Remplacer</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">Tout remplacer</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">Ne pas copier</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">Tout ignorer</string>
         <string name="msgs_mirror_confirm_noall_btn">Non à tous</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">Confirmer l\'archivage du fichier.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">Confirmer le remplacement du fichier.</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">Appuyez ici pour résoudre le conflit de nom de fichier.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">Confirmer la suppression du dossier.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">Confirmer la suppression du fichier.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">Confirmer le déplacement du fichier.</string>
@@ -936,6 +943,10 @@
         <string name="settings_security_use_auth_timeout_title">Redemander le mot de passe après 30 minutes</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">dossier actuel=</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">Limite de protection contre les conflits de noms en masse</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">Nombre maximal de conflits de noms résolus par dossier avant que les fichiers restants ne soient ignorés (0 désactive la protection). Utilisé par la politique de conflit « Conserver les deux copies ».
+Valeur actuelle=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Afficher l\'application en mode portrait</string>
         <string name="settings_device_orientation_portrait_title">Forcer le Mode Portrait</string>

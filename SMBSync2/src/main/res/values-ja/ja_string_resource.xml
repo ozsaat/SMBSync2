@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">ファイルの撮影日時がExif情報から取得できませんでした。ファイルの最終更新時刻(%s)を撮影日時として処理を継続してよろしいでしょうか？ ファイル=%s\n(確認が不要な場合は同期タスクのアーカイブオプションで「確認」のチェックを外してください)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[コピーがキャンセルされた]</string>
         <string name="msgs_mirror_confirm_copy_confirm">ファイルを上書きしますか？\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
+        <string name="msgs_mirror_confirm_conflict_title">ターゲットに同名のファイルが存在し、このタスクではまだ同期されていません。どうしますか？</string>
+        <string name="msgs_mirror_confirm_conflict_body">マスターファイル \n%1$s\nターゲットファイル \n%2$s\n(このような競合を自動的に解決するには、同期タスクの「競合時の処理」オプションを設定してください)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[削除がキャンセルされた]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">ディレクトリを削除しますか？\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">ファイルを削除しますか？\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
         <string name="msgs_mirror_confirm_move_cancel">[移動がキャンセルされた]</string>
         <string name="msgs_mirror_confirm_move_confirm">ファイルを移動しますか？（ファイルのコピー完了後にコピー元のファイルが削除されます）\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
         <string name="msgs_mirror_confirm_no_btn">取消</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">上書き</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">以後全て上書き</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">コピーしない</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">以後全てスキップ</string>
         <string name="msgs_mirror_confirm_noall_btn">以後全て取消</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">ファイルアーカイブの確認が必要です。ここをタップし、確認してください。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">ファイルの上書きコピーの確認が必要です。ここをタップし、確認してください。</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">ファイル名の競合を解決する必要があります。ここをタップし、選択してください。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">ディレクトリ削除の確認が必要です。ここをタップし、確認してください。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">ファイル削除の確認が必要です。ここをタップし、確認してください。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">ファイル移動の確認が必要です。ここをタップし、確認してください。</string>
@@ -936,6 +943,10 @@
         <string name="settings_security_use_auth_timeout_title">認証の有効時間を３０分にする</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">現設定=</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">名前競合一括保護の上限値</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">1つのフォルダーで解決する名前競合の最大数。超過したファイルはスキップされます（0で保護を無効化）。競合時の処理「両方のコピーを保持」で使用されます。
+現在値=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">端末の向きをポートレイトに固定する</string>
         <string name="settings_device_orientation_portrait_title">端末の向き</string>

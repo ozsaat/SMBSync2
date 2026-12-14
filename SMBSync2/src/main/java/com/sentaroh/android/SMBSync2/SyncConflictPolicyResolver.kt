@@ -182,6 +182,45 @@ object SyncConflictPolicyResolver {
         }
 
     /**
+     * Map an ASK-dialog button reply (the SMBSYNC2_CONFIRM_RESP_* ints
+     * the generic confirm machinery returns for the CONFLICT_FILE type)
+     * to the engine's proceed decision:
+     * - YES/YESALL -> overwrite proceeds (sticky via stwa.confirmConflictResult)
+     * - NO/NOALL   -> skip this item (sticky likewise)
+     * - CANCEL     -> treated as NO here; the TASK-ABORT is enforced
+     *   separately by sendConflictConfirmRequest's CANCEL handling,
+     *   which sets syncThreadCtrl.setDisabled() AFTER this maps
+     *   (the same code+order as the stock delete/copy/move legs —
+     *   result is already computed, so ordering is inert; pinned to
+     *   keep the comment honest).
+     *
+     * PURE on purpose: the AIDL + dialog halves are device-gated
+     * (34f); this mapping is JVM-oracled red-first.
+     */
+    @JvmStatic
+    fun askResponseProceeds(confirmResponse: Int): Boolean = confirmResponse > 0
+
+    /**
+     * Parse the expert settings row's bulk-collision limit (phase34):
+     * empty or non-numeric input degrades to the resolver default (an
+     * expert row must never brick a sync run), negative input clamps
+     * to 0 (= safeguard disabled, matching bulkAutoSkip's documented
+     * defensive semantics). BOTH consumers — GlobalParameters'
+     * prefs read and the SettingsFragment row summary — delegate
+     * here so the shown value and the engine value can never diverge.
+     */
+    @JvmStatic
+    fun parseBulkLimit(rawStoredValue: String?): Int {
+        val parsed =
+            try {
+                rawStoredValue?.toInt() ?: BULK_COLLISION_LIMIT_DEFAULT
+            } catch (e: NumberFormatException) {
+                BULK_COLLISION_LIMIT_DEFAULT
+            }
+        return if (parsed < 0) 0 else parsed
+    }
+
+    /**
      * " (n)" goes before the extension of the ORIGINAL name (never of
      * an already-suffixed candidate — the engine always passes the
      * master's own name). Dot-files keep their leading dot.

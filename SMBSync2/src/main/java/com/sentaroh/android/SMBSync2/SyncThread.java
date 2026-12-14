@@ -82,6 +82,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE;
+import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_COPY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE;
@@ -92,6 +93,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_YESA
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_DAY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_DAY_OF_YEAR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_MONTH;
+import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_SYNC_REQUEST_ACTIVITY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY_LONG;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER;
@@ -161,6 +163,42 @@ public class SyncThread extends Thread {
         public boolean localFileLastModListModified = false;
 
         public int confirmCopyResult = 0, confirmDeleteResult = 0, confirmMoveResult = 0, confirmArchiveResult=0;
+
+        // phase34: sticky per-type accelerator for the ASK conflict
+        // dialog (YESALL/NOALL), same pattern as the copy/delete legs —
+        // UPSTREAM PARITY: the stock stickies are never reset, they
+        // hold for the whole sync-thread run (possibly several queued
+        // tasks); this one mirrors that exactly.
+        public int confirmConflictResult = 0;
+
+        // phase34: the per-task conflict policy (see
+        // SyncConflictPolicyResolver.Effective) as adjudicated for
+        // THIS run — ASK degrades to KEEP_BOTH_LADDER on background
+        // requests (never block a headless run). Reset per task in
+        // initSyncParms.
+        public SyncConflictPolicyResolver.Effective conflictPolicyEffective = SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL;
+
+        // phase34: per-task tallies for the conflict resolutions (reset
+        // in initSyncParms, reported in postProcessSyncResult and rolled
+        // into the end-of-sync alert):
+        // - skipped because master/dest sizes matched (assumed same)
+        // - skipped because both " (n)" ladder retries collided
+        // - skipped by the per-folder bulk-collision safeguard
+        // - skipped because the ASK dialog answered Don't copy / Skip all
+        // - renamed into a free " (n)" slot (counted as copy normally)
+        public int conflictSkippedSizeMatchCount = 0;
+        public int conflictSkippedRetryExhaustedCount = 0;
+        public int conflictSkippedBulkGuardCount = 0;
+        public int conflictSkippedByAskCount = 0;
+        public int conflictKeptBothCount = 0;
+
+        // phase34: per-folder bulk-collision safeguard state. The
+        // recursive walkers visit a folder's files contiguously, so a
+        // single "last seen destination folder" key is sufficient (the
+        // upstream walk shape); the counter RESETS on folder change and
+        // is validated per task in initSyncParms.
+        public String conflictBulkGuardFolder = "";
+        public int conflictBulkGuardCount = 0;
 
         public ArrayList<String> smbFileList = null;
 //		public StringBuilder strBldMaster=new StringBuilder(256);
@@ -530,6 +568,7 @@ public class SyncThread extends Thread {
                 ", NeverOverwriteTargetFileIfItIsNewerThanTheMasterFile="+sti.isSyncOptionNeverOverwriteTargetFileIfItIsNewerThanTheMasterFile(),
                 ", IgnoreUnusableCharacterUsedDirectoryFileName="+sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters(),
                 ", DoNotUseRenameWhenSmbFileWrite=" + sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite() ,
+                ", ConflictPolicy=" + sti.getSyncOptionConflictPolicy(),
                 "");
         mStwa.util.addDebugMsg(1, "I", "   SMB1 Option, LM Compatiibility=" + mGp.settingsSmbLmCompatibility +
                 ", Use extended security=" + mGp.settingsSmbUseExtendedSecurity +
@@ -571,6 +610,22 @@ public class SyncThread extends Thread {
 
         mStwa.totalTransferByte = mStwa.totalTransferTime = 0;
         mStwa.totalCopyCount = mStwa.totalDeleteCount = mStwa.totalIgnoreCount = mStwa.totalRetryCount = 0;
+
+        // phase34: adjudicate THIS run's conflict policy — the stored
+        // per-task value read through the elvis-normalising accessor;
+        // ASK engages the dialog only on foreground MANUAL syncs
+        // (SMBSYNC2_SYNC_REQUEST_ACTIVITY) and falls back to the
+        // KEEP_BOTH_LADDER automation otherwise (scheduled, external
+        // intents and shortcut starts never block on a dialog).
+        mStwa.conflictPolicyEffective = SyncConflictPolicyResolver.adjudicate(
+                sti.getSyncOptionConflictPolicy(),
+                SMBSYNC2_SYNC_REQUEST_ACTIVITY.equals(mGp.syncThreadRequestID));
+        // per-task tallies + bulk-guard state reset
+        mStwa.conflictSkippedSizeMatchCount = mStwa.conflictSkippedRetryExhaustedCount = 0;
+        mStwa.conflictSkippedBulkGuardCount = mStwa.conflictSkippedByAskCount = 0;
+        mStwa.conflictKeptBothCount = 0;
+        mStwa.conflictBulkGuardFolder = "";
+        mStwa.conflictBulkGuardCount = 0;
 
         if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
             if (sti.isSyncDetectLastModifiedBySmbsync()) mStwa.lastModifiedIsFunctional = false;
@@ -2519,6 +2574,87 @@ public class SyncThread extends Thread {
 
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", "sendArchiveConfirmRequest result=" + result, ", rc=" + rc);
+
+        return result;
+    }
+
+    /**
+     * phase34: the ASK-policy dialog leg. Distinct from
+     * sendConfirmRequest ON PURPOSE: that gate is bound to the task's
+     * generic "Confirm before overwrite/delete" option, while ASK is
+     * its OWN per-task conflict policy and must engage regardless of
+     * that option (the sendArchiveConfirmRequest precedent — the
+     * archive leg is likewise ungated). Rides the SAME generic AIDL
+     * wait/notify machinery with the dormant
+     * SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE method tag (wired here
+     * for the first time); the sticky accelerator is
+     * stwa.confirmConflictResult (YESALL -> always proceed, NOALL ->
+     * always skip, UPSTREAM PARITY: never reset, holds for the whole
+     * sync-thread run). YES = proceed with the overwrite (the stock
+     * COPY confirm may still fire afterwards when the task ALSO has
+     * confirm-override enabled — disclosed behaviour, two dialogs for
+     * the same file). CANCEL aborts the sync task.
+     * Returns true when the overwrite proceeds.
+     */
+    static final public boolean sendConflictConfirmRequest(SyncThreadWorkArea stwa, SyncTaskItem sti,
+                                                           String master_path, long master_length, long master_last_mod,
+                                                           String dest_path, long dest_length, long dest_last_mod) {
+        boolean result = false;
+        int rc = 0;
+        if (stwa.gp.settingDebugLevel >= 2)
+            stwa.util.addDebugMsg(2, "I", "sendConflictConfirmRequest entered master=" , master_path ,
+                    ", dest=", dest_path);
+        boolean ignore_confirm = false;
+        if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_YESALL) {
+            result = true;
+            ignore_confirm = true;
+        } else if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_NOALL) {
+            result = false;
+            ignore_confirm = true;
+        }
+        if (!ignore_confirm) {
+            try {
+                String msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_conflict);
+                NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
+                stwa.gp.confirmDialogShowed = true;
+                // Pair A = master, Pair B = destination — the
+                // config-change replay path (ActivityMain.showConfirmDialog
+                // re-invoked from cbShowDialogsEnabled) reads these.
+                stwa.gp.confirmDialogFilePathPairA = master_path;
+                stwa.gp.confirmDialogFileLengthPairA = master_length;
+                stwa.gp.confirmDialogFileLastModPairA = master_last_mod;
+                stwa.gp.confirmDialogFilePathPairB = dest_path;
+                stwa.gp.confirmDialogFileLengthPairB = dest_length;
+                stwa.gp.confirmDialogFileLastModPairB = dest_last_mod;
+                stwa.gp.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
+                stwa.gp.syncThreadConfirm.initThreadCtrl();
+                stwa.gp.releaseWakeLock(stwa.util);
+                if (stwa.gp.callbackStub != null) {
+                    stwa.gp.callbackStub.cbShowConfirmDialog(SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE, "",
+                            master_path, master_length, master_last_mod,
+                            dest_path, dest_length, dest_last_mod);
+                }
+                synchronized (stwa.gp.syncThreadConfirm) {
+                    stwa.gp.syncThreadConfirmWait = true;
+                    stwa.gp.syncThreadConfirm.wait();//Posted by SMBSyncService#aidlConfirmResponse()
+                    stwa.gp.syncThreadConfirmWait = false;
+                }
+                stwa.gp.acquireWakeLock(stwa.context, stwa.util);
+                rc = stwa.confirmConflictResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
+                result = SyncConflictPolicyResolver.askResponseProceeds(rc);
+                if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
+                    stwa.gp.syncThreadCtrl.setDisabled();
+            } catch (RemoteException e) {
+                stwa.util.addLogMsg("E", "", "RemoteException occured");
+                printStackTraceElement(stwa, e.getStackTrace());
+            } catch (InterruptedException e) {
+                stwa.util.addLogMsg("E", "", "InterruptedException occured");
+                printStackTraceElement(stwa, e.getStackTrace());
+            }
+        }
+
+        if (stwa.gp.settingDebugLevel >= 2)
+            stwa.util.addDebugMsg(2, "I", "sendConflictConfirmRequest result=" + result, ", rc=" + rc);
 
         return result;
     }

@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">Время и дата изображения не могут быть получены из данных EXIF. Вместо этого использовать время и дату обновления файла (%s)? Файл=%s\n(Отключите параметр архивации \"Подтвердить\" для этой задачи синхронизации, чтобы избежать появления этого сообщения в будущем)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Копия отменена]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Подтвердить перезапись файла \n %s \n (отключите опцию \"Подтвердить перед перезаписью / удалить\" для этой задачи синхронизации, чтобы избежать появления этого сообщения в будущем)</string>
+        <string name="msgs_mirror_confirm_conflict_title">Файл с таким именем уже существует в месте назначения и никогда не синхронизировался этой задачей. Что делать?</string>
+        <string name="msgs_mirror_confirm_conflict_body">Исходный файл \n%1$s\nФайл назначения \n%2$s\n(Задайте параметр \"Политика обработки конфликтов для существующих файлов назначения\" для этой задачи синхронизации, чтобы разрешать такие конфликты автоматически)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[удаление отменено]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Подтвердите удаление каталога \n %s \n (отключите параметр \"Подтвердить перед перезаписью / удалить\" для этой задачи синхронизации, чтобы избежать появления этого сообщения в будущем)</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">Подтвердите удаление файла \n %s \n (отключите опцию \"Подтвердить перед перезаписью / удалить\" для этой задачи синхронизации, чтобы избежать появления этого сообщения в будущем)</string>
         <string name="msgs_mirror_confirm_move_cancel">[Движение отменено]</string>
         <string name="msgs_mirror_confirm_move_confirm">Подтвердить перемещение файла \n %s \n (отключите опцию \"Подтвердить перед перезаписью / удалить\" для этой задачи синхронизации, чтобы избежать появления этого сообщения в будущем)</string>
         <string name="msgs_mirror_confirm_no_btn">Нет</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">Перезаписать</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">Перезаписать все</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">Не копировать</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">Пропустить все</string>
         <string name="msgs_mirror_confirm_noall_btn">Нет для всех</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">Нажмите здесь, чтобы подтвердить архивирование файла.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">Нажмите здесь, чтобы подтвердить перезапись файла.</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">Нажмите здесь, чтобы разрешить конфликт имён файлов.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">Нажмите здесь, чтобы подтвердить удаление каталога.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">Нажмите здесь, чтобы подтвердить удаление файла.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">Нажмите здесь, чтобы подтвердить перемещение файла.</string>
@@ -936,6 +943,10 @@
         <string name="settings_security_use_auth_timeout_title">Установить срок действия аутентификации по паролю 30 минут.</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">текущие настройки =</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">Предел массовой защиты от конфликтов имён</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">Максимальное число конфликтов имён, разрешаемых в одной папке, прежде чем остальные файлы будут пропущены (0 отключает защиту). Используется политикой конфликтов \"Сохранить обе копии\".
+Текущее значение=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Показать приложение в портретной ориентации</string>
         <string name="settings_device_orientation_portrait_title">Разрешить портретную ориентацию</string>

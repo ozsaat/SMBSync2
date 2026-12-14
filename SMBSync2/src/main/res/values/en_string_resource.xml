@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">The image capture time and date cannot be obtained from EXIF data.  Use the file update time and date (%s) instead?  File=%s\n(Disable the \"Confirm\" archiving option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copy cancelled]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirm overwrite of file \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
+        <string name="msgs_mirror_confirm_conflict_title">A file with the same name already exists at the destination, and it has never been synced by this task. What should be done?</string>
+        <string name="msgs_mirror_confirm_conflict_body">Source file \n%1$s\nDestination file \n%2$s\n(Set the \"Conflict policy for pre-existing destination files\" option for this sync task to resolve such conflicts automatically)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Delete cancelled]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Confirm delete directory \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">Confirm deletion of file \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_move_cancel">[Move cancelled]</string>
         <string name="msgs_mirror_confirm_move_confirm">Confirm moving of file \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_no_btn">No</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">Overwrite</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">Overwrite all</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">Don\'t copy</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">Skip all</string>
         <string name="msgs_mirror_confirm_noall_btn">No to all</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">Tap here to confirm file archiving.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">Tap here to confirm file overwrite.</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">Tap here to resolve the file name conflict.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">Tap here to confirm directory delete.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">Tap here to confirm file delete.</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">Tap here to confirm file move.</string>
@@ -936,6 +943,9 @@
         <string name="settings_security_use_auth_timeout_title">Require user to reauthenticate after 30 minutes</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">current path=</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">Name-conflict bulk safeguard limit</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">Maximum number of name conflicts resolved per folder before the remaining files are skipped (0 disables the safeguard). Used by the \"Keep both copies\" conflict policy.\nCurrent value=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Display app in portrait mode</string>
         <string name="settings_device_orientation_portrait_title">Force Portrait Mode</string>

@@ -48,6 +48,16 @@
             android:key="settings_exit_clean"
             android:title="@string/settings_exit_clean_title"
             android:summary="@string/settings_exit_clean_summary_ena" />
+        <!-- phase34: expert row for the KEEP_BOTH_LADDER conflict
+             policy's bulk-collision safeguard (0 disables; default 25
+             via GlobalParameters fallback). inputType is bound in
+             SettingsFragment (androidx.preference ignores the XML
+             attribute — the phase32 no_compress row shares that
+             latent quirk). -->
+        <EditTextPreference
+            android:key="@string/settings_conflict_bulk_collision_limit"
+            android:title="@string/settings_conflict_bulk_collision_limit_title"
+            android:summary="@string/settings_conflict_bulk_collision_limit_summary" />
         <!-- Misc row folded here (phase32 regroup) -->
         <CheckBoxPreference
             android:key="settings_sync_message_use_standard_text_view"

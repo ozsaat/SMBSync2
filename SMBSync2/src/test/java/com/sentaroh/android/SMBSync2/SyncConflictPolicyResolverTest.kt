@@ -339,4 +339,71 @@ class SyncConflictPolicyResolverTest {
             SyncConflictPolicyResolver.candidateName("doc.pdf", 2),
         )
     }
+
+    @Test
+    fun askResponse_mapsConfirmRepliesOntoProceedDecision() {
+        // phase34c: the ASK dialog rides the GENERIC confirm machinery —
+        // YES/YESALL proceed (overwrite), NO/NOALL skip. CANCEL maps to
+        // "don't proceed" here while the task-abort is enforced
+        // separately by sendConflictConfirmRequest's CANCEL handling
+        // (device-gated, 34f). Constants mirrored by value on purpose:
+        // this oracle must hold even if the AIDL int reply codes move.
+        assertEquals(true, SyncConflictPolicyResolver.askResponseProceeds(1)) // YES
+        assertEquals(true, SyncConflictPolicyResolver.askResponseProceeds(2)) // YESALL
+        assertEquals(false, SyncConflictPolicyResolver.askResponseProceeds(-1)) // NO
+        assertEquals(false, SyncConflictPolicyResolver.askResponseProceeds(-2)) // NOALL
+        assertEquals(false, SyncConflictPolicyResolver.askResponseProceeds(-10)) // CANCEL
+        // 0 = ThreadCtrl's extra-data initial state (initThreadCtrl
+        // clears it; a missed notify reads 0) — must never proceed.
+        assertEquals(false, SyncConflictPolicyResolver.askResponseProceeds(0))
+    }
+
+    @Test
+    fun confirmReplyConstants_signConventionPinnedByValue() {
+        // phase34c-review (test lens): askResponseProceeds is the sole
+        // VALUE-SENSITIVE (> 0) consumer of the reply ints — every
+        // other consumer compares by SYMBOL, so a Constants value/sign
+        // drift would silently invert the YES button while the
+        // by-value row above stays green. Mirror the constants by
+        // VALUE here (the ProfileLineCodecRouterTest seam proves
+        // javac inlines these cleanly into the JVM suite) so a drift
+        // flips BOTH this row and the mapping row.
+        assertEquals(1, Constants.SMBSYNC2_CONFIRM_RESP_YES)
+        assertEquals(2, Constants.SMBSYNC2_CONFIRM_RESP_YESALL)
+        assertEquals(-1, Constants.SMBSYNC2_CONFIRM_RESP_NO)
+        assertEquals(-2, Constants.SMBSYNC2_CONFIRM_RESP_NOALL)
+        assertEquals(-10, Constants.SMBSYNC2_CONFIRM_RESP_CANCEL)
+    }
+
+    @Test
+    fun syncRequestConstants_foregroundDetectionVocabularyPinnedByValue() {
+        // phase34c-review (test lens): initSyncParms derives the
+        // adjudicate() manualForeground argument from the request-ID
+        // string vocabulary — producer (SyncService) and consumer
+        // compare by symbol, value drift is silent and would change
+        // WHICH requests engage the ASK dialog.
+        assertEquals("ACTIVITY", Constants.SMBSYNC2_SYNC_REQUEST_ACTIVITY)
+        assertEquals("EXTERNAL", Constants.SMBSYNC2_SYNC_REQUEST_EXTERNAL)
+        assertEquals("SHORTCUT", Constants.SMBSYNC2_SYNC_REQUEST_SHORTCUT)
+        assertEquals("SCHEDULE", Constants.SMBSYNC2_SYNC_REQUEST_SCHEDULE)
+    }
+
+    @Test
+    fun parseBulkLimit_degradesExpertRowGarbageWithoutBrickingSync() {
+        // phase34c-review (test lens): the expert settings row's
+        // parse+clamp lives HERE (pure) so GlobalParameters (engine
+        // read) and the SettingsFragment summary delegate to one
+        // function — display and engine can never diverge. Empty and
+        // non-numeric degrade to the default 25 (an expert row must
+        // never brick a sync); negative clamps to 0 (= safeguard
+        // disabled, bulkAutoSkip's documented semantics).
+        assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(""))
+        assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit("abc"))
+        assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(" 25 "))
+        assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(null))
+        assertEquals(0, SyncConflictPolicyResolver.parseBulkLimit("-5"))
+        assertEquals(0, SyncConflictPolicyResolver.parseBulkLimit("0"))
+        assertEquals(1, SyncConflictPolicyResolver.parseBulkLimit("1"))
+        assertEquals(9999, SyncConflictPolicyResolver.parseBulkLimit("9999"))
+    }
 }

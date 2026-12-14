@@ -39,12 +39,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import android.widget.Button
 import android.widget.CheckedTextView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.preference.CheckBoxPreference
+import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.sentaroh.android.Utilities.NotifyEvent
@@ -193,6 +195,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             getString(R.string.settings_mgt_dir),
             getString(R.string.settings_enable_usb_uuid_list),
             "settings_exit_clean",
+            getString(R.string.settings_conflict_bulk_collision_limit),
             "settings_sync_message_use_standard_text_view",
             getString(R.string.settings_screen_theme),
             getString(R.string.settings_screen_theme_language),
@@ -347,6 +350,28 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 prefKey?.isEnabled = false
             }
             prefKey?.summary = sharedPref.getString(key, mGp.getManagementDirectory(c))
+            return true
+        }
+        if (key == c.getString(R.string.settings_conflict_bulk_collision_limit)) {
+            // phase34: expert row — summary carries the translated
+            // explanation WITH the EFFECTIVE value (the log-file-max
+            // pattern), parsed through the same resolver function the
+            // engine reads (empty/garbage -> default 25, negative ->
+            // 0 = disabled): display and engine can never diverge.
+            val effective =
+                SyncConflictPolicyResolver.parseBulkLimit(sharedPref.getString(key, "")!!)
+            prefKey?.summary =
+                String.format(
+                    c.getString(R.string.settings_conflict_bulk_collision_limit_summary),
+                    effective.toString(),
+                )
+            // androidx.preference 1.2.1 ignores android:inputType on
+            // EditTextPreference (styleable declares only
+            // useSimpleSummaryProvider; issuetracker 37076470 class) —
+            // bind the numeric keyboard programmatically instead.
+            (prefKey as? EditTextPreference)?.setOnBindEditTextListener { editText ->
+                editText.inputType = InputType.TYPE_CLASS_NUMBER
+            }
             return true
         }
         if (key == c.getString(R.string.settings_screen_theme)) {

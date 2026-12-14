@@ -59,6 +59,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.sentaroh.android.SMBSync2.Log.LogUtil;
+import com.sentaroh.android.SMBSync2.SyncConflictPolicyResolver;
 import com.sentaroh.android.Utilities.CommonGlobalParms;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.ThemeColorList;
@@ -211,6 +212,14 @@ public class GlobalParameters extends CommonGlobalParms {
     public String settingNoCompressFileType = DEFAULT_NOCOMPRESS_FILE_TYPE;
     static final public String DEFAULT_NOCOMPRESS_FILE_TYPE =
             "aac;apk;avi;gif;ico;gz;jar;jpe;jpeg;jpg;m3u;m4a;m4u;mov;movie;mp2;mp3;mpe;mpeg;mpg;mpga;png;qt;ra;ram;svg;tgz;wmv;zip;";
+
+    // phase34: bulk-collision safeguard threshold for the
+    // KEEP_BOTH_LADDER conflict policy — once a single destination
+    // folder has resolved this many conflicts, the remainder in that
+    // folder auto-skip and roll into the end-of-sync alert. 0 disables
+    // the safeguard (expert row). Read in loadSettingsParms; consumed
+    // by the sync engine via SyncConflictPolicyResolver.bulkAutoSkip.
+    public int settingConflictBulkCollisionLimit = SyncConflictPolicyResolver.BULK_COLLISION_LIMIT_DEFAULT;
 
     public boolean settingSupressAppSpecifiDirWarning = false;
 //    public boolean settingSupressLocationServiceWarning =false;
@@ -650,6 +659,13 @@ public class GlobalParameters extends CommonGlobalParms {
         settingVibrateWhenSyncEnded = prefs.getString(c.getString(R.string.settings_vibrate_when_sync_ended), "0");
         settingExportedProfileEncryptRequired = prefs.getBoolean(c.getString(R.string.settings_exported_profile_encryption), true);
         settingSupressAppSpecifiDirWarning = prefs.getBoolean(c.getString(R.string.settings_suppress_warning_app_specific_dir), false);
+        // phase34: bulk-collision safeguard limit (expert row). Parsing
+        // + clamping live in the resolver's pure parseBulkLimit (empty/
+        // garbage -> default 25, negative -> 0 = disabled) — the SAME
+        // function the settings row summary delegates to, so the
+        // displayed value and the engine value cannot diverge.
+        settingConflictBulkCollisionLimit = SyncConflictPolicyResolver.parseBulkLimit(
+                prefs.getString(c.getString(R.string.settings_conflict_bulk_collision_limit), ""));
 
         settingScreenTheme =prefs.getString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD);
         if (prefs.contains("settings_use_light_theme")) {

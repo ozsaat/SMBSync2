@@ -601,15 +601,22 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">无法从EXIF数据获得图像拍摄时间和日期。改用文件更新时间和日期（%s）？ 文件=%s\n（为此同步任务禁用\" Confirm \"存档选项，以避免将来出现此消息）</string>
         <string name="msgs_mirror_confirm_copy_cancel">[复制已取消]</string>
         <string name="msgs_mirror_confirm_copy_confirm">确认文件\n%s \n的覆盖（为此同步任务禁用\"覆盖/删除之前确认"选项，以避免将来再次出现此消息）</string>
+        <string name="msgs_mirror_confirm_conflict_title">目标位置已存在同名文件，且该文件从未被此任务同步过。要如何处理？</string>
+        <string name="msgs_mirror_confirm_conflict_body">源文件 \n%1$s\n目标文件 \n%2$s\n（为此同步任务设置\"预存目标文件的冲突策略\"选项可自动解决此类冲突）</string>
         <string name="msgs_mirror_confirm_delete_cancel">[删除已取消]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">确认删除目录\n%s \n（为此同步任务禁用\"覆盖/删除之前确认"选项，以避免将来出现此消息）</string>
         <string name="msgs_mirror_confirm_delete_file_confirm">确认删除文件\n%s \n（为此同步任务禁用\"覆盖/删除之前确认\"选项，以避免将来再次出现此消息）</string>
         <string name="msgs_mirror_confirm_move_cancel">[取消移动]</string>
         <string name="msgs_mirror_confirm_move_confirm">确认文件\n%s \n的移动（为此同步任务禁用\"覆盖/删除之前确认"选项，以避免将来再次出现此消息）</string>
         <string name="msgs_mirror_confirm_no_btn">没有</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite">覆盖</string>
+        <string name="msgs_mirror_confirm_conflict_btn_overwrite_all">全部覆盖</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep">不复制</string>
+        <string name="msgs_mirror_confirm_conflict_btn_keep_all">全部跳过</string>
         <string name="msgs_mirror_confirm_noall_btn">不全是</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_archive">点按此处以确认文件存档。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_copy">点击此处以确认文件覆盖。</string>
+        <string name="msgs_mirror_confirm_please_check_confirm_msg_conflict">点击此处以解决文件名冲突。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_dir">点击此处确认目录删除。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_delete_file">点击此处确认文件删除。</string>
         <string name="msgs_mirror_confirm_please_check_confirm_msg_move">点击此处确认文件移动。</string>
@@ -936,6 +943,10 @@
         <string name="settings_security_use_auth_timeout_title">要求用户在30分钟后重新认证</string>
         <string name="settings_security_use_auth_timeout" translatable="false">settings_security_use_auth_timeout</string>
         <string name="settings_default_current_setting">当前路径=</string>
+        <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
+        <string name="settings_conflict_bulk_collision_limit_title">名称冲突批量保护上限</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">单个文件夹中可解决的名称冲突的最大数量，超过后剩余文件将被跳过（0 表示禁用保护）。由“保留两个副本”冲突策略使用。
+当前值=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">以纵向模式显示应用</string>
         <string name="settings_device_orientation_portrait_title">强制纵向模式</string>
