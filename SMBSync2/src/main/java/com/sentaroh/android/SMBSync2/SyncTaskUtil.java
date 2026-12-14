@@ -8179,6 +8179,22 @@ public class SyncTaskUtil {
                 }
             }
 
+            // phase34: column 102 — conflict policy for pre-existing
+            // destination files. Absent (pre-phase34 lines stop at 101 or
+            // "end") leaves the OW default from the field initializer.
+            // Values outside the pinned domain ALSO fall back to OW (the
+            // absence-of-field behaviour) — an unknown value must never
+            // invent ladder behaviour (resolver adjudicate pins the same
+            // degrade; this reader-side guard keeps imports honest).
+            if (!parm[102].equals("") && !parm[102].equals("end")) {
+                if (isValidTaskItemValue(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST, parm[102])) {
+                    stli.setSyncOptionConflictPolicy(parm[102]);
+                } else {
+                    stli.setSyncOptionConflictPolicy(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_OVERWRITE);
+                    putTaskListValueErrorMessage(util, "Conflict policy", SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_OVERWRITE);
+                }
+            }
+
             if (stli.getMasterSmbProtocol().equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SYSTEM))
                 stli.setMasterSmbProtocol(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1);
             if (stli.getTargetSmbProtocol().equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SYSTEM))
@@ -8778,6 +8794,15 @@ public class SyncTaskUtil {
                             (item.getSyncFilterFileDateValue()) + "\t" +                                //100
 
                             (item.getSyncOptionMaxFileNameLength()) + "\t" +                    //101
+
+                            // phase34: column 102 — conflict policy for
+                            // pre-existing destination files ("OW"/"ASK"/"KB").
+                            // Binary-compat population = every PROF-9/10-aware
+                            // reader (fork >= phase26): their parm arrays are
+                            // 200-wide, so the trailing column sits unread in
+                            // older binaries. Absence here reads back as the
+                            // OW default (the reader's domain guard).
+                            (item.getSyncOptionConflictPolicy()) + "\t" +                       //102
 
                             "end"
                     ;

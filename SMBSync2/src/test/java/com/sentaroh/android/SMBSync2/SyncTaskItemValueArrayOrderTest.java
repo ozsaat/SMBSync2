@@ -173,4 +173,14 @@ public class SyncTaskItemValueArrayOrderTest {
                 new int[]{10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120},
                 SyncTaskItem.SYNC_OPTION_OFFSET_OF_DST_LIST);
     }
+
+    @Test
+    public void conflictPolicyList_orderMatchesPhase34WireDomain() {
+        // phase34: index 0 is the editor-spinner default AND the
+        // absence-of-field behaviour ("OW"); ASK/KEEP_BOTH follow. Order
+        // is load-bearing (spinner position -> persisted wire value).
+        assertArrayEquals(
+                new String[]{"OW", "ASK", "KB"},
+                SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST);
+    }
 }

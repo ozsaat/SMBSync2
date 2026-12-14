@@ -39,8 +39,8 @@ import java.util.TimeZone
  * phase16: converted Java → Kotlin. Pins (SyncTaskItemTest +
  * SyncTaskItemSerialFormTest + SyncTaskItemIsSameTest +
  * SyncTaskItemFixtureTest + SerializableBoundaryInventoryTest):
- * - private field NAMES feed the serialisation wire (svUID 1L; 104
- *   fields; the FULLWIDTH-K identifier `syncTasｋGroup` U+FF4B is
+ * - private field NAMES feed the serialisation wire (svUID 1L; 105
+ *   fields since phase34 — the conflict-policy field is the 105th; the FULLWIDTH-K identifier `syncTasｋGroup` U+FF4B is
  *   preserved byte-for-byte — DO NOT "clean" it, the ObjectStreamClass
  *   pin + fixture byte-identity catch any rename);
  * - syncTaskIsRunning IS a serialised field (despite the "//Not save
@@ -229,6 +229,29 @@ class SyncTaskItem :
     private var syncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters = false
 
     private var syncOptionMoveOnlyRemoveMasterDirectoryIfEmpty = false
+
+    // phase34: per-task "Conflict policy for pre-existing destination
+    // files" (SyncConflictPolicyResolver owns the decision core).
+    // DEFAULT "OW" = the absence-of-field behaviour — existing tasks
+    // stay byte-identical to 3.3.0 semantics.
+    //
+    // NULLABLE-BACKED BY NECESSITY (witnessed red-first by the v1
+    // fixture round of SyncTaskItemFixtureTest): Java deserialisation
+    // does NOT run field initialisers — an OLD (pre-phase34, 104-field)
+    // stream deserialises this field as Java null, whatever the
+    // declared type says. The absence-of-field default is therefore
+    // modelled by the ACCESSOR's elvis, never by the initialiser; a
+    // non-null-typed field here would hand a null to Kotlin
+    // non-null parameters downstream (the phase15 Intrinsics-boundary
+    // crash class). The wire descriptor is unaffected ("L" +
+    // Ljava/lang/String; for String? and String alike); NEW writers
+    // store a domain value in practice (initialiser + text-reader
+    // domain guard + the 34e editor spinner binding the pinned value
+    // array — the SETTER stores as-given; re-import validation is the
+    // reader guard's job), so only old streams carry null, and only
+    // the accessor + isSame's accessor-pair ever observe it.
+    private var syncOptionConflictPolicy: String? =
+        SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_OVERWRITE
 
     private var syncMasterFolderError: Int = SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR
     private var syncTargetFolderError: Int = SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR
@@ -846,6 +869,12 @@ class SyncTaskItem :
         syncOptionMoveOnlyRemoveMasterDirectoryIfEmpty = p
     }
 
+    fun getSyncOptionConflictPolicy(): String = syncOptionConflictPolicy ?: SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_OVERWRITE
+
+    fun setSyncOptionConflictPolicy(p: String) {
+        syncOptionConflictPolicy = p
+    }
+
     fun isSyncTaskError(): Boolean =
         (
             isSyncTaskNameError || isSyncTaskWifiOptionError ||
@@ -1032,6 +1061,12 @@ class SyncTaskItem :
 
                     (syncOptionMoveOnlyRemoveMasterDirectoryIfEmpty == sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) &&
 
+                    // accessor-on-accessor on purpose: this side may hold
+                    // the raw null of an old-stream deserialisation, the
+                    // elvis normalises BOTH sides to effective values
+                    // (null == "OW" here — semantics, not wire bytes)
+                    (getSyncOptionConflictPolicy() == sti.getSyncOptionConflictPolicy()) &&
+
                     (syncOptionSyncOnlyCharging == sti.isSyncOptionSyncWhenCharging())
                 ) {
                     val ff_cmp1 = StringBuilder()
@@ -1101,6 +1136,25 @@ class SyncTaskItem :
                 SYNC_TASK_TWO_WAY_OPTION_SKIP_SYNC_FILE,
             )
         const val SYNC_TASK_TWO_WAY_CONFLICT_FILE_SUFFIX = ".smbsync2_conflict"
+
+        // phase34: per-task conflict policy — the VALUE ARRAY is the
+        // persisted domain (text column 102 + serial field); index 0 is
+        // the editor spinner default and the absence-of-field behaviour
+        // (ORDER IS LOAD-BEARING, pinned by SyncTaskItemValueArrayOrderTest).
+        const val SYNC_OPTION_CONFLICT_POLICY_OVERWRITE =
+            SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_OVERWRITE // index 0 (spinner label: Overwrite)
+        const val SYNC_OPTION_CONFLICT_POLICY_ASK =
+            SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_ASK // index 1 (spinner label: Confirm each)
+        const val SYNC_OPTION_CONFLICT_POLICY_KEEP_BOTH =
+            SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_KEEP_BOTH // index 2 (spinner label: Keep both)
+
+        @JvmField
+        val SYNC_OPTION_CONFLICT_POLICY_LIST =
+            arrayOf(
+                SYNC_OPTION_CONFLICT_POLICY_OVERWRITE,
+                SYNC_OPTION_CONFLICT_POLICY_ASK,
+                SYNC_OPTION_CONFLICT_POLICY_KEEP_BOTH,
+            )
 
         const val SYNC_FOLDER_TYPE_INTERNAL = "INT"
         const val SYNC_FOLDER_TYPE_SDCARD = "EXT"

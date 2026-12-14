@@ -81,4 +81,20 @@ public class SyncTaskItemTest {
         assertEquals("", fresh.getMasterDirectoryName());
         assertTrue(fresh.isSyncTaskAuto());
     }
+
+    @Test
+    public void conflictPolicy_defaultAndRoundTrip() throws Exception {
+        // phase34: fresh task = "OW" (absence-of-field default; existing
+        // tasks stay byte-identical to 3.3.0 semantics); all three
+        // domain values survive the clone/serialisation deep copy.
+        SyncTaskItem fresh = new SyncTaskItem();
+        assertEquals(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_OVERWRITE,
+                fresh.getSyncOptionConflictPolicy());
+        for (String v : SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST) {
+            SyncTaskItem sti = new SyncTaskItem();
+            sti.setSyncOptionConflictPolicy(v);
+            SyncTaskItem c = sti.clone();
+            assertEquals(v, c.getSyncOptionConflictPolicy());
+        }
+    }
 }

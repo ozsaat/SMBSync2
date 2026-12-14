@@ -2,6 +2,7 @@ package com.sentaroh.android.SMBSync2;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ObjectStreamClass;
@@ -112,8 +113,19 @@ public class SyncTaskItemSerialFormTest {
         ObjectStreamClass osc = ObjectStreamClass.lookup(SyncTaskItem.class);
         ObjectStreamField[] fields = osc.getFields();
         // The wire shape, counted from the live class (phase14 probe):
-        // 47 booleans + 8 ints = 55 primitives, 49 String/ArrayList
-        // references, 104 fields total, zero longs/arrays.
+        // 47 booleans + 8 ints = 55 primitives, String/ArrayList
+        // references as pinned below, zero longs/arrays.
+        // phase34 SANCTIONED EXPECTATION EDIT (own-justified, per
+        // MISSION_V3's "the value array + serial-form oracles grow"):
+        // the new `syncOptionConflictPolicy` String field grows the
+        // class descriptor to 105 fields / 50 references. Compat is
+        // BOTH-directional with svUID staying 1L: OLD streams (104-field
+        // descriptors) still deserialize — the missing field arrives
+        // as Java null (deserialisation runs NO initialisers) and the
+        // ACCESSOR's elvis normalises it to "OW" (witnessed red-first
+        // by the fixture rows); OLD binaries reading NEW streams skip
+        // the unknown matched-name field per standard
+        // ObjectInputStream behaviour (same svUID on both sides).
         int booleans = 0;
         int ints = 0;
         int references = 0;
@@ -127,9 +139,29 @@ public class SyncTaskItemSerialFormTest {
         }
         assertEquals(47, booleans);
         assertEquals(8, ints);
-        assertEquals(49, references);
+        assertEquals(50, references);
         assertEquals(0, longs);
-        assertEquals(104, fields.length);
+        assertEquals(105, fields.length);
+    }
+
+    @Test
+    public void serialForm_conflictPolicyFieldIsInTheWire() {
+        // phase34: the new field rides the stream under its exact
+        // name, String-typed — and its non-appearance in an OLD
+        // stream leaves the elvis-normalised "OW" default (that
+        // read-back behaviour is pinned by the fixture rows; here we
+        // pin the wire shape).
+        ObjectStreamClass osc = ObjectStreamClass.lookup(SyncTaskItem.class);
+        ObjectStreamField found = null;
+        for (ObjectStreamField f : osc.getFields()) {
+            if ("syncOptionConflictPolicy".equals(f.getName())) {
+                found = f;
+                break;
+            }
+        }
+        assertNotNull("syncOptionConflictPolicy must be a serial field", found);
+        assertEquals("Ljava/lang/String;", found.getTypeString());
+        assertEquals("L", String.valueOf(found.getTypeCode()));
     }
 
     @Test

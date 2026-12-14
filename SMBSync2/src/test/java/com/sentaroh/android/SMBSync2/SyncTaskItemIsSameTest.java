@@ -213,6 +213,10 @@ public class SyncTaskItemIsSameTest {
             sti -> sti.setSyncOptionTaskSkipIfConnectAnotherWifiSsid(!sti.isSyncOptionTaskSkipIfConnectAnotherWifiSsid()),
             sti -> sti.setSyncOptionSyncAllowGlobalIpAddress(!sti.isSyncOptionSyncAllowGlobalIpAddress()),
             sti -> sti.setSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty(!sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()),
+            // phase34: policy differences must flag the editor's
+            // change-detection (a silently-ignored policy edit would
+            // mean a save that claims success without persisting)
+            sti -> sti.setSyncOptionConflictPolicy(sti.getSyncOptionConflictPolicy().equals("OW") ? "KB" : "OW"),
             sti -> sti.setSyncOptionSyncWhenCharging(!sti.isSyncOptionSyncWhenCharging()),
         };
         for (Mutator m : mutators) {
