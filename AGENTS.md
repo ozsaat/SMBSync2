@@ -68,7 +68,11 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   app consumes from the aar is in-repo source under the same FQCNs
   (phases 17–23 staged port). `SMBSync2/libs/` holds ONE binary —
   `MarkDownJ_0.4.jar` (`org.markdownj:markdownj` Central artifact is
-  POM-only; swap is a phase33-or-Backlog decision). The fingerprints
+  POM-only; the commonmark-java swap was considered at phase33 and
+  CONSCIOUSLY DROPPED there — it would have invalidated the byte-era
+  verification of the ~30 help assets x6 locales and flipped the
+  libs/deps gate posture mid-release-cut; it remains a Backlog
+  decision, revisit trigger: any future phase owning the help pipeline). The fingerprints
   gate (`scripts/lib-fingerprints.txt`, verify `libs` gate) is now an
   EMPTINESS/ALLOWLIST assertion — the gate itself is never deleted: it
   fails on any non-allowlisted binary re-introduced to libs/, even
@@ -187,16 +191,19 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
    row retired, credential-echo masking default-on; the phase31 release
    was 3.2.0/292: the SyncTaskEditor dialog promoted
    to a real full-screen Fragment — tablet-safe, adjustResize soft
-  input, host-window + nested-folder-dialog FLAG_SECURE on the SMB/ZIP
-  credential surfaces, layout-land/-large editor twins collapsed; the
-  phase30 UX release was 3.1.0/291: 3 tabs, CABs, menu collapse, About
-  single page, kill-menu removal, screenshot/clipboard hardening). Phase30-review lens notes (recorded dispositions, none
+   input, host-window + nested-folder-dialog FLAG_SECURE on the SMB/ZIP
+   credential surfaces, layout-land/-large editor twins collapsed; the
+   phase30 UX release was 3.1.0/291: 3 tabs, CABs, menu collapse, About
+   single page, kill-menu removal, screenshot/clipboard hardening). Phase30-review lens notes (recorded dispositions, none
   blocking): the foreground sync-end sound/vibration now reaches the
   user only via the notification (post-notification channels own the
   semantics) — under denied POST_NOTIFICATIONS, disabled notifications
   or a silenced channel the old MediaPlayer leg's cue is gone (the
-  phase29 "denial is survivable, syncs run silently" doctrine extends
-  to this cue; disclose in help assets when phase32 touches them); the
+   phase29 "denial is survivable, syncs run silently" doctrine extends
+   to this cue; DISCLOSED AT PHASE33D — one sentence appended to the
+   Android-13 notification-permission paragraph in all 6
+   `SMBSync2_Help_<LC>_schedule.md`, plus a release-notes bullet in the
+   3.3.0 changelog); the
   About "storage selection" button is debug-build-only and hidden on
   API 30+ (release users never see it — the changelog enumeration was
   corrected at phase30-review); the message-console CAB's pin-toggle
@@ -212,6 +219,16 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   does not touch — see the phase32 commit body for the disposition).
   (2) The IT/ZH settings-language selector's "System default" label
   is FIXED at phase32 (translated first entries in both locales).
+- **Vector/icon work (phase33 lesson)**: lint validates VectorDrawable
+  path SYNTAX, not ink PLACEMENT, and the device smoke gate asserts
+  process-liveness, not pixels — an icon/vector phase must ship a
+  rendered-ink device witness or a `MsVectorGeometryTest`-class
+  geometry oracle (phase33c: a scaleY=-1 "port" of every ms_* glyph
+  rendered blank on-device while all gates stayed green; the geometry
+  oracle is the mechanical net). Menu/AB action icons must carry an
+  `appv7:iconTint="?attr/colorControlNormal"` (or equivalent) so the
+  untinted white vectors stay visible on MainLight's light action-bar
+  surface (the phase33-review fix for the menu_top/CAB items).
 - **Java style**: spaces not tabs (the format gate checks), no new
   comments-explaining-vintage-quirk deletions without recording the
   quirk somewhere durable (skill/AGENTS.md).
@@ -534,13 +551,20 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   phase30-stale body copy in the 6 `*_edit_sync_task_list.md` help files
   (bottom-strip Add/Delete instructions → overflow-menu Create/CAB
    Delete, per current menu_top/cab_sync_task); the other help files'
-   body copy still describes pre-phase30 strips — ASSESSED AT PHASE32
-   and DELIBERATELY DEFERRED (no settings-topic help file exists, and
-   the docs lens verified no existing help text contradicts phase32's
-   settings rework; the pre-phase30 strip copy + 2018-vintage
-   unreferenced screenshots remain a help-sweep item for a future
-   phase that owns help assets, e.g. the phase33 visual pass/S4
-   screenshot regeneration — see the phase32 commit body).
+    body copy still describes pre-phase30 strips — ASSESSED AT PHASE32
+    and DELIBERATELY DEFERRED (no settings-topic help file exists, and
+    the docs lens verified no existing help text contradicts phase32's
+    settings rework; the pre-phase30 strip copy + 2018-vintage
+    unreferenced screenshots remain a help-sweep item for a future
+    phase that owns help assets, e.g. the phase33 visual pass/S4
+    screenshot regeneration — see the phase32 commit body) —
+    CLOSED AT PHASE33D: the strip-copy sweep found no surviving
+    strip-era instructional copy in any help md (independently
+    grep-verified by the phase33-review docs lens); the S4 ledger
+    (7 SAF walkthrough PNGs era-scoped as system-picker chrome;
+    USB-api30 pointer reuse labelled T3-UNVERIFIED-NEEDS-HARDWARE;
+    JA 11-series capture-or-deferral + eyeball row) is recorded in
+    the phase33d/phase33-review commit bodies.
 - Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
   only semantic consumer (ActivityNotification's MediaPlayer.setVolume)
   was deleted with the kill-process UX; channel-posted notifications

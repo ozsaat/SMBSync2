@@ -2238,6 +2238,7 @@ public class ActivityMain extends AppCompatActivity {
                 getString(R.string.msgs_about_dlg_func_btn), getString(R.string.msgs_dlg_title_about_func_desc),
                 getString(R.string.msgs_about_dlg_privacy_btn), getString(R.string.msgs_dlg_title_about_privacy_desc),
                 getString(R.string.msgs_about_dlg_change_btn), getString(R.string.msgs_dlg_title_about_change_desc),
+                getString(R.string.msgs_about_dlg_oss_btn), getString(R.string.msgs_dlg_title_about_oss_desc),
         });
 
         CommonDialog.setDlgBoxSizeLimit(dialog, true);

@@ -8,6 +8,8 @@
         <string name="msgs_dlg_title_about">SMBSync2について</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_JA_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_JA.md</string>
+        <string name="msgs_about_dlg_oss_btn">オープンソースの表記</string>
+        <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_JA.md</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">取り込むタスク項目の選択</string>

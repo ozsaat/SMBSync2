@@ -8,6 +8,8 @@
         <string name="msgs_dlg_title_about">О программе SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_RU_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_RU.md</string>
+        <string name="msgs_about_dlg_oss_btn">Лицензии открытого ПО</string>
+        <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Импорт файла задания</string>
@@ -1054,7 +1056,7 @@
         <string name="settings_sync_title">Синхронизация</string>
         <string name="settings_ui_title">Пользовательский интерфейс</string>
         <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
-        <string name="settings_screen_theme_language_title">Language</string>
+        <string name="settings_screen_theme_language_title">Язык</string>
         <string name="settings_screen_theme_language_dialog_title">Изменить язык</string>
         <string-array name="settings_screen_theme_language_list_entries">
             <item>Системные установки по умолчанию</item>

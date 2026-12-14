@@ -15,7 +15,7 @@
         android:layout_gravity="center_vertical"
         android:scaleType="fitXY"
         android:src="@drawable/ms_drag_indicator"
-            app:tint="?attr/colorOnSurface" />
+        app:tint="?attr/colorOnSurface" />
     <LinearLayout
         android:id="@+id/edit_data_list_item_text_area_view"
         android:layout_width="0dp"

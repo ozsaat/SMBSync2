@@ -63,15 +63,23 @@ Please refer to the link below.
 
 # License information
 
+The in-app "About SMBSync2 → Open-source notices" page carries the
+authoritative, version-current list of the third-party libraries and
+their licenses (rendered from `SMBSync2/src/main/assets/SMBSync2_OSS_Notice.md`
+inside the APK). This summary mirrors it:
+
 - This software includes the work that is distributed in the Apache License 2.0.  
-  - [Zip4J 1.3.2](https://mvnrepository.com/artifact/net.lingala.zip4j/zip4j/1.3.2)  
-  - [Metadata-extractor](https://github.com/drewnoakes/metadata-extractor)  
+  - [Zip4J 2.11.6](https://github.com/srikanth-lingala/zip4j)  
+  - [Metadata-extractor 2.19.0](https://github.com/drewnoakes/metadata-extractor)  
+  - [AndroidX](https://developer.android.com/jetpack/androidx) / [Material Components 1.13.0](https://github.com/material-components/material-components-android) / [Kotlin stdlib](https://kotlinlang.org)  
 - This software includes the work that is distributed in the GNU Lesser General Public License v2.1.  
-  - [jcifs-ng](https://github.com/AgNO3/jcifs-ng)  
-  - [jcifs-1.3.17](https://jcifs.samba.org/)  
+  - [jcifs-ng 2.1.39](https://github.com/codelibs/jcifs)  
 - This software includes the work that is distributed in the MOZILLA PUBLIC LICENSE 1.1.  
-  - [juniversalchardet-1.0.3](https://code.google.com/archive/p/juniversalchardet/)  
+  - [juniversalchardet 2.5.2](https://github.com/albfernandez/juniversalchardet)  
 - This software includes the work that is distributed in the Bouncy Castle LICENSE.
-  - [Bouncy Castle Provider](https://mvnrepository.com/artifact/org.bouncycastle/bcprov-jdk15on/1.58)
+  - [Bouncy Castle Provider 1.87](https://www.bouncycastle.org/download/bouncy-castle-java/)
 - This software includes the work that is distributed in the BSD 3-Clause "New" or "Revised" License
   - [markdownj](https://github.com/myabc/markdownj)
+- This software includes the work that is distributed in the MIT License.
+  - [SLF4J API-compatible subset](https://www.slf4j.org) (bundled as in-repo source)
+- [Material Symbols icons](https://github.com/google/material-design-icons) are used under the Apache License 2.0.

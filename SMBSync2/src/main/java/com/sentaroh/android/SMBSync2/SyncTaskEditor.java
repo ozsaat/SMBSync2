@@ -3215,7 +3215,7 @@ public class SyncTaskEditor extends Fragment {
             }
             if (sti.isTargetZipUseExternalSdcard() &&
                     mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_sd_card, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_block, null));
             } else {
                 info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_archive, null));
             }

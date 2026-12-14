@@ -8,6 +8,8 @@
         <string name="msgs_dlg_title_about">关于SMBSync2</string>
         <string name="msgs_dlg_title_about_func_desc">SMBSync2_Desc_ZH_Short.md</string>
         <string name="msgs_dlg_title_about_privacy_desc">SMBSync2_Privacy_ZH.md</string>
+        <string name="msgs_about_dlg_oss_btn">开源声明</string>
+        <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">选择要导入的任务和设置</string>

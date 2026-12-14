@@ -496,8 +496,16 @@ run_test() {
     # testDebugUnitTest exists in AGP 4.2 even with no sources: it reports
     # NO-SOURCE for the test TASK ITSELF (other tasks' NO-SOURCE lines are
     # normal noise). Zero suites means "nothing verified" — fail honestly.
-    # An UP-TO-DATE task means suites exist and ran before: fall through to
-    # the artifact assertions, which read the persisted results XML.
+    # phase33-review: the persisted results XML is DELETED before the run.
+    # The res-reading oracle family (phase29 codec-parity onward, the
+    # phase33 theme/vector parity suites) reads src/main/res at execution
+    # time, but res edits are NOT task inputs of testDebugUnitTest — a
+    # res-only mutation between runs made the task come back UP-TO-DATE
+    # and this gate then counted STALE green XML (proven empirically at
+    # phase33c red-first replay). With the dir wiped, UP-TO-DATE leaves
+    # no XML and the artifact assertion below FAILs loudly — silent-skip
+    # protection, not a fake rerun.
+    rm -rf "SMBSync2/build/test-results/testDebugUnitTest"
     if "${GRADLE[@]}" testDebugUnitTest >"$OUT/test.log" 2>&1; then
         if grep -qE ':SMBSync2:testDebugUnitTest NO-SOURCE' "$OUT/test.log"; then
             if [ "$ALLOW_NO_TESTS" = 1 ]; then
