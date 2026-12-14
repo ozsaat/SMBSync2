@@ -378,9 +378,15 @@ run_ktlint() {
     # No .baseline argument EVER: a style finding in NEW Kotlin code is
     # a finding to fix, not to pin. Fail-closed: missing/failed tooling
     # FAILS the gate — style verification never silently passes.
+    # phase34a-review fix (build-lens finding): the net is widened to
+    # the SAME 3-source-set scope as the format gate (main+test+
+    # androidTest .kt). Until phase34a the regex covered src/main only,
+    # and the repo's first test-tree .kt (the resolver oracle) walked
+    # through the style gate unaudited — the delta ratchet's whole
+    # purpose (new Kotlin is born clean) silently skipped test Kotlin.
     if ! want ktlint; then return 0; fi
     local kt_files
-    kt_files="$(changed_files_for | grep -E '^SMBSync2/src/main/java/.*\.kt$' || true)"
+    kt_files="$(changed_files_for | grep -E '^SMBSync2/src/(main|test|androidTest)/java/.*\.kt$' || true)"
     # (the per-path readability + empty-set guards live below, after the
     # tool acquisition, so the PASS row prints only after the file list
     # is validated element-by-element)

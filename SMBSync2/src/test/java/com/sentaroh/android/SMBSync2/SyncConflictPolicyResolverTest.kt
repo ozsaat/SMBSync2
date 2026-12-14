@@ -1,0 +1,342 @@
+@file:Suppress("ktlint:standard:package-name")
+
+package com.sentaroh.android.SMBSync2
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+/**
+ * phase34 oracle for the conflict-policy ladder, written and observed
+ * RED-FIRST (against deliberately mutated resolver variants) BEFORE
+ * the engine adapters wire onto it (MISSION_V3: oracle-first, pure
+ * logic over (collides?, sizeA, sizeB, bookkeeping-hit, attempted
+ * suffixes)).
+ *
+ * Mutation replays performed (union of BOTH rounds; each observed red
+ * before restoring the landed resolver; restore diff-verified):
+ * Round 1 (authoring-debug round — the oracle caught 3 wrong test
+ * expectations, which is teeth, not noise):
+ * - zero-limit bulkAutoSkip was ENABLED at 0 (limit>=0) -> zero-disables row red
+ * - a row conflated adjudicate-level and ladder-level decisions -> red
+ * - a malformed string assert -> red
+ * Round 2 (mutant red-first evidence, 7 mutants):
+ * - ask-always-blocks: ASK mapped straight to AskUser regardless of
+ *   foreground -> manualAsk_fallsBackInBackground red
+ * - tracked-is-conflict: tracked made a conflict -> tracked row red
+ * - no-size-skip: size-equal skip removed -> size rows red
+ * - no-exhaust-guard: attempt >= MAX_RETRY guard removed ->
+ *   retryExhausted red
+ * - suffix-at-end: suffix appended at the end ->
+ *   extension rows red
+ * - candidate-size-skip-removed: candidate size-equal skip removed ->
+ *   candidate_collidingSameSizeSkips red
+ * - tracked-slot-not-reusable: candidateTracked ignored ->
+ *   candidate_trackedSlotPlaces red
+ * - bulk-off-by-one: >= replaced by > -> threshold row red
+ */
+class SyncConflictPolicyResolverTest {
+    @Test
+    fun policy_valuesWireStringsAreStable() {
+        assertEquals("OW", SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_OVERWRITE)
+        assertEquals("ASK", SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_ASK)
+        assertEquals("KB", SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_KEEP_BOTH)
+    }
+
+    @Test
+    fun adjudicate_defaultTaskIsByteIdenticalSemantics() {
+        // Absence-of-field (pre-phase34 task lists) and unknown values
+        // degrade to plain overwrite — the regression-class guarantee.
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.adjudicate("", true),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.adjudicate("OW", false),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.adjudicate("OW", true),
+        )
+        // Defensive: garbage never invents behaviour
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.adjudicate("garbage", true),
+        )
+    }
+
+    @Test
+    fun adjudicate_caseVariantsNeverMatch() {
+        // Wire values are exact-match; a near-miss imports text (e.g.
+        // hand-edited profile) must degrade to OVERWRITE_NORMAL — the
+        // least-destructive direction — never silently mint ladder
+        // behaviour from an unrecognised value.
+        for (nearMiss in listOf("ask", "Ask", "ow", "kb", " OW ", "OW\n")) {
+            assertEquals(
+                "near-miss <$nearMiss> must degrade to overwrite",
+                SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+                SyncConflictPolicyResolver.adjudicate(nearMiss, true),
+            )
+        }
+    }
+
+    @Test
+    fun manualAsk_blocksInForeground() {
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.ASK_USER,
+            SyncConflictPolicyResolver.adjudicate(
+                SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_ASK,
+                true,
+            ),
+        )
+    }
+
+    @Test
+    fun manualAsk_fallsBackInBackground() {
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+            SyncConflictPolicyResolver.adjudicate(
+                SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_ASK,
+                false,
+            ),
+        )
+    }
+
+    @Test
+    fun keepBoth_alwaysLadder() {
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+            SyncConflictPolicyResolver.adjudicate(
+                SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_KEEP_BOTH,
+                true,
+            ),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+            SyncConflictPolicyResolver.adjudicate(
+                SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_KEEP_BOTH,
+                false,
+            ),
+        )
+    }
+
+    @Test
+    fun ladderDecisions_applyOnlyToLadderPolicies() {
+        // Wiring invariant (engine-side, re-asserted at the adapter
+        // step): an effective-OVERWRITE run never calls the ladder
+        // decision functions. What a PURE row CAN pin here is the
+        // level separation itself: the ladder's vocabulary exists
+        // independently of adjudication, and adjudicating OW to
+        // OVERWRITE_NORMAL is the seam the engine gates on.
+        assertEquals(
+            SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.adjudicate(
+                SyncConflictPolicyResolver.CONFLICT_POLICY_VALUE_OVERWRITE,
+                true,
+            ),
+        )
+    }
+
+    @Test
+    fun candidateName_attemptLowerBoundIsEnforced() {
+        // Fail-fast contract: attempt < 1 throws (a silently-accepted
+        // attempt=0 would mint "photo (0).jpg").
+        assertThrows(IllegalArgumentException::class.java) {
+            SyncConflictPolicyResolver.candidateName("photo.jpg", 0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SyncConflictPolicyResolver.candidateName("photo.jpg", -1)
+        }
+        assertEquals("photo (1).jpg", SyncConflictPolicyResolver.candidateName("photo.jpg", 1))
+    }
+
+    @Test
+    fun firstCollision_trackedIsNeverAConflict() {
+        // Bookkeeping hit = previously synced by this task: the
+        // destination is ours; 3.3.0 semantics resume.
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.decideFirstCollision(true, 10, 10),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.decideFirstCollision(true, 10, 20),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.OVERWRITE_NORMAL,
+            SyncConflictPolicyResolver.decideFirstCollision(true, 100, 1),
+        )
+    }
+
+    @Test
+    fun firstCollision_untrackedEqualSizesSkips() {
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.SKIP_SIZE_MATCH,
+            SyncConflictPolicyResolver.decideFirstCollision(false, 4096, 4096),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.SKIP_SIZE_MATCH,
+            SyncConflictPolicyResolver.decideFirstCollision(false, 0, 0),
+        )
+    }
+
+    @Test
+    fun firstCollision_untrackedDifferentSizesEntersLadder() {
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.TRY_CANDIDATE,
+            SyncConflictPolicyResolver.decideFirstCollision(false, 4096, 8192),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.FirstCollision.TRY_CANDIDATE,
+            SyncConflictPolicyResolver.decideFirstCollision(false, 8192, 4096),
+        )
+    }
+
+    @Test
+    fun candidate_freeSlotPlaces() {
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.PLACE,
+            SyncConflictPolicyResolver.decideCandidate(1, false, false, 10, 0),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.PLACE,
+            SyncConflictPolicyResolver.decideCandidate(2, false, false, 10, 0),
+        )
+    }
+
+    @Test
+    fun candidate_trackedSlotPlaces() {
+        // Our own previously-kept " (n)" slot is reusable: no churn.
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.PLACE,
+            SyncConflictPolicyResolver.decideCandidate(1, true, true, 10, 10),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.PLACE,
+            SyncConflictPolicyResolver.decideCandidate(2, true, true, 10, 99),
+        )
+    }
+
+    @Test
+    fun candidate_collidingSameSizeSkips() {
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.SKIP_SIZE_MATCH,
+            SyncConflictPolicyResolver.decideCandidate(1, true, false, 10, 10),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.SKIP_SIZE_MATCH,
+            SyncConflictPolicyResolver.decideCandidate(2, true, false, 100, 100),
+        )
+    }
+
+    @Test
+    fun candidate_firstAttemptCollisionTriesNext() {
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.TRY_NEXT,
+            SyncConflictPolicyResolver.decideCandidate(1, true, false, 10, 20),
+        )
+    }
+
+    @Test
+    fun candidate_lastRetryCollisionIsExhausted() {
+        // Attempt 2 is the final retry ("retry ONCE more"): still
+        // colliding -> skip, logged SKIPPED_CONFLICT_RETRY_EXHAUSTED.
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.TRY_NEXT,
+            SyncConflictPolicyResolver.decideCandidate(1, true, false, 10, 20),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.SKIP_RETRY_EXHAUSTED,
+            SyncConflictPolicyResolver.decideCandidate(2, true, false, 10, 20),
+        )
+        assertEquals(2, SyncConflictPolicyResolver.MAX_RETRY)
+    }
+
+    @Test
+    fun candidateName_insertsSuffixBeforeExtension() {
+        assertEquals(
+            "photo (1).jpg",
+            SyncConflictPolicyResolver.candidateName("photo.jpg", 1),
+        )
+        assertEquals(
+            "photo (2).jpg",
+            SyncConflictPolicyResolver.candidateName("photo.jpg", 2),
+        )
+    }
+
+    @Test
+    fun candidateName_handlesNoExtension() {
+        assertEquals(
+            "README (1)",
+            SyncConflictPolicyResolver.candidateName("README", 1),
+        )
+    }
+
+    @Test
+    fun candidateName_keepsLeadingDotAsPartOfName() {
+        // ".gitignore": the dot is a leading marker, not a separator
+        assertEquals(
+            ".gitignore (1)",
+            SyncConflictPolicyResolver.candidateName(".gitignore", 1),
+        )
+        // "a.b.c.jpg": only the LAST dot splits
+        assertEquals(
+            "a.b.c (1).jpg",
+            SyncConflictPolicyResolver.candidateName("a.b.c.jpg", 1),
+        )
+        // Trailing dot ("photo."): lastDot is at position >0 only for
+        // name-internal dots — here the suffix lands BEFORE the
+        // trailing dot ("photo (1)."). Defined behaviour, pinned.
+        assertEquals(
+            "photo (1).",
+            SyncConflictPolicyResolver.candidateName("photo.", 1),
+        )
+    }
+
+    @Test
+    fun bulkSafeguard_limitOneTripsOnFirstConflict() {
+        // Expert setting allows limit 1: the FIRST resolution happens
+        // (before any count), the SECOND is auto-skipped.
+        assertEquals(false, SyncConflictPolicyResolver.bulkAutoSkip(0, 1))
+        assertEquals(true, SyncConflictPolicyResolver.bulkAutoSkip(1, 1))
+    }
+
+    @Test
+    fun bulkSafeguard_defaultLimitAndThreshold() {
+        assertEquals(25, SyncConflictPolicyResolver.BULK_COLLISION_LIMIT_DEFAULT)
+        // Below the limit: resolve normally
+        assertEquals(
+            false,
+            SyncConflictPolicyResolver.bulkAutoSkip(24, 25),
+        )
+        // At the limit: the NEXT conflict (count reached) auto-skips
+        assertEquals(true, SyncConflictPolicyResolver.bulkAutoSkip(25, 25))
+        assertEquals(true, SyncConflictPolicyResolver.bulkAutoSkip(26, 25))
+        // Zero disables the safeguard (expert setting)
+        assertEquals(false, SyncConflictPolicyResolver.bulkAutoSkip(999, 0))
+        // Negative limits are defensive: no skip
+        assertEquals(false, SyncConflictPolicyResolver.bulkAutoSkip(999, -1))
+    }
+
+    @Test
+    fun ladder_scenario_noFreeSlotUntilSecondRetry() {
+        // End-to-end decision sequence for one item, untracked, sizes
+        // differ, first candidate occupied by another untracked item
+        // of a DIFFERENT size -> second candidate places.
+        val first = SyncConflictPolicyResolver.decideFirstCollision(false, 100, 50)
+        assertEquals(SyncConflictPolicyResolver.FirstCollision.TRY_CANDIDATE, first)
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.TRY_NEXT,
+            SyncConflictPolicyResolver.decideCandidate(1, true, false, 100, 33),
+        )
+        assertEquals(
+            SyncConflictPolicyResolver.Candidate.PLACE,
+            SyncConflictPolicyResolver.decideCandidate(2, false, false, 100, 0),
+        )
+        assertEquals(
+            "doc (2).pdf",
+            SyncConflictPolicyResolver.candidateName("doc.pdf", 2),
+        )
+    }
+}
