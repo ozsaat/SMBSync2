@@ -675,6 +675,13 @@
         <string name="msgs_mirror_task_file_replaced">[Fichier remplacé]</string>
         <string name="msgs_mirror_task_file_failed">[Echec]</string>
         <string name="msgs_mirror_task_file_ignored">[Ignoré]</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">Fichier ignoré car un fichier de destination portant le même nom a la même taille et n\'a jamais été synchronisé par cette tâche</string>
+        <string name="msgs_mirror_conflict_skipped_retry_exhausted">Fichier ignoré car aucun nom libre n\'a pu être trouvé pour la copie (tous les candidats \" (n)\" étaient pris)</string>
+        <string name="msgs_mirror_conflict_skipped_bulk_guard">Fichier ignoré car le dossier a atteint la limite de protection contre les conflits de noms en masse</string>
+        <string name="msgs_mirror_conflict_skipped_by_ask">Le fichier n\'a pas été copié car il a été ignoré lors de la résolution du conflit de nom</string>
+        <string name="msgs_mirror_conflict_kept_both_renamed">Les deux copies ont été conservées, le fichier entrant a été enregistré sous %s</string>
+        <string name="msgs_mirror_conflict_task_summary"># de fichiers ignorés pour conflit de nom=%1$d (même taille=%2$d, aucun nom libre=%3$d, protection en masse=%4$d, ignoré manuellement=%5$d), # de copies conservées=%6$d</string>
+        <string name="msgs_mirror_conflict_alert">Des fichiers ont été ignorés à cause de conflits de noms : %d — touchez pour consulter les messages de synchronisation.</string>
         <string name="msgs_mirror_task_master_not_found">Fichier ou dossier source non trouvé:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false"># copié=%s, # supprimé=%s, # ignoré=%s, Durée=%s</string>
         <string name="msgs_mirror_task_result_cancel">Tâche de sync annulée.</string>

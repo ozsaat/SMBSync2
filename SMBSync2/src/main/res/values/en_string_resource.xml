@@ -675,6 +675,13 @@
         <string name="msgs_mirror_task_file_replaced">[File overwritten]</string>
         <string name="msgs_mirror_task_file_failed">[Sync Failed]</string>
         <string name="msgs_mirror_task_file_ignored">[Skipped]</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">Skipped the file because a destination file with the same name has the same size and was never synced by this task</string>
+        <string name="msgs_mirror_conflict_skipped_retry_exhausted">Skipped the file because no free name could be found for the copy (all \" (n)\" name candidates were taken)</string>
+        <string name="msgs_mirror_conflict_skipped_bulk_guard">Skipped the file because the folder reached the name-conflict bulk safeguard limit</string>
+        <string name="msgs_mirror_conflict_skipped_by_ask">The file was not copied because it was skipped when resolving the name conflict</string>
+        <string name="msgs_mirror_conflict_kept_both_renamed">Kept both copies, the incoming file was saved as %s</string>
+        <string name="msgs_mirror_conflict_task_summary"># of name-conflict skips=%1$d (same size=%2$d, no free name=%3$d, bulk safeguard=%4$d, manual skip=%5$d), # of kept-both copies=%6$d</string>
+        <string name="msgs_mirror_conflict_alert">Files were skipped due to name conflicts: %d — tap to review the sync messages.</string>
         <string name="msgs_mirror_task_master_not_found">Source file or directory not found:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false"># of copies=%s, # of deletes=%s, # of ignores=%s, Elapsed time=%s</string>
         <string name="msgs_mirror_task_result_cancel">Sync task cancelled.</string>

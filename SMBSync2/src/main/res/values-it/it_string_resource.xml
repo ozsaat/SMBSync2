@@ -675,6 +675,13 @@
         <string name="msgs_mirror_task_file_replaced">[File sovrascritti]</string>
         <string name="msgs_mirror_task_file_failed">[Sync Fallito]</string>
         <string name="msgs_mirror_task_file_ignored">[Saltati]</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">File ignorato perché un file di destinazione con lo stesso nome ha la stessa dimensione e non è mai stato sincronizzato da questa attività</string>
+        <string name="msgs_mirror_conflict_skipped_retry_exhausted">File ignorato perché non è stato trovato un nome libero per la copia (tutti i candidati \" (n)\" erano occupati)</string>
+        <string name="msgs_mirror_conflict_skipped_bulk_guard">File ignorato perché la cartella ha raggiunto il limite di protezione dai conflitti di nome in blocco</string>
+        <string name="msgs_mirror_conflict_skipped_by_ask">Il file non è stato copiato perché è stato ignorato durante la risoluzione del conflitto di nome</string>
+        <string name="msgs_mirror_conflict_kept_both_renamed">Entrambe le copie sono state conservate, il file in arrivo è stato salvato come %s</string>
+        <string name="msgs_mirror_conflict_task_summary"># di file ignorati per conflitto di nome=%1$d (stessa dimensione=%2$d, nessun nome libero=%3$d, protezione in blocco=%4$d, ignorato manualmente=%5$d), # di copie conservate=%6$d</string>
+        <string name="msgs_mirror_conflict_alert">File ignorati a causa di conflitti di nomi: %d — tocca per esaminare i messaggi di sincronizzazione.</string>
         <string name="msgs_mirror_task_master_not_found">Cartella o file sorgente non trovato:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false"># di copiati=%s, # di eliminati=%s, # di ignorati=%s, Tempo trascorso=%s</string>
         <string name="msgs_mirror_task_result_cancel">Sync task annullata.</string>

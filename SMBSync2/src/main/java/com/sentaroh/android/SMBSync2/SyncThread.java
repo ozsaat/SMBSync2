@@ -200,6 +200,14 @@ public class SyncThread extends Thread {
         public String conflictBulkGuardFolder = "";
         public int conflictBulkGuardCount = 0;
 
+        // phase34d: RUN-scope conflict alert accumulation — the tallies
+        // above reset per task, the end-of-sync alert must aggregate
+        // across every task of the whole sync-thread run. Cleared once
+        // in run() before the request loop; read by the run()-tail
+        // notification enrichment.
+        public int conflictAlertTotalSkipped = 0;
+        public int conflictAlertKeptBoth = 0;
+
         public ArrayList<String> smbFileList = null;
 //		public StringBuilder strBldMaster=new StringBuilder(256);
 //		public StringBuilder strBldTarget=new StringBuilder(256);
@@ -293,6 +301,12 @@ public class SyncThread extends Thread {
             waitMediaScannerConnected();
 
             mGp.syncThreadCtrl.initThreadCtrl();
+
+            // phase34d: run-scope conflict alert accumulators start at
+            // zero (stwa is per-thread-instance, so this is belt-and-
+            // braces against future reuse).
+            mStwa.conflictAlertTotalSkipped = 0;
+            mStwa.conflictAlertKeptBoth = 0;
 
             SyncRequestItem sri = mGp.syncRequestQueue.poll();
             boolean sync_error_detected = false;
@@ -440,6 +454,24 @@ public class SyncThread extends Thread {
             }
 
             saveLocalFileLastModList();
+
+            // phase34d: end-of-sync alert — if any items were
+            // SKIPPED_CONFLICT_* across the whole run, append the
+            // review pointer to the last-showed notification message
+            // BEFORE the end-sync flow reads it (SyncService.
+            // showSyncEndNotificationMessage → showNoticeMsg carries
+            // notificationLastShowedMessage; POST_NOTIFICATIONS-denial
+            // survivable — the console/history rows are already
+            // written, phase29 doctrine).
+            if (mStwa.conflictAlertTotalSkipped > 0) {
+                String alert_line = String.format(
+                        mStwa.context.getString(R.string.msgs_mirror_conflict_alert),
+                        mStwa.conflictAlertTotalSkipped);
+                String base_msg = mGp.notificationLastShowedMessage;
+                if (base_msg == null || base_msg.equals("")) mGp.notificationLastShowedMessage = alert_line;
+                else mGp.notificationLastShowedMessage = base_msg + "\n" + alert_line;
+                mStwa.util.addLogMsg("I", alert_line);
+            }
 
             NotificationUtil.setNotificationIcon(mGp, mStwa.util, R.drawable.ic_48_smbsync_wait, R.drawable.ic_48_smbsync_wait);
             NotificationUtil.reShowOngoingMsg(mGp, mStwa.util);
@@ -685,6 +717,23 @@ public class SyncThread extends Thread {
         showMsg(mStwa, true, sti.getSyncTaskName(), "I", "", "",
                 String.format(mStwa.context.getString(R.string.msgs_mirror_task_avg_rate),
                         transfer_rate));
+
+        // phase34d: per-task conflict summary row (console + history
+        // print) — only when the task actually resolved conflicts, so
+        // byte-era tasks see NO new output. The run-scope alert
+        // accumulation folds in the same values here (once per task,
+        // so the LAST task of a multi-task run is counted too).
+        int task_conflict_skipped = mStwa.conflictSkippedSizeMatchCount + mStwa.conflictSkippedRetryExhaustedCount +
+                mStwa.conflictSkippedBulkGuardCount + mStwa.conflictSkippedByAskCount;
+        if (task_conflict_skipped > 0 || mStwa.conflictKeptBothCount > 0) {
+            mStwa.conflictAlertTotalSkipped += task_conflict_skipped;
+            mStwa.conflictAlertKeptBoth += mStwa.conflictKeptBothCount;
+            showMsg(mStwa, true, sti.getSyncTaskName(), "I", "", "",
+                    String.format(mStwa.context.getString(R.string.msgs_mirror_conflict_task_summary),
+                            task_conflict_skipped, mStwa.conflictSkippedSizeMatchCount,
+                            mStwa.conflictSkippedRetryExhaustedCount, mStwa.conflictSkippedBulkGuardCount,
+                            mStwa.conflictSkippedByAskCount, mStwa.conflictKeptBothCount));
+        }
 
         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
             showMsg(mStwa, false, sti.getSyncTaskName(), "I", "", "", mStwa.context.getString(R.string.msgs_mirror_task_result_ok));
@@ -2657,6 +2706,239 @@ public class SyncThread extends Thread {
             stwa.util.addDebugMsg(2, "I", "sendConflictConfirmRequest result=" + result, ", rc=" + rc);
 
         return result;
+    }
+
+    /**
+     * phase34d outcome of {@link #resolveConflictPlacement}: the copy
+     * arm either proceeds at {@code PROCEED_ORIGINAL} / a renamed
+     * {@code PROCEED_AS} path, or skips with a tally+log line.
+     */
+    static final public class ConflictOutcome {
+        public boolean proceed = false;
+        /** Non-empty => copy/move to THIS path instead of the original
+         *  (the resolved " (n)" candidate). */
+        public String renamedTo = "";
+        /** Skip classification: SIZE / RETRY_EXHAUSTED / BULK / ASK —
+         *  selects the log row + stwa tally. Empty when proceed. */
+        public String skipKind = "";
+        public String skipReason = "";
+    }
+
+    public static final String CONFLICT_SKIP_KIND_SIZE = "SIZE";
+    public static final String CONFLICT_SKIP_KIND_RETRY_EXHAUSTED = "RETRY_EXHAUSTED";
+    public static final String CONFLICT_SKIP_KIND_BULK = "BULK";
+    public static final String CONFLICT_SKIP_KIND_ASK = "ASK";
+
+    /**
+     * Interface the four destination adapters implement to let the
+     * conflict gate probe the destination and place a renamed candidate
+     * without duplicating the ladder logic per family. The methods are
+     * documented per {@link SyncConflictPolicyResolver} — probing MUST
+     * NOT write anything; placement happens by the caller acting on
+     * the returned candidate name (the normal copy call becomes the
+     * placement).
+     *
+     * The adapter stays family-specific: INT targets {@link File},
+     * EXT/USB targets {@link com.sentaroh.android.Utilities.SafFile},
+     * SMB targets {@link JcifsFile}, ZIP the zip listing.
+     */
+    public interface ConflictFileAdapter {
+        /** Does the item exist at this destination path (file or dir)? */
+        boolean exists(String path) throws Exception;
+
+        /** Size in bytes of the existing destination item (undefined if !exists). */
+        long length(String path) throws Exception;
+
+        /**
+         * Is this destination path OUR previously-synced (or
+         * previously-kept) item per the task's FileLastModifiedTime
+         * bookkeeping? Adapters embed stwa + sti; ZIP keys the probe
+         * through its zipFileList-backed pseudo-listing.
+         */
+        boolean isTracked(String path);
+    }
+
+    /**
+     * THE phase34 conflict gate. Called from each moveCopy copy arm
+     * INSIDE the {@code isFileChanged && checkMasterFileNewerThanTargetFile}
+     * arm, AFTER checkMasterFileNewerThanTargetFile — the
+     * never-overwrite-newer-target option still governs the ORIGINAL
+     * name; candidates only arrive when the original was clear to
+     * overwrite.
+     *
+     * Contract with the caller (all families identical):
+     * - masterPath/masterName/masterLength/masterLastMod: the incoming
+     *   item (masterName may be bare or path-carrying — the ladder
+     *   extracts the last segment).
+     * - destBasePath: the ORIGINAL destination path (full path).
+     * - destParentPath: the destination FOLDER (bulk-guard key).
+     * - destinationExists: the tf_exists the arm already computed.
+     * - destinationLength/destinationLastMod: live values when exists.
+     * - adapter: family probe (see {@link ConflictFileAdapter}).
+     * - on PROCEED_ORIGINAL: caller continues into the stock
+     *   sendConfirmRequest(COPY/MOVE) + copy flow byte-identically.
+     * - on PROCEED_AS renamedTo: caller redirects the copy to that
+     *   path (candidates re-validated via isValidFileNameLength
+     *   inside this helper) and performs the post-copy bookkeeping
+     *   for the NEW path; stwa.conflictKeptBothCount++ happens here.
+     * - on skip: tallies + console/history rows happen here; the
+     *   caller returns its current sync_result (a skip is not an
+     *   error).
+     *
+     * Policies: OVERWRITE_NORMAL never engages (byte-identical 3.3.0
+     * semantics); ASK_USER dialogues per collision (foreground only —
+     * adjudicate() already degraded background ASK to the ladder);
+     * KEEP_BOTH_LADDER automates. The bulk safeguard bounds the
+     * AUTOMATED ladder only — an ASK user decision is never overridden
+     * by the guard (the dialog itself is the safeguard there; NOALL
+     * or CANCEL ends the asking).
+     */
+    static final public ConflictOutcome resolveConflictPlacement(SyncThreadWorkArea stwa, SyncTaskItem sti,
+                                                                 String masterPath, String masterName,
+                                                                 long masterLength, long masterLastMod,
+                                                                 String destBasePath, String destParentPath,
+                                                                 boolean destinationExists,
+                                                                 long destinationLength, long destinationLastMod,
+                                                                 ConflictFileAdapter adapter) {
+        ConflictOutcome outcome = new ConflictOutcome();
+        if (stwa.conflictPolicyEffective == SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL || !destinationExists) {
+            outcome.proceed = true;
+            return outcome;
+        }
+
+        if (stwa.conflictPolicyEffective == SyncConflictPolicyResolver.Effective.ASK_USER) {
+            // Pair A = master, Pair B = destination — the dialog and
+            // the config-change replay read them in that order.
+            boolean overwrite = sendConflictConfirmRequest(stwa, sti, masterPath, masterLength, masterLastMod,
+                    destBasePath, destinationLength, destinationLastMod);
+            if (!overwrite) {
+                stwa.conflictSkippedByAskCount++;
+                stwa.totalIgnoreCount++;
+                outcome.skipKind = CONFLICT_SKIP_KIND_ASK;
+                showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+                return outcome;
+            }
+            outcome.proceed = true;
+            return outcome;
+        }
+
+        // KEEP_BOTH_LADDER (also the background fallback for ASK).
+        // Bulk safeguard key: folder change resets the per-folder count
+        // (nextBulkGuardCount is pure + oracle-pinned).
+        if (SyncConflictPolicyResolver.bulkAutoSkip(stwa.conflictBulkGuardCount, stwa.gp.settingConflictBulkCollisionLimit)) {
+            stwa.conflictSkippedBulkGuardCount++;
+            stwa.totalIgnoreCount++;
+            outcome.skipKind = CONFLICT_SKIP_KIND_BULK;
+            showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+            return outcome;
+        }
+
+        boolean tracked = adapter.isTracked(destBasePath);
+
+        SyncConflictPolicyResolver.FirstCollision first =
+                SyncConflictPolicyResolver.decideFirstCollision(tracked, masterLength, destinationLength);
+        if (first == SyncConflictPolicyResolver.FirstCollision.OVERWRITE_NORMAL) {
+            outcome.proceed = true;
+            return outcome;
+        } else if (first == SyncConflictPolicyResolver.FirstCollision.SKIP_SIZE_MATCH) {
+            stwa.conflictSkippedSizeMatchCount++;
+            stwa.totalIgnoreCount++;
+            outcome.skipKind = CONFLICT_SKIP_KIND_SIZE;
+            showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+            foldConflictBulkGuard(stwa, destParentPath);
+            return outcome;
+        }
+
+        // TRY_CANDIDATE: probe " (1)", " (2)"...
+        String masterBareName = masterName.substring(masterName.lastIndexOf("/") + 1);
+        for (int attempt = 1; attempt <= SyncConflictPolicyResolver.MAX_RETRY; attempt++) {
+            String candidateName = SyncConflictPolicyResolver.candidateName(masterBareName, attempt);
+            String candidatePath = SyncConflictPolicyResolver.candidatePath(destParentPath, candidateName);
+            if (!SyncThread.isValidFileNameLength(stwa, sti, candidateName)) {
+                // graceful skip instead of a raw storage error
+                stwa.conflictSkippedRetryExhaustedCount++;
+                stwa.totalIgnoreCount++;
+                outcome.skipKind = CONFLICT_SKIP_KIND_RETRY_EXHAUSTED;
+                showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+                foldConflictBulkGuard(stwa, destParentPath);
+                return outcome;
+            }
+            boolean candidateExists;
+            long candidateLength;
+            try {
+                candidateExists = adapter.exists(candidatePath);
+                candidateLength = candidateExists ? adapter.length(candidatePath) : 0L;
+            } catch (Exception e) {
+                // probe failure => fall back to stock overwrite
+                // semantics for this item (never fail the sync over
+                // the ladder)
+                if (stwa.gp.settingDebugLevel >= 1)
+                    stwa.util.addDebugMsg(1, "I", "resolveConflictPlacement probe failed, fell back to overwrite", ", path=", candidatePath);
+                outcome.proceed = true;
+                return outcome;
+            }
+            SyncConflictPolicyResolver.Candidate cand =
+                    SyncConflictPolicyResolver.decideCandidate(attempt, candidateExists,
+                            adapter.isTracked(candidatePath), masterLength, candidateLength);
+            if (cand == SyncConflictPolicyResolver.Candidate.PLACE) {
+                outcome.proceed = true;
+                outcome.renamedTo = candidatePath;
+                stwa.conflictKeptBothCount++;
+                foldConflictBulkGuard(stwa, destParentPath);
+                showConflictKeptBothMsg(stwa, sti, destBasePath, masterName, candidatePath);
+                return outcome;
+            } else if (cand == SyncConflictPolicyResolver.Candidate.SKIP_SIZE_MATCH) {
+                stwa.conflictSkippedSizeMatchCount++;
+                stwa.totalIgnoreCount++;
+                outcome.skipKind = CONFLICT_SKIP_KIND_SIZE;
+                showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+                foldConflictBulkGuard(stwa, destParentPath);
+                return outcome;
+            } else if (cand == SyncConflictPolicyResolver.Candidate.SKIP_RETRY_EXHAUSTED) {
+                stwa.conflictSkippedRetryExhaustedCount++;
+                stwa.totalIgnoreCount++;
+                outcome.skipKind = CONFLICT_SKIP_KIND_RETRY_EXHAUSTED;
+                showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+                foldConflictBulkGuard(stwa, destParentPath);
+                return outcome;
+            }
+            // TRY_NEXT: loop continues to the next attempt
+        }
+        // Unreachable (MAX_RETRY exhaustion yields SKIP_RETRY_EXHAUSTED
+        // inside the loop); kept as a belt-and-braces proceed=false.
+        outcome.skipKind = CONFLICT_SKIP_KIND_RETRY_EXHAUSTED;
+        stwa.conflictSkippedRetryExhaustedCount++;
+        stwa.totalIgnoreCount++;
+        showConflictSkipMsg(stwa, sti, destBasePath, masterName, outcome.skipKind);
+        return outcome;
+    }
+
+    static final private void foldConflictBulkGuard(SyncThreadWorkArea stwa, String destFolder) {
+        stwa.conflictBulkGuardCount = SyncConflictPolicyResolver.nextBulkGuardCount(
+                stwa.conflictBulkGuardFolder, stwa.conflictBulkGuardCount, destFolder);
+        stwa.conflictBulkGuardFolder = destFolder;
+    }
+
+    static final private void showConflictSkipMsg(SyncThreadWorkArea stwa, SyncTaskItem sti,
+                                                  String destPath, String fileName, String skipKind) {
+        String msg;
+        if (skipKind.equals(CONFLICT_SKIP_KIND_SIZE))
+            msg = stwa.context.getString(R.string.msgs_mirror_conflict_skipped_size_match);
+        else if (skipKind.equals(CONFLICT_SKIP_KIND_RETRY_EXHAUSTED))
+            msg = stwa.context.getString(R.string.msgs_mirror_conflict_skipped_retry_exhausted);
+        else if (skipKind.equals(CONFLICT_SKIP_KIND_BULK))
+            msg = stwa.context.getString(R.string.msgs_mirror_conflict_skipped_bulk_guard);
+        else
+            msg = stwa.context.getString(R.string.msgs_mirror_conflict_skipped_by_ask);
+        showMsg(stwa, true, sti.getSyncTaskName(), "I", destPath, fileName,
+                msg, stwa.context.getString(R.string.msgs_mirror_task_file_ignored));
+    }
+
+    static final private void showConflictKeptBothMsg(SyncThreadWorkArea stwa, SyncTaskItem sti,
+                                                      String destPath, String fileName, String renamedPath) {
+        showMsg(stwa, true, sti.getSyncTaskName(), "I", renamedPath, fileName,
+                String.format(stwa.context.getString(R.string.msgs_mirror_conflict_kept_both_renamed), renamedPath),
+                stwa.msgs_mirror_task_file_copied);
     }
 
     static final public boolean isLocalFileLastModifiedFileItemExists(SyncThreadWorkArea stwa,

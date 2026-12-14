@@ -675,6 +675,13 @@
         <string name="msgs_mirror_task_file_replaced">[ファイルを上書きコピーしました]</string>
         <string name="msgs_mirror_task_file_failed">[失敗]</string>
         <string name="msgs_mirror_task_file_ignored">[無視された]</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">同名で同じサイズのターゲットファイルがこのタスクでまだ同期されていないため、ファイルをスキップしました</string>
+        <string name="msgs_mirror_conflict_skipped_retry_exhausted">コピー先の空き名前が見つからなかったため、ファイルをスキップしました（「 (n)」形式の候補名はすべて使用中です）</string>
+        <string name="msgs_mirror_conflict_skipped_bulk_guard">フォルダーが名前競合一括保護の上限に達したため、ファイルをスキップしました</string>
+        <string name="msgs_mirror_conflict_skipped_by_ask">名前競合の解決時にスキップされたため、ファイルはコピーされませんでした</string>
+        <string name="msgs_mirror_conflict_kept_both_renamed">両方のコピーを保持しました。取り込むファイルは%sとして保存されました</string>
+        <string name="msgs_mirror_conflict_task_summary">名前競合によるスキップ数=%1$d（同一サイズ=%2$d、空き名前なし=%3$d、一括保護=%4$d、手動スキップ=%5$d）、両方保持コピー数=%6$d</string>
+        <string name="msgs_mirror_conflict_alert">名前競合により%d個のファイルがスキップされました。タップして同期メッセージを確認してください。</string>
         <string name="msgs_mirror_task_master_not_found">マスターのファイルまたはディレクトリーが見つかりません:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false">コピー=%s, 削除=%s, 無視=%s, 経過時間=%s</string>
         <string name="msgs_mirror_task_result_cancel">同期タスクがキャンセルされました。</string>

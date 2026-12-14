@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
+// phase34d: zipEntryName is a package-private pure seam pinned here.
+
 /**
  * phase34 oracle for the conflict-policy ladder, written and observed
  * RED-FIRST (against deliberately mutated resolver variants) BEFORE
@@ -405,5 +407,73 @@ class SyncConflictPolicyResolverTest {
         assertEquals(0, SyncConflictPolicyResolver.parseBulkLimit("0"))
         assertEquals(1, SyncConflictPolicyResolver.parseBulkLimit("1"))
         assertEquals(9999, SyncConflictPolicyResolver.parseBulkLimit("9999"))
+    }
+
+    @Test
+    fun nextBulkGuardCount_resetsOnFolderChangeAndIncrementsWithinFolder() {
+        // phase34d: the per-folder bulk-guard fold. The walkers visit a
+        // folder's files contiguously, so a folder KEY change must
+        // reset the count to 1 (fresh folder's first resolved conflict)
+        // — a never-resetting counter would silently convert the
+        // safeguard into a per-task global cap (34c-review test lens).
+        assertEquals(1, SyncConflictPolicyResolver.nextBulkGuardCount(null, 0, "/dst/a"))
+        assertEquals(2, SyncConflictPolicyResolver.nextBulkGuardCount("/dst/a", 1, "/dst/a"))
+        assertEquals(3, SyncConflictPolicyResolver.nextBulkGuardCount("/dst/a", 2, "/dst/a"))
+        // Same NAME, different folder key: reset, not increment
+        assertEquals(1, SyncConflictPolicyResolver.nextBulkGuardCount("/dst/a", 24, "/dst/b"))
+        // Returning to a folder does NOT resurrect its old count (the
+        // key remembers only the LAST folder): still a fresh count of 1
+        assertEquals(1, SyncConflictPolicyResolver.nextBulkGuardCount("/dst/b", 1, "/dst/a"))
+    }
+
+    @Test
+    fun nextBulkGuardCount_folderCadenceFeedsTheInclusiveCapExactly() {
+        // End-to-end cadence tie-in with bulkAutoSkip (cap inclusive at
+        // the default 25): the 25 resolutions of one folder increment
+        // 1..25, and the auto-skip first fires when the GATE reads 25
+        // for the 26th collision — the skip happens at the gate, so the
+        // 26th collision never folds into the count.
+        var folder = "/dst/a"
+        var count = 0
+        for (resolved in 1..25) {
+            count = SyncConflictPolicyResolver.nextBulkGuardCount(folder, count, "/dst/a")
+            assertEquals(resolved, count)
+            folder = "/dst/a"
+        }
+        assertEquals(false, SyncConflictPolicyResolver.bulkAutoSkip(24, 25))
+        assertEquals(true, SyncConflictPolicyResolver.bulkAutoSkip(count, 25))
+    }
+
+    @Test
+    fun candidatePath_composesParentAndNameWithoutSeparatorSlips() {
+        // phase34d-review (test lens): the candidate-path composition is
+        // pure and oracle-pinned HERE because its two corners are the
+        // classic slip points — a trailing-slash parent (ZIP roots use
+        // "/" so candidates land at "/name", one separator only) and
+        // ordinary absolute parents (filesystem folders).
+        assertEquals(
+            "/photo (1).jpg",
+            SyncConflictPolicyResolver.candidatePath("/", "photo (1).jpg"),
+        )
+        assertEquals(
+            "/dst/a/photo (2).jpg",
+            SyncConflictPolicyResolver.candidatePath("/dst/a", "photo (2).jpg"),
+        )
+    }
+
+    @Test
+    fun zipEntryName_stripsOnlyTheRootMarkerSlash() {
+        // phase34d-review (test lens): the ZIP adapter's normalisation —
+        // a LEADING slash is the resolver's root-folder marker and gets
+        // stripped for zip entry lookups; inner separators and non-root
+        // names pass through untouched. Wrong-way stripping (every
+        // slash, or a suffix strip) would fork the FLMT seed keys from
+        // the probe keys and silently re-conflict kept-both slots.
+        assertEquals("photo (1).jpg", SyncThreadSyncZip.zipEntryName("/photo (1).jpg"))
+        assertEquals(
+            "Master/sub/photo (1).jpg",
+            SyncThreadSyncZip.zipEntryName("Master/sub/photo (1).jpg"),
+        )
+        assertEquals("a/b.jpg", SyncThreadSyncZip.zipEntryName("a/b.jpg"))
     }
 }

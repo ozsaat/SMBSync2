@@ -656,6 +656,15 @@ public class SyncThreadCopyFile {
 
     static public int copyFileSmbToSmb(SyncThreadWorkArea stwa,
                                        SyncTaskItem sti, String from_dir, String to_dir, String file_name) throws IOException, JcifsException {
+        return copyFileSmbToSmb(stwa, sti, from_dir, to_dir, file_name, file_name);
+    }
+
+    /** phase34d: destination-name variant — the source stays
+     *  from_dir/file_name while the copy lands at to_dir/dest_file_name
+     *  (KEEP_BOTH " (n)" placements rename within one folder). */
+    static public int copyFileSmbToSmb(SyncThreadWorkArea stwa,
+                                       SyncTaskItem sti, String from_dir, String to_dir, String file_name,
+                                       String dest_file_name) throws IOException, JcifsException {
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
 
@@ -663,21 +672,22 @@ public class SyncThreadCopyFile {
 
         int sync_result=0;
         if (sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite()) {
-            sync_result=copyFileSmbToSmbDirectWrite(stwa, sti, from_dir, to_dir, file_name);
+            sync_result=copyFileSmbToSmbDirectWrite(stwa, sti, from_dir, to_dir, file_name, dest_file_name);
         } else {
-            sync_result=copyFileSmbToSmbUseTempName(stwa, sti, from_dir, to_dir, file_name);
+            sync_result=copyFileSmbToSmbUseTempName(stwa, sti, from_dir, to_dir, file_name, dest_file_name);
         }
 
         return sync_result;
     }
 
     static public int copyFileSmbToSmbUseTempName(SyncThreadWorkArea stwa,
-                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name) throws IOException, JcifsException {
+                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name,
+                                                  String dest_file_name) throws IOException, JcifsException {
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
 
         if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+file_name+"."+System.currentTimeMillis();//"/temp.tmp";
+        String to_file_dest = to_dir + "/" + dest_file_name, to_file_temp = to_dir + "/"+dest_file_name+"."+System.currentTimeMillis();//"/temp.tmp";
         JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
 
         JcifsFile out_file = new JcifsFile(to_file_temp, stwa.targetAuth);
@@ -686,7 +696,7 @@ public class SyncThreadCopyFile {
         String in_file_path = from_dir + "/" + file_name;
         JcifsFile mf = new JcifsFile(in_file_path, stwa.masterAuth);
 
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), mf.getInputStream(), out_file.getOutputStream());
+        int result=copyFile(stwa, sti, from_dir, to_dir, dest_file_name, mf.length(), mf.getInputStream(), out_file.getOutputStream());
         if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
             out_file.delete();
             return SyncTaskItem.SYNC_STATUS_CANCEL;
@@ -710,12 +720,13 @@ public class SyncThreadCopyFile {
     }
 
     static public int copyFileSmbToSmbDirectWrite(SyncThreadWorkArea stwa,
-                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name) throws IOException, JcifsException {
+                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name,
+                                                  String dest_file_name) throws IOException, JcifsException {
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
 
         if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + file_name;
+        String to_file_dest = to_dir + "/" + dest_file_name;
         JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
 
         SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
@@ -723,7 +734,7 @@ public class SyncThreadCopyFile {
         String in_file_path = from_dir + "/" + file_name;
         JcifsFile mf = new JcifsFile(in_file_path, stwa.masterAuth);
 
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), mf.getInputStream(), out_dest.getOutputStream());
+        int result=copyFile(stwa, sti, from_dir, to_dir, dest_file_name, mf.length(), mf.getInputStream(), out_dest.getOutputStream());
         if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
             out_dest.delete();
             return SyncTaskItem.SYNC_STATUS_CANCEL;

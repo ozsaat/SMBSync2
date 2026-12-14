@@ -628,6 +628,25 @@ public class SyncThreadSyncZip {
                         } catch (ZipException e) {
 							e.printStackTrace();
                         }
+                        // phase34d: LIVE collision probe in the ZIP ENTRY
+                        // namespace (= from_path relative to the internal
+                        // root — the same key isFileChanged/zipFileList
+                        // address; the stock tf_exists probe above keys a
+                        // different, upstream-vintage namespace and is
+                        // deliberately left as-is).
+                        String conflict_entry = from_path.replace(stwa.gp.internalRootDirectory + "/", "");
+                        boolean conflict_exists = false;
+                        long conflict_length = 0L, conflict_lastmod = 0L;
+                        try {
+                            FileHeader cfh = zf.getFileHeader(conflict_entry);
+                            if (cfh != null) {
+                                conflict_exists = true;
+                                conflict_length = cfh.getUncompressedSize();
+                                conflict_lastmod = ZipUtil.dosToJavaTme((int) cfh.getLastModifiedTime());
+                            }
+                        } catch (ZipException e) {
+                            e.printStackTrace();
+                        }
                         if (tf_exists && !sti.isSyncOverrideCopyMoveFile()) {
                             //Ignore override the file
                             if (move_file)
@@ -638,9 +657,45 @@ public class SyncThreadSyncZip {
                             if (move_file) {
                                 if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, t_from_path)) {
                                     if (isFileChanged(stwa, sti, from_path.replace(stwa.gp.internalRootDirectory + "/", ""), mf, stwa.ALL_COPY)) {
+                                        // phase34d: conflict gate (MOVE variant, ZIP target) —
+                                        // dest paths are ZIP ENTRY paths (the conflict_entry
+                                        // namespace above); the adapter probes zf live and
+                                        // keys the task's FLMT bookkeeping by entry name.
+                                        String conflict_dest_name = mf.getName();
+                                        String conflict_renamed_entry = "";
+                                        if (conflict_exists) {
+                                            int sep = conflict_entry.lastIndexOf("/");
+                                            SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
+                                                    from_path, mf.getName(), mf.length(), mf.lastModified(),
+                                                    conflict_entry, sep < 0 ? "/" : conflict_entry.substring(0, sep),
+                                                    conflict_exists, conflict_length, conflict_lastmod,
+                                                    newZipAdapter(stwa, sti, zf));
+                                            if (!co.proceed) return sync_result;
+                                            if (!co.renamedTo.equals("")) {
+                                                conflict_dest_name = co.renamedTo.substring(co.renamedTo.lastIndexOf("/") + 1);
+                                                conflict_renamed_entry = zipEntryName(co.renamedTo);
+                                            }
+                                        }
                                         sync_result = copyFileInternalToInternalZip(stwa, sti, from_path.replace("/" + mf.getName(), ""),
-                                                mf, t_from_path, mf.getName(), zf, zp);
+                                                mf, t_from_path, conflict_dest_name, zf, zp);
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
+                                            if (!conflict_renamed_entry.equals("")) {
+                                                // phase34d: KEPT-BOTH seeding (ZIP) — FLMT keyed on
+                                                // the zip ENTRY name; addLastModifiedItem records it
+                                                // referenced so it survives the save of THIS run.
+                                                // Quiet-run caveat (inherited FLMT lifecycle, same
+                                                // for the SMB/SAF arms): loaded entries are
+                                                // unreferenced and the next save prunes keys whose
+                                                // File.exists() is false — a run that neither
+                                                // re-probes nor re-seeds the slot loses it, and a
+                                                // LATER master change can then fork " (2)". The
+                                                // device ledger witnesses the primary back-to-back
+                                                // no-churn arc; recorded in the 34d commit body.
+                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
+                                                        conflict_renamed_entry,
+                                                        zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
+                                                stwa.localFileLastModListModified = true;
+                                            }
                                             stwa.totalCopyCount++;
                                             SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(),
@@ -658,12 +713,37 @@ public class SyncThreadSyncZip {
                                 }
                             } else {
                                 if (isFileChanged(stwa, sti, from_path.replace(stwa.gp.internalRootDirectory + "/", ""), mf, stwa.ALL_COPY)) {
+                                    // phase34d: conflict gate (COPY variant, ZIP target) — see
+                                    // the MOVE variant above for the namespace contract.
+                                    String conflict_dest_name = mf.getName();
+                                    String conflict_renamed_entry = "";
+                                    if (conflict_exists) {
+                                        int sep = conflict_entry.lastIndexOf("/");
+                                        SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
+                                                from_path, mf.getName(), mf.length(), mf.lastModified(),
+                                                conflict_entry, sep < 0 ? "/" : conflict_entry.substring(0, sep),
+                                                conflict_exists, conflict_length, conflict_lastmod,
+                                                newZipAdapter(stwa, sti, zf));
+                                        if (!co.proceed) return sync_result;
+                                        if (!co.renamedTo.equals("")) {
+                                            conflict_dest_name = co.renamedTo.substring(co.renamedTo.lastIndexOf("/") + 1);
+                                            conflict_renamed_entry = zipEntryName(co.renamedTo);
+                                        }
+                                    }
                                     if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, t_from_path)) {
                                         sync_result = copyFileInternalToInternalZip(stwa, sti, from_path.replace("/" + mf.getName(), ""),
-                                                mf, t_from_path, mf.getName(), zf, zp);
+                                                mf, t_from_path, conflict_dest_name, zf, zp);
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                            String tmsg = tf_exists ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            String tmsg = tf_exists && conflict_dest_name.equals(mf.getName()) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(), "", tmsg);
+                                            if (!conflict_renamed_entry.equals("")) {
+                                                // phase34d: KEPT-BOTH seeding (ZIP) — see the
+                                                // MOVE variant for the seed + quiet-run caveat.
+                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
+                                                        conflict_renamed_entry,
+                                                        zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
+                                                stwa.localFileLastModListModified = true;
+                                            }
                                             stwa.totalCopyCount++;
                                         }
                                     } else {
@@ -856,6 +936,56 @@ public class SyncThreadSyncZip {
         //  the 2.x copy ctor cannot throw it)
 
         return sync_result;
+    }
+
+    // phase34d: the ZIP ConflictFileAdapter — probes the LIVE zip via
+    // zf.getFileHeader (stwa.zipFileList is stale mid-task: placements
+    // added since the task started are invisible to it), tracked-ness
+    // via the task's FileLastModifiedTime bookkeeping keyed on the ZIP
+    // ENTRY name. Paths arrive in the resolver's candidate namespace
+    // (a leading "/" marks a root-level folder, "" never occurs), the
+    // one-line normalisation below strips it for entry lookups so the
+    // FLMT seed keys and the probe keys can never diverge.
+
+    /** Normalise a resolver candidate path to the zip ENTRY name.
+     *  Package-visible: the phase34d JVM oracle pins it. */
+    static String zipEntryName(String path) {
+        return path.startsWith("/") ? path.substring(1) : path;
+    }
+
+    static final public SyncThread.ConflictFileAdapter newZipAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti, ZipFile zf) {
+        return new SyncThread.ConflictFileAdapter() {
+            @Override
+            public boolean exists(String path) throws Exception {
+                FileHeader fh = zf.getFileHeader(zipEntryName(path));
+                return fh != null;
+            }
+
+            @Override
+            public long length(String path) throws Exception {
+                FileHeader fh = zf.getFileHeader(zipEntryName(path));
+                return fh == null ? 0L : fh.getUncompressedSize();
+            }
+
+            @Override
+            public boolean isTracked(String path) {
+                return SyncThread.isLocalFileLastModifiedFileItemExists(stwa, sti,
+                        stwa.currLastModifiedList, stwa.newLastModifiedList, zipEntryName(path));
+            }
+        };
+    }
+
+    /** Last-modified of a FRESH zip entry (post-placement stat for the
+     *  KEPT-BOTH FLMT seed); falls back to the master mtime when the
+     *  probe fails — the seed's purpose is tracked-ness by path. */
+    static private long zipEntryLastModified(ZipFile zf, String entry, long fallback) {
+        try {
+            FileHeader fh = zf.getFileHeader(entry);
+            if (fh != null) return ZipUtil.dosToJavaTme((int) fh.getLastModifiedTime());
+        } catch (ZipException e) {
+            e.printStackTrace();
+        }
+        return fallback;
     }
 
 }

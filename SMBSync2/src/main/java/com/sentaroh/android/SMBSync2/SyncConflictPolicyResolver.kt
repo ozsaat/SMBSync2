@@ -142,6 +142,25 @@ object SyncConflictPolicyResolver {
     ): Boolean = limit > 0 && conflictsResolvedInFolder >= limit
 
     /**
+     * Fold one resolved conflict into the per-folder bulk-guard count
+     * (phase34d). The engine keys the counter on the last DESTINATION
+     * FOLDER seen — the recursive walkers visit a folder's files
+     * contiguously, so a folder change resets the count to 1. PURE so
+     * the reset cadence is JVM-oracleable: a never-resetting counter
+     * would silently convert the safeguard into a per-task global cap
+     * (phase34c-review test lens).
+     *
+     * The CALLER writes the new folder key back to stwa (the current
+     * folder is passed in so this stays a pure function).
+     */
+    @JvmStatic
+    fun nextBulkGuardCount(
+        currentFolder: String?,
+        currentCount: Int,
+        destinationFolder: String,
+    ): Int = if (destinationFolder != currentFolder) 1 else currentCount + 1
+
+    /**
      * Decide the original-name collision (engine calls this only when
      * the destination exists AND a copy/move would overwrite it).
      *
@@ -180,6 +199,24 @@ object SyncConflictPolicyResolver {
             attempt >= MAX_RETRY -> Candidate.SKIP_RETRY_EXHAUSTED
             else -> Candidate.TRY_NEXT
         }
+
+    /**
+     * Compose the FULL destination path of a " (n)" candidate
+     * (phase34d, pure on purpose — the composition has two slip-prone
+     * corners: a trailing-slash parent (ZIP roots use "/") must never
+     * double the separator, and an EMPTY parent must never produce a
+     * leading slash — both oracle-pinned by
+     * SyncConflictPolicyResolverTest).
+     *
+     * The ZIP adapter treats a LEADING slash as the root-folder marker
+     * and normalises it away for zip entry lookups; filesystem parents
+     * are absolute directory paths and never end in "/".
+     */
+    @JvmStatic
+    fun candidatePath(
+        destinationFolder: String,
+        candidateName: String,
+    ): String = if (destinationFolder.endsWith("/")) destinationFolder + candidateName else "$destinationFolder/$candidateName"
 
     /**
      * Map an ASK-dialog button reply (the SMBSYNC2_CONFIRM_RESP_* ints

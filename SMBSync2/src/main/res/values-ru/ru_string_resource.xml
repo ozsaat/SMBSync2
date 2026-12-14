@@ -675,6 +675,13 @@
         <string name="msgs_mirror_task_file_replaced">[Файл перезаписан]</string>
         <string name="msgs_mirror_task_file_failed">[Не смогли]</string>
         <string name="msgs_mirror_task_file_ignored">[игнорируются]</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">Файл пропущен: файл назначения с тем же именем имеет тот же размер и никогда не синхронизировался этой задачей</string>
+        <string name="msgs_mirror_conflict_skipped_retry_exhausted">Файл пропущен: не найдено свободного имени для копии (все варианты \" (n)\" заняты)</string>
+        <string name="msgs_mirror_conflict_skipped_bulk_guard">Файл пропущен: папка достигла предела массовой защиты от конфликтов имён</string>
+        <string name="msgs_mirror_conflict_skipped_by_ask">Файл не скопирован: он был пропущен при разрешении конфликта имён</string>
+        <string name="msgs_mirror_conflict_kept_both_renamed">Сохранены обе копии, входящий файл сохранён как %s</string>
+        <string name="msgs_mirror_conflict_task_summary"># пропущено из-за конфликтов имён=%1$d (тот же размер=%2$d, нет свободного имени=%3$d, массовая защита=%4$d, пропуск вручную=%5$d), # сохранено обеих копий=%6$d</string>
+        <string name="msgs_mirror_conflict_alert">Файлы пропущены из-за конфликтов имён: %d — нажмите, чтобы просмотреть сообщения синхронизации.</string>
         <string name="msgs_mirror_task_master_not_found">Исходный файл или каталог не найден:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false">Количество копий = %s, количество удалений = %s, количество игнорирований = %s, истекшее время = %s</string>
         <string name="msgs_mirror_task_result_cancel">Задача синхронизации отменена.</string>
