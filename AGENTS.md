@@ -7,13 +7,23 @@ Gradle 8.10.2/AGP 8.7.3/JDK 17, AndroidX, compileSdk 34, binary-wall
 demolition, first test suite) is COMPLETE on `phase07-tests`.
 
 **The governing plan for modernisation programme 2 (Kotlin, architecture,
-Utilities-aar port, targetSdk 30/31/33, UX, Material 3, security) is
-`.opencode/plans/v2/MISSION_V2.md` — read it before any toolchain,
-targetSdk, Kotlin, dependency, UI or security work.** Its evidence base is
-`.opencode/plans/v2/RESEARCH_DOSSIER.md`. The roadmap skill
-(`.opencode/skills/modernise-roadmap/SKILL.md`) remains the historical
-record of programme 1; where the two disagree on forward work, MISSION_V2
-wins.
+Utilities-aar port, targetSdk 30/31/33, UX, Material 3, security) was
+`.opencode/plans/v2/MISSION_V2.md`.** Programme 2 is COMPLETE (release
+cut 3.3.0/294, phase33f-release @ 4fdef716, phase34 consciously
+deferred). **The governing plan for programme 3 (frictionless
+sync-conflict feature, Kotlinisation completion + package restructure,
+MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
+`.opencode/plans/v3/MISSION_V3.md` — read it before any engine-feature,
+Kotlin, package-rename, ViewModel or Compose work.** The v2 plan +
+RESEARCH_DOSSIER remain the historical record and evidence base; where
+they disagree with MISSION_V3 on forward work, MISSION_V3 wins.
+NEW standing doctrine from programme 3: (1) SERIALISATION-FQCN FREEZE —
+persisted Serializable classes (schedule queues, history/message items)
+keep their packages until a step lands read-old deserialisation shims
++ oracles; (2) FEATURE-BEFORE-ARCHITECTURE — the phase34 sync-conflict
+policy lands in the current Java engine first, additive-only, before
+any toolchain/architecture step; (3) COMPOSE-AFTER-MVVM — no Compose
+screen before its ViewModel exists.
 
 Standing rule: when a landed gate invalidates a claim in this file (e.g.
 the phase09 strings gate retiring "nothing catches locale drift except
