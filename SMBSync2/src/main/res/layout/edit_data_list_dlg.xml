@@ -1,4 +1,5 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/edit_data_list_dlg_view"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -32,7 +33,8 @@
                 android:gravity="center_vertical"
                 android:layout_gravity="right|center_vertical"
                 android:scaleType="centerCrop"
-                android:src="@drawable/ic_128_help" />
+                android:src="@drawable/ms_help" 
+            app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
         <include layout="@layout/divider_line1_turquoise" />

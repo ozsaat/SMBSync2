@@ -22,7 +22,7 @@
             android:layout_gravity="start"
             android:layout_marginLeft="5dp"
             android:layout_marginRight="5dp"
-            android:src="@drawable/dialog_warning"
+            android:src="@drawable/ms_warning"
             tools:ignore="ContentDescription" />
 
         <TextView

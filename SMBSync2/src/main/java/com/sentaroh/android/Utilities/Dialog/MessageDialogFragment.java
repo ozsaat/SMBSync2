@@ -252,16 +252,16 @@ public class MessageDialogFragment extends DialogFragment {
                 (LinearLayout) this.mDialog.findViewById(R.id.common_dialog_btn_view);
         TextView msg_text = (TextView) this.mDialog.findViewById(R.id.common_dialog_msg);
         if (this.mDialogTitleType.equals("I")) {
-            title_icon.setImageResource(R.drawable.dialog_information);
+            title_icon.setImageResource(R.drawable.ms_info);
             title.setTextColor(this.mThemeColorList.title_text_color);
         } else if (this.mDialogTitleType.equals("W")) {
-            title_icon.setImageResource(R.drawable.dialog_warning);
+            title_icon.setImageResource(R.drawable.ms_warning);
             title.setTextColor(this.mThemeColorList.title_text_color);
         } else if (this.mDialogTitleType.equals("E")) {
-            title_icon.setImageResource(R.drawable.dialog_error);
+            title_icon.setImageResource(R.drawable.ms_error);
             title.setTextColor(this.mThemeColorList.text_color_error);
         } else if (this.mDialogTitleType.equals("D")) {
-            title_icon.setImageResource(R.drawable.dialog_error);
+            title_icon.setImageResource(R.drawable.ms_error);
             title.setTextColor(this.mThemeColorList.text_color_error);
             msg_view.setBackgroundColor(this.mThemeColorList.title_background_color);
             btn_view.setBackgroundColor(this.mThemeColorList.title_background_color);

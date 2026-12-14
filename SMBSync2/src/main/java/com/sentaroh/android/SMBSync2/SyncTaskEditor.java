@@ -3133,7 +3133,7 @@ public class SyncTaskEditor extends Fragment {
                 if (dir.startsWith("/")) info = sti.getMasterLocalMountPoint() + dir;
                 else info = sti.getMasterLocalMountPoint() + "/" + dir;
             }
-            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_mobile, null));
+            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_smartphone, null));
         } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
             String dir = sti.getMasterDirectoryName();
             if (dir.equals("")) info = mGp.safMgr.getSdcardRootPath();
@@ -3142,9 +3142,9 @@ public class SyncTaskEditor extends Fragment {
                 else info = mGp.safMgr.getSdcardRootPath() + "/" + dir;
             }
             if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_block, null));
             } else {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_sd_card, null));
             }
         } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
             String dir = sti.getMasterDirectoryName();
@@ -3154,9 +3154,9 @@ public class SyncTaskEditor extends Fragment {
                 else info = mGp.safMgr.getUsbRootPath() + "/" + dir;
             }
             if (mGp.safMgr.getUsbRootPath().equals(SafManager.UNKNOWN_USB_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb_bad, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_block, null));
             } else {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_usb, null));
             }
         } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
             String host = sti.getMasterSmbAddr();
@@ -3168,7 +3168,7 @@ public class SyncTaskEditor extends Fragment {
                 if (dir.startsWith("/")) info = "smb://" + host + "/" + share + dir;
                 else info = "smb://" + host + "/" + share + "/" + dir;
             }
-            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_server, null));
+            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_dns, null));
         }
         return info;
     }
@@ -3182,7 +3182,7 @@ public class SyncTaskEditor extends Fragment {
                 if (dir.startsWith("/")) info = sti.getTargetLocalMountPoint() + dir;
                 else info = sti.getTargetLocalMountPoint() + "/" + dir;
             }
-            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_mobile, null));
+            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_smartphone, null));
         } else if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
             String dir = sti.getTargetDirectoryName();
             if (dir.equals("")) info = mGp.safMgr.getSdcardRootPath();
@@ -3191,9 +3191,9 @@ public class SyncTaskEditor extends Fragment {
                 else info = mGp.safMgr.getSdcardRootPath() + "/" + dir;
             }
             if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_block, null));
             } else {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_sd_card, null));
             }
         } else if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
             String dir = sti.getTargetDirectoryName();
@@ -3203,9 +3203,9 @@ public class SyncTaskEditor extends Fragment {
                 else info = mGp.safMgr.getUsbRootPath() + "/" + dir;
             }
             if (mGp.safMgr.getUsbRootPath().equals(SafManager.UNKNOWN_USB_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb_bad, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_block, null));
             } else {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_usb, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_usb, null));
             }
         } else if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
             if (!sti.isTargetZipUseExternalSdcard())
@@ -3215,9 +3215,9 @@ public class SyncTaskEditor extends Fragment {
             }
             if (sti.isTargetZipUseExternalSdcard() &&
                     mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_sdcard_bad, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_sd_card, null));
             } else {
-                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_archive, null));
+                info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_archive, null));
             }
         } else if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
             String host = sti.getTargetSmbAddr();
@@ -3229,7 +3229,7 @@ public class SyncTaskEditor extends Fragment {
                 if (dir.startsWith("/")) info = "smb://" + host + "/" + share + dir;
                 else info = "smb://" + host + "/" + share + "/" + dir;
             }
-            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_32_server, null));
+            info_icon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ms_dns, null));
         }
         return info;
     }

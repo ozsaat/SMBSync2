@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/profile_list_view"
     android:layout_width="fill_parent"
@@ -91,7 +92,8 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="center_vertical|top"
-                            android:src="@drawable/ic_16_server" />
+                            android:src="@drawable/ms_dns" 
+            app:tint="?attr/colorOnSurface" />
 
                         <com.sentaroh.android.Utilities.Widget.NonWordwrapTextView
                             android:id="@+id/sync_task_master_info"
@@ -115,14 +117,16 @@
                             android:layout_height="18dp"
                             android:layout_gravity="top"
                             android:scaleType="fitXY"
-                            android:src="@drawable/arrow_right_enabled" />
+                            android:src="@drawable/ms_arrow_right" 
+            app:tint="?attr/colorOnSurface" />
 
                         <ImageView
                             android:id="@+id/sync_task_target_icon"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="top"
-                            android:src="@drawable/ic_16_server" />
+                            android:src="@drawable/ms_dns" 
+            app:tint="?attr/colorOnSurface" />
 
                         <com.sentaroh.android.Utilities.Widget.NonWordwrapTextView
                             android:id="@+id/sync_task_target_info"
@@ -158,7 +162,8 @@
                     android:layout_height="60dp"
                     android:layout_gravity="center_vertical"
                     android:scaleType="center"
-                    android:src="@drawable/ic_32_sync" />
+                    android:src="@drawable/ms_sync" 
+            app:tint="?attr/colorOnSurface" />
                 <CheckBox
                     android:id="@+id/sync_task_selected"
                     android:layout_width="30dp"

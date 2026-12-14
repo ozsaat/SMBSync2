@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE layout>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/edit_sync_task_dlg_view"
     android:layout_width="match_parent"
@@ -36,7 +37,8 @@
 	            android:layout_height="42dp"
 	            android:layout_gravity="right"
 	            android:scaleType="centerCrop"
-	            android:src="@drawable/ic_128_help" />
+	            android:src="@drawable/ms_help" 
+            app:tint="?attr/colorOnSurface" />
 	        	        
         </LinearLayout>
 
@@ -180,7 +182,8 @@
                        android:scaleType="centerInside"
                        android:layout_marginTop="9dp"
                        android:layout_marginLeft="2dp"
-                       android:src="@drawable/ic_32_mobile" />
+                       android:src="@drawable/ms_smartphone" 
+            app:tint="?attr/colorOnSurface" />
 
                </RelativeLayout>
 
@@ -212,7 +215,8 @@
                        android:scaleType="centerInside"
                        android:layout_marginTop="9dp"
                        android:layout_marginLeft="2dp"
-                       android:src="@drawable/ic_32_mobile" />
+                       android:src="@drawable/ms_smartphone" 
+            app:tint="?attr/colorOnSurface" />
 
                </RelativeLayout>
 

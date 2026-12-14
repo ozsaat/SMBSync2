@@ -36,7 +36,7 @@
                         android:layout_marginLeft="5dp"
                         android:layout_marginRight="5dp"
                         android:layout_gravity="start"
-                        android:src="@drawable/dialog_information" />
+                        android:src="@drawable/ms_info" />
 
                     <TextView
                         android:id="@+id/common_dialog_title"

@@ -2,17 +2,17 @@
     xmlns:appv7="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/menu_top_scheduler"
         android:title="@string/msgs_menu_scheduler"
-        android:icon="@drawable/ic_64_schedule"
+        android:icon="@drawable/ms_schedule"
         appv7:showAsAction="always"
         />
     <item android:id="@+id/menu_top_sync"
           android:title="@string/msgs_menu_sync"
-          android:icon="@drawable/ic_32_sync"
+          android:icon="@drawable/ms_sync"
           appv7:showAsAction="always"
           />
     <item android:id="@+id/menu_top_exec_schedule"
         android:title="@string/msgs_menu_exec_schedule"
-        android:icon="@drawable/ic_128_execute_schedule"
+        android:icon="@drawable/ms_history"
         appv7:showAsAction="always"
         />
     <!-- phase30 (item 4): the strips' Add buttons were the only entry
@@ -20,26 +20,26 @@
          only on the matching tab — see onPrepareOptionsMenu). -->
     <item android:id="@+id/menu_top_add_sync_task"
           android:title="@string/msgs_prof_cont_label_add_sync"
-          android:icon="@android:drawable/ic_menu_add"
+          android:icon="@drawable/ms_add"
           appv7:showAsAction="never"
           />
     <item android:id="@+id/menu_top_add_schedule"
           android:title="@string/msgs_schedule_cont_label_add"
-          android:icon="@android:drawable/ic_menu_add"
+          android:icon="@drawable/ms_add"
           appv7:showAsAction="never"
           />
     <item android:id="@+id/menu_top_browse_log"
           android:title="@string/msgs_menu_browse_logfile" 
-          android:icon="@drawable/ic_32_bw_browse_text"
+          android:icon="@drawable/ms_file_open"
           />
     
     <item android:id="@+id/menu_top_export"
           android:title="@string/msgs_menu_export" 
-          android:icon="@android:drawable/ic_menu_save"
+          android:icon="@drawable/ms_file_open"
           />
     <item android:id="@+id/menu_top_import"
           android:title="@string/msgs_menu_import"
-          android:icon="@android:drawable/ic_menu_set_as"
+          android:icon="@drawable/ms_file_open"
           />
     <item android:id="@+id/menu_top_log_management"
           android:title="@string/msgs_menu_log_management"
@@ -47,7 +47,7 @@
 
     <item android:id="@+id/menu_top_settings"
           android:title="@string/msgs_menu_settings"
-          android:icon="@android:drawable/ic_menu_preferences"
+          android:icon="@drawable/ms_settings"
           />
 
     <!-- phase30 (item 1): the overflow menu collapsed 20 → 8 items.
@@ -62,7 +62,7 @@
          Schedule-toggle / Execute-schedule stay as the top actions. -->
     <item android:id="@+id/menu_top_about"
           android:title="@string/msgs_menu_about" 
-          android:icon="@android:drawable/ic_menu_info_details"
+          android:icon="@drawable/ms_info"
           />
 
 </menu>

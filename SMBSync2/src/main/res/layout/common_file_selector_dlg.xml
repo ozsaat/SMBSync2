@@ -60,7 +60,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:drawableLeft="@drawable/ic_16_go_top_light"
+                android:drawableLeft="@drawable/ms_vertical_align_top"
                 android:text="@string/msgs_common_file_selector_top_btn" />
 
             <com.sentaroh.android.Utilities.Widget.CustomTextView
@@ -78,7 +78,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:drawableLeft="@drawable/ic_16_go_up_light"
+                android:drawableLeft="@drawable/ms_arrow_upward"
                 android:text="@string/msgs_common_file_selector_up_btn" />
 
 

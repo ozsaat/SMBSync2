@@ -2,6 +2,9 @@ package com.sentaroh.android.Utilities.Dialog;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.ColorFilter;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.PorterDuff;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -405,6 +408,19 @@ public class CommonFileSelector extends DialogFragment {
     // census precedent); NOT substituted — resource-id equality is
     // unverifiable on the JVM (unit-test framework jar reassigns ids
     // sequentially) and a wrong id silently breaks spinner rendering.
+    // phase33c: era-safe compound-drawable tint (API 21 has no
+    // android:drawableTint on Button XML). PorterDuff SRC_IN keeps the
+    // glyph's alpha.
+    @SuppressLint({"ResourceType", "WrongConstant"})
+    private void tintCompoundDrawable(Button btn, int color) {
+        android.graphics.drawable.Drawable[] cds = btn.getCompoundDrawables();
+        if (cds[0] != null) {
+            cds[0].mutate();
+            ColorFilter cf = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+            cds[0].setColorFilter(cf);
+        }
+    }
+
     @SuppressLint({"ResourceType", "WrongConstant"})
     private void initViewWidget() {
         int i;
@@ -430,20 +446,27 @@ public class CommonFileSelector extends DialogFragment {
         final TextView tv_empty =
                 (TextView) this.mDialog.findViewById(R.id.common_file_selector_empty);
         Button btnTop = (Button) this.mDialog.findViewById(R.id.common_file_selector_top_btn);
+        // phase33c: the legacy dark/light PNG glyph pair collapses to one
+        // neutral vector — the branch now selects the TINT (era-safe on
+        // API 21: setColorFilter via mutate, not android:drawableTint).
         if (ThemeUtil.isLightThemeUsed(this.getActivity())) {
-            btnTop.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_top_dark,
+            btnTop.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_vertical_align_top,
                     0, 0, 0);
+            tintCompoundDrawable(btnTop, 0xFF404040);
         } else {
-            btnTop.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_top_light,
+            btnTop.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_vertical_align_top,
                     0, 0, 0);
+            tintCompoundDrawable(btnTop, 0xFFDDDDDD);
         }
         Button btnUp = (Button) this.mDialog.findViewById(R.id.common_file_selector_up_btn);
         if (ThemeUtil.isLightThemeUsed(this.getActivity())) {
-            btnUp.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_up_dark,
+            btnUp.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_arrow_upward,
                     0, 0, 0);
+            tintCompoundDrawable(btnUp, 0xFF404040);
         } else {
-            btnUp.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_up_light,
+            btnUp.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_arrow_upward,
                     0, 0, 0);
+            tintCompoundDrawable(btnUp, 0xFFDDDDDD);
         }
         LinearLayout ll_dlg_view =
                 (LinearLayout) this.mDialog.findViewById(R.id.common_file_selector_dlg_view);

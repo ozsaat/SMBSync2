@@ -2204,12 +2204,18 @@ public class SyncTaskUtil {
         final Button btn_top = (Button) dialog.findViewById(R.id.common_file_selector_top_btn);
         final Button btn_refresh = (Button) dialog.findViewById(R.id.common_file_selector_refresh_btn);
 
-        if (mGp.isScreenThemeIsLight()) {
-            btn_up.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_up_dark, 0, 0, 0);
-            btn_top.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_top_dark, 0, 0, 0);
-        } else {
-            btn_up.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_up_light, 0, 0, 0);
-            btn_top.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_16_go_top_light, 0, 0, 0);
+        // phase33c: legacy dark/light glyph pair collapses to one neutral
+        // vector; the branch selects the TINT (era-safe setColorFilter).
+        int btn_tint = mGp.isScreenThemeIsLight() ? 0xFF404040 : 0xFFDDDDDD;
+        btn_up.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_arrow_upward, 0, 0, 0);
+        btn_top.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ms_vertical_align_top, 0, 0, 0);
+        for (Button tb : new Button[]{btn_up, btn_top}) {
+            android.graphics.drawable.Drawable[] cds = tb.getCompoundDrawables();
+            if (cds[0] != null) {
+                cds[0].mutate();
+                cds[0].setColorFilter(new android.graphics.PorterDuffColorFilter(
+                        btn_tint, android.graphics.PorterDuff.Mode.SRC_IN));
+            }
         }
 
         CommonDialog.setDlgBoxSizeLimit(dialog, true);

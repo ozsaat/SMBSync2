@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/schedule_sync_list_view"
     android:layout_width="match_parent"
@@ -88,7 +89,8 @@
             android:paddingRight="7dp"
             android:scaleType="fitXY"
             android:layout_gravity="center_vertical"
-            android:src="@drawable/ic_32_execute_schedule"/>
+            android:src="@drawable/ms_schedule"
+            app:tint="?attr/colorOnSurface" />
 
         <CheckBox
             android:id="@+id/schedule_sync_list_checked"

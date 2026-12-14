@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/log_context_button_unselect_all_view"
     android:layout_width="fill_parent"
     android:layout_height="wrap_content"
@@ -11,6 +12,7 @@
         android:layout_height="@dimen/context_button_height"
         android:layout_gravity="center_horizontal"
         android:scaleType="centerCrop"
-        android:src="@drawable/context_button_unselect_all" />
+        android:src="@drawable/ms_deselect" 
+            app:tint="?attr/colorOnSurface" />
 
 </LinearLayout>

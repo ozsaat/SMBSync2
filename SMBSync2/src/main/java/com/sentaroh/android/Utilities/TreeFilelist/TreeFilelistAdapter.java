@@ -62,7 +62,7 @@ public class TreeFilelistAdapter
     private boolean mSetColor = true;
     private boolean mSelectableDirectory = true;
     private boolean mSelectableFile = true;
-    private int[] mIconImage = new int[]{R.drawable.cc_expanded, R.drawable.cc_collapsed, R.drawable.cc_folder, R.drawable.cc_sheet, R.drawable.cc_blank};
+    private int[] mIconImage = new int[]{R.drawable.ms_expand_less, R.drawable.ms_expand_more, R.drawable.ms_folder, R.drawable.ms_file_open, R.drawable.cc_blank};
     private boolean mSelectable = true;
     private ThemeColorList mThemeColorList;
     private NotifyEvent mNotifyExpand = null;
@@ -94,11 +94,9 @@ public class TreeFilelistAdapter
     }
 
     private void initTextColor() {
+        // phase33c: the legacy dark/light chevron pair collapses to one
+        // neutral tinted vector — the icon-table entries are static now.
         this.mThemeColorList = ThemeUtil.getThemeColorList(this.mContext);
-        if (ThemeUtil.isLightThemeUsed(this.mContext)) {
-            this.mIconImage[0] = R.drawable.cc_expanded_dark;
-            this.mIconImage[1] = R.drawable.cc_collapsed_dark;
-        }
     }
 
     public void setDirectorySelectable(boolean p) {

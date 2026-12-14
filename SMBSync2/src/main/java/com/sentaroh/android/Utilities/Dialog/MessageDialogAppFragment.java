@@ -213,11 +213,11 @@ public class MessageDialogAppFragment extends DialogFragment {
         LinearLayout btn_view =
                 (LinearLayout) this.mDialog.findViewById(R.id.common_dialog_btn_view);
         if (this.mDialogTitleType.equals("I")) {
-            title_icon.setImageResource(R.drawable.dialog_information);
+            title_icon.setImageResource(R.drawable.ms_info);
         } else if (this.mDialogTitleType.equals("W")) {
-            title_icon.setImageResource(R.drawable.dialog_warning);
+            title_icon.setImageResource(R.drawable.ms_warning);
         } else if (this.mDialogTitleType.equals("E")) {
-            title_icon.setImageResource(R.drawable.dialog_error);
+            title_icon.setImageResource(R.drawable.ms_error);
         }
         title.setTextColor(this.mThemeColorList.title_text_color);
         title.setText(this.mDialogTitle);

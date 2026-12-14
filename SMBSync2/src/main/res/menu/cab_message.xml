@@ -11,6 +11,6 @@
         appv7:showAsAction="ifRoom" />
     <item android:id="@+id/cab_message_clear"
         android:title="@string/msgs_msg_cont_label_clear"
-        android:icon="@android:drawable/ic_menu_delete"
+        android:icon="@drawable/ms_delete"
         appv7:showAsAction="ifRoom" />
 </menu>

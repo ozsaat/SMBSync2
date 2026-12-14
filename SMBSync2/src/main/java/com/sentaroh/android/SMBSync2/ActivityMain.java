@@ -1387,8 +1387,11 @@ public class ActivityMain extends AppCompatActivity {
 //            menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(false);
 //        }
 
-        if (mGp.settingScheduleSyncEnabled) menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule);
-        else menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ic_64_schedule_disabled);
+        // phase33c: schedule-toggle keeps a distinct disabled affordance
+        // (ms_event_busy) — the legacy pair (enabled/disabled schedule
+        // glyphs) is preserved through the Material Symbols swap.
+        if (mGp.settingScheduleSyncEnabled) menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ms_schedule);
+        else menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ms_event_busy);
 
         // phase30 (item 4): the strips' Add actions live in the
         // overflow, shown only on their own tab and only while the UI

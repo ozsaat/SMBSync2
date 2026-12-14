@@ -26,7 +26,7 @@
                 android:layout_gravity="left"
                 android:layout_marginLeft="5dp"
                 android:layout_marginRight="5dp"
-                android:src="@drawable/dialog_warning" />
+                android:src="@drawable/ms_warning" />
 
             <TextView
                 android:id="@+id/confirm_send_log_dlg_title"
