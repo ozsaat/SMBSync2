@@ -8934,6 +8934,11 @@ public class SyncTaskUtil {
         saveSettingsParmsToFileString(c, pw, GlobalParameters.WEEK_NUMBER_CALCULATE_METHOD_DEFAULT,
                                                         encrypt_required, cp, c.getString(R.string.settings_screen_theme_week_number));
         saveSettingsParmsToFileString(c, pw, "0",       encrypt_required, cp, c.getString(R.string.settings_screen_theme));
+        // phase33a: dynamic color rides the generic settings
+        // import/export (restorePreferenceParms accepts any
+        // "settings"-prefixed key; pre-phase33 binaries ignore the
+        // unknown line on import).
+        saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_use_dynamic_color));
         saveSettingsParmsToFileBoolean(c, pw, true,     encrypt_required, cp, c.getString(R.string.settings_dim_screen_on_while_sync));
         saveSettingsParmsToFileString(c, pw, GlobalParameters.FONT_SCALE_FACTOR_NORMAL,
                                                         encrypt_required, cp, c.getString(R.string.settings_display_font_scale_factor));

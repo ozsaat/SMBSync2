@@ -202,6 +202,10 @@ public class ActivityMain extends AppCompatActivity {
         mGp= GlobalWorkArea.getGlobalParameters(mContext);
         mGp.loadSettingsParms(mContext);
         setTheme(mGp.applicationTheme);
+        // phase33a: dynamic color AFTER setTheme — the pre-created MDC
+        // callback would fire before this line and be clobbered by the
+        // resid-change re-apply (see Smbsync2Application docblock).
+        Smbsync2Application.applyDynamicColorIfEnabled(this);
         mGp.themeColorList = CommonUtilities.getThemeColorList(mActivity);
 //        getWindow().setNavigationBarColor(mGp.themeColorList.window_background_color_content);
         super.onCreate(savedInstanceState);
@@ -2394,6 +2398,7 @@ public class ActivityMain extends AppCompatActivity {
 
         String p_dir = mGp.settingMgtFileDir;
         String p_theme = mGp.settingScreenTheme;
+        boolean p_dyn = mGp.settingUseDynamicColor;
         boolean p_log_option = mGp.settingLogOption;
 
         mGp.loadSettingsParms(mContext);
@@ -2407,7 +2412,7 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.refreshMediaDir(mContext);
 
-        if (!p_theme.equals(mGp.settingScreenTheme) || checkThemeLanguageChanged()) {
+        if (!p_theme.equals(mGp.settingScreenTheme) || p_dyn != mGp.settingUseDynamicColor || checkThemeLanguageChanged()) {
             NotifyEvent ntfy=new NotifyEvent(mContext);
             ntfy.setListener(new NotifyEventListener() {
                 @Override
@@ -2466,6 +2471,7 @@ public class ActivityMain extends AppCompatActivity {
                 ", settingScreenThemeLanguage=" + mGp.settingScreenThemeLanguage + " (value=" + mGp.settingScreenThemeLanguageValue + ")" +
                 ", settingExportedProfileEncryptRequired=" + mGp.settingExportedProfileEncryptRequired +
                 ", settingScreenTheme=" + mGp.applicationTheme+//.settingScreenTheme +
+                ", settingUseDynamicColor=" + mGp.settingUseDynamicColor +
 
                 ", settingLogOption=" + mGp.settingLogOption +
                 ", settingMgtFileDir=" + mGp.settingMgtFileDir +

@@ -178,6 +178,9 @@ public class GlobalParameters extends CommonGlobalParms {
 //    public boolean themeIsLight = true;
     public String settingScreenTheme =SMBSYNC2_SCREEN_THEME_STANDARD;
     public int applicationTheme = -1;
+    // phase33a: dynamic color opt-in — read in loadSettingsParms,
+    // consumed by Smbsync2Application.applyDynamicColorIfEnabled.
+    public boolean settingUseDynamicColor = false;
     public ThemeColorList themeColorList = null;
 
     public static String settingScreenThemeLanguage = SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM;//holds language code (fr, en... or "0" for system default)
@@ -508,6 +511,12 @@ public class GlobalParameters extends CommonGlobalParms {
         if (!prefs.contains(c.getString(R.string.settings_screen_theme)))
             prefs.edit().putString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD).commit();
 
+        // phase33a: dynamic color seeds OFF (the M3 palette replaces
+        // nothing until the user opts in — AppUsedTheme/ThemeColorList
+        // stay the render truth by default).
+        if (!prefs.contains(c.getString(R.string.settings_use_dynamic_color)))
+            prefs.edit().putBoolean(c.getString(R.string.settings_use_dynamic_color), false).commit();
+
         if (!prefs.contains(c.getString(R.string.settings_screen_theme_language)))
             prefs.edit().putString(c.getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM).commit();
 
@@ -659,6 +668,10 @@ public class GlobalParameters extends CommonGlobalParms {
 //        } else {
 //            applicationTheme = R.style.MainBlack;
 //        }
+        // phase33a: dynamic color opt-in (Material You, API 31+ —
+        // DynamicColors.isDynamicColorAvailable() is a no-op below, so
+        // the flag degrades cleanly on the 21–25 tiers).
+        settingUseDynamicColor = prefs.getBoolean(c.getString(R.string.settings_use_dynamic_color), false);
         settingWeekNumberCaculateMethod =prefs.getString(c.getString(R.string.settings_screen_theme_week_number), WEEK_NUMBER_CALCULATE_METHOD_DEFAULT);
         loadLanguagePreference(c);
         setDisplayFontScale(c);

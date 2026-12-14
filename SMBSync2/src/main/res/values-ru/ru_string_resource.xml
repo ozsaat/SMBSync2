@@ -1091,6 +1091,9 @@
             <item>MIDDLE_EAST</item>
         </string-array >
         <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
+        <string name="settings_use_dynamic_color" translatable="false">settings_use_dynamic_color</string>
+        <string name="settings_use_dynamic_color_title">Динамические цвета</string>
+        <string name="settings_use_dynamic_color_summary">Использовать цвета обоев системы (Material You). Доступно начиная с Android 12.</string>
         <string name="settings_screen_theme_title">Тема экрана</string>
         <string name="settings_screen_theme_dialog_title">Тема экрана</string>
         <string-array name="settings_screen_theme_list_entries">

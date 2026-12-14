@@ -64,6 +64,12 @@
             android:dialogTitle="@string/settings_screen_theme_dialog_title"
             android:entries="@array/settings_screen_theme_list_entries"
             android:entryValues="@array/settings_screen_theme_list_values" />
+        <!-- phase33a: dynamic color opt-in (Material You, API 31+;
+             inert row on older tiers — the summary says so). -->
+        <SwitchPreferenceCompat
+            android:key="@string/settings_use_dynamic_color"
+            android:title="@string/settings_use_dynamic_color_title"
+            android:summary="@string/settings_use_dynamic_color_summary" />
         <ListPreference
             android:key="@string/settings_screen_theme_language"
             android:title="@string/settings_screen_theme_language_title"

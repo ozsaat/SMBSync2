@@ -73,6 +73,9 @@ public class ActivitySettings extends AppCompatActivity
         if (theme.equals(Constants.SMBSYNC2_SCREEN_THEME_STANDARD)) setTheme(R.style.Main);
         else if (theme.equals(Constants.SMBSYNC2_SCREEN_THEME_LIGHT)) setTheme(R.style.MainLight);
         else if (theme.equals(Constants.SMBSYNC2_SCREEN_THEME_BLACK)) setTheme(R.style.MainBlack);
+        // phase33a: dynamic color AFTER setTheme (see Smbsync2Application
+        // docblock for why the pre-created MDC callback cannot be used).
+        Smbsync2Application.applyDynamicColorIfEnabled(ActivitySettings.this);
 
         super.onCreate(savedInstanceState);
 

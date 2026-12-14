@@ -1091,6 +1091,9 @@
             <item>MIDDLE_EAST</item>
         </string-array >
         <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
+        <string name="settings_use_dynamic_color" translatable="false">settings_use_dynamic_color</string>
+        <string name="settings_use_dynamic_color_title">动态配色</string>
+        <string name="settings_use_dynamic_color_summary">使用系统壁纸的颜色（Material You）。适用于 Android 12 及更高版本。</string>
         <string name="settings_screen_theme_title">屏幕主题</string>
         <string name="settings_screen_theme_dialog_title">屏幕主题</string>
         <string-array name="settings_screen_theme_list_entries">

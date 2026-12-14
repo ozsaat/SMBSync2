@@ -1091,6 +1091,9 @@
             <item>MIDDLE_EAST</item>
         </string-array >
         <string name="settings_screen_theme" translatable="false">settings_screen_theme</string>
+        <string name="settings_use_dynamic_color" translatable="false">settings_use_dynamic_color</string>
+        <string name="settings_use_dynamic_color_title">Colori dinamici</string>
+        <string name="settings_use_dynamic_color_summary">Usa i colori dello sfondo di sistema (Material You). Disponibile da Android 12.</string>
         <string name="settings_screen_theme_title">Tema schermo</string>
         <string name="settings_screen_theme_dialog_title">Tema schermo</string>
         <string-array name="settings_screen_theme_list_entries">
