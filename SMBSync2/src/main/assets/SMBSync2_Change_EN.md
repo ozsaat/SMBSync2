@@ -1,3 +1,12 @@
+#### 2026-12-15 Ver3.4.0 (295)
+
+- New per-task option: "Conflict policy for pre-existing destination files". Choose how each task behaves when a file it wants to copy already exists in the destination under the same name (and is not yet recorded in this task's sync bookkeeping).
+- "Keep both copies": the incoming file is saved with a numbered suffix before the extension ("photo (1).jpg", then " (2)"). If the same name with the same size already exists, the file is skipped instead, and if no free name is found within two tries it is skipped as well. This removes the guesswork of renaming files by hand before a sync.
+- "Confirm each" (interactive syncs): on such a collision the sync pauses and asks: Overwrite / Don't copy / Overwrite all / Skip all. Scheduled and background runs fall back to "Keep both copies" automatically, so unattended syncs never stall on a question nobody can answer.
+- Safety: if a single folder accumulates more than 25 such collisions, the remaining files are skipped instead of duplicated, and the sync result shows how many files were skipped because of name conflicts ("# of name-conflict skips=…" summary row; the completion notification also reports it).
+- Existing tasks keep the previous behaviour ("Overwrite": destination is replaced when the master is newer), including on import of old backups — backups from versions before 3.4.0 and lines with an unrecognised value fall back to that behaviour safely.
+- The "Move" type applies the same policies: a moved file whose destination collides is kept under a numbered name, preserving the existing destination file.
+
 #### 2026-12-14 Ver3.3.0 (294)
 
 - The app was re-skinned with Material 3, the current Android design standard. On Android 12 and later, a new "Dynamic colors" setting can be enabled to take the wallpaper colors (Material You); on older Android versions the built-in Material 3 palette is used automatically. The three screen themes (Standard, Light, Black) remain selectable in the settings.

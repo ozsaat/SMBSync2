@@ -9,10 +9,11 @@ demolition, first test suite) is COMPLETE on `phase07-tests`.
 **The governing plan for modernisation programme 2 (Kotlin, architecture,
 Utilities-aar port, targetSdk 30/31/33, UX, Material 3, security) was
 `.opencode/plans/v2/MISSION_V2.md`.** Programme 2 is COMPLETE (release
-cut 3.3.0/294, phase33f-release @ 4fdef716, phase34 consciously
-deferred). **The governing plan for programme 3 (frictionless
-sync-conflict feature, Kotlinisation completion + package restructure,
-MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
+cut 3.3.0/294, phase33f-release @ 4fdef716). **Programme 3's phase34
+(the frictionless sync-conflict feature) is COMPLETE — released as
+3.4.0/295, phase34g-release.** The governing plan for programme 3
+(frictionless sync-conflict feature, Kotlinisation completion +
+package restructure, MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
 `.opencode/plans/v3/MISSION_V3.md` — read it before any engine-feature,
 Kotlin, package-rename, ViewModel or Compose work.** The v2 plan +
 RESEARCH_DOSSIER remain the historical record and evidence base; where
@@ -20,9 +21,10 @@ they disagree with MISSION_V3 on forward work, MISSION_V3 wins.
 NEW standing doctrine from programme 3: (1) SERIALISATION-FQCN FREEZE —
 persisted Serializable classes (schedule queues, history/message items)
 keep their packages until a step lands read-old deserialisation shims
-+ oracles; (2) FEATURE-BEFORE-ARCHITECTURE — the phase34 sync-conflict
-policy lands in the current Java engine first, additive-only, before
-any toolchain/architecture step; (3) COMPOSE-AFTER-MVVM — no Compose
++ oracles; (2) FEATURE-BEFORE-ARCHITECTURE — SATISFIED: the phase34
+sync-conflict policy landed in the current Java engine first,
+additive-only, before any toolchain/architecture step; (3)
+COMPOSE-AFTER-MVVM — no Compose
 screen before its ViewModel exists.
 
 Standing rule: when a landed gate invalidates a claim in this file (e.g.
@@ -195,8 +197,27 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   runtime on 33+: requested ONCE at first cold start (persisted
   marker) + on schedule-enable; denial is survivable (syncs/schedules
    run silently). Notification channels are CREATE-IF-ABSENT (the
-   delete+recreate-every-launch wipe is gone). versionCode 294 /
-   versionName 3.3.0 (S5 — phase33: the Material 3 re-skin release —
+   delete+recreate-every-launch wipe is gone). versionCode 295 /
+   versionName 3.4.0 (phase34: the sync-conflict feature release —
+   per-task "Conflict policy for pre-existing destination files"
+   spinner: Overwrite (the S2-compatible default, absence default on
+   import), Confirm each (foreground ASK dialog with Overwrite/Don't
+   copy/Overwrite all/Skip all; scheduled/background runs fall back to
+   the KB ladder, no dialog), Keep both copies (rename ladder " (1)"
+   then " (2)", size-equal first-collision skip, retry-exhausted skip,
+   25-per-folder bulk safeguard with folder-change reset, MIRROR
+   sweep-protection keeps the kept-both copy); engine = pure
+   `SyncConflictPolicyResolver` (Kotlin, oracle-pinned 440-test suite)
+   + adapters for internal/external/SMB/ZIP-namespace destinations
+   (ZIP probes LIVE entry headers via zf.getFileHeader; EXT probe is
+   NON-CREATING via findSafFile/findSdcardItem); run-tail alert
+   enrichment on the completion notification + the
+   `# of name-conflict skips=…` result-log summary row; persisted on
+   text profile column 102 ("PROF 1"-prefix pitfall avoided: "PROF 10"
+   checked first everywhere), serial-form field grown, import reader
+   guard falls unknown/absent col102 back to Overwrite + W row; help
+   topic `SMBSync2_Help_<LC>_sync_conflict_policy.md` x6; the phase33
+   release was 3.3.0/294: the Material 3 re-skin release —
    M3 theme parents + dynamic-color opt-in, CustomTabLayout
    public-API reimpl + tab strip restyle, Material Symbols glyphs +
    adaptive launcher icon, About "Open-source notices" section, help
@@ -516,10 +537,11 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
    DELIBERATELY DEFERRED (recorded in the phase32 commit body): the
    race lives in SyncService's destroy path + ActivityMain's
    config-relaunch flow, untouched by the settings migration; fixing it
-   means redesigning the legacy exit-clean teardown (a service-flow
-   change spanning SyncService lifecycle semantics), out of this
-   phase's scope by the freeze-before-modernise rule. Re-route: any
-   future service/WorkManager phase (phase34 arch ladder) owns it.
+    means redesigning the legacy exit-clean teardown (a service-flow
+    change spanning SyncService lifecycle semantics), out of this
+    phase's scope by the freeze-before-modernise rule. Re-route: any
+    future service/WorkManager phase (the MISSION_V3 arch ladder,
+    post-phase34) owns it.
 - CAB async-confirm race class (phase30-review, test lens): a CAB action
   whose confirm dialog resolves asynchronously must NEVER call
   `mode.finish()` eagerly before the dialog resolves — onDestroyActionMode
