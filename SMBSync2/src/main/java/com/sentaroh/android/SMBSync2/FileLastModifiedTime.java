@@ -170,6 +170,30 @@ public class FileLastModifiedTime {
         return result;
     }
 
+    /**
+     * phase34-review (security-lens R1): re-reference an EXISTING
+     * entry in place — setReferenced(true) on the looked-up item,
+     * times UNTOUCHED. Loaded entries are unreferenced
+     * (loadLastModifiedListV1) and the save-time prune drops keys
+     * whose new File(filePath).exists() is false (all smb:// and ZIP
+     * entry keys); without a re-reference the kept-both mirror-sweep
+     * guard's tracked-ness evidence DECAYS one list-saving run after
+     * the keep, and the sweep then deletes the kept " (n)" slot while
+     * its master still lives. Re-referencing (NOT re-seeding via
+     * addLastModifiedItem) avoids a duplicate entry the save-time
+     * first-occurrence dedupe would drop while pruning the original.
+     */
+    final public static boolean referenceLastModifiedItem(
+            ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
+            ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
+            String fp) {
+        FileLastModifiedTimeEntry item = isFileItemExists(
+                curr_last_modified_list, new_last_modified_list, fp);
+        if (item == null) return false;
+        item.setReferenced(true);
+        return true;
+    }
+
     final public static boolean isAddedListWasDifferent(
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,

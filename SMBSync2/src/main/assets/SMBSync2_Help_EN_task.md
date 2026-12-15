@@ -13,7 +13,7 @@ Specify a name for the task. Sync task name is not case-sensitive.
 ### Sync type  
 
 Currently supported sync modes are Mirror, Copy, Move or Archive. <span style="color: red; "><u>Synchronization is done in one direction of the target from the master.</u></span>  
-The descriptions below assume the default "Conflict policy for pre-existing destination files" (Overwrite). With "Confirm each" or "Keep both copies" set, a destination file never synced by this task is confirmed or kept instead of being overwritten.  
+The descriptions below assume the default "Conflict policy for pre-existing destination files" (Overwrite). With "Confirm each" or "Keep both copies" set, a destination file not recorded in the sync bookkeeping of this task is confirmed or kept instead of being overwritten.  
 
 - Mirror  
 The target folder is kept as an exact copy of the master. If a file is different between the master and the target, the file on the master overwrites the file on the target. Folder and files not present on the target are copied from the master. Files and folders that do not exist on the master are also deleted from the target. Only modified files (by size and/or date/time) are updated on the target.  
@@ -139,7 +139,7 @@ When checked, Sync will include the hidden linux folders (those with a name star
 When checked, Sync will include the hidden linux files (those with a name starting with a dot). Note that in Windows and Samba, the hidden attribute is not set by the file name. Thus, the synchronized file on the SMB/Windows target won’t have the host hidden attribute.  
 
 ### Overwrite destination files  
-If unchecked, files on the target will never be overwritten even if the compare criteria by size and time are different. When checked, a pre-existing destination file that was never synced by this task is also overwritten — set the "Conflict policy for pre-existing destination files" option to "Confirm each" collision or "Keep both copies" instead.   
+If unchecked, files on the target will never be overwritten even if the compare criteria by size and time are different. When checked, a pre-existing destination file that is not recorded in the sync bookkeeping of this task is also overwritten — set the "Conflict policy for pre-existing destination files" option to "Confirm each" or "Keep both copies" instead.  
 
 ### Use enhanced directory selection filter  
 

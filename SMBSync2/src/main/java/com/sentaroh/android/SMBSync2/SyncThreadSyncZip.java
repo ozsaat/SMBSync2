@@ -691,6 +691,17 @@ public class SyncThreadSyncZip {
                                                 // LATER master change can then fork " (2)". The
                                                 // device ledger witnesses the primary back-to-back
                                                 // no-churn arc; recorded in the 34d commit body.
+                                                // phase34-review (R1): the MIRROR-sweep kept-both
+                                                // guard consumes this SAME seed as its tracked-
+                                                // ness evidence — after a pruning save the sweep
+                                                // would delete the kept slot while its master
+                                                // lives. Every guard HIT re-references the entry
+                                                // in place (SyncThread.keptBothSlotBaseName →
+                                                // FileLastModifiedTime.referenceLastModifiedItem),
+                                                // so a visited slot never decays; see that kdoc
+                                                // for the honest residual (a SAVING copy-mode run
+                                                // between two quiet ones can still prune an
+                                                // unvisited slot).
                                                 SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
                                                         conflict_renamed_entry,
                                                         zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
@@ -805,6 +816,14 @@ public class SyncThreadSyncZip {
                         } else if (SyncThread.isDirectorySelectedByFileName(stwa, zf_name) && SyncThread.isFileSelectedByName(stwa, sti, zf_name)) {//delete target file if it is included by filters and it doesn't exist on source
                             remove_zfli = !mf.exists();
                         } //file is excluded by filters: never remove target file, do not waste time checking mf.exists()
+                        // phase34-review (F3): kept-both slots survive the mirror sweep
+                        // (FLMT keys are zip ENTRY names — zfli.getPath() is the
+                        // entry key the 34d seeding used; the master counterpart
+                        // is a plain local File on the internal master)
+                        if (remove_zfli) {
+                            String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, zfli.getPath(), zfli.getFileName());
+                            if (kb_base != null && new File(master_path.substring(0, master_path.lastIndexOf("/") + 1) + kb_base).exists()) remove_zfli = false;
+                        }
                     }
 
                     if (remove_zfli) {

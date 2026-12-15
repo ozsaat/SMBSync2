@@ -8186,6 +8186,15 @@ public class SyncTaskUtil {
             // absence-of-field behaviour) — an unknown value must never
             // invent ladder behaviour (resolver adjudicate pins the same
             // degrade; this reader-side guard keeps imports honest).
+            // phase34-review (test-lens SF2) — JVM-oracle routing note:
+            // the guard slice itself uses NO Context and no TextUtils
+            // (unlike the cols-97/100/101 slices); the real extraction
+            // blockers are this enclosing method's `private` modifier
+            // and the CommonUtilities sink construction. The
+            // ProfileLineCodec precedent (package-visible slice) is the
+            // extraction route when a future phase owns it; the 34f
+            // device rows cover corrupted/absent-column handling until
+            // then (written triage, not "Context-bound").
             if (!parm[102].equals("") && !parm[102].equals("end")) {
                 if (isValidTaskItemValue(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST, parm[102])) {
                     stli.setSyncOptionConflictPolicy(parm[102]);

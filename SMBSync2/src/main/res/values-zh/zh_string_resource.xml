@@ -607,7 +607,7 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">无法从EXIF数据获得图像拍摄时间和日期。改用文件更新时间和日期（%s）？ 文件=%s\n（为此同步任务禁用\" Confirm \"存档选项，以避免将来出现此消息）</string>
         <string name="msgs_mirror_confirm_copy_cancel">[复制已取消]</string>
         <string name="msgs_mirror_confirm_copy_confirm">确认文件\n%s \n的覆盖（为此同步任务禁用\"覆盖/删除之前确认"选项，以避免将来再次出现此消息）</string>
-        <string name="msgs_mirror_confirm_conflict_title">目标位置已存在同名文件，且该文件从未被此任务同步过。要如何处理？</string>
+        <string name="msgs_mirror_confirm_conflict_title">目标位置已存在同名文件，且该文件未记录在此任务的同步记录中。要如何处理？</string>
         <string name="msgs_mirror_confirm_conflict_body">源文件 \n%1$s\n目标文件 \n%2$s\n（为此同步任务设置\"预存目标文件的冲突策略\"选项可自动解决此类冲突）</string>
         <string name="msgs_mirror_confirm_delete_cancel">[删除已取消]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">确认删除目录\n%s \n（为此同步任务禁用\"覆盖/删除之前确认"选项，以避免将来出现此消息）</string>
@@ -681,13 +681,14 @@
         <string name="msgs_mirror_task_file_replaced">[文件被覆盖]</string>
         <string name="msgs_mirror_task_file_failed">[同步​​失败]</string>
         <string name="msgs_mirror_task_file_ignored">[跳过]</string>
-        <string name="msgs_mirror_conflict_skipped_size_match">已跳过该文件：同名目标文件大小相同，且此前未被此任务同步过</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">已跳过该文件：同名目标文件大小相同，且未记录在此任务的同步记录中</string>
         <string name="msgs_mirror_conflict_skipped_retry_exhausted">已跳过该文件：找不到可用于副本的空闲名称（所有\" (n)\"候选名称均被占用）</string>
         <string name="msgs_mirror_conflict_skipped_bulk_guard">已跳过该文件：该文件夹已达到名称冲突批量保护上限</string>
         <string name="msgs_mirror_conflict_skipped_by_ask">解决名称冲突时选择了跳过，因此未复制该文件</string>
+        <string name="msgs_mirror_conflict_skipped_probe_failed">已跳过该文件：复制前无法检查目标位置（输入/输出错误）——目标文件保持不变</string>
         <string name="msgs_mirror_conflict_kept_both_renamed">已保留两个副本，传入的文件已另存为%s</string>
         <string name="msgs_mirror_conflict_task_summary">因名称冲突跳过的文件数=%1$d（大小相同=%2$d、无空闲名称=%3$d、批量保护=%4$d、手动跳过=%5$d），保留两个副本数=%6$d</string>
-        <string name="msgs_mirror_conflict_alert">%d 个文件因名称冲突被跳过——点按可查看同步消息。</string>
+        <string name="msgs_mirror_conflict_alert">%d 个文件因名称冲突被跳过——请打开应用并查看同步消息（历史记录）。</string>
         <string name="msgs_mirror_task_master_not_found">找不到源文件或目录：</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false">复制数=%s，删除数=%s，忽略数=%s，经过时间=%s</string>
         <string name="msgs_mirror_task_result_cancel">同步任务已取消。</string>
@@ -958,8 +959,7 @@
         <string name="settings_default_current_setting">当前路径=</string>
         <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
         <string name="settings_conflict_bulk_collision_limit_title">名称冲突批量保护上限</string>
-        <string name="settings_conflict_bulk_collision_limit_summary">单个文件夹中可解决的名称冲突的最大数量，超过后剩余文件将被跳过（0 表示禁用保护）。由“保留两个副本”冲突策略使用。
-当前值=%s</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">单个文件夹中可解决的名称冲突的最大数量，超过后剩余文件将被跳过（0 表示禁用保护）。由“保留两个副本”冲突策略使用。\n当前值=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">以纵向模式显示应用</string>
         <string name="settings_device_orientation_portrait_title">强制纵向模式</string>

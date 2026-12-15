@@ -607,7 +607,7 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">The image capture time and date cannot be obtained from EXIF data.  Use the file update time and date (%s) instead?  File=%s\n(Disable the \"Confirm\" archiving option for this sync task to avoid this message in the future)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copy cancelled]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirm overwrite of file \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
-        <string name="msgs_mirror_confirm_conflict_title">A file with the same name already exists at the destination, and it has never been synced by this task. What should be done?</string>
+        <string name="msgs_mirror_confirm_conflict_title">A file with the same name already exists at the destination, and it is not recorded in the sync bookkeeping of this task. What should be done?</string>
         <string name="msgs_mirror_confirm_conflict_body">Source file \n%1$s\nDestination file \n%2$s\n(Set the \"Conflict policy for pre-existing destination files\" option for this sync task to resolve such conflicts automatically)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Delete cancelled]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Confirm delete directory \n%s\n(Disable the \"Confirm before overwrite/delete\" option for this sync task to avoid this message in the future)</string>
@@ -681,13 +681,14 @@
         <string name="msgs_mirror_task_file_replaced">[File overwritten]</string>
         <string name="msgs_mirror_task_file_failed">[Sync Failed]</string>
         <string name="msgs_mirror_task_file_ignored">[Skipped]</string>
-        <string name="msgs_mirror_conflict_skipped_size_match">Skipped the file because a destination file with the same name has the same size and was never synced by this task</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">Skipped the file because a destination file with the same name has the same size and is not recorded in the sync bookkeeping of this task</string>
         <string name="msgs_mirror_conflict_skipped_retry_exhausted">Skipped the file because no free name could be found for the copy (all \" (n)\" name candidates were taken)</string>
         <string name="msgs_mirror_conflict_skipped_bulk_guard">Skipped the file because the folder reached the name-conflict bulk safeguard limit</string>
         <string name="msgs_mirror_conflict_skipped_by_ask">The file was not copied because it was skipped when resolving the name conflict</string>
+        <string name="msgs_mirror_conflict_skipped_probe_failed">Skipped the file because the destination could not be checked before copying (I/O error) — the destination file was left untouched</string>
         <string name="msgs_mirror_conflict_kept_both_renamed">Kept both copies, the incoming file was saved as %s</string>
         <string name="msgs_mirror_conflict_task_summary"># of name-conflict skips=%1$d (same size=%2$d, no free name=%3$d, bulk safeguard=%4$d, manual skip=%5$d), # of kept-both copies=%6$d</string>
-        <string name="msgs_mirror_conflict_alert">Files were skipped due to name conflicts: %d — tap to review the sync messages.</string>
+        <string name="msgs_mirror_conflict_alert">Files were skipped due to name conflicts: %d — open the app and check the sync messages (History).</string>
         <string name="msgs_mirror_task_master_not_found">Source file or directory not found:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false"># of copies=%s, # of deletes=%s, # of ignores=%s, Elapsed time=%s</string>
         <string name="msgs_mirror_task_result_cancel">Sync task cancelled.</string>

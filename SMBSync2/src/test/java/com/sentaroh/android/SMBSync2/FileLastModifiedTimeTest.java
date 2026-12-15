@@ -119,6 +119,39 @@ public class FileLastModifiedTimeTest {
     }
 
     @Test
+    public void referenceLastModifiedItem_rereferencesInPlaceTimesUntouched() {
+        // phase34-review (security-lens R1): loaded entries are
+        // UNREFERENCED and the save-time prune drops keys whose
+        // new File(path).exists() is false (all smb:// and ZIP entry
+        // keys) — the kept-both mirror-sweep guard's tracked-ness
+        // evidence would otherwise decay one list-saving run after
+        // the keep. The self-heal re-references the EXISTING entry in
+        // place; an addLastModifiedItem re-seed would instead leave a
+        // duplicate that dies with the pruned original under the
+        // save-time first-occurrence dedupe.
+        ArrayList<FileLastModifiedTimeEntry> curr = new ArrayList<FileLastModifiedTimeEntry>();
+        curr.add(new FileLastModifiedTimeEntry("smb://192.168.1.50/share/photo (1).jpg", 111L, 222L, false));
+        ArrayList<FileLastModifiedTimeEntry> fresh = new ArrayList<FileLastModifiedTimeEntry>();
+        assertFalse("entry starts unreferenced (the post-load state)", curr.get(0).isReferenced());
+        assertTrue("hit re-references", FileLastModifiedTime.referenceLastModifiedItem(curr, fresh,
+                "smb://192.168.1.50/share/photo (1).jpg"));
+        assertTrue("referenced flag survives the lookup path", curr.get(0).isReferenced());
+        assertEquals("times untouched by the re-reference (l_lm authoritative on non-functional targets)",
+                111L, curr.get(0).getLocalFileLastModified());
+        assertEquals(222L, curr.get(0).getRemoteFileLastModified());
+        // new-list entries and misses behave as the lookup does:
+        fresh.add(new FileLastModifiedTimeEntry("/only-in-new.txt", 1, 2, false));
+        assertTrue("new-list hit re-references",
+                FileLastModifiedTime.referenceLastModifiedItem(curr, fresh, "/only-in-new.txt"));
+        assertTrue(fresh.get(0).isReferenced());
+        assertFalse("miss reports false, no side effects",
+                FileLastModifiedTime.referenceLastModifiedItem(curr, fresh, "/nope.txt"));
+        // NO duplicate entry is ever created (the re-seed death mode):
+        assertEquals(1, curr.size());
+        assertEquals(1, fresh.size());
+    }
+
+    @Test
     public void deleteLastModifiedItem_removesFromEitherList() {
         ArrayList<FileLastModifiedTimeEntry> curr = sortedList("/a/b.txt", "/a/c.txt");
         ArrayList<FileLastModifiedTimeEntry> fresh = new ArrayList<FileLastModifiedTimeEntry>();

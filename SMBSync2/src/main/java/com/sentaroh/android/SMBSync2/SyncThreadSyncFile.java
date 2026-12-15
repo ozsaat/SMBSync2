@@ -141,6 +141,11 @@ public class SyncThreadSyncFile {
                 } //file is excluded by filters: never remove target file, isSmbFileExists: do not wate time checking it
 
                 //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteSmbToExternal: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+                // phase34-review (F3): kept-both slots survive the mirror sweep
+                if (remove_tf) {
+                    String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                    if (kb_base != null && isSmbFileExists(stwa, smb_fl, master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base)) remove_tf = false;
+                }
                 if (remove_tf) {
                     if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -253,6 +258,11 @@ public class SyncThreadSyncFile {
                 } //file is excluded by filters: never remove target file, isSmbFileExists: do not wate time checking it
 
                 //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteSmbToInternal: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+                // phase34-review (F3): kept-both slots survive the mirror sweep
+                if (remove_tf) {
+                    String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                    if (kb_base != null && isSmbFileExists(stwa, smb_fl, master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base)) remove_tf = false;
+                }
                 if (remove_tf) {
                     if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -357,6 +367,11 @@ public class SyncThreadSyncFile {
                 } //file is excluded by filters: never remove target file, isSmbFileExists: do not wate time checking it
 
                 //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteSmbToSmb: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+                // phase34-review (F3): kept-both slots survive the mirror sweep
+                if (remove_tf) {
+                    String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                    if (kb_base != null && isSmbFileExists(stwa, smb_fl, master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base)) remove_tf = false;
+                }
                 if (remove_tf) {
                     if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -461,6 +476,11 @@ public class SyncThreadSyncFile {
             } //file is excluded by filters: never remove target file, mf.exists(): do not wate time checking it
 
             //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteInternalToInternal: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+            // phase34-review (F3): kept-both slots survive the mirror sweep
+            if (remove_tf) {
+                String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                if (kb_base != null && new File(master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base).exists()) remove_tf = false;
+            }
             if (remove_tf) {
                 if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -573,6 +593,11 @@ public class SyncThreadSyncFile {
                 } //file is excluded by filters: never remove target file, mf.exists(): do not wate time checking it
 
                 //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteInternalToSmb: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+                // phase34-review (F3): kept-both slots survive the mirror sweep
+                if (remove_tf) {
+                    String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                    if (kb_base != null && new File(master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base).exists()) remove_tf = false;
+                }
                 if (remove_tf) {
                     if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -669,6 +694,11 @@ public class SyncThreadSyncFile {
             } //file is excluded by filters: never remove target file, mf.exists(): do not wate time checking it
 
             //if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", "syncDeleteInternalToExternal: " + "tmp_target_dir="+tmp_target_dir + ", tf="+tf + ", master_dir="+master_dir + ", target_dir="+target_dir);
+            // phase34-review (F3): kept-both slots survive the mirror sweep
+            if (remove_tf) {
+                String kb_base = SyncThread.keptBothSlotBaseName(stwa, sti, target_dir, tf.getName());
+                if (kb_base != null && new File(master_dir.substring(0, master_dir.lastIndexOf("/") + 1) + kb_base).exists()) remove_tf = false;
+            }
             if (remove_tf) {
                 if (!(tmp_target_dir.equals("") && !sti.isSyncProcessRootDirFile())) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, target_dir)) {
@@ -3559,20 +3589,22 @@ public class SyncThreadSyncFile {
         };
     }
 
-    /** External-storage (SD/USB SAF) adapter: probes via SafFile,
-     *  created lazily per probe (createSafFile is the stock lookup —
-     *  it WRITES nothing for an existing item). */
+    /** External-storage (SD/USB SAF) adapter: probes via the
+     *  NON-CREATING SafManager finders (phase34-review security-lens
+     *  F1: the previous createSafFile-based probe CREATED a 0-byte
+     *  document for every free " (n)" candidate it looked up —
+     *  probing must never write; see SyncThread.findSafFile). */
     static final public SyncThread.ConflictFileAdapter newExternalAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
         return new SyncThread.ConflictFileAdapter() {
             @Override
             public boolean exists(String path) {
-                SafFile sf = SyncThread.createSafFile(stwa, sti, path, false);
+                SafFile sf = SyncThread.findSafFile(stwa, path);
                 return sf != null && sf.exists();
             }
 
             @Override
             public long length(String path) {
-                SafFile sf = SyncThread.createSafFile(stwa, sti, path, false);
+                SafFile sf = SyncThread.findSafFile(stwa, path);
                 return sf == null ? 0L : sf.length();
             }
 

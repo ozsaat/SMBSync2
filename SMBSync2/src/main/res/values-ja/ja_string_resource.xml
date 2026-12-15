@@ -607,7 +607,7 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">ファイルの撮影日時がExif情報から取得できませんでした。ファイルの最終更新時刻(%s)を撮影日時として処理を継続してよろしいでしょうか？ ファイル=%s\n(確認が不要な場合は同期タスクのアーカイブオプションで「確認」のチェックを外してください)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[コピーがキャンセルされた]</string>
         <string name="msgs_mirror_confirm_copy_confirm">ファイルを上書きしますか？\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
-        <string name="msgs_mirror_confirm_conflict_title">ターゲットに同名のファイルが存在し、このタスクではまだ同期されていません。どうしますか？</string>
+        <string name="msgs_mirror_confirm_conflict_title">ターゲットに同名のファイルが存在し、このタスクの同期記録には登録されていません。どうしますか？</string>
         <string name="msgs_mirror_confirm_conflict_body">マスターファイル \n%1$s\nターゲットファイル \n%2$s\n(このような競合を自動的に解決するには、同期タスクの「競合時の処理」オプションを設定してください)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[削除がキャンセルされた]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">ディレクトリを削除しますか？\n%s\n(確認が不要な場合は同期タスクで「確認」のチェックを外してください)</string>
@@ -681,13 +681,14 @@
         <string name="msgs_mirror_task_file_replaced">[ファイルを上書きコピーしました]</string>
         <string name="msgs_mirror_task_file_failed">[失敗]</string>
         <string name="msgs_mirror_task_file_ignored">[無視された]</string>
-        <string name="msgs_mirror_conflict_skipped_size_match">同名で同じサイズのターゲットファイルがこのタスクでまだ同期されていないため、ファイルをスキップしました</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">同名で同じサイズのターゲットファイルがこのタスクの同期記録に登録されていないため、ファイルをスキップしました</string>
         <string name="msgs_mirror_conflict_skipped_retry_exhausted">コピー先の空き名前が見つからなかったため、ファイルをスキップしました（「 (n)」形式の候補名はすべて使用中です）</string>
         <string name="msgs_mirror_conflict_skipped_bulk_guard">フォルダーが名前競合一括保護の上限に達したため、ファイルをスキップしました</string>
         <string name="msgs_mirror_conflict_skipped_by_ask">名前競合の解決時にスキップされたため、ファイルはコピーされませんでした</string>
+        <string name="msgs_mirror_conflict_skipped_probe_failed">コピー前にターゲットを確認できなかったため（入出力エラー）、ファイルをスキップしました。ターゲットファイルは変更されません</string>
         <string name="msgs_mirror_conflict_kept_both_renamed">両方のコピーを保持しました。取り込むファイルは%sとして保存されました</string>
         <string name="msgs_mirror_conflict_task_summary">名前競合によるスキップ数=%1$d（同一サイズ=%2$d、空き名前なし=%3$d、一括保護=%4$d、手動スキップ=%5$d）、両方保持コピー数=%6$d</string>
-        <string name="msgs_mirror_conflict_alert">名前競合により%d個のファイルがスキップされました。タップして同期メッセージを確認してください。</string>
+        <string name="msgs_mirror_conflict_alert">名前競合により%d個のファイルがスキップされました。アプリを開いて同期メッセージ（履歴）を確認してください。</string>
         <string name="msgs_mirror_task_master_not_found">マスターのファイルまたはディレクトリーが見つかりません:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false">コピー=%s, 削除=%s, 無視=%s, 経過時間=%s</string>
         <string name="msgs_mirror_task_result_cancel">同期タスクがキャンセルされました。</string>
@@ -958,8 +959,7 @@
         <string name="settings_default_current_setting">現設定=</string>
         <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
         <string name="settings_conflict_bulk_collision_limit_title">名前競合一括保護の上限値</string>
-        <string name="settings_conflict_bulk_collision_limit_summary">1つのフォルダーで解決する名前競合の最大数。超過したファイルはスキップされます（0で保護を無効化）。競合時の処理「両方のコピーを保持」で使用されます。
-現在値=%s</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">1つのフォルダーで解決する名前競合の最大数。超過したファイルはスキップされます（0で保護を無効化）。競合時の処理「両方のコピーを保持」で使用されます。\n現在値=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">端末の向きをポートレイトに固定する</string>
         <string name="settings_device_orientation_portrait_title">端末の向き</string>

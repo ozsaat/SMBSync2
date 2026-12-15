@@ -13,7 +13,7 @@ Indiquez un nom pour la tâche. Le nom de la tâche de synchronisation n'est pas
 ### Mode de sync  
 
 Les modes de synchronisation actuellement pris en charge sont Mirror, Copy, Move ou Archive. <span style="color: red; "><u>La synchronisation se fait dans une direction de la cible à partir du maître.</u></span>  
-Les descriptions ci-dessous supposent la « Politique de conflit pour les fichiers de destination préexistants » par défaut (Remplacer). Avec « Confirmer à chaque fois » ou « Conserver les deux copies », un fichier de destination jamais synchronisé par cette tâche est confirmé ou conservé au lieu d'être écrasé.  
+Les descriptions ci-dessous supposent la « Politique de conflit pour les fichiers de destination préexistants » par défaut (Remplacer). Avec « Confirmer à chaque fois » ou « Conserver les deux copies », un fichier de destination non enregistré dans le suivi de synchronisation de cette tâche est confirmé ou conservé au lieu d'être écrasé.  
 
 - Miroir  
 Le dossier cible est conservé comme une copie exacte du dossier principal. Si un fichier est différent entre le dossier principal et le dossier cible, le fichier principal écrase le fichier cible. Les dossiers et fichiers non présents sur la cible sont copiés à partir du master. Les fichiers et dossiers qui n'existent pas sur le master sont également supprimés de la cible. Seuls les fichiers modifiés (par la taille et/ou la date/heure) sont mis à jour dans la cible.  
@@ -140,7 +140,7 @@ Lorsqu'elle est cochée, Sync inclura les dossiers linux cachés (ceux dont le n
 Lorsqu'il est vérifié, Sync inclura les fichiers linux cachés (ceux dont le nom commence par un point). Notez que dans Windows et Samba, l'attribut caché n'est pas défini par le nom du fichier. Ainsi, le fichier synchronisé sur la cible SMB/Windows n'aura pas l'attribut caché de l'hôte.   
 
 ### Remplacer les fichiers destination  
-If unchecked, files on the target will never be overwritten even if the compare criteria by size and time are different. When checked, a pre-existing destination file that was never synced by this task is also overwritten — set the "Politique de conflit pour les fichiers de destination préexistants" option to confirm each collision ("Confirmer à chaque fois") or keep both copies ("Conserver les deux copies") instead.   
+If unchecked, files on the target will never be overwritten even if the compare criteria by size and time are different. When checked, a pre-existing destination file that is not recorded in the sync bookkeeping of this task is also overwritten — set the "Politique de conflit pour les fichiers de destination préexistants" option to "Confirmer à chaque fois" or "Conserver les deux copies" instead.  
 
 ### Utiliser le filtre amélioré de sélection de dossiers  
 

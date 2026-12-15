@@ -607,7 +607,7 @@
         <string name="msgs_mirror_confirm_archive_date_time_from_file_confirm" formatted="false">La date de capture de l\'image ne peut pas être obtenue depuis l\'entête EXIF. Utiliser la date de mise à jour du fichier image (%s)? Fichier=%s\n(Désactiver l\'option \"Confirmer\" pour ne plus afficher ce message)</string>
         <string name="msgs_mirror_confirm_copy_cancel">[Copie annulée]</string>
         <string name="msgs_mirror_confirm_copy_confirm">Confirmer le remplacement du fichier \n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
-        <string name="msgs_mirror_confirm_conflict_title">Un fichier portant le même nom existe déjà à la destination et il n\'a jamais été synchronisé par cette tâche. Que faire ?</string>
+        <string name="msgs_mirror_confirm_conflict_title">Un fichier portant le même nom existe déjà à la destination et il n\'est pas enregistré dans le suivi de synchronisation de cette tâche. Que faire ?</string>
         <string name="msgs_mirror_confirm_conflict_body">Fichier source \n%1$s\nFichier de destination \n%2$s\n(Définissez l\'option \"Politique de conflit pour les fichiers de destination préexistants\" pour cette tâche de synchronisation afin de résoudre automatiquement ces conflits)</string>
         <string name="msgs_mirror_confirm_delete_cancel">[Suppression annulée]</string>
         <string name="msgs_mirror_confirm_delete_dir_confirm">Confirmer la suppression du dossier\n%s\n(Désactiver l\'option \"Confirmer avant de remplacer/supprimer\" pour ne plus afficher ce message)</string>
@@ -681,13 +681,14 @@
         <string name="msgs_mirror_task_file_replaced">[Fichier remplacé]</string>
         <string name="msgs_mirror_task_file_failed">[Echec]</string>
         <string name="msgs_mirror_task_file_ignored">[Ignoré]</string>
-        <string name="msgs_mirror_conflict_skipped_size_match">Fichier ignoré car un fichier de destination portant le même nom a la même taille et n\'a jamais été synchronisé par cette tâche</string>
+        <string name="msgs_mirror_conflict_skipped_size_match">Fichier ignoré car un fichier de destination portant le même nom a la même taille et n\'est pas enregistré dans le suivi de synchronisation de cette tâche</string>
         <string name="msgs_mirror_conflict_skipped_retry_exhausted">Fichier ignoré car aucun nom libre n\'a pu être trouvé pour la copie (tous les candidats \" (n)\" étaient pris)</string>
         <string name="msgs_mirror_conflict_skipped_bulk_guard">Fichier ignoré car le dossier a atteint la limite de protection contre les conflits de noms en masse</string>
         <string name="msgs_mirror_conflict_skipped_by_ask">Le fichier n\'a pas été copié car il a été ignoré lors de la résolution du conflit de nom</string>
+        <string name="msgs_mirror_conflict_skipped_probe_failed">Fichier ignoré car la destination n\'a pas pu être vérifiée avant la copie (erreur d\'entrée/sortie) — le fichier de destination n\'a pas été modifié</string>
         <string name="msgs_mirror_conflict_kept_both_renamed">Les deux copies ont été conservées, le fichier entrant a été enregistré sous %s</string>
         <string name="msgs_mirror_conflict_task_summary"># de fichiers ignorés pour conflit de nom=%1$d (même taille=%2$d, aucun nom libre=%3$d, protection en masse=%4$d, ignoré manuellement=%5$d), # de copies conservées=%6$d</string>
-        <string name="msgs_mirror_conflict_alert">Des fichiers ont été ignorés à cause de conflits de noms : %d — touchez pour consulter les messages de synchronisation.</string>
+        <string name="msgs_mirror_conflict_alert">Des fichiers ont été ignorés à cause de conflits de noms : %d — ouvrez l\'application et consultez les messages de synchronisation (Historique).</string>
         <string name="msgs_mirror_task_master_not_found">Fichier ou dossier source non trouvé:</string>
         <string name="msgs_mirror_task_no_of_copy" formatted="false"># copié=%s, # supprimé=%s, # ignoré=%s, Durée=%s</string>
         <string name="msgs_mirror_task_result_cancel">Tâche de sync annulée.</string>
@@ -958,8 +959,7 @@
         <string name="settings_default_current_setting">dossier actuel=</string>
         <string name="settings_conflict_bulk_collision_limit" translatable="false">settings_conflict_bulk_collision_limit</string>
         <string name="settings_conflict_bulk_collision_limit_title">Limite de protection contre les conflits de noms en masse</string>
-        <string name="settings_conflict_bulk_collision_limit_summary">Nombre maximal de conflits de noms résolus par dossier avant que les fichiers restants ne soient ignorés (0 désactive la protection). Utilisé par la politique de conflit « Conserver les deux copies ».
-Valeur actuelle=%s</string>
+        <string name="settings_conflict_bulk_collision_limit_summary">Nombre maximal de conflits de noms résolus par dossier avant que les fichiers restants ne soient ignorés (0 désactive la protection). Utilisé par la politique de conflit « Conserver les deux copies ».\nValeur actuelle=%s</string>
         <string name="settings_device_orientation_portrait" translatable="false">settings_device_orientation_portrait</string>
         <string name="settings_device_orientation_portrait_summary_ena">Afficher l\'application en mode portrait</string>
         <string name="settings_device_orientation_portrait_title">Forcer le Mode Portrait</string>

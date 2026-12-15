@@ -4518,6 +4518,11 @@ public class SyncTaskEditor extends Fragment {
 
         // phase34e: conflict-policy row (init + per-field help)
         final Spinner spinnerConflictPolicy = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
+        final LinearLayout llConflictPolicyView = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_view);
+        // phase34-review (security-lens N4): the policy is unwired for
+        // ARCHIVE tasks — hide the row for them (visibility is also
+        // enforced in checkSyncTaskOkButtonEnabled on every re-check)
+        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE)) llConflictPolicyView.setVisibility(LinearLayout.GONE);
         setSpinnerSyncTaskConflictPolicy(spinnerConflictPolicy, n_sti.getSyncOptionConflictPolicy());
         spinnerConflictPolicy.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
@@ -5506,6 +5511,7 @@ public class SyncTaskEditor extends Fragment {
         final LinearLayout ll_ctDeterminChangedFileByTime = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_view);
         final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
         final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
+        final LinearLayout ll_conflict_policy_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_view);
 
         final LinearLayout ll_sync_remove_master_if_empty = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_remove_directory_if_empty_when_move_view);
 
@@ -5565,6 +5571,11 @@ public class SyncTaskEditor extends Fragment {
 
             ll_ctDeterminChangedFileByTime.setVisibility(CheckedTextView.GONE);
             ll_DeterminChangedFileByTime_dependant_view.setVisibility(CheckedTextView.GONE);
+
+            // phase34-review (security-lens N4): the conflict policy is
+            // unwired for ARCHIVE tasks (SyncThreadArchiveFile has no gate
+            // call site) — hide the row instead of offering an inert option
+            ll_conflict_policy_view.setVisibility(LinearLayout.GONE);
         } else {
             ll_file_filter.setVisibility(LinearLayout.VISIBLE);
 
@@ -5574,6 +5585,10 @@ public class SyncTaskEditor extends Fragment {
             if (!n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) ll_ctvDoNotResetFileLastMod.setVisibility(CheckedTextView.VISIBLE);
 
             ll_ctvDiffUseFileSize.setVisibility(CheckedTextView.VISIBLE);
+
+            // phase34-review (N4): conflict policy is a SYNC/COPY/MOVE/MIRROR
+            // option (the archive legs are unwired)
+            ll_conflict_policy_view.setVisibility(LinearLayout.VISIBLE);
 
             if (ctvDiffUseFileSize.isChecked() && ctvDeterminChangedFileSizeGtTarget.isChecked()) {
                 ll_ctvUseSmbsyncLastMod.setVisibility(LinearLayout.GONE);

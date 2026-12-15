@@ -186,6 +186,13 @@ public class SyncThread extends Thread {
         // - skipped by the per-folder bulk-collision safeguard
         // - skipped because the ASK dialog answered Don't copy / Skip all
         // - renamed into a free " (n)" slot (counted as copy normally)
+        // (phase34-review: the retry bucket ALSO carries the F2 probe
+        //  failures — an I/O skip of the candidate probe tallies there
+        //  and renders as "no free name" in the task summary; the
+        //  per-file row uses the distinct probe-failed string. A 5th
+        //  tally would ripple the summary format string x6 locales
+        //  for cosmetics — the 34-review lenses accepted the
+        //  lumping, disclosed here and in the commit body.)
         public int conflictSkippedSizeMatchCount = 0;
         public int conflictSkippedRetryExhaustedCount = 0;
         public int conflictSkippedBulkGuardCount = 0;
@@ -206,7 +213,10 @@ public class SyncThread extends Thread {
         // in run() before the request loop; read by the run()-tail
         // notification enrichment.
         public int conflictAlertTotalSkipped = 0;
-        public int conflictAlertKeptBoth = 0;
+        // (phase34-review: the write-only conflictAlertKeptBoth
+        //  accumulator was deleted — the alert line reports skips only,
+        //  and kept-both counts reach the user via the per-task summary
+        //  row + per-file "saved as ..." rows)
 
         public ArrayList<String> smbFileList = null;
 //		public StringBuilder strBldMaster=new StringBuilder(256);
@@ -306,7 +316,6 @@ public class SyncThread extends Thread {
             // zero (stwa is per-thread-instance, so this is belt-and-
             // braces against future reuse).
             mStwa.conflictAlertTotalSkipped = 0;
-            mStwa.conflictAlertKeptBoth = 0;
 
             SyncRequestItem sri = mGp.syncRequestQueue.poll();
             boolean sync_error_detected = false;
@@ -723,11 +732,17 @@ public class SyncThread extends Thread {
         // byte-era tasks see NO new output. The run-scope alert
         // accumulation folds in the same values here (once per task,
         // so the LAST task of a multi-task run is counted too).
+        // phase34-review (test-lens N6) — format-parity nets: no JVM
+        // render test exists or is warranted; the two mechanical nets
+        // are lint's error-rank StringFormat check (int args vs the
+        // %1$d..%6$d declarations — it caught the 34d draft red) and
+        // the S0 strings-gate placeholder-multiset check (records the
+        // TYPE letter per position across all 6 locales). Do not weaken
+        // either when touching this family.
         int task_conflict_skipped = mStwa.conflictSkippedSizeMatchCount + mStwa.conflictSkippedRetryExhaustedCount +
                 mStwa.conflictSkippedBulkGuardCount + mStwa.conflictSkippedByAskCount;
         if (task_conflict_skipped > 0 || mStwa.conflictKeptBothCount > 0) {
             mStwa.conflictAlertTotalSkipped += task_conflict_skipped;
-            mStwa.conflictAlertKeptBoth += mStwa.conflictKeptBothCount;
             showMsg(mStwa, true, sti.getSyncTaskName(), "I", "", "",
                     String.format(mStwa.context.getString(R.string.msgs_mirror_conflict_task_summary),
                             task_conflict_skipped, mStwa.conflictSkippedSizeMatchCount,
@@ -2644,6 +2659,8 @@ public class SyncThread extends Thread {
      * confirm-override enabled — disclosed behaviour, two dialogs for
      * the same file). CANCEL aborts the sync task.
      * Returns true when the overwrite proceeds.
+     * (phase34-review: the sti parameter is unused in the body — kept
+     * for signature symmetry with the stock sendConfirmRequest legs.)
      */
     static final public boolean sendConflictConfirmRequest(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                            String master_path, long master_length, long master_last_mod,
@@ -2719,9 +2736,10 @@ public class SyncThread extends Thread {
          *  (the resolved " (n)" candidate). */
         public String renamedTo = "";
         /** Skip classification: SIZE / RETRY_EXHAUSTED / BULK / ASK —
-         *  selects the log row + stwa tally. Empty when proceed. */
+         *  selects the log row + stwa tally. Empty when proceed.
+         *  (phase34-review: the never-read skipReason field was
+         *  deleted — skipKind already selects every log row.) */
         public String skipKind = "";
-        public String skipReason = "";
     }
 
     public static final String CONFLICT_SKIP_KIND_SIZE = "SIZE";
@@ -2806,6 +2824,17 @@ public class SyncThread extends Thread {
             return outcome;
         }
 
+        // phase34-review (test/docs-lens B1): the tracked consult MUST
+        // precede EVERY policy arm — "previously synced by this task"
+        // is never a conflict for ASK either (the resolver kdoc, the
+        // firstCollision_trackedIsNeverAConflict oracle, the help ×6
+        // and the dialog title all promise this; the wired ASK arm
+        // previously dialogued on the task's OWN files).
+        if (adapter.isTracked(destBasePath)) {
+            outcome.proceed = true;
+            return outcome;
+        }
+
         if (stwa.conflictPolicyEffective == SyncConflictPolicyResolver.Effective.ASK_USER) {
             // Pair A = master, Pair B = destination — the dialog and
             // the config-change replay read them in that order.
@@ -2823,7 +2852,11 @@ public class SyncThread extends Thread {
         }
 
         // KEEP_BOTH_LADDER (also the background fallback for ASK).
-        // Bulk safeguard key: folder change resets the per-folder count
+        // phase34-review (test-lens SF4): the bulk safeguard is
+        // consulted AFTER the tracked decision — an item the task
+        // previously synced keeps its normal overwrite semantics and
+        // consumes no guard budget, even in a folder at its cap.
+        // Bulk-guard key: folder change resets the per-folder count
         // (nextBulkGuardCount is pure + oracle-pinned).
         if (SyncConflictPolicyResolver.bulkAutoSkip(stwa.conflictBulkGuardCount, stwa.gp.settingConflictBulkCollisionLimit)) {
             stwa.conflictSkippedBulkGuardCount++;
@@ -2833,7 +2866,11 @@ public class SyncThread extends Thread {
             return outcome;
         }
 
-        boolean tracked = adapter.isTracked(destBasePath);
+        // phase34-review (test-lens SF4): the pre-arm tracked consult
+        // already returned for tracked items, so decideFirstCollision
+        // runs with tracked=false by construction (the local variable
+        // keeps the resolver call shape the oracle pins).
+        boolean tracked = false;
 
         SyncConflictPolicyResolver.FirstCollision first =
                 SyncConflictPolicyResolver.decideFirstCollision(tracked, masterLength, destinationLength);
@@ -2869,12 +2906,28 @@ public class SyncThread extends Thread {
                 candidateExists = adapter.exists(candidatePath);
                 candidateLength = candidateExists ? adapter.length(candidatePath) : 0L;
             } catch (Exception e) {
-                // probe failure => fall back to stock overwrite
-                // semantics for this item (never fail the sync over
-                // the ladder)
+                // phase34-review (security-lens F2): a probe failure
+                // now FAILS CLOSED — skip the item with a visible row
+                // instead of falling back to overwriting the
+                // pre-existing destination file (the worst-direction
+                // failure for a never-overwrite policy). Losing one
+                // placement is recoverable; silently destroying the
+                // untracked destination item is not.
+                // Deliberately NO foldConflictBulkGuard here and NO
+                // skipKind write: the bulk guard counts RESOLVED
+                // conflicts only (charging an I/O skip to the folder
+                // budget would let one bad directory starve later
+                // folders), and the row is emitted directly below —
+                // outcome dies unread with the immediate return
+                // (skipKind is only consumed by showConflictSkipMsg,
+                // which this arm bypasses).
+                stwa.conflictSkippedRetryExhaustedCount++;
+                stwa.totalIgnoreCount++;
+                showMsg(stwa, true, sti.getSyncTaskName(), "W", destBasePath, masterName,
+                        stwa.context.getString(R.string.msgs_mirror_conflict_skipped_probe_failed),
+                        stwa.context.getString(R.string.msgs_mirror_task_file_ignored));
                 if (stwa.gp.settingDebugLevel >= 1)
-                    stwa.util.addDebugMsg(1, "I", "resolveConflictPlacement probe failed, fell back to overwrite", ", path=", candidatePath);
-                outcome.proceed = true;
+                    stwa.util.addDebugMsg(1, "I", "resolveConflictPlacement candidate probe failed", ", path=", candidatePath);
                 return outcome;
             }
             SyncConflictPolicyResolver.Candidate cand =
@@ -2917,6 +2970,73 @@ public class SyncThread extends Thread {
         stwa.conflictBulkGuardCount = SyncConflictPolicyResolver.nextBulkGuardCount(
                 stwa.conflictBulkGuardFolder, stwa.conflictBulkGuardCount, destFolder);
         stwa.conflictBulkGuardFolder = destFolder;
+    }
+
+    /**
+     * phase34-review (security-lens F3) — part 1, the family-neutral
+     * checks. Returns the base NAME when this target file is one of OUR
+     * kept-both " (n)" slots, else null. Conditions: the run's effective
+     * policy is the ladder (OVERWRITE_NORMAL tasks keep the stock sweep
+     * byte-identically), the NAME parses as a ladder candidate
+     * (candidateBaseName — an unrelated file the user happened to name
+     * "doc (1).txt" is only ever spared while its base-named sibling
+     * exists, the protective direction), and the task's FLMT bookkeeping
+     * tracks the path (the kept-both seeds).
+     *
+     * phase34-review (security-lens R1): the tracked leg SELF-HEALS —
+     * every hit RE-REFERENCES the FLMT entry in place
+     * (FileLastModifiedTime.referenceLastModifiedItem:
+     * setReferenced(true), times kept) and flags the list modified.
+     * Loaded entries are unreferenced and the save-time prune drops
+     * keys whose File.exists() is false (all smb:// and ZIP entry
+     * keys), which would otherwise disarm this guard one list-SAVING
+     * run after the keep; the re-reference (NOT an addLastModifiedItem
+     * re-seed — the save dedupes first occurrences, so a duplicate
+     * entry would die with the pruning original) keeps the seed alive
+     * exactly as long as visits keep coming. Honest residual: a run
+     * that SAVES the list without VISITING the slot (e.g. a copy-mode
+     * KB task whose only list write is an unrelated kept-both seed)
+     * still prunes an unvisited slot — the 34f ladder/copy arcs
+     * re-seed on every visit, and mirror-mode sweeps visit every run,
+     * so the exposure is a saving copy-mode run between two quiet
+     * ones; recorded here rather than widening the inherited
+     * save-prune semantics (which is the GC for deleted files on
+     * non-functional targets). The l_lm/r_lm times stay authoritative
+     * — a re-reference never rewrites them.
+     *
+     * JVM-oracle disposition (test-lens 3.2): the 3-conjunct gate is
+     * pinned at the PURE seam (resolver.keptBothSlotPolicyGate) with
+     * red-first rows; this engine wrapper stays thin over it because
+     * SyncThreadWorkArea is a non-static INNER class whose construction
+     * drags CommonUtilities/SafManager/PreferenceManager (NOT
+     * Context-bound — no framework class is touched below debug level
+     * 3). No java.util.function here: minSdk is 21 and the function
+     * interfaces are API 24+.
+     *
+     * The CALLER completes the decision with its own family primitive:
+     * the BASE-named MASTER counterpart must still exist (master path =
+     * the master_dir/target path with the last segment swapped to the
+     * returned name) — when the master is gone the slot is deletable
+     * again like any other extra target file, so ordinary mirror
+     * deletes (user deletes a master) stay intact.
+     */
+    static final public String keptBothSlotBaseName(SyncThreadWorkArea stwa, SyncTaskItem sti,
+                                                    String targetPath, String targetName) {
+        // Fast path duplicating the gate's first conjunct so
+        // OVERWRITE_NORMAL sweeps stay byte-identical to stock (no
+        // FLMT consult, no debug line, no list flag under OW runs).
+        if (stwa.conflictPolicyEffective != SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER) return null;
+        String baseName = SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                stwa.conflictPolicyEffective, targetName,
+                isLocalFileLastModifiedFileItemExists(stwa, sti,
+                        stwa.currLastModifiedList, stwa.newLastModifiedList, targetPath));
+        if (baseName == null) return null;
+        if (FileLastModifiedTime.referenceLastModifiedItem(
+                stwa.currLastModifiedList, stwa.newLastModifiedList, targetPath))
+            stwa.localFileLastModListModified = true;
+        if (stwa.gp.settingDebugLevel >= 2)
+            stwa.util.addDebugMsg(2, "I", "kept-both slot spared by mirror sweep, path=" + targetPath);
+        return baseName;
     }
 
     static final private void showConflictSkipMsg(SyncThreadWorkArea stwa, SyncTaskItem sti,
@@ -3336,6 +3456,32 @@ public class SyncThread extends Thread {
 
     static public SafFile createSafFile(SyncThreadWorkArea stwa, SyncTaskItem sti, String fp) {
         return createSafFile(stwa, sti, fp, false);
+    }
+
+    /**
+     * phase34-review: NON-CREATING SAF lookup for the conflict-ladder
+     * probes (SafManager.findSdcardItem/findUsbItem return null for a
+     * missing leaf and write NOTHING). createSafFile MUST NOT be used
+     * for existence probes: its create-on-missing leaf branch would
+     * litter 0-byte " (n)" candidate files in the destination
+     * (security-lens F1, verified against SafManager.createItem).
+     *
+     * Inherited aar-parity quirk (security-lens NOTE-N1, recorded —
+     * do not "fix" silently): SafManager.findItem can return a
+     * PARTIAL ANCESTOR SafFile (not null) when a mid-descent
+     * DocumentsContract query throws — the catch leaves `document` at
+     * the last-found node. The ladder then sees a phantom "candidate
+     * exists" and skips/places onward — CONSERVATIVE directions only
+     * (never a write, never an overwrite of the pre-existing
+     * destination); createItem shares the partial-descent shape, and
+     * touching it would diverge from the staged-port aar parity.
+     */
+    static public SafFile findSafFile(SyncThreadWorkArea stwa, String fp) {
+        if (fp.startsWith(stwa.gp.safMgr.getSdcardRootPath())) {
+            return stwa.gp.safMgr.findSdcardItem(fp);
+        } else {
+            return stwa.gp.safMgr.findUsbItem(fp);
+        }
     }
 
     static public SafFile createSafFile(SyncThreadWorkArea stwa, SyncTaskItem sti, String fp, boolean isDirectory) {

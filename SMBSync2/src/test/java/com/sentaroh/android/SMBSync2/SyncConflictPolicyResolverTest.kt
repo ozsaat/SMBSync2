@@ -3,6 +3,7 @@
 package com.sentaroh.android.SMBSync2
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -401,7 +402,10 @@ class SyncConflictPolicyResolverTest {
         // disabled, bulkAutoSkip's documented semantics).
         assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(""))
         assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit("abc"))
+        // phase34-review (N5): surrounding whitespace TRIMS (the settings
+        // row's raw text), it does not silently degrade to the default
         assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(" 25 "))
+        assertEquals(7, SyncConflictPolicyResolver.parseBulkLimit(" 7"))
         assertEquals(25, SyncConflictPolicyResolver.parseBulkLimit(null))
         assertEquals(0, SyncConflictPolicyResolver.parseBulkLimit("-5"))
         assertEquals(0, SyncConflictPolicyResolver.parseBulkLimit("0"))
@@ -458,6 +462,130 @@ class SyncConflictPolicyResolverTest {
         assertEquals(
             "/dst/a/photo (2).jpg",
             SyncConflictPolicyResolver.candidatePath("/dst/a", "photo (2).jpg"),
+        )
+        // phase34-review (SF1): the kdoc's second promise — an EMPTY
+        // parent must never mint a leading slash. Unreachable via the
+        // current call sites (all four families pass absolute parents
+        // or the ZIP "/"); the row pins the CONTRACT for future ones
+        // (the 34a-era impl violated it with "" + "/" + name).
+        assertEquals(
+            "photo (1).jpg",
+            SyncConflictPolicyResolver.candidatePath("", "photo (1).jpg"),
+        )
+    }
+
+    @Test
+    fun candidateName_emptyMasterNameIsDefinedNotPinnedBeyondShape() {
+        // phase34-review (test-lens N1): the mandate's empty-name
+        // corner — candidateName("",1) composes " (1)" (lastDot == -1
+        // is not > 0, so the else arm appends). Unreachable via the
+        // engine (bare names come from File/JcifsFile listings, never
+        // empty); pinned so the shape is at least HONEST.
+        assertEquals(" (1)", SyncConflictPolicyResolver.candidateName("", 1))
+    }
+
+    @Test
+    fun candidateBaseName_inverseOfCandidateNameRoundTrips() {
+        // phase34-review (F3): the MIRROR-sweep kept-both recognition.
+        // Round-trip: candidateName(base, n) inverts via candidateBaseName
+        // for every shape candidateName composes.
+        for (base in listOf("photo.jpg", "README", ".gitignore", "a.b.c.jpg", "photo.")) {
+            for (attempt in 1..SyncConflictPolicyResolver.MAX_RETRY) {
+                val composed = SyncConflictPolicyResolver.candidateName(base, attempt)
+                assertEquals(
+                    "round-trip failed for $base attempt $attempt",
+                    base,
+                    SyncConflictPolicyResolver.candidateBaseName(composed),
+                )
+            }
+        }
+        // phase34-review (test-lens 2.4): a MULTI-DOT-EXTENSION base —
+        // the forward image is "photo.tar (1).gz" (suffix before the
+        // LAST dot); the neighbouring browser convention "photo
+        // (1).tar.gz" is OUT of the ladder's image but parses
+        // leniently (spare-only, protective direction, kdoc-disclosed).
+        for (attempt in 1..SyncConflictPolicyResolver.MAX_RETRY) {
+            assertEquals(
+                "photo.tar.gz",
+                SyncConflictPolicyResolver.candidateBaseName(
+                    SyncConflictPolicyResolver.candidateName("photo.tar.gz", attempt),
+                ),
+            )
+        }
+        assertEquals("photo.tar.gz", SyncConflictPolicyResolver.candidateBaseName("photo (1).tar.gz"))
+        // phase34-review (test-lens 2.1/2.2): kdoc-promised corners now
+        // pinned — " (01)" parses leniently to attempt 1 (protective
+        // spare), " (0)" is below the lower bound (never ours).
+        assertEquals("photo.jpg", SyncConflictPolicyResolver.candidateBaseName("photo (01).jpg"))
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo (0).jpg"))
+        // phase34-review (test-lens 2.3/2.5): anchor-selection corners
+        // — the LAST " (" anchors the parse, the close paren belongs
+        // to the anchor, and unclosed/empty-digit shapes reject.
+        assertEquals("doc (v2).txt", SyncConflictPolicyResolver.candidateBaseName("doc (v2) (1).txt"))
+        assertEquals("a)b.c", SyncConflictPolicyResolver.candidateBaseName("a)b (1).c"))
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo (1"))
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo ().jpg"))
+        // Non-candidate names return null (the sweep deletes them
+        // normally):
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo.jpg"))
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo (25).jpg")) // attempt > MAX_RETRY — not ours
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo (a).jpg")) // non-digit attempt
+        assertNull(SyncConflictPolicyResolver.candidateBaseName("photo (1)extra.jpg")) // suffix not before the extension
+        assertNull(SyncConflictPolicyResolver.candidateBaseName(" (1).jpg")) // empty base — engine-unreachable, rejected defensively
+    }
+
+    @Test
+    fun keptBothSlotPolicyGate_requiresAllThreeConjuncts() {
+        // phase34-review (test-lens 3.2): the KEPT-BOTH MIRROR-SWEEP
+        // GATE is LOAD-BEARING (dropping a conjunct silently changes
+        // what a MIRROR delete sweep removes) and lives at the pure
+        // seam so every conjunct has a red-first row. The engine
+        // wrapper (SyncThread.keptBothSlotBaseName) only supplies
+        // stwa-bound inputs over this gate.
+        // POLICY conjunct: an OVERWRITE_NORMAL run must see null —
+        // sparing tracked " (n)"-shaped extras under OW would defeat
+        // ordinary mirror deletes silently and forever.
+        assertNull(
+            SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                SyncConflictPolicyResolver.Effective.OVERWRITE_NORMAL,
+                "photo (1).jpg",
+                true,
+            ),
+        )
+        assertNull(
+            SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                SyncConflictPolicyResolver.Effective.ASK_USER,
+                "photo (1).jpg",
+                true,
+            ),
+        )
+        // PARSE conjunct: a non-candidate name is not a slot even
+        // under the ladder AND tracked.
+        assertNull(
+            SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+                "photo.jpg",
+                true,
+            ),
+        )
+        // TRACKED conjunct: a coincidentally-named foreign " (n)" file
+        // is never the task's slot.
+        assertNull(
+            SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+                "photo (1).jpg",
+                false,
+            ),
+        )
+        // All three conjuncts hold => the base name (the master
+        // counterpart the sweep probes at the call site).
+        assertEquals(
+            "photo.jpg",
+            SyncConflictPolicyResolver.keptBothSlotPolicyGate(
+                SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER,
+                "photo (1).jpg",
+                true,
+            ),
         )
     }
 
