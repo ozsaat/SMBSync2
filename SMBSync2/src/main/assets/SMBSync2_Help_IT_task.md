@@ -13,6 +13,7 @@ Specificare un nome per l'attività. Il nome dell'attività di sincronizzazione 
 ### Tipo di sync  
 
 Le modalità di sincronizzazione attualmente supportate sono Specchio, Copia, Spostamento o Archivio. <span style="color: red; "><u>La sincronizzazione avviene in una direzione del bersaglio dal master.</u></span>  
+Le descrizioni seguenti presuppongono la "Politica di conflitto per i file di destinazione preesistenti" predefinita (Sovrascrivere). Con "Conferma ogni volta" o "Mantieni entrambe le copie", un file di destinazione mai sincronizzato da questa attività viene confermato o conservato invece che sovrascritto.  
 
 - Mirror  
 La cartella di destinazione viene conservata come copia esatta del master. Se un file è diverso tra il master e la destinazione, il file sul master sovrascrive il file sulla destinazione. La cartella e i file non presenti sulla destinazione vengono copiati dal master. Anche i file e le cartelle non presenti sul master vengono cancellati dal master. Solo i file modificati (per dimensione e/o data/ora) vengono aggiornati sulla destinazione.   
@@ -139,7 +140,7 @@ Quando spuntata, Sync includerà le cartelle linux nascoste (quelle con un nome 
 Quando spuntata, Sync includerà i file linux nascosti (quelli con un nome che inizia con un punto). Si noti che in Windows e Samba, l'attributo nascosto non è impostato dal nome del file. Quindi, il file sincronizzato sulla destinazione SMB/Windows non avrà l'attributo nascosto dell'host.   
 
 ### Sovrascrivi file destinazione  
-Se deselezionati, i file sul target non saranno mai sovrascritti anche se i criteri di confronto per dimensioni e tempo sono diversi.   
+Se deselezionati, i file sul target non saranno mai sovrascritti anche se i criteri di confronto per dimensioni e tempo sono diversi. Quando è selezionata, anche un file di destinazione preesistente mai sincronizzato in precedenza da questa attività viene sovrascritto — impostare l'opzione "Politica di conflitto per i file di destinazione preesistenti" per confermare ogni collisione ("Conferma ogni volta") o mantenere entrambe le copie ("Mantieni entrambe le copie").   
 
 ### Usa ilfiltro di selezione cartelle migliorato  
 

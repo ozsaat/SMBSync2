@@ -307,6 +307,8 @@ public class SyncTaskEditor extends Fragment {
         public boolean never_overwrite_target_file_newer_than_the_master_file=false;
         public boolean ignore_dst_difference=false;
         public int dst_offset_value=-1;
+        // phase34e: conflict-policy spinner position (-1 = not-yet-bound)
+        public int sync_conflict_policy_value=-1;
         public boolean ignore_unusable_character_used_directory_file_name=false;
         public boolean sync_remove_master_if_empty=false;
 //        public boolean keep_conflict_file=false;
@@ -456,6 +458,10 @@ public class SyncTaskEditor extends Fragment {
         sv.never_overwrite_target_file_newer_than_the_master_file=ctv_never_overwrite_target_file_newer_than_the_master_file.isChecked();
         sv.ignore_dst_difference=ctv_ignore_dst_difference.isChecked();
         sv.dst_offset_value=spinnerSyncDstOffsetValue.getSelectedItemPosition();
+        // phase34e: preserve the conflict-policy selection across a
+        // config-driven rebind
+        Spinner spConflictPolicySave=(Spinner)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
+        if (spConflictPolicySave!=null) sv.sync_conflict_policy_value=spConflictPolicySave.getSelectedItemPosition();
         sv.ignore_unusable_character_used_directory_file_name=ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.isChecked();
         sv.sync_remove_master_if_empty=ctv_sync_remove_master_if_empty.isChecked();
 
@@ -631,6 +637,12 @@ public class SyncTaskEditor extends Fragment {
                     performClickNoSound(ctv_ignore_dst_difference);
                 }
                 spinnerSyncDstOffsetValue.setSelection(sv.dst_offset_value);
+                // phase34e: restore the conflict-policy selection (the
+                // rebind re-initialises the spinner from the task item)
+                if (sv.sync_conflict_policy_value >= 0) {
+                    Spinner spConflictPolicyRestore=(Spinner)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
+                    if (spConflictPolicyRestore!=null) spConflictPolicyRestore.setSelection(sv.sync_conflict_policy_value);
+                }
                 ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.setChecked(sv.ignore_unusable_character_used_directory_file_name);
                 ctv_sync_remove_master_if_empty.setChecked(sv.sync_remove_master_if_empty);
 
@@ -3676,6 +3688,30 @@ public class SyncTaskEditor extends Fragment {
         adapter.notifyDataSetChanged();
     }
 
+    /**
+     * phase34e: the per-task "Conflict policy for pre-existing
+     * destination files" spinner. Entry order == the persisted value
+     * array order (SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST,
+     * index is the absence-of-field default).
+     */
+    private void setSpinnerSyncTaskConflictPolicy(Spinner spinner, String cv) {
+        CommonUtilities.setSpinnerBackground(mContext, spinner, mGp.isScreenThemeIsLight());
+        final CustomSpinnerAdapter adapter =
+                new CustomSpinnerAdapter(mContext, android.R.layout.simple_spinner_item);
+        adapter.setDropDownViewResource(android.R.layout.select_dialog_singlechoice);
+        spinner.setPrompt(mContext.getString(R.string.msgs_edit_sync_task_sync_option_conflict_policy));
+        spinner.setAdapter(adapter);
+        adapter.add(mContext.getString(R.string.msgs_edit_sync_task_sync_option_conflict_policy_overwrite));
+        adapter.add(mContext.getString(R.string.msgs_edit_sync_task_sync_option_conflict_policy_confirm_each));
+        adapter.add(mContext.getString(R.string.msgs_edit_sync_task_sync_option_conflict_policy_keep_both));
+        int sel = 0;
+        for (int i = 0; i < SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST.length; i++) {
+            if (SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST[i].equals(cv)) sel = i;
+        }
+        spinner.setSelection(sel);
+        adapter.notifyDataSetChanged();
+    }
+
     private String buildDirectoryFilterInfo(ArrayList<String> filter_list) {
         String info=buildFilterInfo(filter_list);
         if (info.equals("")) {
@@ -4480,6 +4516,27 @@ public class SyncTaskEditor extends Fragment {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        // phase34e: conflict-policy row (init + per-field help)
+        final Spinner spinnerConflictPolicy = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
+        setSpinnerSyncTaskConflictPolicy(spinnerConflictPolicy, n_sti.getSyncOptionConflictPolicy());
+        spinnerConflictPolicy.setOnItemSelectedListener(new OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        final ImageButton helpConflictPolicy = (ImageButton) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_help);
+        helpConflictPolicy.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showFieldHelp(getActivity(), mGp, mContext.getString(R.string.msgs_help_sync_conflict_policy_title),
+                        mContext.getString(R.string.msgs_help_sync_conflict_policy_file));
+            }
+        });
+
         spinnerSyncDiffTimeValue.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -5187,6 +5244,9 @@ public class SyncTaskEditor extends Fragment {
         final Spinner spinnerSyncDiffTimeValue = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
         final Button btn_ok = (Button) dialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
 
+        // phase34e: the conflict-policy spinner (persist below)
+        final Spinner spinnerConflictPolicy = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
+
         final Spinner sp_file_size_type=(Spinner)dialog.findViewById(R.id.sync_filter_file_size_type_spinner);
         final EditText et_file_size_value=(EditText)dialog.findViewById(R.id.sync_filter_file_size_value);
         final Spinner sp_file_size_unit=(Spinner)dialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
@@ -5286,6 +5346,15 @@ public class SyncTaskEditor extends Fragment {
         }
 
         nstli.setSyncOptionMaxFileNameLength(Integer.parseInt(et_ignore_file_name_length_value.getText().toString()));
+
+        // phase34e: persist the spinner selection through the pinned
+        // value array (position -> policy code); unknown/absent rows
+        // default to OVERWRITE (array index 0).
+        try {
+            nstli.setSyncOptionConflictPolicy(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST[spinnerConflictPolicy.getSelectedItemPosition()]);
+        } catch (Exception e) {
+            nstli.setSyncOptionConflictPolicy(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_OVERWRITE);
+        }
 
         nstli.setSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty(ctv_sync_remove_master_if_empty.isChecked());
 

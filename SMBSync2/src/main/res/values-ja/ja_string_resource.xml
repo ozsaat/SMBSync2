@@ -61,6 +61,8 @@
         <string name="msgs_help_sync_folder_smb_title">SMBのヘルプ</string>
         <string name="msgs_help_sync_folder_zip_file">SMBSync2_Help_JA_folder_zip.md</string>
         <string name="msgs_help_sync_folder_zip_title">ZIPのヘルプ</string>
+        <string name="msgs_help_sync_conflict_policy_file">SMBSync2_Help_JA_sync_conflict_policy.md</string>
+        <string name="msgs_help_sync_conflict_policy_title">競合時の処理のヘルプ</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_JA_schedule.md</string>
         <string name="msgs_help_schedule_title">スケジュールのヘルプ</string>
     <!-- Log management -->
@@ -442,6 +444,10 @@
         <string name="msgs_task_sync_task_sync_file_size_filter_dialog_title">ファイルサイズフィルタータイプの選択</string>
         <string name="msgs_task_sync_task_sync_file_size_ignore_file_size_0_byte_file">ファイルサイズが0バイトのファイルを無視する</string>
         <string name="msgs_task_sync_task_sync_max_file_name_length">ファイル名の長さが指定した値より長い場合はファイルを無視する</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy">競合時の処理</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_overwrite">上書きする</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_confirm_each">毎回確認する</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_keep_both">両方のコピーを保持</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified">無視するファイル名の長さを指定してください</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0">無視するファイル名の長さは0以上を指定してください</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255">無視するファイル名の長さは255以下を指定してください</string>

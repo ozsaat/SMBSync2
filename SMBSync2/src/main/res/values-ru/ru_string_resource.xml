@@ -61,6 +61,8 @@
         <string name="msgs_help_sync_folder_smb_title">Справка по SMB-серверу</string>
         <string name="msgs_help_sync_folder_zip_file">SMBSync2_Help_RU_folder_zip.md</string>
         <string name="msgs_help_sync_folder_zip_title">Справка по ZIP файлу</string>
+        <string name="msgs_help_sync_conflict_policy_file">SMBSync2_Help_RU_sync_conflict_policy.md</string>
+        <string name="msgs_help_sync_conflict_policy_title">Справка по политике обработки конфликтов</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_RU_schedule.md</string>
         <string name="msgs_help_schedule_title">Помощь в составлении расписания</string>
     <!-- Log management -->
@@ -442,6 +444,10 @@
         <string name="msgs_task_sync_task_sync_file_size_filter_dialog_title">Синхронизируйте файлы размером:</string>
         <string name="msgs_task_sync_task_sync_file_size_ignore_file_size_0_byte_file">Игнорировать файлы с размером файла 0 байт</string>
         <string name="msgs_task_sync_task_sync_max_file_name_length">Игнорировать файл, если длина имени файла больше указанного значения</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy">Политика обработки конфликтов для существующих файлов назначения</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_overwrite">Перезаписать</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_confirm_each">Подтверждать каждый раз</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_keep_both">Сохранить обе копии</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified">Укажите длину игнорируемого имени файла</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0">Укажите длину игнорируемого имени файла, которая больше или равна 0</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255">Укажите длину игнорируемого имени файла, равную 255 или меньше</string>

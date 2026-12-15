@@ -61,6 +61,8 @@
         <string name="msgs_help_sync_folder_smb_title">SMB服务器帮助</string>
         <string name="msgs_help_sync_folder_zip_file">SMBSync2_Help_ZH_folder_zip.md</string>
         <string name="msgs_help_sync_folder_zip_title">ZIP文件帮助</string>
+        <string name="msgs_help_sync_conflict_policy_file">SMBSync2_Help_ZH_sync_conflict_policy.md</string>
+        <string name="msgs_help_sync_conflict_policy_title">冲突策略帮助</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_ZH_schedule.md</string>
         <string name="msgs_help_schedule_title">计划任务帮助</string>
     <!-- Log management -->
@@ -442,6 +444,10 @@
         <string name="msgs_task_sync_task_sync_file_size_filter_dialog_title">选择文件大小过滤类型</string>
         <string name="msgs_task_sync_task_sync_file_size_ignore_file_size_0_byte_file">忽略文件大小为0字节的文件。</string>
         <string name="msgs_task_sync_task_sync_max_file_name_length">如果文件名的长度超过指定值，则忽略该文件</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy">预存目标文件的冲突策略</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_overwrite">覆盖</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_confirm_each">每次确认</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_keep_both">保留两个副本</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified">指定要忽略的文件名的长度</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0">指定要忽略的文件名长度大于或等于0</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255">指定要忽略的文件名长度为255或更小</string>

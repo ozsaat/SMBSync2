@@ -61,6 +61,8 @@
         <string name="msgs_help_sync_folder_smb_title">Aiuto Server SMB</string>
         <string name="msgs_help_sync_folder_zip_file">SMBSync2_Help_IT_folder_zip.md</string>
         <string name="msgs_help_sync_folder_zip_title">Aiuto file ZIP</string>
+        <string name="msgs_help_sync_conflict_policy_file">SMBSync2_Help_IT_sync_conflict_policy.md</string>
+        <string name="msgs_help_sync_conflict_policy_title">Aiuto sulla politica di conflitto</string>
         <string name="msgs_help_schedule_file">SMBSync2_Help_IT_schedule.md</string>
         <string name="msgs_help_schedule_title">Aiuto pianificazione</string>
     <!-- Log management -->
@@ -442,6 +444,10 @@
         <string name="msgs_task_sync_task_sync_file_size_filter_dialog_title">Sincronizza i file con una dimensione:</string>
         <string name="msgs_task_sync_task_sync_file_size_ignore_file_size_0_byte_file">Ignora i file con una dimensione di 0 byte</string>
         <string name="msgs_task_sync_task_sync_max_file_name_length">Ignora il file se la lunghezza del nome del file è più lunga del valore specificato</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy">Politica di conflitto per i file di destinazione preesistenti</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_overwrite">Sovrascrivere</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_confirm_each">Conferma ogni volta</string>
+        <string name="msgs_edit_sync_task_sync_option_conflict_policy_keep_both">Mantieni entrambe le copie</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified">Specificare la lunghezza del nome del file da ignorare</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0">Specificare una lunghezza del nome del file da ignorare che sia maggiore o uguale a 0</string>
         <string name="msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255">Specificare una lunghezza del nome del file da ignorare pari o inferiore a 255</string>
