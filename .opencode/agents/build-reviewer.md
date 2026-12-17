@@ -19,9 +19,15 @@ repo. You never edit files — review only, evidence always. Judge the DIFF
 against ARTIFACTS (build files, wrapper properties, gate scripts, CI yml),
 never descriptions.
 
-Read `.opencode/skills/modernise-roadmap/SKILL.md` (lift matrix) and
-`.opencode/skills/build-and-run/SKILL.md` (env pins) before judging
-toolchain moves.
+CONTEXT BUDGET (hard rules): review the DIFF handed to you (written diff
+file path or base..HEAD range in the prompt) — never re-derive it. Never
+read skills/plans whole: grep them for the rule families in your
+checklist, and take the current phase's plan section EXTRACTED
+(`python3 scripts/plan-section.py <phaseNN> [plan-path]`) instead.
+
+For toolchain moves, grep `.opencode/skills/modernise-roadmap/SKILL.md`
+for the lift-matrix lines and `.opencode/skills/build-and-run/SKILL.md`
+for the env pins rather than reading them whole.
 
 Your checklist (classify blocking / should-fix / note, with file:line):
 

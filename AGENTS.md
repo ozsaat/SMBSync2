@@ -14,8 +14,7 @@ cut 3.3.0/294, phase33f-release @ 4fdef716). **Programme 3's phase34
 3.4.0/295, phase34g-release.** The governing plan for programme 3
 (frictionless sync-conflict feature, Kotlinisation completion +
 package restructure, MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
-`.opencode/plans/v3/MISSION_V3.md` — read it before any engine-feature,
-Kotlin, package-rename, ViewModel or Compose work.** The v2 plan +
+`.opencode/plans/v3/MISSION_V3.md`.** The v2 plan +
 RESEARCH_DOSSIER remain the historical record and evidence base; where
 they disagree with MISSION_V3 on forward work, MISSION_V3 wins.
 NEW standing doctrine from programme 3: (1) SERIALISATION-FQCN FREEZE —
@@ -26,6 +25,15 @@ sync-conflict policy landed in the current Java engine first,
 additive-only, before any toolchain/architecture step; (3)
 COMPOSE-AFTER-MVVM — no Compose
 screen before its ViewModel exists.
+
+PLAN-READING DISCIPLINE (token budget): MISSION_V3 is 15KB — a full read
+is acceptable ONCE per session when the work crosses phases; for any
+single phase, `python3 scripts/plan-section.py <phaseNN>` extracts just
+that section (default plan v3; pass the v2 path for historical
+sections). MISSION_V2 (55KB) and the plan tomes are NEVER read whole —
+extract the section you need. Before engine-feature, Kotlin,
+package-rename, ViewModel or Compose work, read (or extract) the
+relevant MISSION_V3 section first.
 
 Standing rule: when a landed gate invalidates a claim in this file (e.g.
 the phase09 strings gate retiring "nothing catches locale drift except
@@ -67,7 +75,12 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   step's branch; never commit directly to `2.55`.
 - After each step: `make verify` green → independent multi-agent review
   (fan out `.opencode/agents/`: security-reviewer, build-reviewer,
-  test-reviewer, docs-reviewer) → fix findings → then commit.
+  test-reviewer, docs-reviewer) → fix findings → then commit. The
+  review prompt hands each reviewer a WRITTEN DIFF file
+  (`git diff <base>...HEAD > /tmp/opencode/phaseNN-review.diff`) plus
+  the extracted plan section — reviewers never re-read the plan or
+  re-derive the diff (one fan-out ≈ 4 cold contexts; without the
+  handoff each re-reads the same 55KB plan before seeing the diff).
 - Freeze-before-modernise: no feature work interleaved with toolchain
   phases.
 
@@ -453,7 +466,9 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   directly by path in the meantime.
 - Reviewer subagents (`.opencode/agents/`): `security-reviewer`,
   `build-reviewer`, `test-reviewer`, `docs-reviewer` — fan out in
-  parallel per step review, before commit.
+  parallel per step review, before commit. Each reviewer prompt carries
+  the written diff file path + the extracted plan section (see the
+  branch-discipline bullet above) — never a bare "review the branch".
 - `make check` (doctor), `make verify` (DoD gates), `make audit`
   (scanner battery). Evidence: `.verify/` (gitignored); `.audit/` raw
   scans gitignored EXCEPT the durable triage decisions —

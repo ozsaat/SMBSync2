@@ -21,7 +21,12 @@ Description/Privacy md per locale, a Change log, even PNG screenshots in
 assets/) and strings in 6 locales — docs drift is user-visible here.
 
 Judge the DIFF against ARTIFACTS (asset files, res/values* trees), never
-descriptions.
+descriptions. CONTEXT BUDGET (hard rules): the DIFF is handed to you
+(written diff file path or base..HEAD range in the prompt) — never
+re-derive it. Never read skills/plans whole: grep them for the rule
+families in your checklist, and take the current phase's plan section
+EXTRACTED (`python3 scripts/plan-section.py <phaseNN> [plan-path]`)
+instead.
 
 Your checklist (classify blocking / should-fix / note, with file:line):
 

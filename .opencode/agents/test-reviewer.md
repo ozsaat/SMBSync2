@@ -20,7 +20,12 @@ starts from zero suites; your job is making sure the tests that DO land
 are real, and that nothing fake masquerades as coverage.
 
 Judge the DIFF against ARTIFACTS (actual test code, gate logs), never
-claims like "tests added".
+claims like "tests added". CONTEXT BUDGET (hard rules): the DIFF is
+handed to you (written diff file path or base..HEAD range in the prompt)
+— never re-derive it. Never read skills/plans whole: grep them for the
+rule families in your checklist, and take the current phase's plan
+section EXTRACTED (`python3 scripts/plan-section.py <phaseNN>
+[plan-path]`) instead.
 
 Your checklist (classify blocking / should-fix / note, with file:line):
 
