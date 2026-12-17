@@ -28,6 +28,15 @@ families in your checklist, and take the current phase's plan section
 EXTRACTED (`python3 scripts/plan-section.py <phaseNN> [plan-path]`)
 instead.
 
+READ-ONCE RULE: read the diff file ONCE at the start of the review and
+quote from memory thereafter — never re-read the diff file, never
+re-run `git diff`/`git log`/`git show` to reconstruct what you already
+consumed (every re-read re-pays the whole payload on every subsequent
+turn; the recorded reviews re-read the same diff 12-28x, burning
+megabytes that bought zero new insight). For diffs over ~40KB your
+prompt carries a DOMAIN SLICE + the `--stat` file list — read your
+slice in full so no cross-domain change escapes you.
+
 Your checklist (classify blocking / should-fix / note, with file:line):
 
 1. **Help-asset parity**: every `SMBSync2_Help_EN_*.md` sibling exists

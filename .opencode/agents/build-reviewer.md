@@ -25,6 +25,15 @@ read skills/plans whole: grep them for the rule families in your
 checklist, and take the current phase's plan section EXTRACTED
 (`python3 scripts/plan-section.py <phaseNN> [plan-path]`) instead.
 
+READ-ONCE RULE: read the diff file ONCE at the start of the review and
+quote from memory thereafter — never re-read the diff file, never
+re-run `git diff`/`git log`/`git show` to reconstruct what you already
+consumed (every re-read re-pays the whole payload on every subsequent
+turn; the recorded reviews re-read the same diff 12-28x, burning
+megabytes that bought zero new insight). For diffs over ~40KB your
+prompt carries a DOMAIN SLICE + the `--stat` file list — read your
+slice in full so no cross-domain change escapes you.
+
 For toolchain moves, grep `.opencode/skills/modernise-roadmap/SKILL.md`
 for the lift-matrix lines and `.opencode/skills/build-and-run/SKILL.md`
 for the env pins rather than reading them whole.

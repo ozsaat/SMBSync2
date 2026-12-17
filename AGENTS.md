@@ -81,6 +81,16 @@ docs-reviewer" below), update the AGENTS.md text in the same commit.
   the extracted plan section — reviewers never re-read the plan or
   re-derive the diff (one fan-out ≈ 4 cold contexts; without the
   handoff each re-reads the same 55KB plan before seeing the diff).
+  Diffs over ~40KB are handed as DOMAIN SLICES + the `--stat` file
+  list, and each reviewer reads its diff ONCE (re-reads re-pay the
+  payload on every subsequent turn — measured reviews re-read the
+  same diff 12-28x).
+- SESSION PHASING: a phase session passing ~150 turns resumes as a NEW
+  session with a short handoff summary — marathon sessions are the
+  measured dominant token sink, and NEVER re-run a gate battery whose
+  green result is already in context (`.verify/` logs persist; quote
+  them instead — measured: the same commands re-run thousands of times
+  within single sessions).
 - Freeze-before-modernise: no feature work interleaved with toolchain
   phases.
 
