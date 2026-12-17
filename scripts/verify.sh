@@ -165,7 +165,11 @@ detect_layer() {
     # release-layer drills are compiled against the app and an
     # androidTest-only change can break the build (they are not covered
     # by the unit gate's compilation pass).
-    if echo "$changed" | grep -qE 'SMBSync2/src/(main|test|androidTest)|SMBSync2/src/main/assets|SMBSync2/build.gradle|^build.gradle$|^settings.gradle$|^gradle\.properties$|^gradlew(\.bat)?$|^gradle/'; then
+    # phase35: src/debug joins the net — the Compose-floor demo's
+    # @Preview wrapper lives there; debug-only code compiles into the
+    # artifact the device gate installs, so it owes the same build+style
+    # coverage as main.
+    if echo "$changed" | grep -qE 'SMBSync2/src/(main|test|androidTest|debug)|SMBSync2/src/main/assets|SMBSync2/build.gradle|^build.gradle$|^settings.gradle$|^gradle\.properties$|^gradlew(\.bat)?$|^gradle/'; then
         echo full
     elif [ -n "$changed" ]; then
         echo static
@@ -201,9 +205,10 @@ run_format() {
     # src/main/java by decision (verify.sh layer detection + this gate
     # key on that path), and a .kt escaping the format net would be a
     # silent-skip doctrine violation (dossier: ".kt silently escapes").
+    # phase35: src/debug joins the net (the @Preview wrapper lives there).
     local changed_files tabs
     changed_files="$(changed_files_for \
-                      | grep -E '^SMBSync2/src/(main|test|androidTest)/java/.*\.(java|kt)$' || true)"
+                      | grep -E '^SMBSync2/src/(main|test|androidTest|debug)/java/.*\.(java|kt)$' || true)"
     [ -n "$changed_files" ] || { record PASS format "no Java/Kotlin sources touched"; return 0; }
     local file offenders="" added
     while IFS= read -r file; do
@@ -379,14 +384,15 @@ run_ktlint() {
     # a finding to fix, not to pin. Fail-closed: missing/failed tooling
     # FAILS the gate — style verification never silently passes.
     # phase34a-review fix (build-lens finding): the net is widened to
-    # the SAME 3-source-set scope as the format gate (main+test+
-    # androidTest .kt). Until phase34a the regex covered src/main only,
-    # and the repo's first test-tree .kt (the resolver oracle) walked
-    # through the style gate unaudited — the delta ratchet's whole
+    # the SAME 4-source-set scope as the format gate (main+test+
+    # androidTest+debug .kt). Until phase34a the regex covered src/main
+    # only, and the repo's first test-tree .kt (the resolver oracle)
+    # walked through the style gate unaudited — the delta ratchet's whole
     # purpose (new Kotlin is born clean) silently skipped test Kotlin.
+    # phase35: src/debug joins for the same reason (the @Preview wrapper).
     if ! want ktlint; then return 0; fi
     local kt_files
-    kt_files="$(changed_files_for | grep -E '^SMBSync2/src/(main|test|androidTest)/java/.*\.kt$' || true)"
+    kt_files="$(changed_files_for | grep -E '^SMBSync2/src/(main|test|androidTest|debug)/java/.*\.kt$' || true)"
     # (the per-path readability + empty-set guards live below, after the
     # tool acquisition, so the PASS row prints only after the file list
     # is validated element-by-element)

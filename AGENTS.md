@@ -4,7 +4,8 @@ SMBSync2 is an Android SMB file-sync app, Java, inherited from upstream at
 v2.55 and now maintained independently in this fork, modernised in phases.
 Programme 1 is COMPLETE (`phase07-tests`); programme 2
 (`.opencode/plans/v2/MISSION_V2.md`) is COMPLETE (3.3.0/294); programme
-3's phase34 is COMPLETE (3.4.0/295, `phase34g-release`). The governing
+3's phase34 is COMPLETE (3.4.0/295, `phase34g-release`) and phase35
+(Compose floor) is COMPLETE (`phase35-toolchain`). The governing
 plan for programme 3 (frictionless sync-conflict, Kotlinisation +
 package restructure, MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
 `.opencode/plans/v3/MISSION_V3.md`; the v2 plan + RESEARCH_DOSSIER are
@@ -48,7 +49,7 @@ update the AGENTS.md text in the same commit.
 ## Environment pins (the frozen toolchain)
 
 - The toolchain is pinned: **JDK 17 · Gradle 8.10.2 · AGP 8.7.3 ·
-  KGP 2.3.20 · compileSdk 34 · targetSdk 33**. Source `scripts/env.sh`
+  KGP 2.3.20 · compileSdk 35 · targetSdk 33**. Source `scripts/env.sh`
   before ANY gradle/adb/sdkmanager command — an uncontrolled JAVA_HOME
   (e.g. the machine default 21) breaks reproducibility. Kotlin
   verification tooling: ktlint-cli 1.8.0 (sha256-pinned inside
@@ -97,6 +98,72 @@ update the AGENTS.md text in the same commit.
   `abc_ic_ab_back_material` is a PRIVATE appcompat 1.7.1 symbol relied
   on deliberately — a future appcompat lift must re-check it or vendor
   the vector.
+- **Compose floor (phase35)**: compileSdk 35 (targetSdk STAYS 33; JDK/
+  Gradle/AGP/KGP pins UNCHANGED — AGP 8.7.3 ceiling honoured). Pins:
+  Compose BOM 2025.11.00 (ui/foundation/runtime 1.9.4, material3 1.4.0
+  — the LAST line honouring minSdk 21 with minCompileSdk<=35; the 2026
+  BOMs map to Compose 1.10+ = minSdk 23, activity 1.11+ needs
+  compileSdk 36), activity-compose 1.10.1, viewmodel-compose 2.8.7.
+  LINT-CRASH CLASS (recorded): intermediate pin sets crashed
+  lintAnalyzeDebug at THIRD-PARTY detector load
+  (IncompatibleClassChangeError against AGP 8.7.3's bundled lint
+  kernel: compose-ui runtime lint.jar / lifecycle 2.9.4's
+  NonNullableMutableLiveDataDetector via the ui-tooling ->
+  activity-compose route — K2 analysis API). The FINAL pin set loads
+  the registry clean and NO lint IDs are disabled beyond the
+  pre-existing MissingTranslation PLUS exactly THREE third-party
+  detector IDs that crash ANALYSIS when visiting ANY Kotlin file —
+  FrequentlyChangingValue + RememberInComposition (compose-runtime
+  1.9.4) and NullSafeMutableLiveData (the registry id of
+  lifecycle-livedata-core 2.9.4's NonNullableMutableLiveDataDetector;
+  in-graph via activity-compose 1.10.1 -> viewmodel-savedstate 2.9.4).
+  Derived from the observed crash stacks, not guessed — an interim
+  broad guessed list was removed; it minted 38 UnknownIssueId
+  warnings (also: the livedata DETECTOR class name is NOT its issue
+  id; disabling a guessed id leaves the detector live AND mints
+  UnknownIssueId noise). Never disable guessed IDs — change the PIN
+  or derive from the real stack. The resolved graph still carries
+  lifecycle 2.9.4 nodes (activity-compose 1.10.1's POM declares them
+  directly) — resolution order with the ui-tooling-free graph keeps
+  the registry loadable; a future bump re-testing this crash rides
+  the AGP lift-matrix step. Theme bridge (RECORDED
+  DECISION): AppUsedTheme 0 -> darkColorScheme background/surface
+  0xFF303030; 2 (Black) -> darkColorScheme 0xFF000000 (pure black = the
+  MainBlack style overrides); 1 -> lightColorScheme 0xFFC0C0C0;
+  error <- text_color_error (0xFFFF0000 in every ThemeColorList
+  table, ThemeUtil); other roles ride M3 BASELINE palettes because the
+  XML themes themselves only override a handful of roles on baseline M3
+  parents (phase33a) — mirror that inheritance. Dynamic color: pref ON
+  + API 31+ -> dynamicDark/dynamicLightColorScheme (Black re-forces
+  background/surface black after .copy — verified on-device), else
+  static (counterpart of DynamicColors.applyToActivityIfAvailable's
+  tiering). Bridge lives in
+  `SMBSync2/src/main/java/com/sentaroh/android/SMBSync2/compose/
+  Smbsync2ComposeTheme.kt`; the STATIC half is the pure
+  `smbsync2StaticColorScheme(usedTheme)` pinned by
+  `Smbsync2ComposeThemeTest` (src/test, pure-JVM oracle — update the
+  test if the mapping ever changes). Debug-only demo: About dialog's
+  mGp.debuggable-gated "Compose floor demo (debug)" button ->
+  ComposeFloorDemoHost (ComponentDialog — a plain android.app.Dialog
+  window has NO ViewTreeLifecycleOwner and ComposeView CRASHES onAttach:
+  IllegalStateException, caught by the phase35 device walkthrough;
+  phase38 hosts Compose in activities, or ComponentDialog when a
+  dialog must host it). Release-footprint DECISION: the demo + bridge
+  live in src/main behind the RUNTIME mGp.debuggable gate, so R8 cannot
+  prune them — the release APK retains the reachable Compose runtime
+  (ui/foundation/material3/activity-compose; ui-tooling-preview is
+  debugImplementation) until phase38 deletes the demo or converts real
+  screens; revisit at the phase38 decision point. @Preview wrappers
+  live in src/debug (ui-tooling-preview is debugImplementation; main
+  sources cannot import it or release compilation breaks);
+  verify.sh's format/ktlint/layer nets cover src/debug since phase35;
+  the strings-gate Kotlin R.string scan is still src/main-only (note
+  for future debug-tree code). Device drill witness (emulator-5554,
+  phase35): all 4 states render — Standard bg ~(48,48,48) + M3 dark
+  surfaces, Light silver 0xFFC0C0C0 + M3 light surfaces, Black pure
+  (0,0,0), Dynamic (pref ON, API 35) shows wallpaper-shifted accent
+  (178,197,255) vs static (208,188,255) with 1280 differing px in the
+  title zone; the demo dialog survived all four (process alive).
 - **Locale parity**: 6 locales (en/fr/it/ja/ru/zh). English strings live
   in `values/en_string_resource.xml` (`values/strings.xml` is an empty
   placeholder); each translated locale is

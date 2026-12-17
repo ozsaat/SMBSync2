@@ -17,6 +17,33 @@ you touch a surface whose history matters.
   is COMPLETE (release cut 3.3.0/294, phase33f-release @ 4fdef716).
 - Programme 3's phase34 (the frictionless sync-conflict feature) is
   COMPLETE — released as 3.4.0/295, phase34g-release.
+- Programme 3's phase35 (Compose floor: compileSdk 35, Compose BOM
+  2025.11.00 + material3 + activity-compose 1.10.1 + viewmodel-compose
+  2.8.7, theme bridge, debug-only demo) is COMPLETE on
+  `phase35-toolchain`. Device-drill witness (emulator-5554, debug
+  build, all four theme states, screenshot pixel-probe evidence —
+  UI-hierarchy asserted the demo elements each time, process alive
+  throughout):
+  - Standard: bg ~(48,48,48)=0xFF303030 zone + M3 dark surfaces
+    (56,55,59); title ink static-primary (208,188,255).
+  - Light: silver chrome (187,186,191) + near-white M3-light card
+    surfaces (254,247,255).
+  - Black: pure (0,0,0) background/surface exactly per MainBlack
+    mapping.
+  - Dynamic (pref ON, API 35): wallpaper-shifted accent (178,197,255)
+    vs static (208,188,255) — 1280 differing px in the title zone;
+    Black's post-.copy black re-force held (bg (0,0,0)).
+  - The FIRST walkthrough crashed (plain android.app.Dialog host ->
+    ComposeView onAttach IllegalStateException: ViewTreeLifecycleOwner
+    not found); fixed by androidx.activity.ComponentDialog — the
+  on-device drill biting exactly as designed. Static half of the
+  bridge pinned by the pure-JVM Smbsync2ComposeThemeTest (5 cases).
+  Interim missteps recorded for posterity: a BROAD guessed lint-disable
+  list (26 IDs, 19 of which existed in no registry — 38 UnknownIssueId
+  warnings) replaced by the empirically-derived 3-ID set (see the
+  AGENTS.md Compose-floor block); the livedata DETECTOR class name
+  (NonNullableMutableLiveDataDetector) is NOT its registry issue id
+  (NullSafeMutableLiveData).
 - The v2 plan + RESEARCH_DOSSIER remain the historical record and
   evidence base; where they disagree with MISSION_V3 on forward work,
   MISSION_V3 wins.

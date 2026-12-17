@@ -9,7 +9,7 @@ description: Build SMBSync2 on the phase-pinned JDK 17 / Gradle 8.10.2 / AGP 8.7
 
 The toolchain is phase-pinned (modernise-roadmap; the phase13 Kotlin
 floor per .opencode/plans/v2/MISSION_V2.md): Gradle 8.10.2 +
-AGP 8.7.3 + compileSdk 34 + JDK 17 (lifted to the modern floor in
+AGP 8.7.3 + compileSdk 35 + JDK 17 (lifted to the modern floor in
 phase04 via phase02's 11/7.6/7.4.2), plus KGP 2.3.20 with
 `jvmTarget 1.8` — and the ktlint delta-ratchet in scripts/verify.sh
 (ktlint-cli 1.8.0, sha256-pinned) runs on this same pinned JDK. The JDK

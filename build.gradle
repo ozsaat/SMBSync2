@@ -12,6 +12,10 @@ buildscript {
         // is pinned everywhere: the module's kotlin-bom platform below
         // matches this exactly.
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.20'
+        // phase35 Compose floor: the Compose compiler plugin travels with
+        // KGP (2.3.20 bundles it); the marker artifact is resolved from
+        // Maven Central via the same version pin.
+        classpath 'org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.3.20'
     }
 }
 

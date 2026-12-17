@@ -2299,6 +2299,28 @@ public class ActivityMain extends AppCompatActivity {
             btn_select_storage.setVisibility(Button.GONE);
         }
 
+        // phase35 Compose floor: debug-only demo entry. The button is the
+        // phase's gate decision (mGp.debuggable — the same runtime
+        // debuggable() gate select-storage uses; release users never see
+        // the row). Hosting delegates to the Kotlin host seam
+        // (ComposeFloorDemoHost.show — @Composable setContent from Java is
+        // not ergonomic), proving toolchain + bridging on-device before
+        // phase38's real screens. The demo component itself is
+        // com.sentaroh.android.SMBSync2.compose.Smbsync2ComposeTheme.kt
+        // (screen: composeFloorDemoScreen).
+        Button btn_compose_demo = (Button) dialog.findViewById(R.id.about_dialog_btn_compose_demo);
+        if (mGp.debuggable) {
+            btn_compose_demo.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    dialog.dismiss();
+                    showComposeFloorDemo();
+                }
+            });
+        } else {
+            btn_compose_demo.setVisibility(Button.GONE);
+        }
+
         // phase30 (item 6): no in-dialog Close button anymore — the
         // dialog fills the screen, back/outside-touch dismisses.
         dialog.setOnCancelListener(new Dialog.OnCancelListener() {
@@ -2309,6 +2331,21 @@ public class ActivityMain extends AppCompatActivity {
         });
 
         dialog.show();
+    }
+
+    // phase35: the Compose-floor demo host — a themed full-screen Dialog
+    // whose ONLY content is a ComposeView running the demo screen inside
+    // the phase35 theme bridge. Delegates to the Kotlin host helper
+    // (ComposeFloorDemoHost — @Composable setContent from Java is not
+    // ergonomic; the codebase has Kotlin since phase13). Theme inputs come
+    // from the loaded GlobalParameters (same source the XML setTheme flow
+    // reads), so all 4 theme states exercise the identical mapping
+    // decisions. Debug-only caller (aboutSMBSync's mGp.debuggable-gated
+    // row); phase38 decides the component's fate.
+    private void showComposeFloorDemo() {
+        com.sentaroh.android.SMBSync2.compose.ComposeFloorDemoHost.show(
+                mActivity, mGp.applicationTheme,
+                mGp.settingScreenTheme, mGp.settingUseDynamicColor);
     }
 
     // phase30 (item 6): one WebView, several documents. Args come in

@@ -192,8 +192,13 @@ refs = set()
 # a .java-only glob was a silent-skip hole: a .kt R.string.* call site was
 # invisible, corrupting the ratchet both ways (a converted file dropping a
 # Java reference mints a fake orphan; gaining one hides a real orphan).
-for f in (glob.glob('SMBSync2/src/main/java/**/*.java', recursive=True)
-          + glob.glob('SMBSync2/src/main/java/**/*.kt', recursive=True)):
+# phase35: src/debug joins the glob (the @Preview wrapper lives there);
+# src/test/androidTest stay OUT by design — test code may reference
+# string names without asserting locale parity of the app surface.
+srcs = ['SMBSync2/src/main/java', 'SMBSync2/src/debug/java']
+for f in [p for root in srcs for p in
+          (glob.glob(f'{root}/**/*.java', recursive=True)
+           + glob.glob(f'{root}/**/*.kt', recursive=True))]:
     for m in re.finditer(r'\bR\.(?:string|array)\.([A-Za-z0-9_]+)', open(f, encoding='utf-8', errors='replace').read()):
         refs.add(m.group(1))
 for f in glob.glob(f'{res}/**/*.xml', recursive=True) + ['SMBSync2/src/main/AndroidManifest.xml']:

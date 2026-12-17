@@ -3,6 +3,12 @@ apply plugin: 'com.android.application'
 // sources live under the EXISTING src/main/java tree (no src/main/kotlin
 // move — verify.sh's layer detection + format gate key on that path).
 apply plugin: 'org.jetbrains.kotlin.android'
+// phase35 Compose floor: the Compose compiler Gradle plugin. Since KGP
+// 2.0 the compiler ships INSIDE KGP — the plugin version matches the
+// KGP pin exactly (2.3.20), there is NO separate composeOptions
+// kotlinCompilerExtensionVersion pin, and the resolved Compose runtime
+// is decoupled from the compiler line entirely.
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 // phase08: release signing is driven ONLY by environment variables —
 // SMBSYNC2_KEYSTORE, SMBSYNC2_KEYSTORE_PASSWORD, SMBSYNC2_KEY_ALIAS,
@@ -24,7 +30,11 @@ def smbsyncReleaseSigningReady = smbsyncKeystore != null && !smbsyncKeystore.isB
 
 android {
     namespace 'com.sentaroh.android.SMBSync2'
-    compileSdkVersion 34
+    // phase35: compileSdk 34->35, the one pinned lift-matrix step demanded
+    // by the Compose floor (Compose 1.9.x AARs declare minCompileSdk=35).
+    // targetSdk STAYS 33 (pinned by the verify.sh badging gate); AGP 8.7.3
+    // supports compileSdk 35 natively (no suppress flag needed); JDK stays 17.
+    compileSdkVersion 35
 
     defaultConfig {
         applicationId "com.sentaroh.android.SMBSync2"
@@ -109,6 +119,18 @@ android {
     buildFeatures {
         buildConfig true
         aidl true
+        // phase35 Compose floor: compose ENABLED for the theme bridge +
+        // debug-only demo. Release-footprint RECORDED DECISION: the demo
+        // lives in src/main behind a RUNTIME mGp.debuggable gate, so R8
+        // cannot prove the path dead — the release APK RETAINS the
+        // reachable Compose runtime (ui/foundation/material3 +
+        // activity-compose; ui-tooling-preview stays debug-only) as
+        // shipped-but-unreachable surface until phase38 either deletes
+        // the demo from main or converts real screens to Compose. NOT a
+        // slip: phase35 accepts the dex growth as the price of proving
+        // the toolchain in the shipped artifact; revisit at the phase38
+        // decision point recorded in AGENTS.md.
+        compose true
     }
 
     // phase25: the on-device release-layer drills run against the SIGNED
@@ -148,7 +170,28 @@ android {
 
     lint {
         disable 'MissingTranslation'
-        // abortOnError stays at its AGP default (true): with the native
+        // phase35: third-party lint.jar crash guards — the EXACT observed
+        // crasher set, derived from real lintAnalyzeDebug stacks, in the
+        // order analysis reaches them: (1)+(2) compose-RUNTIME 1.9.4's
+        // FrequentlyChangingValueDetector + RememberInCompositionDetector
+        // (IncompatibleClassChangeError against AGP 8.7.3's bundled lint
+        // kernel — RememberInCompositionDetector.kt:190, reproduced
+        // deterministically on Smbsync2ComposeThemeTest.kt /
+        // FileLastModifiedTimeEntry.kt); (3) with those disabled and
+        // analysis PROCEEDING, lifecycle-livedata-core 2.9.4's
+        // NonNullableMutableLiveDataDetector (registry id
+        // NullSafeMutableLiveData — in-graph via activity-compose
+        // 1.10.1 -> viewmodel-savedstate 2.9.4, K2 analysis API — same
+        // ICCE class) crashes the NEXT Kotlin visit.
+        // An earlier broad guessed list was removed (it minted 38
+        // UnknownIssueId warnings); these three are the empirically
+        // derived survivors. All are third-party consumer-advice
+        // checks; the project ratchet (baseline + zero error-rank
+        // survivor assert) is untouched. Re-enabling rides the AGP
+        // lift-matrix step (newer bundled lint kernel re-links the K2
+        // surface).
+        disable 'FrequentlyChangingValue', 'RememberInComposition',
+                'NullSafeMutableLiveData'
         // baseline wired below, a NEW error-severity finding must fail
         // lintDebug — that bite IS the gate. Vintage debt lives in the
         // reviewed baseline (scripts/lint-baseline.xml), not behind an
@@ -299,15 +342,20 @@ dependencies {
     implementation 'net.lingala.zip4j:zip4j:2.11.6'
     implementation 'com.github.albfernandez:juniversalchardet:2.5.2'
 
-    // phase10 AndroidX refresh (compileSdk STAYS 34; recyclerview stays
-    // 1.3.2 — 1.4.0 demands compileSdk 35; the late-2026 appcompat 1.8+ /
-    // material 1.14+ / fragment 1.9+ line demands minSdk 23, blocked at 21
-    // — a minSdk raise is a separate Backlog decision, never a rider).
+    // phase10 AndroidX refresh: the late-2026 appcompat 1.8+ /
+    // material 1.14+ / fragment 1.9+ line demands minSdk 23, blocked at
+    // 21 — a minSdk raise is a separate Backlog decision, never a rider.
+    // recyclerview 1.4.0's compileSdk-35 floor is now moot (phase35
+    // lifted compileSdk to 35); 1.3.2 STAYS because a dependency bump is
+    // not part of a toolchain-floor phase — upgrade rides its own step.
     // androidx.core is pinned explicitly at the appcompat-1.7.1
     // transitive version: phases 12/29 call ContextCompat APIs (the
     // phase12 registerReceiver RECEIVER_NOT_EXPORTED reliance is the
     // recorded rationale) — undeclared-dependency fragility is not
-    // acceptable.
+    // acceptable. phase35 note: the Compose graph resolves core UP to
+    // 1.15.0 (compose-ui 1.9.4's own floor) — the explicit pin remains
+    // as the declared floor; deps-gate (b) asserts >= 1.13.0 and sees
+    // the effective 1.15.0.
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.core:core:1.13.0'
     implementation 'androidx.fragment:fragment:1.8.9'
@@ -322,6 +370,55 @@ dependencies {
     // androidx.* transitives (interpolator etc.) are gate-exempt by
     // the deps gate's built-in allow-rule.
     implementation 'androidx.preference:preference:1.2.1'
+
+    // phase35 Compose floor (MISSION_V3 phase35-toolchain): the minimum
+    // version set that satisfies BOTH pinned ends of the toolchain —
+    // compileSdk 35 (AGP 8.7.3's ceiling; every AAR below declares
+    // minCompileSdk<=35, verified against the published
+    // aar-metadata.properties) AND minSdk 21 (every AAR's manifest
+    // declares minSdkVersion 21; the 2026 Compose line maps to 1.10+ =
+    // minSdk 23, activity 1.11+ needs compileSdk 36 — both BLOCKED at
+    // this floor; a future toolchain step re-rides this pin). All jars
+    // in the resolved graph stay class-major 52 (module-info overlay
+    // excluded by the packaging META-INF/versions/** rule), honouring
+    // the jvmTarget 1.8 pin. BOM 2025.11.00 is the LAST BOM whose
+    // ui/foundation/runtime line (1.9.4) still carries minSdk 21 while
+    // demanding only compileSdk 35. androidx.* groups are deps-gate
+    // exempt by the built-in allow-rule; org.jetbrains.kotlinx
+    // (coroutines 1.8.1, serialization-core via viewmodel-compose) rides
+    // the existing allowlist entry.
+    implementation platform('androidx.compose:compose-bom:2025.11.00')
+    implementation 'androidx.compose.material3:material3'      // 1.4.0 via BOM
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    // viewmodel-compose pinned 2.8.7 even though the RESOLVED graph
+    // carries lifecycle 2.9.4 nodes anyway (activity-compose 1.10.1's
+    // POM directly declares lifecycle-common/runtime/viewmodel/
+    // savedstate 2.9.4, and viewmodel-savedstate 2.9.4 brings
+    // livedata-core 2.9.4; see .verify/deps-graph.txt) — RESOLUTION
+    // order decides which AAR's lint.jar wins the artifact slot, and
+    // with THIS pin set the third-party lint registry loads clean
+    // under AGP 8.7.3's bundled lint. Earlier in the phase the graph
+    // DID crash lint at NonNullableMutableLiveDataDetector LOAD (K2
+    // analysis API, KaCallableMemberCall ICCE) via the ui-tooling ->
+    // activity-compose route. 2.8.7's own lint.jar is K1-era (no Ka*
+    // refs) and its API surface (viewModel()/SavedStateHandle)
+    // covers phase37's needs; Flow-VM APIs ride the AGP lift-matrix
+    // step that re-evaluates the lifecycle pin. If a future pin bump
+    // re-crashes lint at detector load, change the PIN (as here), not
+    // the lint gates.
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    // ui-tooling-preview (1.9.4 via BOM): @Preview support for the
+    // debug-only demo component. DEBUG-ONLY graph node —
+    // debugImplementation keeps it out of the release APK and variant
+    // compilation (the deps gate DOES census it in
+    // debugRuntimeClasspath — that configuration includes debug-scoped
+    // nodes by definition; androidx.* is gate-exempt regardless).
+    // NB ui-tooling (the interactive AS preview debugger) is
+    // DELIBERATELY absent: its transitive activity-compose route was
+    // the interim lint-crash vector (see lint{} + the viewmodel-compose
+    // pin rationale above); ui-tooling-preview alone suffices for
+    // @Preview + on-device rendering.
+    debugImplementation 'androidx.compose.ui:ui-tooling-preview'
 
     // phase10 Maven-ise (bit-identical to the former files() pin —
     // sha256 verified equal to the Central twin): metadata-extractor is
@@ -348,11 +445,13 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 
     // phase25 on-device release-layer instrumentation (androidTest):
-    // androidx.test pinned at the newest line that honours compileSdk 34
-    // (runner 1.7+/monitor require API-35 toolchain expectations; 1.6.2
-    // is the compileSdk-34 line). androidx.* groups are exempt from the
-    // deps-gate allowlist rule by design; these are androidTestApk-graph
-    // ONLY (never in debugRuntimeClasspath — the gate's target config).
+    // androidx.test pinned at the newest line that honoured compileSdk 34
+    // when phase25 landed (runner 1.7+/monitor need a newer toolchain
+    // line; 1.6.2 / ext-junit 1.2.1 / rules 1.6.1). UNCHANGED by phase35's
+    // compileSdk 34->35 lift — bumping androidTest pins is its own step.
+    // androidx.* groups are exempt from the deps-gate allowlist rule by
+    // design; these are androidTestApk-graph ONLY (never in
+    // debugRuntimeClasspath — the gate's target config).
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test:rules:1.6.1'
