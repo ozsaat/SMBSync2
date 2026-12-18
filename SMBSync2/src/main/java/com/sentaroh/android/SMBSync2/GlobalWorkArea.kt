@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:package-name")
+
 /*
 The MIT License (MIT)
 Copyright (c) 2011 Sentaroh
@@ -20,17 +22,25 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 OTHER DEALINGS IN THE SOFTWARE.
 
 */
-package com.sentaroh.android.SMBSync2;
 
-import android.content.Context;
+package com.sentaroh.android.SMBSync2
 
-public class GlobalWorkArea {
-    static private GlobalParameters gp=null;
-    static public GlobalParameters getGlobalParameters(Context c) {
-        if (gp ==null) {
-            gp =new GlobalParameters();
-            gp.initGlobalParamter(c);
+import android.content.Context
+
+/**
+ * phase36: converted Java -> Kotlin. Process-wide GlobalParameters
+ * singleton accessor; static call sites stay source-compatible through
+ * @JvmStatic on the object.
+ */
+object GlobalWorkArea {
+    private var gp: GlobalParameters? = null
+
+    @JvmStatic
+    fun getGlobalParameters(c: Context): GlobalParameters {
+        if (gp == null) {
+            gp = GlobalParameters()
+            gp!!.initGlobalParamter(c)
         }
-        return gp;
+        return gp!!
     }
 }

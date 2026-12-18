@@ -190,8 +190,14 @@ android {
         // survivor assert) is untouched. Re-enabling rides the AGP
         // lift-matrix step (newer bundled lint kernel re-links the K2
         // surface).
+        // phase36: with the Kotlin conversion adding more .kt files to
+        // the visit set, compose-runtime 1.9.4's
+        // AutoboxingStateCreationDetector surfaced the same ICCE class
+        // (KaFunctionCall interface mismatch) on Smbsync2ComposeTheme.kt;
+        // registry id AutoboxingStateCreation derived from the lint
+        // crash message itself (not guessed).
         disable 'FrequentlyChangingValue', 'RememberInComposition',
-                'NullSafeMutableLiveData'
+                'NullSafeMutableLiveData', 'AutoboxingStateCreation'
         // baseline wired below, a NEW error-severity finding must fail
         // lintDebug — that bite IS the gate. Vintage debt lives in the
         // reviewed baseline (scripts/lint-baseline.xml), not behind an

@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:package-name")
+
 /*
 The MIT License (MIT)
 Copyright (c) 2011 Sentaroh
@@ -20,7 +22,8 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 */
-package com.sentaroh.android.SMBSync2;
+
+package com.sentaroh.android.SMBSync2
 
 /**
  * phase26 precondition extraction (MISSION_V2: "extract the pure profile
@@ -28,6 +31,9 @@ package com.sentaroh.android.SMBSync2;
  * fixtures BEFORE the v10 change"): the PROFILE LINE format's escape codec,
  * moved verbatim out of SyncTaskUtil's private statics so the v10 reader
  * ladders and their oracles can exercise the codec on the pure-JVM seam.
+ *
+ * phase36: converted Java -> Kotlin (object + @JvmStatic keeps the Java
+ * static call surface identical).
  *
  * BEHAVIOUR-NEUTRAL MOVE, not a rewrite: the escape semantics are the
  * frozen upstream wire format — square brackets collide with the v9-and-
@@ -39,53 +45,47 @@ package com.sentaroh.android.SMBSync2;
  * Binary-compat note: SyncTaskUtil's private methods simply delegate
  * here; nothing serialised or reflected references them.
  */
-final class ProfileLineCodec {
-
-    private ProfileLineCodec() {
-    }
-
+object ProfileLineCodec {
     /**
      * Decode side: U+0001 -> '[', U+0002 -> ']'. Used for every profile
      * field value on read. Preserves the upstream empty/null contract:
      * null or empty input yields "" (never null).
      */
-    static String convertToSpecChar(String in) {
-        if (in == null || in.length() == 0) return "";
-        boolean cont = true;
-        String out = in;
+    @JvmStatic
+    fun convertToSpecChar(in_: String?): String {
+        if (in_ == null || in_.isEmpty()) return ""
+        var cont = true
+        var out: String = in_
         while (cont) {
-            if (out.indexOf("\u0001") >= 0) out = out.replace("\u0001", "[");
-            else cont = false;
+            if (out.indexOf("\u0001") >= 0) out = out.replace("\u0001", "[") else cont = false
         }
 
-        cont = true;
+        cont = true
         while (cont) {
-            if (out.indexOf("\u0002") >= 0) out = out.replace("\u0002", "]");
-            else cont = false;
+            if (out.indexOf("\u0002") >= 0) out = out.replace("\u0002", "]") else cont = false
         }
 
-        return out;
+        return out
     }
 
     /**
      * Encode side: '[' -> U+0001, ']' -> U+0002. Used for every profile
      * field value on write.
      */
-    static String convertToCodeChar(String in) {
-        if (in == null || in.length() == 0) return "";
-        boolean cont = true;
-        String out = in;
+    @JvmStatic
+    fun convertToCodeChar(in_: String?): String {
+        if (in_ == null || in_.isEmpty()) return ""
+        var cont = true
+        var out: String = in_
         while (cont) {
-            if (out.indexOf("[") >= 0) out = out.replace("[", "\u0001");
-            else cont = false;
+            if (out.indexOf("[") >= 0) out = out.replace("[", "\u0001") else cont = false
         }
 
-        cont = true;
+        cont = true
         while (cont) {
-            if (out.indexOf("]") >= 0) out = out.replace("]", "\u0002");
-            else cont = false;
+            if (out.indexOf("]") >= 0) out = out.replace("]", "\u0002") else cont = false
         }
-        return out;
+        return out
     }
 
     /**
@@ -95,15 +95,23 @@ final class ProfileLineCodec {
      * "end"-sentinel and guard-clause readers depend on that. Null
      * elements become "" exactly as the inline loops did.
      */
-    static String[] buildDecodedFieldArray(String pl, int capacity) {
-        String[] tmp_pl = pl.split("\t");
-        String[] parm = new String[capacity];
-        for (int i = 0; i < capacity; i++) parm[i] = "";
-        for (int i = 0; i < tmp_pl.length; i++) {
-            if (tmp_pl[i] == null) parm[i] = "";
-            else parm[i] = convertToSpecChar(tmp_pl[i]);
+    @JvmStatic
+    fun buildDecodedFieldArray(
+        pl: String,
+        capacity: Int,
+    ): Array<String> {
+        // Java String.split(regex) DROPS trailing empty strings while Kotlin's
+        // split("\t") retains them — Pattern.split preserves the Java wire
+        // semantics (and the capacity-overflow boundary) exactly.
+        val tmpPl =
+            java.util.regex.Pattern
+                .compile("\t")
+                .split(pl)
+        val parm = Array(capacity) { "" }
+        for (i in tmpPl.indices) {
+            parm[i] = convertToSpecChar(tmpPl[i])
         }
-        return parm;
+        return parm
     }
 
     /**
@@ -116,20 +124,21 @@ final class ProfileLineCodec {
      * sniffing. Pure-JVM so the router is pinned by
      * ProfileLineCodecRouterTest without Android.
      */
-    static String profileVersionPrefixOf(String pl) {
-        if (pl == null) return "";
+    @JvmStatic
+    fun profileVersionPrefixOf(pl: String?): String {
+        if (pl == null) return ""
         // VER10 must be tested before VER1 — "PROF 1" is a prefix of "PROF 10"
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER10)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER10;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER9)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER9;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER8)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER8;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER7)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER7;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER6)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER6;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER5)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER5;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER4)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER4;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER3)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER3;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER2)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER2;
-        if (pl.startsWith(com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER1)) return com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_VER1;
-        return "";
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER10)) return Constants.SMBSYNC2_PROF_VER10
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER9)) return Constants.SMBSYNC2_PROF_VER9
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER8)) return Constants.SMBSYNC2_PROF_VER8
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER7)) return Constants.SMBSYNC2_PROF_VER7
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER6)) return Constants.SMBSYNC2_PROF_VER6
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER5)) return Constants.SMBSYNC2_PROF_VER5
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER4)) return Constants.SMBSYNC2_PROF_VER4
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER3)) return Constants.SMBSYNC2_PROF_VER3
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER2)) return Constants.SMBSYNC2_PROF_VER2
+        if (pl.startsWith(Constants.SMBSYNC2_PROF_VER1)) return Constants.SMBSYNC2_PROF_VER1
+        return ""
     }
 
     /**
@@ -138,10 +147,11 @@ final class ProfileLineCodec {
      * prefixes return the line unchanged (caller guards already
      * rejected them).
      */
-    static String stripProfilePayload(String pl) {
-        String pre = profileVersionPrefixOf(pl);
-        if (pre.equals("")) return pl;
-        return pl.substring(pre.length());
+    @JvmStatic
+    fun stripProfilePayload(pl: String?): String? {
+        val pre = profileVersionPrefixOf(pl)
+        if (pre == "") return pl
+        return pl!!.substring(pre.length)
     }
 
     /**
@@ -160,12 +170,16 @@ final class ProfileLineCodec {
      * the abandoned v10. Files lacking mtime metadata equal 0 — never
      * preferred over a file with a real mtime.
      */
-    static String selectInternalProfileFile(long v10_millis, long v9_millis) {
-        String v10_name = com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V10;
-        String v9_name = com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V9;
-        if (v10_millis <= 0 && v9_millis <= 0) return "";
-        if (v10_millis <= 0) return v9_name;
-        if (v9_millis <= 0) return v10_name;
-        return v9_millis > v10_millis ? v9_name : v10_name;
+    @JvmStatic
+    fun selectInternalProfileFile(
+        v10Millis: Long,
+        v9Millis: Long,
+    ): String {
+        val v10Name = Constants.SMBSYNC2_PROFILE_FILE_NAME_V10
+        val v9Name = Constants.SMBSYNC2_PROFILE_FILE_NAME_V9
+        if (v10Millis <= 0 && v9Millis <= 0) return ""
+        if (v10Millis <= 0) return v9Name
+        if (v9Millis <= 0) return v10Name
+        return if (v9Millis > v10Millis) v9Name else v10Name
     }
 }

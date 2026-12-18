@@ -1,6 +1,4 @@
-@file:Suppress("ktlint:standard:package-name")
-
-package com.sentaroh.android.SMBSync2
+package com.sentaroh.smbsync2.sync
 
 /**
  * phase34: the pure decision core of the per-task conflict policy

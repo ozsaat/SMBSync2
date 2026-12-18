@@ -2,12 +2,15 @@
 
 package com.sentaroh.android.SMBSync2
 
+import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver
+import com.sentaroh.smbsync2.sync.SyncThreadSyncZip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-// phase34d: zipEntryName is a package-private pure seam pinned here.
+// phase34d: zipEntryName is a pure seam pinned here (widened to public in
+// phase36 when the engine cluster moved to com.sentaroh.smbsync2.sync).
 
 /**
  * phase34 oracle for the conflict-policy ladder, written and observed

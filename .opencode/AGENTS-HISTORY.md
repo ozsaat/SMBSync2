@@ -432,3 +432,95 @@ you touch a surface whose history matters.
   phase30 pins plus new pins matching the 14 deleted layout-land/-large
   editor twins) — harmless (matched findings vanish); regenerate via
   scripts/bootstrap-lint-baseline.sh at a deliberate drain point.
+
+### phase36 (Kotlinisation + package structure, first wave)
+
+- Wave 36a engine package restructure: moved the sync-engine cluster from
+  `com.sentaroh.android.SMBSync2` to `com.sentaroh.smbsync2.sync`
+  (SyncThread, SyncThreadSyncFile, SyncThreadSyncZip, SyncThreadCopyFile,
+  SyncThreadArchiveFile, FileLastModifiedTime, ReadSmbFilelist,
+  SyncConflictPolicyResolver.kt) with `git mv` + package/import rewrites.
+  No serialised DTO moved — the SerializableBoundaryInventoryTest FQCN/svUID
+  oracle is UNCHANGED and green (suite at landing: 447 tests, 2 skipped,
+  0 failures — the 445 baseline + 2 review-added codec rows).
+  ONE visibility widening: SyncThreadSyncZip.zipEntryName widened
+  package-private -> public so the phase34d JVM oracle
+  (SyncConflictPolicyResolverTest, root package) keeps pinning it
+  (behaviour unchanged; comment updated in both files).
+  The lint baseline (scripts/lint-baseline.xml) was regenerated via
+  scripts/bootstrap-lint-baseline.sh (creator-mode) because moving the
+  8 files changed their baseline location paths AND the committed
+  baseline was stale since phase24 — the creator-mode pass therefore
+  folded in phase29–35-era warning findings as well: 1441 -> 1339
+  entries, net SHRINK (so no --force needed; reviewed as a catch-up,
+  not a weakening). Per-ID shifts (e.g. Untranslatable 0->190,
+  IconLocation 97->4, RtlHardcoded 201->129, ApplySharedPref 54->67,
+  ComposableNaming 0->5, VectorPath 0->6; four stale IDs vanished:
+  SmallSp, UnsafeImplicitIntentLaunch, ExpiredTargetSdkVersion,
+  IntentFilterExportedReceiver); 0 error-rank entries, and the verify
+  gate's zero error-rank survivor assert still holds.
+- Wave 36b Kotlin conversion (3 small classes, oracle-first):
+  `GlobalWorkArea.java` (36 LOC) -> object + @JvmStatic;
+  `LanguagePreferenceCodec.java` (116) -> object + @JvmStatic/@JvmField;
+  `ProfileLineCodec.java` (171) -> object + @JvmStatic. Java static call
+  surface preserved (all callers compile unchanged, verified with javap);
+  null tolerance preserved (`LanguagePreferenceCodec` returns
+  "" / SYSTEM_DEFAULT for null; `ProfileLineCodec.convertTo*` return "";
+  `profileVersionPrefixOf(null)` returns ""; `stripProfilePayload(null)`
+  returns null, pinned by a new ProfileLineCodecRouterTest row;
+  `buildDecodedFieldArray` uses Pattern.compile("\t").split(pl) to keep
+  Java String.split's trailing-empty-field drop semantics, pinned by a
+  new ProfileLineCodecGoldenTest row). Note Kotlin `object` compiles to a
+  PUBLIC final class where the Java originals were package-private `final
+  class` — an undocumented-until-now widening inherent to Kotlin object;
+  harmless (behaviour unchanged). ktlint clean (snake_case params/locals
+  renamed camelCase; file-annotation blank line; import ordering).
+- Lint crash class grew by ONE empirically-derived ID:
+  `AutoboxingStateCreation` (compose-runtime 1.9.4, ICCE KaFunctionCall
+  interface mismatch) surfaced when the Kotlin conversion enlarged the
+  analysis visit set; registry id derived from the crash message itself
+  (Smbsync2ComposeTheme.kt), disabled in SMBSync2/build.gradle per the
+  phase35 derive-from-real-stack rule. AGENTS.md updated 3 -> 4 IDs.
+- Deferral inventory (remaining Java and packages, recorded per MISSION_V3
+  phase36 "defer the rest into the Compose waves as each screen is
+  rewritten; record the deferral inventory"):
+  - 100 `.java` files remain under src/main/java (~64k LOC). The largest
+    overall are SyncTaskUtil.java (9106), SyncTaskEditor.java (6292),
+    ActivityMain.java (5843), SyncThread.java (4984), SyncThreadSyncFile.java
+    (3648), SyncThreadArchiveFile.java (2846), ImportOldProfileList.java
+    (1865), GlobalParameters.java (1474), CommonUtilities.java (1211),
+    ScheduleItemEditor.java (1151). In the root package the largest are
+    SyncTaskUtil, SyncTaskEditor, ActivityMain, ImportOldProfileList,
+    GlobalParameters, CommonUtilities, ScheduleItemEditor. The jcifs
+    cluster is FROZEN Kotlin (shadow package) and not touched; the
+    Utilities port cluster is Java (~14k LOC) and stays as-is for this
+    wave.
+  - SERIALISED-DTO / enclosing classes remain in
+    `com.sentaroh.android.SMBSync2` (FROZEN): svUID-pinned by
+    SerializableBoundaryInventoryTest — SyncTaskItem, SyncMessageItem,
+    ScheduleItem, FileLastModifiedTimeEntry, SyncTaskEditor (carries
+    SyncFolderEditValue), ImportOldProfileList (carries ProfileListItem);
+    asserted NON-Serializable by the same test — SyncHistoryItem,
+    SyncRequestItem, RemoteAuthInfo. ActivityMain stays in the root
+    package (NOT Serializable; only its commented-out ActivityDataHolder
+    was). Frozen in OTHER packages: com.sentaroh.jcifs.JcifsException
+    (svUID pinned) and com.sentaroh.android.Utilities.TreeFilelistItem /
+    ZipFileListItem. None moved.
+  - Package restructure: only `com.sentaroh.smbsync2.sync` (the engine
+    cluster above) landed. `.sync.adapters` (local/smb/saf/zip), `.ui.*`
+    per screen and `.data` (repositories) are DEFERRED to the MVVM/Compose
+    waves (phase37–39) where the screens are rewritten; the serialisation
+    freeze governs every future rename (read-old shim + oracle required).
+  - ActivityMain is NOT converted (LATE wave per plan; phase38 rewrites it
+    in Compose — only the minimal subset phase37/38 need is expected to
+    convert, deferring the rest into the Compose waves).
+- Verify command used pre-commit: `VERIFY_BASE=phase35-toolchain make
+  verify --layer full` (the delta-ratchet base must be the branch parent
+  until the commit exists; default 2.55 is the programme-wide base and
+  exposes the pre-rename .kt path at HEAD as unreadable — same mechanism
+  CI's github.event.before pin handles). Result: ALL GREEN (format/lint/
+  libs/deps/strings/ktlint/build/test 447 tests, 2 skipped, 0 failures/
+  device emulator-5554; release SKIP no signing env, recorded downgrade).
+- Changelog: EN+JA "Internal maintenance" bullet added to the 3.4.0
+  section (engine package move + small support classes in Kotlin; no
+  sync-behaviour change).

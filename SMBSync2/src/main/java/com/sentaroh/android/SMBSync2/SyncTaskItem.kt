@@ -25,6 +25,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2
 
 import com.sentaroh.jcifs.JcifsAuth
+import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException

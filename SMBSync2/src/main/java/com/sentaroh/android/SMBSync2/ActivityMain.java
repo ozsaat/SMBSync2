@@ -135,6 +135,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_SET_TIMER;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_SET_TIMER_IF_NOT_SET;
 
+import com.sentaroh.smbsync2.sync.FileLastModifiedTime;
 @SuppressLint("NewApi")
 public class ActivityMain extends AppCompatActivity {
 

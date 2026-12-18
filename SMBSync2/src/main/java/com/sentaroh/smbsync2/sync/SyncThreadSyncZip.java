@@ -1,4 +1,9 @@
-package com.sentaroh.android.SMBSync2;
+package com.sentaroh.smbsync2.sync;
+
+import com.sentaroh.android.SMBSync2.CommonUtilities;
+import com.sentaroh.android.SMBSync2.Constants;
+import com.sentaroh.android.SMBSync2.R;
+import com.sentaroh.android.SMBSync2.SyncTaskItem;
 
 /*
 The MIT License (MIT)
@@ -26,7 +31,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 import android.os.Build;
 import android.os.SystemClock;
 
-import com.sentaroh.android.SMBSync2.SyncThread.SyncThreadWorkArea;
+import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
 import com.sentaroh.android.Utilities.BufferedZipFile;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.StringUtil;
@@ -967,8 +972,11 @@ public class SyncThreadSyncZip {
     // FLMT seed keys and the probe keys can never diverge.
 
     /** Normalise a resolver candidate path to the zip ENTRY name.
-     *  Package-visible: the phase34d JVM oracle pins it. */
-    static String zipEntryName(String path) {
+     *  phase36: widened package-private -> public when the engine cluster
+     *  moved to com.sentaroh.smbsync2.sync — the phase34d JVM oracle
+     *  (SyncConflictPolicyResolverTest) still pins it from the root
+     *  package. Surface widening only; behaviour unchanged. */
+    public static String zipEntryName(String path) {
         return path.startsWith("/") ? path.substring(1) : path;
     }
 

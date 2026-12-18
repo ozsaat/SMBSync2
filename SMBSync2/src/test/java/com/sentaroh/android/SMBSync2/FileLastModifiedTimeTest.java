@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 
+import com.sentaroh.smbsync2.sync.FileLastModifiedTime;
 /**
  * phase07 first-suite member: FileLastModifiedTime list logic on the
  * pure-Java seam (roadmap Phase-2 target). Covers the diff core

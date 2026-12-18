@@ -1,4 +1,16 @@
-package com.sentaroh.android.SMBSync2;
+package com.sentaroh.smbsync2.sync;
+
+import com.sentaroh.android.SMBSync2.CommonUtilities;
+import com.sentaroh.android.SMBSync2.Constants;
+import com.sentaroh.android.SMBSync2.FileLastModifiedTimeEntry;
+import com.sentaroh.android.SMBSync2.GlobalParameters;
+import com.sentaroh.android.SMBSync2.NotificationUtil;
+import com.sentaroh.android.SMBSync2.R;
+import com.sentaroh.android.SMBSync2.ScheduleItem;
+import com.sentaroh.android.SMBSync2.SyncHistoryItem;
+import com.sentaroh.android.SMBSync2.SyncRequestItem;
+import com.sentaroh.android.SMBSync2.SyncTaskItem;
+import com.sentaroh.android.SMBSync2.SyncTaskUtil;
 
 /*
 The MIT License (MIT)

@@ -51,6 +51,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.sentaroh.android.Utilities.NotifyEvent
 import com.sentaroh.android.Utilities.Preference.DirectorySelectPreferenceCompat
+import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver
 import java.text.SimpleDateFormat
 
 class SettingsFragment : PreferenceFragmentCompat() {

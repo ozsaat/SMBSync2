@@ -71,6 +71,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_TIMER_EXPIRED;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_NAME_KEY;
 
+import com.sentaroh.smbsync2.sync.SyncThread;
 @SuppressLint("Wakelock")
 public class SyncService extends Service {
     private GlobalParameters mGp = null;

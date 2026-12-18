@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:package-name")
+
 /*
 The MIT License (MIT)
 Copyright (c) 2011 Sentaroh
@@ -20,7 +22,8 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 OTHER DEALINGS IN THE SOFTWARE.
 
 */
-package com.sentaroh.android.SMBSync2;
+
+package com.sentaroh.android.SMBSync2
 
 /**
  * phase29 pure seam: the language-preference VALUE codec, extracted so the
@@ -29,17 +32,19 @@ package com.sentaroh.android.SMBSync2;
  * phase29: the "(code)" paren-format settings arrays migrate to
  * entryValues in this step; S2 requires a read-old/write-new shim).
  *
- * The migration direction table is FROZEN from the pre-phase29 resource
- * arrays (byte-exact order): values index 0 = system default ("0"),
- * 1=en, 2=fr, 3=ja, 4=ru, 5=zh, 6=it — the same order the entries array
- * carried "English (en)".."Italiano (it)". Legacy exports/imports and
- * pre-phase29 SharedPreferences records store the INDEX STRING; the
- * phase29+ records and the ListPreference entryValues carry the CODE.
+ * phase36: converted Java -> Kotlin (object + @JvmStatic/@JvmField keep
+ * the Java static call surface identical). The migration direction table
+ * is FROZEN from the pre-phase29 resource arrays (byte-exact order):
+ * values index 0 = system default ("0"), 1=en, 2=fr, 3=ja, 4=ru, 5=zh,
+ * 6=it — the same order the entries array carried "English (en)"..
+ * "Italiano (it)". Legacy exports/imports and pre-phase29
+ * SharedPreferences records store the INDEX STRING; the phase29+ records
+ * and the ListPreference entryValues carry the CODE.
  *
  * LOCALE-GROWTH RULE (the upstream "add languages without any change
  * in code" property is GONE and stays gone until phase32): every code
  * added to the res entryValues arrays MUST also be added HERE, to
- * {@link #LEGACY_INDEX_TO_CODE} (append, at the table tail) — and the
+ * LEGACY_INDEX_TO_CODE (append, at the table tail) — and the
  * accompanying entries/values arrays must grow identically in ALL SIX
  * locale files. A code missing from this table is silently dropped on
  * read (degrades to system default) and never back-synced from the OS
@@ -47,21 +52,16 @@ package com.sentaroh.android.SMBSync2;
  * the omission is a user-visible data loss, not a build failure. The
  * test oracle pins the CURRENT table; grow the test literal with it.
  */
-final class LanguagePreferenceCodec {
-
-    private LanguagePreferenceCodec() {
-    }
-
+object LanguagePreferenceCodec {
     /**
      * The legacy value-domain order (indices 0..6). Index 0 is the
      * SYSTEM_DEFAULT sentinel, which is the same literal in both
      * domains and never a code.
      */
-    static final String[] LEGACY_INDEX_TO_CODE = {
-            "0", "en", "fr", "ja", "ru", "zh", "it",
-    };
+    @JvmField
+    val LEGACY_INDEX_TO_CODE = arrayOf("0", "en", "fr", "ja", "ru", "zh", "it")
 
-    static final String SYSTEM_DEFAULT = "0";
+    const val SYSTEM_DEFAULT = "0"
 
     /**
      * TRUE domain check: is this value an entryValues-code (a phase29+
@@ -69,13 +69,14 @@ final class LanguagePreferenceCodec {
      * sentinel)? "0" counts (the shared sentinel); a legacy bare index
      * like "1".."6" does NOT.
      */
-    static boolean isLanguageCodeValue(String value) {
-        if (value == null) return false;
-        if (SYSTEM_DEFAULT.equals(value)) return true;
-        for (int i = 1; i < LEGACY_INDEX_TO_CODE.length; i++) {
-            if (LEGACY_INDEX_TO_CODE[i].equals(value)) return true;
+    @JvmStatic
+    fun isLanguageCodeValue(value: String?): Boolean {
+        if (value == null) return false
+        if (SYSTEM_DEFAULT == value) return true
+        for (i in 1 until LEGACY_INDEX_TO_CODE.size) {
+            if (LEGACY_INDEX_TO_CODE[i] == value) return true
         }
-        return false;
+        return false
     }
 
     /**
@@ -85,17 +86,18 @@ final class LanguagePreferenceCodec {
      * else (corrupt/unknown) degrades to the system default, never
      * throwing — a settings restore must never crash the app.
      */
-    static String toLanguageCode(String stored_value) {
-        if (stored_value == null) return SYSTEM_DEFAULT;
-        if (isLanguageCodeValue(stored_value)) return stored_value;
+    @JvmStatic
+    fun toLanguageCode(storedValue: String?): String {
+        if (storedValue == null) return SYSTEM_DEFAULT
+        if (isLanguageCodeValue(storedValue)) return storedValue
         try {
-            int idx = Integer.parseInt(stored_value);
-            if (idx >= 0 && idx < LEGACY_INDEX_TO_CODE.length) {
-                return LEGACY_INDEX_TO_CODE[idx];
+            val idx = storedValue.toInt()
+            if (idx >= 0 && idx < LEGACY_INDEX_TO_CODE.size) {
+                return LEGACY_INDEX_TO_CODE[idx]
             }
-        } catch (NumberFormatException ignored) {
+        } catch (ignored: NumberFormatException) {
         }
-        return SYSTEM_DEFAULT;
+        return SYSTEM_DEFAULT
     }
 
     /**
@@ -106,11 +108,12 @@ final class LanguagePreferenceCodec {
      * NumberFormatException). Codes map through the frozen table;
      * "0"/unknown degrade to "0" — the safest legacy value.
      */
-    static String toLegacyIndex(String code) {
-        if (code == null) return SYSTEM_DEFAULT;
-        for (int i = 0; i < LEGACY_INDEX_TO_CODE.length; i++) {
-            if (LEGACY_INDEX_TO_CODE[i].equals(code)) return String.valueOf(i);
+    @JvmStatic
+    fun toLegacyIndex(code: String?): String {
+        if (code == null) return SYSTEM_DEFAULT
+        for (i in LEGACY_INDEX_TO_CODE.indices) {
+            if (LEGACY_INDEX_TO_CODE[i] == code) return i.toString()
         }
-        return SYSTEM_DEFAULT;
+        return SYSTEM_DEFAULT
     }
 }

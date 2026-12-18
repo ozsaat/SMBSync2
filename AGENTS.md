@@ -4,8 +4,10 @@ SMBSync2 is an Android SMB file-sync app, Java, inherited from upstream at
 v2.55 and now maintained independently in this fork, modernised in phases.
 Programme 1 is COMPLETE (`phase07-tests`); programme 2
 (`.opencode/plans/v2/MISSION_V2.md`) is COMPLETE (3.3.0/294); programme
-3's phase34 is COMPLETE (3.4.0/295, `phase34g-release`) and phase35
-(Compose floor) is COMPLETE (`phase35-toolchain`). The governing
+3's phase34 is COMPLETE (3.4.0/295, `phase34g-release`), phase35
+(Compose floor) is COMPLETE (`phase35-toolchain`) and phase36
+(Kotlinisation + package structure, first wave) is COMPLETE
+(`phase36-kotlin`). The governing
 plan for programme 3 (frictionless sync-conflict, Kotlinisation +
 package restructure, MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
 `.opencode/plans/v3/MISSION_V3.md`; the v2 plan + RESEARCH_DOSSIER are
@@ -111,12 +113,16 @@ update the AGENTS.md text in the same commit.
   NonNullableMutableLiveDataDetector via the ui-tooling ->
   activity-compose route — K2 analysis API). The FINAL pin set loads
   the registry clean and NO lint IDs are disabled beyond the
-  pre-existing MissingTranslation PLUS exactly THREE third-party
+  pre-existing MissingTranslation PLUS exactly FOUR third-party
   detector IDs that crash ANALYSIS when visiting ANY Kotlin file —
   FrequentlyChangingValue + RememberInComposition (compose-runtime
-  1.9.4) and NullSafeMutableLiveData (the registry id of
+  1.9.4), NullSafeMutableLiveData (the registry id of
   lifecycle-livedata-core 2.9.4's NonNullableMutableLiveDataDetector;
-  in-graph via activity-compose 1.10.1 -> viewmodel-savedstate 2.9.4).
+  in-graph via activity-compose 1.10.1 -> viewmodel-savedstate 2.9.4),
+  and phase36's fourth: AutoboxingStateCreation (compose-runtime 1.9.4,
+  ICCE KaFunctionCall interface mismatch, surfaced once the Kotlin
+  conversion grew the visit set — registry id derived from the crash
+  message itself).
   Derived from the observed crash stacks, not guessed — an interim
   broad guessed list was removed; it minted 38 UnknownIssueId
   warnings (also: the livedata DETECTOR class name is NOT its issue
@@ -156,9 +162,10 @@ update the AGENTS.md text in the same commit.
   screens; revisit at the phase38 decision point. @Preview wrappers
   live in src/debug (ui-tooling-preview is debugImplementation; main
   sources cannot import it or release compilation breaks);
-  verify.sh's format/ktlint/layer nets cover src/debug since phase35;
-  the strings-gate Kotlin R.string scan is still src/main-only (note
-  for future debug-tree code). Device drill witness (emulator-5554,
+  verify.sh's format/ktlint/layer nets cover src/debug since phase35,
+  and the strings-gate R.string scan includes src/debug/java since
+  phase35 too (src/main+src/debug; src/test/androidTest stay OUT by
+  design). Device drill witness (emulator-5554,
   phase35): all 4 states render — Standard bg ~(48,48,48) + M3 dark
   surfaces, Light silver 0xFFC0C0C0 + M3 light surfaces, Black pure
   (0,0,0), Dynamic (pref ON, API 35) shows wallpaper-shifted accent
@@ -227,6 +234,23 @@ update the AGENTS.md text in the same commit.
   fixed, never baselined; conversions follow the oracle-first doctrine
   (MISSION_V2 test posture), one trivial class proves the pipeline per
   wave.
+- **Package structure (phase36, first wave)**: the sync engine cluster
+  lives in `com.sentaroh.smbsync2.sync` (lowercase root — the plan's
+  proposal: SyncThread*, FileLastModifiedTime, ReadSmbFilelist,
+  SyncConflictPolicyResolver). Serialised/Serializable DTOs and their
+  enclosing classes STAY in `com.sentaroh.android.SMBSync2` (FQCN freeze):
+  SyncTaskItem, SyncMessageItem, ScheduleItem, FileLastModifiedTimeEntry,
+  SyncTaskEditor (carries SyncFolderEditValue), ImportOldProfileList
+  (carries ProfileListItem) — svUID-pinned by
+  `SerializableBoundaryInventoryTest` (FQCN + svUID literals; UNCHANGED);
+  ActivityMain stays in the root package (not Serializable — only its
+  commented-out ActivityDataHolder was); SyncHistoryItem, SyncRequestItem
+  and RemoteAuthInfo stay put and are asserted NON-Serializable by the
+  same test. `com.sentaroh.jcifs` stays FROZEN (its JcifsException svUID
+  is pinned too). `.sync.adapters`, `.ui.*`, `.data` are deferred to the
+  MVVM/Compose waves (phase37–39); any future rename needs a read-old
+  shim + oracle. `SyncThreadSyncZip.zipEntryName` is PUBLIC since phase36
+  (widened for the root-package test oracle).
 
 ## Contracts that regenerate (never hand-edit)
 

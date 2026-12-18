@@ -1,4 +1,10 @@
-package com.sentaroh.android.SMBSync2;
+package com.sentaroh.smbsync2.sync;
+
+import com.sentaroh.android.SMBSync2.CommonUtilities;
+import com.sentaroh.android.SMBSync2.Constants;
+import com.sentaroh.android.SMBSync2.R;
+import com.sentaroh.android.SMBSync2.SyncTaskItem;
+import com.sentaroh.android.SMBSync2.SyncTaskUtil;
 
 /*
 The MIT License (MIT)
@@ -26,7 +32,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 import android.os.Build;
 import android.os.SystemClock;
 
-import com.sentaroh.android.SMBSync2.SyncThread.SyncThreadWorkArea;
+import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.jcifs.JcifsException;

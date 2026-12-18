@@ -135,12 +135,25 @@ public class ProfileLineCodecGoldenTest {
     }
 
     @Test
-    public void buildDecodedFieldArray_nullGuardMatchesUpstreamQuirk() {
-        // split() never returns null elements, but the upstream loop
-        // carried a null check (defensive clone of the aar-era code);
-        // the builder preserves it — pinned so nobody "cleans it up"
+    public void buildDecodedFieldArray_missingTailSlotsAreEmpty() {
+        // split() never returns null elements (phase36: the Java
+        // tmp_pl[i] == null branch was redundant and is gone; null
+        // tolerance lives in convertToSpecChar where it is reachable).
+        // Short input still leaves "" in the tail slots.
         String[] out = ProfileLineCodec.buildDecodedFieldArray("x", 2);
         assertEquals("x", out[0]);
         assertEquals("", out[1]);
+    }
+
+    @Test
+    public void buildDecodedFieldArray_trailingTabsMatchJavaSplitSemantics() {
+        // phase36: Java String.split("\t") DROPS trailing empty fields;
+        // the Kotlin rewrite uses Pattern.compile("\t").split(pl) to keep
+        // that exact wire semantics (Kotlin split would retain them and
+        // could shift the capacity-overflow boundary).
+        // capacity 2 with two trailing tabs: Java split yields exactly
+        // 2 fields (no overflow); Kotlin split would yield 4 and AIOOBE.
+        String[] out = ProfileLineCodec.buildDecodedFieldArray("a\tb\t\t", 2);
+        assertArrayEquals(new String[]{"a", "b"}, out);
     }
 }

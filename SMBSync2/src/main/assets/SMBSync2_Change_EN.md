@@ -6,6 +6,7 @@
 - Safety: if a single folder accumulates more than 25 such collisions, the remaining files are skipped instead of duplicated, and the sync result shows how many files were skipped because of name conflicts ("# of name-conflict skips=…" summary row; the completion notification also reports it).
 - Existing tasks keep the previous behaviour ("Overwrite": destination is replaced when the master is newer), including on import of old backups — backups from versions before 3.4.0 and lines with an unrecognised value fall back to that behaviour safely.
 - The "Move" type applies the same policies: a moved file whose destination collides is kept under a numbered name, preserving the existing destination file.
+- Internal maintenance: the synchronization engine was moved into its own package and several small support classes were rewritten in Kotlin. No changes to the synchronization itself.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

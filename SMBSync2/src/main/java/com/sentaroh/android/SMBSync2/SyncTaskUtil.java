@@ -161,6 +161,8 @@ import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PRE
 import static com.sentaroh.android.SMBSync2.GlobalParameters.DEFAULT_NOCOMPRESS_FILE_TYPE;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_SAVED_DATA_V5;
 
+import com.sentaroh.smbsync2.sync.ReadSmbFilelist;
+import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 public class SyncTaskUtil {
 
     //	private CustomContextMenu ccMenu=null;

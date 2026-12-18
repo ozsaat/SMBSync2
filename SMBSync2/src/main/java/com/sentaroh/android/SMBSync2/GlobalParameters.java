@@ -59,7 +59,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.sentaroh.android.SMBSync2.Log.LogUtil;
-import com.sentaroh.android.SMBSync2.SyncConflictPolicyResolver;
+import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 import com.sentaroh.android.Utilities.CommonGlobalParms;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.ThemeColorList;

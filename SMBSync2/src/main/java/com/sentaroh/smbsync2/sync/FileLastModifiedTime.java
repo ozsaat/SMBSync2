@@ -1,4 +1,7 @@
-package com.sentaroh.android.SMBSync2;
+package com.sentaroh.smbsync2.sync;
+
+import com.sentaroh.android.SMBSync2.Constants;
+import com.sentaroh.android.SMBSync2.FileLastModifiedTimeEntry;
 
 /*
 The MIT License (MIT)
@@ -47,8 +50,8 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_LOCAL_FILE_LAST_M
 
 public class FileLastModifiedTime {
 
-//	FileLastModifiedTime(GlobalParameters gp, Context c, AdapterSyncTask pa, CommonUtilities ut, CommonDialog cd) {
-//	};
+//    FileLastModifiedTime(GlobalParameters gp, Context c, AdapterSyncTask pa, CommonUtilities ut, CommonDialog cd) {
+//    };
 
 
 //    final public static boolean isLastModifiedWasUsedX(GlobalParameters gp, AdapterSyncTask profile_adapter) {
@@ -59,7 +62,7 @@ public class FileLastModifiedTime {
 //                String lmp = gp.internalRootDirectory;
 //                if (!syncprof_item.getTargetDirectoryName().equals(""))
 //                    lmp += "/" + syncprof_item.getTargetDirectoryName();
-////				Log.v("","lmp="+lmp);
+////                Log.v("","lmp="+lmp);
 //                if (!lmp.equals("/") && !lmp.equals("")) {
 //                    if (!isSetLastModifiedFunctional(lmp) ||
 //                            syncprof_item.isSyncDetectLastModifiedBySmbsync()) {
@@ -132,7 +135,7 @@ public class FileLastModifiedTime {
                         fp, l_lm, r_lm, timeDifferenceLimit, ignore_dst_time, dstOffset);
             }
         } else {
-//			Log.v("","added fp="+fp);
+//            Log.v("","added fp="+fp);
             result = isAddedListWasDifferent(
                     curr_last_modified_list, new_last_modified_list,
                     fp, l_lm, r_lm, timeDifferenceLimit, ignore_dst_time, dstOffset);
@@ -218,7 +221,7 @@ public class FileLastModifiedTime {
         }
         if (!found) addLastModifiedItem(
                 curr_last_modified_list, new_last_modified_list, fp, l_lm, r_lm);
-//		Log.v("","isAddedListWasDifferent="+result+", added fp="+fp);
+//        Log.v("","isAddedListWasDifferent="+result+", added fp="+fp);
         return result;
     }
 
@@ -226,7 +229,7 @@ public class FileLastModifiedTime {
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
             String fp, long l_lm, long r_lm) {
-//		Thread.dumpStack();
+//        Thread.dumpStack();
         if (new_last_modified_list.size() > 1000)
             mergeLastModifiedList(curr_last_modified_list, new_last_modified_list);
         FileLastModifiedTimeEntry fli = new FileLastModifiedTimeEntry
@@ -266,7 +269,7 @@ public class FileLastModifiedTime {
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
             String target_path, long l_lm, long r_lm) {
-//		long b_time=System.currentTimeMillis();
+//        long b_time=System.currentTimeMillis();
         boolean result = false;
         int idx = Collections.binarySearch(curr_last_modified_list,
                 new FileLastModifiedTimeEntry(target_path, 0, 0, false),
@@ -277,24 +280,24 @@ public class FileLastModifiedTime {
                         return ci.getFilePath().compareToIgnoreCase(ni.getFilePath());
                     }
                 });
-//		long et1=System.currentTimeMillis()-b_time;
+//        long et1=System.currentTimeMillis()-b_time;
         if (idx >= 0) {
-//			Log.v("","lf="+curr_last_modified_list.get(idx).getLocalFileLastModified()+", cur="+l_lm);
+//            Log.v("","lf="+curr_last_modified_list.get(idx).getLocalFileLastModified()+", cur="+l_lm);
             curr_last_modified_list.get(idx).setLocalFileLastModified(l_lm);
             curr_last_modified_list.get(idx).setRemoteFileLastModified(r_lm);
             curr_last_modified_list.get(idx).setReferenced(true);
             result = true;
         } else for (FileLastModifiedTimeEntry fli : new_last_modified_list) {
-//			Log.v("","tu2="+target_path);
+//            Log.v("","tu2="+target_path);
             if (fli.getFilePath().equals(target_path)) {
-//				Log.v("","tu2="+target_path);
+//                Log.v("","tu2="+target_path);
                 fli.setLocalFileLastModified(l_lm);
                 fli.setRemoteFileLastModified(r_lm);
                 result = true;
                 break;
             }
         }
-//		Log.v("","et1="+et1+", et2="+(System.currentTimeMillis()-b_time));
+//        Log.v("","et1="+et1+", et2="+(System.currentTimeMillis()-b_time));
         return result;
 
     }
@@ -313,7 +316,7 @@ public class FileLastModifiedTime {
 //            if (dir.canWrite()) {
 //            }
         } catch (IOException e) {
-//			e.printStackTrace();
+//            e.printStackTrace();
         }
         return result;
     }
@@ -339,7 +342,7 @@ public class FileLastModifiedTime {
             mergeLastModifiedList(curr_last_modified_list, new_last_modified_list);
         }
         try {
-//			long b_time=System.currentTimeMillis();
+//            long b_time=System.currentTimeMillis();
             File lf_tmp = new File(dir + "/lflm/");
             if (!lf_tmp.exists()) lf_tmp.mkdirs();
             String fn = SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1;
@@ -382,7 +385,7 @@ public class FileLastModifiedTime {
                 } else {
                 }
             }
-		    bw.flush();
+            bw.flush();
             bw.close();
             lf_save.delete();
             lf_tmp.renameTo(lf_save);
@@ -424,7 +427,7 @@ public class FileLastModifiedTime {
         new_last_modified_list.clear();
         boolean list_was_corrupted = false;
         try {
-//			long b_time=System.currentTimeMillis();
+//            long b_time=System.currentTimeMillis();
             File lf = new File(dir + "/lflm/" +
                     SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1);
             FileInputStream fis = new FileInputStream(lf);

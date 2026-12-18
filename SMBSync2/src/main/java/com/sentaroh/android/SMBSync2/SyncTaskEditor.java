@@ -115,6 +115,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_FILE_TYPE_VIDEO;
 import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PREFIX_V1;
 import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PREFIX_V2;
 
+import com.sentaroh.smbsync2.sync.SyncThread;
 public class SyncTaskEditor extends Fragment {
     private final static String SUB_APPLICATION_TAG = "SyncTask ";
 

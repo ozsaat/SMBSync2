@@ -1,4 +1,10 @@
-package com.sentaroh.android.SMBSync2;
+package com.sentaroh.smbsync2.sync;
+
+import com.sentaroh.android.SMBSync2.CommonUtilities;
+import com.sentaroh.android.SMBSync2.GlobalParameters;
+import com.sentaroh.android.SMBSync2.R;
+import com.sentaroh.android.SMBSync2.RemoteAuthInfo;
+import com.sentaroh.android.SMBSync2.SyncTaskItem;
 
 /*
 The MIT License (MIT)
@@ -175,7 +181,7 @@ public class ReadSmbFilelist implements Runnable {
                     if (fp.lastIndexOf("/") > 0) {
                         fp = "/" + fp.substring(0, fp.lastIndexOf("/") + 1);
                     } else fp = "/";
-//					Log.v("","name="+fl[i].getPath());
+//                    Log.v("","name="+fl[i].getPath());
                     try {
                         if (!fn.equals("System Volume Information") && fl[i].canRead()) {
                             if (readSubDirCnt) {

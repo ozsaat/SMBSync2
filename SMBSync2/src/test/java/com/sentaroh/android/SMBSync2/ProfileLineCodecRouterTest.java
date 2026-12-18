@@ -23,6 +23,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
@@ -172,5 +173,12 @@ public class ProfileLineCodecRouterTest {
         assertEquals("", ProfileLineCodec.selectInternalProfileFile(0L, 0L));
         // Negative mtimes (pathological metadata) behave as missing.
         assertEquals("", ProfileLineCodec.selectInternalProfileFile(-1L, -1L));
+    }
+
+    @Test
+    public void stripProfilePayload_nullPassesThrough() {
+        // phase36: Java returned the input unchanged for null; the Kotlin
+        // conversion keeps the nullable param so a null line does not NPE.
+        assertNull(ProfileLineCodec.stripProfilePayload(null));
     }
 }
