@@ -59,6 +59,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.sentaroh.android.SMBSync2.Log.LogUtil;
+import com.sentaroh.smbsync2.notification.NotificationHolder;
+import com.sentaroh.smbsync2.data.SettingsRepository;
+import com.sentaroh.smbsync2.data.SharedPreferencesSettingsRepository;
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 import com.sentaroh.android.Utilities.CommonGlobalParms;
 import com.sentaroh.android.Utilities.SafManager;
@@ -158,7 +161,38 @@ public class GlobalParameters extends CommonGlobalParms {
         prefs.edit().putBoolean(canonical_key, value).commit();
     }
 
+    // phase37: SettingsRepository-seam variants of the phase30 read-old
+    // shim (same canonical/legacy semantics; GlobalParameters settings
+    // access runs through the repository).
+    public static boolean readAppStartupPasswordGatePref(Context c, SettingsRepository prefs) {
+        return readAppStartupPasswordGatePref(
+                c.getString(R.string.settings_security_application_password_use_app_startup), prefs);
+    }
+    public static void writeAppStartupPasswordGatePref(Context c, SettingsRepository prefs, boolean value) {
+        writeAppStartupPasswordGatePref(
+                c.getString(R.string.settings_security_application_password_use_app_startup), value, prefs);
+    }
+    public static boolean readAppStartupPasswordGatePref(String canonical_key, SettingsRepository prefs) {
+        if (prefs.contains(canonical_key)) return prefs.getBoolean(canonical_key, false);
+        if (prefs.contains(APP_STARTUP_PASSWORD_PREF_KEY_LEGACY_IT_TYPO)) {
+            boolean legacy_value = prefs.getBoolean(APP_STARTUP_PASSWORD_PREF_KEY_LEGACY_IT_TYPO, false);
+            prefs.putBoolean(canonical_key, legacy_value);
+            return legacy_value;
+        }
+        return false;
+    }
+    public static void writeAppStartupPasswordGatePref(String canonical_key, boolean value, SettingsRepository prefs) {
+        prefs.putBoolean(canonical_key, value);
+    }
+
     public ArrayBlockingQueue<SyncRequestItem> syncRequestQueue = new ArrayBlockingQueue<SyncRequestItem>(1000);
+
+    // phase37 GP surgery: widget/adapter/listener fields peeled into an
+    // Activity-owned holder (MainUiHolder) and notification/window-state
+    // fields into a Notification-owned holder (NotificationHolder).
+    public MainUiHolder ui = new MainUiHolder();
+    public NotificationHolder notif = new NotificationHolder();
+    public com.sentaroh.smbsync2.data.SettingsRepository settingsRepository = null;
 
     public ThreadCtrl syncThreadConfirm = new ThreadCtrl();
     public ThreadCtrl syncThreadCtrl = new ThreadCtrl();
@@ -254,110 +288,47 @@ public class GlobalParameters extends CommonGlobalParms {
 
     public ArrayList<String> forceUsbUuidList =new ArrayList<String>();
 
-    public Handler uiHandler = null;
 
-    public NotificationManager notificationManager = null;
-    public boolean notificationEnabled = true;
-    public int notificationSmallIcon = R.drawable.ic_48_smbsync_wait;
-    public Notification notification = null;
-    public Builder notificationBuilder = null;
-    public BigTextStyle notificationBigTextStyle = null;
-    public Intent notificationIntent = null;
-    public PendingIntent notificationPendingIntent = null;
-    public String notificationLastShowedMessage = null, notificationLastShowedTitle = "";
-    public long notificationLastShowedWhen = 0;
-    public String notificationAppName = "";
     //	public boolean notiifcationEnabled=false;
-    public long notificationNextShowedTime = 0;
 //    public Bitmap notificationLargeIcon = null;
 
     public ArrayList<SyncMessageItem> syncMessageList = null; //new ArrayList<SyncMessageItem>();
-    public boolean freezeMessageViewScroll = false;
-    public AdapterSyncMessage syncMessageListAdapter = null;
-    public ListView syncMessageListView = null;
-    public boolean messageListViewMoveToBottomRequired =false;
 
     public ArrayList<SyncHistoryItem> syncHistoryList = null;
-    public AdapterSyncHistory syncHistoryAdapter = null;
-    public ListView syncHistoryListView = null;
 
     public ArrayList<ScheduleItem> syncScheduleList = null;
-    public AdapterScheduleList syncScheduleAdapter = null;
-    public ListView syncScheduleListView = null;
-    public TextView syncScheduleMessage =null;
 
     public ArrayList<SyncTaskItem> syncTaskList = null;
-    public AdapterSyncTask syncTaskAdapter = null;
-    public ListView syncTaskListView = null;
-    public TextView syncTaskEmptyMessage=null;
-
-    public TextView scheduleInfoView = null;
-    public String scheduleInfoText = "";
-    public TextView scheduleErrorView = null;
-    public String scheduleErrorText = "";
-
-    public boolean dialogWindowShowed = false;
-    public String progressSpinSyncprofText = "", progressSpinMsgText = "";
-
-    public boolean confirmDialogShowed = false;
-    public String confirmDialogFilePathPairA = "";
-    public long confirmDialogFileLengthPairA = 0L, confirmDialogFileLastModPairA = 0L;
-    public String confirmDialogFilePathPairB = "";
-    public long confirmDialogFileLengthPairB = 0L, confirmDialogFileLastModPairB = 0L;
-    public String confirmDialogMethod = "";
-    public String confirmDialogMessage = "";
-
-    public LinearLayout confirmView = null;
-    public LinearLayout confirmOverrideView = null;
-    public LinearLayout confirmConflictView = null;
-    public TextView confirmMsg = null;
-    public Button confirmCancel = null;
-    public OnClickListener confirmCancelListener = null;
-    public Button confirmYes = null;
-    public OnClickListener confirmYesListener = null;
-    public Button confirmNo = null;
-    public OnClickListener confirmNoListener = null;
-    public Button confirmYesAll = null;
-    public OnClickListener confirmYesAllListener = null;
-    public Button confirmNoAll = null;
-    public OnClickListener confirmNoAllListener = null;
-
-    public TextView confirmDialogConflictFilePathA=null;
-    public TextView confirmDialogConflictFileLengthA=null;
-    public TextView confirmDialogConflictFileLastModA=null;
-    public TextView confirmDialogConflictFilePathB=null;
-    public TextView confirmDialogConflictFileLengthB=null;
-    public TextView confirmDialogConflictFileLastModB=null;
-
-    public Button confirmDialogConflictButtonSelectA=null;
-    public OnClickListener confirmDialogConflictButtonSelectAListener = null;
-    public Button confirmDialogConflictButtonSelectB=null;
-    public OnClickListener confirmDialogConflictButtonSelectBListener = null;
-    public Button confirmDialogConflictButtonSyncIgnoreFile=null;
-    public OnClickListener confirmDialogConflictButtonSyncIgnoreFileListener = null;
-    public Button confirmDialogConflictButtonCancelSyncTask=null;
-    public OnClickListener confirmDialogConflictButtonCancelSyncTaskListener = null;
 
 
-    public LinearLayout progressBarView = null;
-    public TextView progressBarMsg = null;
-    public ProgressBar progressBarPb = null;
-    public Button progressBarCancel = null;
-    public OnClickListener progressBarCancelListener = null;
-    public Button progressBarImmed = null;
-    public OnClickListener progressBarImmedListener = null;
 
-    public LinearLayout progressSpinView = null;
-    public TextView progressSpinSyncprof = null;
-    public TextView progressSpinMsg = null;
-    public Button progressSpinCancel = null;
-    public OnClickListener progressSpinCancelListener = null;
+
+
+
+
+
+
 
     public SafManager safMgr = null;
 
     private static Logger slf4jLog = LoggerFactory.getLogger(GlobalParameters.class);
 
     public GlobalParameters() {
+    }
+
+    /**
+     * phase37: settings access runs through the SettingsRepository
+     * seam. Lazily creates the SharedPreferences-backed implementation
+     * for call paths that run before initGlobalParamter (tests, early
+     * static helpers). Keys stay byte-identical with the pre-phase37
+     * surface (S2 frozen keys).
+     */
+    private SettingsRepository settingsRepositoryFor(Context c) {
+        if (settingsRepository == null) {
+            settingsRepository = new SharedPreferencesSettingsRepository(
+                    PreferenceManager.getDefaultSharedPreferences(c));
+        }
+        return settingsRepository;
     }
 
 //    @SuppressLint("Wakelock")
@@ -367,7 +338,7 @@ public class GlobalParameters extends CommonGlobalParms {
 //        super.onCreate();
 ////		Log.v("","onCreate dir="+getFilesDir().toString());
 //        c = this.getApplicationContext();
-//        uiHandler = new Handler();
+//        ui.uiHandler = new Handler();
 //        debuggable = isDebuggable();
 //
 //        mDimWakeLock = ((PowerManager) c.getSystemService(Context.POWER_SERVICE))
@@ -391,7 +362,8 @@ public class GlobalParameters extends CommonGlobalParms {
 
     synchronized public void initGlobalParamter(Context c) {
 //		Log.v("","onCreate dir="+getFilesDir().toString());
-        uiHandler = new Handler();
+        settingsRepositoryFor(c);
+        ui.uiHandler = new Handler();
         debuggable = isDebuggable(c);
 
         mDimWakeLock = ((PowerManager) c.getSystemService(Context.POWER_SERVICE))
@@ -495,58 +467,51 @@ public class GlobalParameters extends CommonGlobalParms {
 
     public void initSettingsParms(Context c) {
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        SettingsRepository prefs = settingsRepositoryFor(c);
 
         if (prefs.getString(c.getString(R.string.settings_mgt_dir), "-1").equals("-1")) {
-            Editor pe = prefs.edit();
-
             sampleProfileCreateRequired = true;
 
-            pe.putString(c.getString(R.string.settings_mgt_dir), getManagementDirectory(c));
+            prefs.putString(c.getString(R.string.settings_mgt_dir), getManagementDirectory(c));
 
-            pe.putBoolean(c.getString(R.string.settings_exit_clean), true);
+            prefs.putBoolean(c.getString(R.string.settings_exit_clean), true);
 
-            pe.putString(c.getString(R.string.settings_smb_lm_compatibility), "3");
-            pe.putBoolean(c.getString(R.string.settings_smb_use_extended_security), true);
-            pe.putString(c.getString(R.string.settings_smb_client_response_timeout), "30000");
-            pe.putBoolean(c.getString(R.string.settings_smb_disable_plain_text_passwords),false);
-
-///*For debug*/pe.putString(c.getString(R.string.settings_log_level), "1").commit();
-///*For debug*/pe.putBoolean(c.getString(R.string.settings_log_option), true).commit();
-
-            pe.commit();
+            prefs.putString(c.getString(R.string.settings_smb_lm_compatibility), "3");
+            prefs.putBoolean(c.getString(R.string.settings_smb_use_extended_security), true);
+            prefs.putString(c.getString(R.string.settings_smb_client_response_timeout), "30000");
+            prefs.putBoolean(c.getString(R.string.settings_smb_disable_plain_text_passwords),false);
         }
 
         if (!prefs.contains(c.getString(R.string.settings_screen_theme)))
-            prefs.edit().putString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD).commit();
+            prefs.putString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_STANDARD);
 
         // phase33a: dynamic color seeds OFF (the M3 palette replaces
         // nothing until the user opts in — AppUsedTheme/ThemeColorList
         // stay the render truth by default).
         if (!prefs.contains(c.getString(R.string.settings_use_dynamic_color)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_use_dynamic_color), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_use_dynamic_color), false);
 
         if (!prefs.contains(c.getString(R.string.settings_screen_theme_language)))
-            prefs.edit().putString(c.getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM).commit();
+            prefs.putString(c.getString(R.string.settings_screen_theme_language), SMBSYNC2_SCREEN_THEME_LANGUAGE_SYSTEM);
 
         if (!prefs.contains(c.getString(R.string.settings_dim_screen_on_while_sync)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_dim_screen_on_while_sync), true).commit();
+            prefs.putBoolean(c.getString(R.string.settings_dim_screen_on_while_sync), true);
         if (!prefs.contains(c.getString(R.string.settings_device_orientation_landscape_tablet)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_device_orientation_landscape_tablet), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_device_orientation_landscape_tablet), false);
         if (!prefs.contains(c.getString(R.string.settings_notification_message_when_sync_ended)))
-            prefs.edit().putString(c.getString(R.string.settings_notification_message_when_sync_ended),
-                    SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ALWAYS).commit();
+            prefs.putString(c.getString(R.string.settings_notification_message_when_sync_ended),
+                    SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ALWAYS);
         if (!prefs.contains(c.getString(R.string.settings_playback_ringtone_volume)))
-            prefs.edit().putInt(c.getString(R.string.settings_playback_ringtone_volume), 100).commit();
+            prefs.putInt(c.getString(R.string.settings_playback_ringtone_volume), 100);
 
         if (!prefs.contains(c.getString(R.string.settings_sync_history_log)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_sync_history_log), true).commit();
+            prefs.putBoolean(c.getString(R.string.settings_sync_history_log), true);
 
         if (!prefs.contains(GRANT_COARSE_LOCATION_REQUIRED_KEY))
-            prefs.edit().putBoolean(GRANT_COARSE_LOCATION_REQUIRED_KEY, true).commit();
+            prefs.putBoolean(GRANT_COARSE_LOCATION_REQUIRED_KEY, true);
 
         if (!prefs.contains(c.getString(R.string.settings_security_application_password)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_security_application_password), false);
 
         // phase30: seed-migration through the read-old shim — a pre-
         // phase30 IT install's legacy-keyed value is copied into the
@@ -555,28 +520,28 @@ public class GlobalParameters extends CommonGlobalParms {
         if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_app_startup)))
             readAppStartupPasswordGatePref(c, prefs);
         if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_app_startup)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password_use_app_startup), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_security_application_password_use_app_startup), false);
 
         if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_edit_task)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password_use_edit_task), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_security_application_password_use_edit_task), false);
 
         if (!prefs.contains(c.getString(R.string.settings_security_application_password_use_export_task)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_security_application_password_use_export_task), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_security_application_password_use_export_task), false);
 
         if (!prefs.contains(c.getString(R.string.settings_security_init_smb_account_password)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_security_init_smb_account_password), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_security_init_smb_account_password), false);
 
         if (!prefs.contains(c.getString(R.string.settings_wifi_lock)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_wifi_lock), true).commit();
+            prefs.putBoolean(c.getString(R.string.settings_wifi_lock), true);
 
         if (!prefs.contains(c.getString(R.string.settings_display_font_scale_factor)))
-            prefs.edit().putString(c.getString(R.string.settings_display_font_scale_factor), FONT_SCALE_FACTOR_NORMAL).commit();
+            prefs.putString(c.getString(R.string.settings_display_font_scale_factor), FONT_SCALE_FACTOR_NORMAL);
 
         if (!prefs.contains(c.getString(R.string.settings_enable_usb_uuid_list)))
-            prefs.edit().putBoolean(c.getString(R.string.settings_enable_usb_uuid_list), false).commit();
+            prefs.putBoolean(c.getString(R.string.settings_enable_usb_uuid_list), false);
 
         if (!prefs.contains(c.getString(R.string.settings_screen_theme_week_number)))
-            prefs.edit().putString(c.getString(R.string.settings_screen_theme_week_number), WEEK_NUMBER_CALCULATE_METHOD_DEFAULT).commit();
+            prefs.putString(c.getString(R.string.settings_screen_theme_week_number), WEEK_NUMBER_CALCULATE_METHOD_DEFAULT);
     }
 
     public String settingWeekNumberCaculateMethod =WEEK_NUMBER_CALCULATE_METHOD_DEFAULT;
@@ -611,21 +576,21 @@ public class GlobalParameters extends CommonGlobalParms {
     }
 
     public void setSettingOptionLogEnabled(Context c, boolean enabled) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        prefs.edit().putBoolean(c.getString(R.string.settings_log_option), enabled).commit();
+        SettingsRepository prefs = settingsRepositoryFor(c);
+        prefs.putBoolean(c.getString(R.string.settings_log_option), enabled);
         if (settingDebugLevel == 0 && enabled) {
-            prefs.edit().putString(c.getString(R.string.settings_log_level), "1").commit();
+            prefs.putString(c.getString(R.string.settings_log_level), "1");
         }
     }
 
     public void setSettingGrantCoarseLocationRequired(Context c, boolean enabled) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        prefs.edit().putBoolean(GRANT_COARSE_LOCATION_REQUIRED_KEY, enabled).commit();
+        SettingsRepository prefs = settingsRepositoryFor(c);
+        prefs.putBoolean(GRANT_COARSE_LOCATION_REQUIRED_KEY, enabled);
         settingGrantLocationRequired =enabled;
     }
 
     public void loadSettingsParms(Context c) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        SettingsRepository prefs = settingsRepositoryFor(c);
 
         settingDebugLevel = Integer.parseInt(prefs.getString(c.getString(R.string.settings_log_level), "0"));
         slf4jLog.setAppendTime(false);
@@ -648,9 +613,7 @@ public class GlobalParameters extends CommonGlobalParms {
         settingWifiLockRequired = prefs.getBoolean(c.getString(R.string.settings_wifi_lock), true);
 
         if (prefs.getString(c.getString(R.string.settings_no_compress_file_type), "").equals("")) {
-            Editor ed = prefs.edit();
-            ed.putString(c.getString(R.string.settings_no_compress_file_type), DEFAULT_NOCOMPRESS_FILE_TYPE);
-            ed.commit();
+            prefs.putString(c.getString(R.string.settings_no_compress_file_type), DEFAULT_NOCOMPRESS_FILE_TYPE);
         }
         settingNoCompressFileType = prefs.getString(c.getString(R.string.settings_no_compress_file_type), DEFAULT_NOCOMPRESS_FILE_TYPE);
 
@@ -671,9 +634,9 @@ public class GlobalParameters extends CommonGlobalParms {
         if (prefs.contains("settings_use_light_theme")) {
             boolean themeIsLight = prefs.getBoolean("settings_use_light_theme", false);
             if (themeIsLight) {
-                prefs.edit().remove("settings_use_light_theme").commit();
+                prefs.remove("settings_use_light_theme");
                 settingScreenTheme=SMBSYNC2_SCREEN_THEME_LIGHT;
-                prefs.edit().putString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_LIGHT).commit();
+                prefs.putString(c.getString(R.string.settings_screen_theme), SMBSYNC2_SCREEN_THEME_LIGHT);
             }
         }
         if (settingScreenTheme.equals(SMBSYNC2_SCREEN_THEME_LIGHT)) applicationTheme = R.style.MainLight;
@@ -737,8 +700,8 @@ public class GlobalParameters extends CommonGlobalParms {
         for(String item:forceUsbUuidList) {
             out+=item+";";
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        prefs.edit().putString(FORCE_USB_UUID_LIST_KEY, out).commit();
+        SettingsRepository prefs = settingsRepositoryFor(c);
+        prefs.putString(FORCE_USB_UUID_LIST_KEY, out);
     }
 
 
@@ -966,9 +929,9 @@ public class GlobalParameters extends CommonGlobalParms {
     }
 
     public void setScheduleEnabled(Context c, boolean enabled) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        SettingsRepository prefs = settingsRepositoryFor(c);
         settingScheduleSyncEnabled=enabled;
-        prefs.edit().putBoolean(SCHEDULER_ENABLED_KEY, enabled).commit();
+        prefs.putBoolean(SCHEDULER_ENABLED_KEY, enabled);
     }
 
     public static final String FONT_SCALE_FACTOR_SMALL="0";

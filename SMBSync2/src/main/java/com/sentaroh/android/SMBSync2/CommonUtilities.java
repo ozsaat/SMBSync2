@@ -471,7 +471,7 @@ public final class CommonUtilities {
         if (ui_thread) {
             putMsgListArray(mli);
         } else {
-            mGp.uiHandler.post(new Runnable() {
+            mGp.ui.uiHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     putMsgListArray(mli);
@@ -486,11 +486,12 @@ public final class CommonUtilities {
                 for (int i = 0; i < 200; i++) mGp.syncMessageList.remove(0);
             }
             mGp.syncMessageList.add(mli);
-            if (mGp.syncMessageListAdapter != null) {
-                mGp.syncMessageListAdapter.notifyDataSetChanged();
-                if (!mGp.freezeMessageViewScroll) {
-                    mGp.syncMessageListView.setSelection(mGp.syncMessageList.size()-1);
-                    mGp.messageListViewMoveToBottomRequired =true;
+            if (mGp.ui.messageListChangedCallback != null) mGp.ui.messageListChangedCallback.run();
+            if (mGp.ui.syncMessageListAdapter != null) {
+                mGp.ui.syncMessageListAdapter.notifyDataSetChanged();
+                if (!mGp.ui.freezeMessageViewScroll) {
+                    mGp.ui.syncMessageListView.setSelection(mGp.syncMessageList.size()-1);
+                    mGp.ui.messageListViewMoveToBottomRequired =true;
                 }
             }
         }

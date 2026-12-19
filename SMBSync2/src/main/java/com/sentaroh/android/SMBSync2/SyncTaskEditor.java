@@ -4961,7 +4961,7 @@ public class SyncTaskEditor extends Fragment {
         final Button btn_cancel = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
         btn_cancel.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 if (btn_ok.isEnabled()) {
                     NotifyEvent ntfy = new NotifyEvent(mContext);
                     ntfy.setListener(new NotifyEventListener() {
@@ -5002,24 +5002,24 @@ public class SyncTaskEditor extends Fragment {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
                         if (type.equals("EDIT")) {
-                            mGp.syncTaskAdapter.remove(pfli);
-                            mGp.syncTaskAdapter.add(new_stli);
-                            mGp.syncTaskAdapter.sort();
-                            mGp.syncTaskAdapter.notifyDataSetChanged();
+                            mGp.ui.syncTaskAdapter.remove(pfli);
+                            mGp.ui.syncTaskAdapter.add(new_stli);
+                            mGp.ui.syncTaskAdapter.sort();
+                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                         } else if (type.equals("COPY")) {
-                            mGp.syncTaskAdapter.setAllItemChecked(false);
+                            mGp.ui.syncTaskAdapter.setAllItemChecked(false);
                             new_stli.setChecked(true);
-                            new_stli.setSyncTaskPosition(mGp.syncTaskAdapter.getCount());
-                            mGp.syncTaskAdapter.add(new_stli);
-                            mGp.syncTaskAdapter.sort();
-                            mGp.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.syncTaskListView.setSelection(mGp.syncTaskAdapter.getCount() - 1);
+                            new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
+                            mGp.ui.syncTaskAdapter.add(new_stli);
+                            mGp.ui.syncTaskAdapter.sort();
+                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                            mGp.ui.syncTaskListView.setSelection(mGp.ui.syncTaskAdapter.getCount() - 1);
                         } else if (type.equals("ADD")) {
-                            new_stli.setSyncTaskPosition(mGp.syncTaskAdapter.getCount());
-                            mGp.syncTaskAdapter.add(new_stli);
-                            mGp.syncTaskAdapter.sort();
-                            mGp.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.syncTaskListView.setSelection(mGp.syncTaskAdapter.getCount() - 1);
+                            new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
+                            mGp.ui.syncTaskAdapter.add(new_stli);
+                            mGp.ui.syncTaskAdapter.sort();
+                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                            mGp.ui.syncTaskListView.setSelection(mGp.ui.syncTaskAdapter.getCount() - 1);
                         }
                         if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
                         SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);

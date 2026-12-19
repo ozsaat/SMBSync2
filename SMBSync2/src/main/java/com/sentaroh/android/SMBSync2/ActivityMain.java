@@ -58,6 +58,8 @@ import androidx.core.content.FileProvider;
 import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+import com.sentaroh.smbsync2.ui.main.MainViewModel;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -145,6 +147,7 @@ public class ActivityMain extends AppCompatActivity {
     private AppCompatActivity mActivity = null;
 
     private GlobalParameters mGp = null;
+    private MainViewModel mMainViewModel = null;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -186,6 +189,7 @@ public class ActivityMain extends AppCompatActivity {
         super.onRestoreInstanceState(in);
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered.");
         mCurrentTab = in.getString("currentTab");
+        if (mMainViewModel != null) mMainViewModel.selectTab(mCurrentTab);
         if (mGp.activityIsFinished) mRestoreType = RESTART_BY_KILLED;
         else mRestoreType = RESTART_BY_DESTROYED;
     }
@@ -209,6 +213,17 @@ public class ActivityMain extends AppCompatActivity {
         // resid-change re-apply (see Smbsync2Application docblock).
         Smbsync2Application.applyDynamicColorIfEnabled(this);
         mGp.themeColorList = CommonUtilities.getThemeColorList(mActivity);
+        mMainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        mGp.ui.messageListChangedCallback = new Runnable() {
+            @Override
+            public void run() {
+                if (mMainViewModel != null) {
+                    synchronized (mGp.syncMessageList) {
+                        mMainViewModel.publishMessages(mGp.syncMessageList);
+                    }
+                }
+            }
+        };
 //        getWindow().setNavigationBarColor(mGp.themeColorList.window_background_color_content);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main_screen);
@@ -225,22 +240,22 @@ public class ActivityMain extends AppCompatActivity {
         ccMenu = new CustomContextMenu(getResources(), getSupportFragmentManager());
         mCommonDlg = new CommonDialog(mActivity, getSupportFragmentManager());
         mTaskUtil = new SyncTaskUtil(mUtil, mActivity, mCommonDlg, ccMenu, mGp, getSupportFragmentManager());
-        mGp.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mGp.syncMessageList, mGp);
+        mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mGp.syncMessageList, mGp);
 
         mGp.syncScheduleList = ScheduleUtil.loadScheduleData(mActivity, mGp);
 
         if (mGp.syncTaskList == null) {
             mSyncTaskListCreateRequired=true;
             mGp.syncTaskList=new ArrayList<SyncTaskItem>();
-            mGp.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
+            mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
         } else {
             mSyncTaskListCreateRequired=false;
-            mGp.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
+            mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
         }
 
         if (mGp.syncHistoryList == null) mGp.syncHistoryList = mUtil.loadHistoryList();
 
-        mGp.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, mGp.syncHistoryList);
+        mGp.ui.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, mGp.syncHistoryList);
 
         mTabNameTask=getString(R.string.msgs_tab_name_prof);
         mTabNameSchedule=getString(R.string.msgs_tab_name_schedule);
@@ -248,6 +263,7 @@ public class ActivityMain extends AppCompatActivity {
         // phase30 (item 3): the Messages TAB is gone (merged into
         // History); its title string still feeds the help texts.
         mCurrentTab = mTabNameTask;
+        if (mMainViewModel != null) mMainViewModel.selectTab(mCurrentTab);
 
         createTabView();
         initAdapterAndView();
@@ -306,8 +322,8 @@ public class ActivityMain extends AppCompatActivity {
             mGp.safMgr.loadSafFile();
             setActivityForeground(true);
             ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
-            mGp.progressSpinSyncprof.setText(mGp.progressSpinSyncprofText);
-            mGp.progressSpinMsg.setText(mGp.progressSpinMsgText);
+            mGp.ui.progressSpinSyncprof.setText(mGp.ui.progressSpinSyncprofText);
+            mGp.ui.progressSpinMsg.setText(mGp.ui.progressSpinMsgText);
         } else {
             if (mStartStatus==START_STATUS_STARTING) {
                 mStartStatus=START_STATUS_INITIALYZING;
@@ -370,7 +386,7 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void processOnResumeForStart() {
-        mGp.syncTaskListView.setVisibility(ListView.INVISIBLE);
+        mGp.ui.syncTaskListView.setVisibility(ListView.INVISIBLE);
         final Dialog pd= CommonDialog.showProgressSpinIndicator(mActivity);
         pd.show();
         Thread th = new Thread() {
@@ -409,16 +425,16 @@ public class ActivityMain extends AppCompatActivity {
                                         app_pswd_ntfy.setListener(new NotifyEventListener() {
                                             @Override
                                             public void positiveResponse(Context c, Object[] o) {
-                                                mGp.syncTaskListView.setVisibility(ListView.VISIBLE);
-                                                if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                                                else mGp.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                                                mGp.ui.syncTaskListView.setVisibility(ListView.VISIBLE);
+                                                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
+                                                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
                                                 if (mGp.syncThreadActive) {
                                                     // phase30 (item 3): the Messages TAB
                                                     // merged into History — a running sync
                                                     // now focuses the merged tab.
                                                     mMainTabLayout.setCurrentTabByName(mTabNameHistory);
                                                 } else {
-                                                    mGp.messageListViewMoveToBottomRequired=true;
+                                                    mGp.ui.messageListViewMoveToBottomRequired=true;
                                                 }
                                                 pd.dismiss();
                                             }
@@ -513,7 +529,7 @@ public class ActivityMain extends AppCompatActivity {
         setScheduleViewLongClickListener();
         setScheduleContextButtonNormalMode();
 
-        mGp.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
         setScheduleTabMessage();
 
@@ -582,6 +598,7 @@ public class ActivityMain extends AppCompatActivity {
         }
         mGp.appPasswordAuthValidated=false;
         mGp.activityIsFinished = isFinishing();
+        mGp.ui.clearActivityReferences();
         closeService();
         LogUtil.flushLog(mContext, mGp);
 
@@ -888,33 +905,33 @@ public class ActivityMain extends AppCompatActivity {
         setContentView(R.layout.main_screen);
         mActionBar = getSupportActionBar();
 
-        mGp.syncHistoryListView.setAdapter(null);
+        mGp.ui.syncHistoryListView.setAdapter(null);
 
-        mGp.syncTaskListView.setAdapter(null);
-        ArrayList<SyncTaskItem> pfl = mGp.syncTaskAdapter.getArrayList();
+        mGp.ui.syncTaskListView.setAdapter(null);
+        ArrayList<SyncTaskItem> pfl = mGp.ui.syncTaskAdapter.getArrayList();
 
-        mGp.syncMessageListView.setAdapter(null);
+        mGp.ui.syncMessageListView.setAdapter(null);
 
         ArrayList<SyncMessageItem> mfl=new ArrayList<SyncMessageItem>();
-        if (mGp.syncMessageListAdapter !=null) mfl=mGp.syncMessageListAdapter.getMessageList();
+        if (mGp.ui.syncMessageListAdapter !=null) mfl=mGp.ui.syncMessageListAdapter.getMessageList();
 
-        boolean sync_schedule_adapter_select_mode=mGp.syncScheduleAdapter.isSelectMode();
+        boolean sync_schedule_adapter_select_mode=mGp.ui.syncScheduleAdapter.isSelectMode();
 
         createTabView();
 
-        mGp.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, pfl, mGp);
-        mGp.syncTaskAdapter.setShowCheckBox(vsa.prof_adapter_show_cb);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
-        if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-        else mGp.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+        mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, pfl, mGp);
+        mGp.ui.syncTaskAdapter.setShowCheckBox(vsa.prof_adapter_show_cb);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
+        else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
 
-        mGp.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mfl, mGp);
+        mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mfl, mGp);
 
-        mGp.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, vsa.sync_hist_list);
-        mGp.syncHistoryAdapter.setShowCheckBox(vsa.sync_adapter_show_cb);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, vsa.sync_hist_list);
+        mGp.ui.syncHistoryAdapter.setShowCheckBox(vsa.sync_adapter_show_cb);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
 
-        mGp.syncScheduleAdapter.setSelectMode(sync_schedule_adapter_select_mode);
+        mGp.ui.syncScheduleAdapter.setSelectMode(sync_schedule_adapter_select_mode);
 
         initAdapterAndView();
 
@@ -930,16 +947,16 @@ public class ActivityMain extends AppCompatActivity {
         setHistoryViewItemClickListener();
         setHistoryViewLongClickListener();
 
-        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
         setScheduleViewItemClickListener();
         setScheduleViewLongClickListener();
 
         if (mCurrentTab.equals(mTabNameTask)) {
-            if (mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
-            if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
+            if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
             else setSyncTaskContextButtonNormalMode();
         } else if (mCurrentTab.equals(mTabNameHistory)) {
-            if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
             else setSyncTaskContextButtonNormalMode();
         }
 
@@ -961,41 +978,41 @@ public class ActivityMain extends AppCompatActivity {
         vsa.current_tab_pos = mMainTabLayout.getSelectedTabPosition();
         vsa.current_pager_pos = mMainViewPager.getCurrentItem();
 
-        vsa.prof_list_view_pos_x = mGp.syncTaskListView.getFirstVisiblePosition();
-        if (mGp.syncTaskListView.getChildAt(0) != null)
-            vsa.prof_list_view_pos_y = mGp.syncTaskListView.getChildAt(0).getTop();
-        vsa.prof_adapter_show_cb = mGp.syncTaskAdapter.isShowCheckBox();
-        vsa.msg_list_view_pos_x = mGp.syncMessageListView.getFirstVisiblePosition();
-        if (mGp.syncMessageListView.getChildAt(0) != null)
-            vsa.msg_list_view_pos_y = mGp.syncMessageListView.getChildAt(0).getTop();
-        vsa.sync_list_view_pos_x = mGp.syncHistoryListView.getFirstVisiblePosition();
-        if (mGp.syncHistoryListView.getChildAt(0) != null)
-            vsa.sync_list_view_pos_y = mGp.syncHistoryListView.getChildAt(0).getTop();
-        vsa.sync_adapter_show_cb = mGp.syncHistoryAdapter.isShowCheckBox();
+        vsa.prof_list_view_pos_x = mGp.ui.syncTaskListView.getFirstVisiblePosition();
+        if (mGp.ui.syncTaskListView.getChildAt(0) != null)
+            vsa.prof_list_view_pos_y = mGp.ui.syncTaskListView.getChildAt(0).getTop();
+        vsa.prof_adapter_show_cb = mGp.ui.syncTaskAdapter.isShowCheckBox();
+        vsa.msg_list_view_pos_x = mGp.ui.syncMessageListView.getFirstVisiblePosition();
+        if (mGp.ui.syncMessageListView.getChildAt(0) != null)
+            vsa.msg_list_view_pos_y = mGp.ui.syncMessageListView.getChildAt(0).getTop();
+        vsa.sync_list_view_pos_x = mGp.ui.syncHistoryListView.getFirstVisiblePosition();
+        if (mGp.ui.syncHistoryListView.getChildAt(0) != null)
+            vsa.sync_list_view_pos_y = mGp.ui.syncHistoryListView.getChildAt(0).getTop();
+        vsa.sync_adapter_show_cb = mGp.ui.syncHistoryAdapter.isShowCheckBox();
 
-        vsa.prog_prof = mGp.progressSpinSyncprof.getText().toString();
-        vsa.prog_msg = mGp.progressSpinMsg.getText().toString();
-        vsa.progress_bar_progress = mGp.progressBarPb.getProgress();
-        vsa.progress_bar_max = mGp.progressBarPb.getMax();
+        vsa.prog_prof = mGp.ui.progressSpinSyncprof.getText().toString();
+        vsa.prog_msg = mGp.ui.progressSpinMsg.getText().toString();
+        vsa.progress_bar_progress = mGp.ui.progressBarPb.getProgress();
+        vsa.progress_bar_max = mGp.ui.progressBarPb.getMax();
 
-        vsa.prog_bar_view_visibility = mGp.progressBarView.getVisibility();
-        vsa.confirm_view_visibility = mGp.confirmView.getVisibility();
-        vsa.prog_spin_view_visibility = mGp.progressSpinView.getVisibility();
+        vsa.prog_bar_view_visibility = mGp.ui.progressBarView.getVisibility();
+        vsa.confirm_view_visibility = mGp.ui.confirmView.getVisibility();
+        vsa.prog_spin_view_visibility = mGp.ui.progressSpinView.getVisibility();
 
-        saveButtonStatus(mGp.confirmCancel, vsa.confirm_cancel);
-        saveButtonStatus(mGp.confirmYes, vsa.confirm_yes);
-        saveButtonStatus(mGp.confirmYesAll, vsa.confirm_yes_all);
-        saveButtonStatus(mGp.confirmNo, vsa.confirm_no);
-        saveButtonStatus(mGp.confirmNoAll, vsa.confirm_no_all);
-        saveButtonStatus(mGp.progressBarCancel, vsa.prog_bar_cancel);
-        saveButtonStatus(mGp.progressSpinCancel, vsa.prog_spin_cancel);
-        saveButtonStatus(mGp.progressBarImmed, vsa.prog_bar_immed);
+        saveButtonStatus(mGp.ui.confirmCancel, vsa.confirm_cancel);
+        saveButtonStatus(mGp.ui.confirmYes, vsa.confirm_yes);
+        saveButtonStatus(mGp.ui.confirmYesAll, vsa.confirm_yes_all);
+        saveButtonStatus(mGp.ui.confirmNo, vsa.confirm_no);
+        saveButtonStatus(mGp.ui.confirmNoAll, vsa.confirm_no_all);
+        saveButtonStatus(mGp.ui.progressBarCancel, vsa.prog_bar_cancel);
+        saveButtonStatus(mGp.ui.progressSpinCancel, vsa.prog_spin_cancel);
+        saveButtonStatus(mGp.ui.progressBarImmed, vsa.prog_bar_immed);
 
-        vsa.confirm_msg = mGp.confirmMsg.getText().toString();
+        vsa.confirm_msg = mGp.ui.confirmMsg.getText().toString();
 
-        vsa.progress_bar_msg = mGp.progressBarMsg.getText().toString();
+        vsa.progress_bar_msg = mGp.ui.progressBarMsg.getText().toString();
 
-        vsa.sync_hist_list = mGp.syncHistoryAdapter.getSyncHistoryList();
+        vsa.sync_hist_list = mGp.ui.syncHistoryAdapter.getSyncHistoryList();
 
         return vsa;
     }
@@ -1006,64 +1023,64 @@ public class ActivityMain extends AppCompatActivity {
         mMainViewPager.setCurrentItem(vsa.current_pager_pos);
         mWhileRestoreViewProcess=false;
 
-        mGp.syncTaskListView.setSelectionFromTop(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
-        mGp.syncMessageListView.setSelectionFromTop(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
-        mGp.syncHistoryListView.setSelectionFromTop(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
+        mGp.ui.syncTaskListView.setSelectionFromTop(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
+        mGp.ui.syncMessageListView.setSelectionFromTop(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
+        mGp.ui.syncHistoryListView.setSelectionFromTop(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
 
-        mGp.confirmMsg.setText(vsa.confirm_msg);
+        mGp.ui.confirmMsg.setText(vsa.confirm_msg);
 
-        restoreButtonStatus(mGp.confirmCancel, vsa.confirm_cancel, mGp.confirmCancelListener);
-        restoreButtonStatus(mGp.confirmYes, vsa.confirm_yes, mGp.confirmYesListener);
-        restoreButtonStatus(mGp.confirmYesAll, vsa.confirm_yes_all, mGp.confirmYesAllListener);
-        restoreButtonStatus(mGp.confirmNo, vsa.confirm_no, mGp.confirmNoListener);
-        restoreButtonStatus(mGp.confirmNoAll, vsa.confirm_no_all, mGp.confirmNoAllListener);
-        restoreButtonStatus(mGp.progressBarCancel, vsa.prog_bar_cancel, mGp.progressBarCancelListener);
-        restoreButtonStatus(mGp.progressSpinCancel, vsa.prog_spin_cancel, mGp.progressSpinCancelListener);
-        restoreButtonStatus(mGp.progressBarImmed, vsa.prog_bar_immed, mGp.progressBarImmedListener);
+        restoreButtonStatus(mGp.ui.confirmCancel, vsa.confirm_cancel, mGp.ui.confirmCancelListener);
+        restoreButtonStatus(mGp.ui.confirmYes, vsa.confirm_yes, mGp.ui.confirmYesListener);
+        restoreButtonStatus(mGp.ui.confirmYesAll, vsa.confirm_yes_all, mGp.ui.confirmYesAllListener);
+        restoreButtonStatus(mGp.ui.confirmNo, vsa.confirm_no, mGp.ui.confirmNoListener);
+        restoreButtonStatus(mGp.ui.confirmNoAll, vsa.confirm_no_all, mGp.ui.confirmNoAllListener);
+        restoreButtonStatus(mGp.ui.progressBarCancel, vsa.prog_bar_cancel, mGp.ui.progressBarCancelListener);
+        restoreButtonStatus(mGp.ui.progressSpinCancel, vsa.prog_spin_cancel, mGp.ui.progressSpinCancelListener);
+        restoreButtonStatus(mGp.ui.progressBarImmed, vsa.prog_bar_immed, mGp.ui.progressBarImmedListener);
 
-        mGp.progressBarMsg.setText(vsa.progress_bar_msg);
-        mGp.progressBarPb.setMax(vsa.progress_bar_max);
-        mGp.progressBarPb.setProgress(vsa.progress_bar_progress);
+        mGp.ui.progressBarMsg.setText(vsa.progress_bar_msg);
+        mGp.ui.progressBarPb.setMax(vsa.progress_bar_max);
+        mGp.ui.progressBarPb.setProgress(vsa.progress_bar_progress);
 
-        mGp.progressSpinSyncprof.setText(vsa.prog_prof);
-        mGp.progressSpinMsg.setText(vsa.prog_msg);
-        mGp.scheduleInfoView.setText(mGp.scheduleInfoText);
-        mGp.scheduleErrorView.setText(mGp.scheduleErrorText);
-        if (mGp.scheduleErrorText.equals("")) mGp.scheduleErrorView.setVisibility(TextView.GONE);
-        else mGp.scheduleErrorView.setVisibility(TextView.VISIBLE);
+        mGp.ui.progressSpinSyncprof.setText(vsa.prog_prof);
+        mGp.ui.progressSpinMsg.setText(vsa.prog_msg);
+        mGp.ui.scheduleInfoView.setText(mGp.ui.scheduleInfoText);
+        mGp.ui.scheduleErrorView.setText(mGp.ui.scheduleErrorText);
+        if (mGp.ui.scheduleErrorText.equals("")) mGp.ui.scheduleErrorView.setVisibility(TextView.GONE);
+        else mGp.ui.scheduleErrorView.setVisibility(TextView.VISIBLE);
 
         if (vsa.prog_bar_view_visibility != LinearLayout.GONE) {
-            mGp.progressBarView.bringToFront();
-//            mGp.progressBarView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-            mGp.progressBarView.setVisibility(LinearLayout.VISIBLE);
-        } else mGp.progressBarView.setVisibility(LinearLayout.GONE);
+            mGp.ui.progressBarView.bringToFront();
+//            mGp.ui.progressBarView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+            mGp.ui.progressBarView.setVisibility(LinearLayout.VISIBLE);
+        } else mGp.ui.progressBarView.setVisibility(LinearLayout.GONE);
 
         if (vsa.prog_spin_view_visibility != LinearLayout.GONE) {
-            mGp.progressSpinView.bringToFront();
-//            mGp.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-            mGp.progressSpinView.setVisibility(LinearLayout.VISIBLE);
-        } else mGp.progressSpinView.setVisibility(LinearLayout.GONE);
+            mGp.ui.progressSpinView.bringToFront();
+//            mGp.ui.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+            mGp.ui.progressSpinView.setVisibility(LinearLayout.VISIBLE);
+        } else mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
 
         if (vsa.confirm_view_visibility != LinearLayout.GONE) {
-//            mGp.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-            mGp.confirmView.setVisibility(LinearLayout.VISIBLE);
-            mGp.confirmView.bringToFront();
+//            mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+            mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
+            mGp.ui.confirmView.bringToFront();
         } else {
-            mGp.confirmView.setVisibility(LinearLayout.GONE);
+            mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
         }
 
     }
 
     private void initAdapterAndView() {
-        mGp.syncMessageListView.setAdapter(mGp.syncMessageListAdapter);
-        mGp.syncMessageListView.setDrawingCacheEnabled(true);
-        mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
+        mGp.ui.syncMessageListView.setAdapter(mGp.ui.syncMessageListAdapter);
+        mGp.ui.syncMessageListView.setDrawingCacheEnabled(true);
+        mGp.ui.syncMessageListView.setSelection(mGp.ui.syncMessageListAdapter.getCount() - 1);
 
-        mGp.syncTaskListView.setAdapter(mGp.syncTaskAdapter);
-        mGp.syncTaskListView.setDrawingCacheEnabled(true);
+        mGp.ui.syncTaskListView.setAdapter(mGp.ui.syncTaskAdapter);
+        mGp.ui.syncTaskListView.setDrawingCacheEnabled(true);
 
-        mGp.syncHistoryListView.setAdapter(mGp.syncHistoryAdapter);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryListView.setAdapter(mGp.ui.syncHistoryAdapter);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
     }
 
     private LinearLayout mSyncTaskView;
@@ -1084,104 +1101,104 @@ public class ActivityMain extends AppCompatActivity {
         mScheduleView = (LinearLayout) vi.inflate(R.layout.main_schedule, null);
         mHistoryView = (LinearLayout) vi.inflate(R.layout.main_history, null);
 
-        mGp.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
-        mGp.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        mGp.syncTaskListView = (ListView) mSyncTaskView.findViewById(R.id.main_sync_task_view_list);
-        mGp.syncTaskEmptyMessage=(TextView)mSyncTaskView.findViewById(R.id.main_sync_task_view_empty_message);
-        mGp.syncTaskEmptyMessage.setTextColor(mGp.themeColorList.text_color_warning);
-        mGp.syncScheduleListView = (ListView) mScheduleView.findViewById(R.id.main_schedule_list_view);
-        mGp.syncHistoryListView = (ListView) mHistoryView.findViewById(R.id.main_history_list_view);
+        mGp.ui.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
+        mGp.ui.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        mGp.ui.syncTaskListView = (ListView) mSyncTaskView.findViewById(R.id.main_sync_task_view_list);
+        mGp.ui.syncTaskEmptyMessage=(TextView)mSyncTaskView.findViewById(R.id.main_sync_task_view_empty_message);
+        mGp.ui.syncTaskEmptyMessage.setTextColor(mGp.themeColorList.text_color_warning);
+        mGp.ui.syncScheduleListView = (ListView) mScheduleView.findViewById(R.id.main_schedule_list_view);
+        mGp.ui.syncHistoryListView = (ListView) mHistoryView.findViewById(R.id.main_history_list_view);
 
-        mGp.syncScheduleAdapter = new AdapterScheduleList(mActivity, R.layout.schedule_sync_list_item, mGp.syncScheduleList);
-        mGp.syncScheduleListView.setAdapter(mGp.syncScheduleAdapter);
-        mGp.syncScheduleMessage =(TextView)mScheduleView.findViewById(R.id.main_schedule_list_message);
-        mGp.syncScheduleMessage.setTextColor(mGp.themeColorList.text_color_warning);
+        mGp.ui.syncScheduleAdapter = new AdapterScheduleList(mActivity, R.layout.schedule_sync_list_item, mGp.syncScheduleList);
+        mGp.ui.syncScheduleListView.setAdapter(mGp.ui.syncScheduleAdapter);
+        mGp.ui.syncScheduleMessage =(TextView)mScheduleView.findViewById(R.id.main_schedule_list_message);
+        mGp.ui.syncScheduleMessage.setTextColor(mGp.themeColorList.text_color_warning);
         setScheduleTabMessage();
 
-        mGp.scheduleInfoView = (TextView) findViewById(R.id.main_schedule_view_info);
-//        mGp.scheduleInfoView.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.scheduleInfoView.setOnLongClickListener(new View.OnLongClickListener() {
+        mGp.ui.scheduleInfoView = (TextView) findViewById(R.id.main_schedule_view_info);
+//        mGp.ui.scheduleInfoView.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.scheduleInfoView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View v) {
-                CommonDialog.showPopupMessageAsUpAnchorView(mActivity, mGp.scheduleInfoView, mGp.scheduleInfoView.getText().toString(), 2,
+                CommonDialog.showPopupMessageAsUpAnchorView(mActivity, mGp.ui.scheduleInfoView, mGp.ui.scheduleInfoView.getText().toString(), 2,
                         -(int)CommonDialog.toPixel(mContext.getResources(), 50));
                 return true;
             }
         });
-        mGp.scheduleErrorView = (TextView) findViewById(R.id.main_schedule_view_error);
-        mGp.scheduleErrorView.setText(mGp.scheduleErrorText);
-        mGp.scheduleErrorView.setTextColor(mGp.themeColorList.text_color_warning);
-        if (mGp.scheduleErrorText.equals("")) mGp.scheduleErrorView.setVisibility(TextView.GONE);
-        else mGp.scheduleErrorView.setVisibility(TextView.VISIBLE);
+        mGp.ui.scheduleErrorView = (TextView) findViewById(R.id.main_schedule_view_error);
+        mGp.ui.scheduleErrorView.setText(mGp.ui.scheduleErrorText);
+        mGp.ui.scheduleErrorView.setTextColor(mGp.themeColorList.text_color_warning);
+        if (mGp.ui.scheduleErrorText.equals("")) mGp.ui.scheduleErrorView.setVisibility(TextView.GONE);
+        else mGp.ui.scheduleErrorView.setVisibility(TextView.VISIBLE);
 
 
-        mGp.confirmView = (LinearLayout) findViewById(R.id.main_dialog_confirm_view);
-//        mGp.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-        mGp.confirmView.setVisibility(LinearLayout.GONE);
-        mGp.confirmOverrideView=(LinearLayout) findViewById(R.id.main_dialog_confirm_override_view);
-        mGp.confirmConflictView=(LinearLayout) findViewById(R.id.main_dialog_confirm_conflict_view);
-        mGp.confirmMsg = (TextView) findViewById(R.id.main_dialog_confirm_msg);
-//        mGp.confirmMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.confirmCancel = (Button) findViewById(R.id.main_dialog_confirm_sync_cancel);
-        setButtonColor(mGp.confirmCancel);
+        mGp.ui.confirmView = (LinearLayout) findViewById(R.id.main_dialog_confirm_view);
+//        mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+        mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+        mGp.ui.confirmOverrideView=(LinearLayout) findViewById(R.id.main_dialog_confirm_override_view);
+        mGp.ui.confirmConflictView=(LinearLayout) findViewById(R.id.main_dialog_confirm_conflict_view);
+        mGp.ui.confirmMsg = (TextView) findViewById(R.id.main_dialog_confirm_msg);
+//        mGp.ui.confirmMsg.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.confirmCancel = (Button) findViewById(R.id.main_dialog_confirm_sync_cancel);
+        setButtonColor(mGp.ui.confirmCancel);
 //        if (mGp.themeColorList.theme_is_light)
-//            mGp.confirmCancel.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.confirmYes = (Button) findViewById(R.id.copy_delete_confirm_yes);
-        setButtonColor(mGp.confirmYes);
-//        mGp.confirmYes.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.confirmNo = (Button) findViewById(R.id.copy_delete_confirm_no);
-        setButtonColor(mGp.confirmNo);
-//        mGp.confirmNo.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.confirmYesAll = (Button) findViewById(R.id.copy_delete_confirm_yesall);
-        setButtonColor(mGp.confirmYesAll);
-//        mGp.confirmYesAll.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.confirmNoAll = (Button) findViewById(R.id.copy_delete_confirm_noall);
-        setButtonColor(mGp.confirmNoAll);
-//        mGp.confirmNoAll.setTextColor(mGp.themeColorList.text_color_primary);
+//            mGp.ui.confirmCancel.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.confirmYes = (Button) findViewById(R.id.copy_delete_confirm_yes);
+        setButtonColor(mGp.ui.confirmYes);
+//        mGp.ui.confirmYes.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.confirmNo = (Button) findViewById(R.id.copy_delete_confirm_no);
+        setButtonColor(mGp.ui.confirmNo);
+//        mGp.ui.confirmNo.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.confirmYesAll = (Button) findViewById(R.id.copy_delete_confirm_yesall);
+        setButtonColor(mGp.ui.confirmYesAll);
+//        mGp.ui.confirmYesAll.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.confirmNoAll = (Button) findViewById(R.id.copy_delete_confirm_noall);
+        setButtonColor(mGp.ui.confirmNoAll);
+//        mGp.ui.confirmNoAll.setTextColor(mGp.themeColorList.text_color_primary);
 
-        mGp.confirmDialogConflictFilePathA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_path);
-        mGp.confirmDialogConflictFileLengthA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_length);
-        mGp.confirmDialogConflictFileLastModA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_last_mod);
-        mGp.confirmDialogConflictFilePathB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_path);
-        mGp.confirmDialogConflictFileLengthB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_length);
-        mGp.confirmDialogConflictFileLastModB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_last_mod);
-        mGp.confirmDialogConflictButtonSelectA=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_a_btn);
-        setButtonColor(mGp.confirmDialogConflictButtonSelectA);
-        mGp.confirmDialogConflictButtonSelectB=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_b_btn);
-        setButtonColor(mGp.confirmDialogConflictButtonSelectB);
-        mGp.confirmDialogConflictButtonSyncIgnoreFile=(Button) findViewById(R.id.main_dialog_confirm_conflict_ignore_file_btn);
-        setButtonColor(mGp.confirmDialogConflictButtonSyncIgnoreFile);
-        mGp.confirmDialogConflictButtonCancelSyncTask=(Button) findViewById(R.id.main_dialog_confirm_conflict_cancel_sync_task_btn);
-        setButtonColor(mGp.confirmDialogConflictButtonCancelSyncTask);
+        mGp.ui.confirmDialogConflictFilePathA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_path);
+        mGp.ui.confirmDialogConflictFileLengthA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_length);
+        mGp.ui.confirmDialogConflictFileLastModA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_last_mod);
+        mGp.ui.confirmDialogConflictFilePathB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_path);
+        mGp.ui.confirmDialogConflictFileLengthB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_length);
+        mGp.ui.confirmDialogConflictFileLastModB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_last_mod);
+        mGp.ui.confirmDialogConflictButtonSelectA=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_a_btn);
+        setButtonColor(mGp.ui.confirmDialogConflictButtonSelectA);
+        mGp.ui.confirmDialogConflictButtonSelectB=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_b_btn);
+        setButtonColor(mGp.ui.confirmDialogConflictButtonSelectB);
+        mGp.ui.confirmDialogConflictButtonSyncIgnoreFile=(Button) findViewById(R.id.main_dialog_confirm_conflict_ignore_file_btn);
+        setButtonColor(mGp.ui.confirmDialogConflictButtonSyncIgnoreFile);
+        mGp.ui.confirmDialogConflictButtonCancelSyncTask=(Button) findViewById(R.id.main_dialog_confirm_conflict_cancel_sync_task_btn);
+        setButtonColor(mGp.ui.confirmDialogConflictButtonCancelSyncTask);
 
-        mGp.progressBarView = (LinearLayout) findViewById(R.id.main_dialog_progress_bar_view);
-//        mGp.progressBarView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-        mGp.progressBarView.setVisibility(LinearLayout.GONE);
-        mGp.progressBarMsg = (TextView) findViewById(R.id.main_dialog_progress_bar_msg);
-//        mGp.progressBarMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.progressBarPb = (ProgressBar) findViewById(R.id.main_dialog_progress_bar_progress);
+        mGp.ui.progressBarView = (LinearLayout) findViewById(R.id.main_dialog_progress_bar_view);
+//        mGp.ui.progressBarView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+        mGp.ui.progressBarView.setVisibility(LinearLayout.GONE);
+        mGp.ui.progressBarMsg = (TextView) findViewById(R.id.main_dialog_progress_bar_msg);
+//        mGp.ui.progressBarMsg.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.progressBarPb = (ProgressBar) findViewById(R.id.main_dialog_progress_bar_progress);
 
-        mGp.progressBarCancel = (Button) findViewById(R.id.main_dialog_progress_bar_btn_cancel);
-        setButtonColor(mGp.progressBarCancel);
+        mGp.ui.progressBarCancel = (Button) findViewById(R.id.main_dialog_progress_bar_btn_cancel);
+        setButtonColor(mGp.ui.progressBarCancel);
 //        if (mGp.themeColorList.theme_is_light)
-//            mGp.progressBarCancel.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.progressBarImmed = (Button) findViewById(R.id.main_dialog_progress_bar_btn_immediate);
-        setButtonColor(mGp.progressBarImmed);
+//            mGp.ui.progressBarCancel.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.progressBarImmed = (Button) findViewById(R.id.main_dialog_progress_bar_btn_immediate);
+        setButtonColor(mGp.ui.progressBarImmed);
 //        if (mGp.themeColorList.theme_is_light)
-//            mGp.progressBarImmed.setTextColor(mGp.themeColorList.text_color_primary);
+//            mGp.ui.progressBarImmed.setTextColor(mGp.themeColorList.text_color_primary);
 
 
-        mGp.progressSpinView = (LinearLayout) findViewById(R.id.main_dialog_progress_spin_view);
-//        mGp.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-        mGp.progressSpinView.setVisibility(LinearLayout.GONE);
-        mGp.progressSpinSyncprof = (TextView) findViewById(R.id.main_dialog_progress_spin_syncprof);
-//        mGp.progressSpinSyncprof.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.progressSpinMsg = (TextView) findViewById(R.id.main_dialog_progress_spin_syncmsg);
-//        mGp.progressSpinMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.progressSpinCancel = (Button) findViewById(R.id.main_dialog_progress_spin_btn_cancel);
-        setButtonColor(mGp.progressSpinCancel);
+        mGp.ui.progressSpinView = (LinearLayout) findViewById(R.id.main_dialog_progress_spin_view);
+//        mGp.ui.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+        mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
+        mGp.ui.progressSpinSyncprof = (TextView) findViewById(R.id.main_dialog_progress_spin_syncprof);
+//        mGp.ui.progressSpinSyncprof.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.progressSpinMsg = (TextView) findViewById(R.id.main_dialog_progress_spin_syncmsg);
+//        mGp.ui.progressSpinMsg.setTextColor(mGp.themeColorList.text_color_primary);
+        mGp.ui.progressSpinCancel = (Button) findViewById(R.id.main_dialog_progress_spin_btn_cancel);
+        setButtonColor(mGp.ui.progressSpinCancel);
 //        if (mGp.themeColorList.theme_is_light)
-//            mGp.progressSpinCancel.setTextColor(mGp.themeColorList.text_color_primary);
+//            mGp.ui.progressSpinCancel.setTextColor(mGp.themeColorList.text_color_primary);
 
         createContextView();
 
@@ -1233,31 +1250,32 @@ public class ActivityMain extends AppCompatActivity {
                 mMainViewPager.setCurrentItem(mMainTabLayout.getSelectedTabPosition());
 
                 if (!mWhileRestoreViewProcess) {
-                    if (mGp.syncTaskAdapter.isShowCheckBox()) {
-                        mGp.syncTaskAdapter.setShowCheckBox(false);
-                        mGp.syncTaskAdapter.setAllItemChecked(false);
-                        mGp.syncTaskAdapter.notifyDataSetChanged();
+                    if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
+                        mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+                        mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+                        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                         setSyncTaskContextButtonNormalMode();
                     }
 
-                    if (mGp.syncScheduleAdapter.isSelectMode()) {
-                        mGp.syncScheduleAdapter.setSelectMode(false);
-                        mGp.syncScheduleAdapter.unselectAll();
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
+                    if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                        mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                        mGp.ui.syncScheduleAdapter.unselectAll();
+                        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                         setScheduleContextButtonNormalMode();
                     }
 
-                    if (mGp.syncHistoryAdapter.isShowCheckBox()) {
-                        mGp.syncHistoryAdapter.setShowCheckBox(false);
-                        mGp.syncHistoryAdapter.setAllItemChecked(false);
-                        mGp.syncHistoryAdapter.notifyDataSetChanged();
+                    if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
+                        mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                        mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                         exitHistoryCab();
                     } else {
-                        mGp.syncHistoryAdapter.notifyDataSetChanged();
+                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                     }
                 }
 
                 mCurrentTab = tabId;
+                if (mMainViewModel != null) mMainViewModel.selectTab(tabId);
                 refreshOptionMenu();
             }
 
@@ -1294,7 +1312,7 @@ public class ActivityMain extends AppCompatActivity {
                         @Override
                         public boolean onLongClick(View v) {
                             if (v.getId()== R.id.menu_top_sync) {
-                                if (mGp.syncTaskAdapter.isShowCheckBox())  {
+                                if (mGp.ui.syncTaskAdapter.isShowCheckBox())  {
                                     CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_main_sync_selected_profiles_toast), 2);
                                 } else {
                                     CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_main_sync_auto_profiles_toast), 2);
@@ -1333,7 +1351,7 @@ public class ActivityMain extends AppCompatActivity {
                         @Override
                         public boolean onLongClick(View v) {
                             if (v.getId()== R.id.menu_top_exec_schedule) {
-                                if (mGp.syncScheduleAdapter.isSelectMode())  {
+                                if (mGp.ui.syncScheduleAdapter.isSelectMode())  {
                                     CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_execute_selected_schedule), 2);
                                 } else {
                                     CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_execute_all_enabled_schedule), 2);
@@ -1411,7 +1429,7 @@ public class ActivityMain extends AppCompatActivity {
                 menu.findItem(R.id.menu_top_sync).setVisible(false);
                 for(SyncTaskItem sti:mGp.syncTaskList) {
                     if ((sti.isSyncTaskAuto() && !sti.isSyncTestMode()) ||
-                            mGp.syncTaskAdapter.isShowCheckBox()) {
+                            mGp.ui.syncTaskAdapter.isShowCheckBox()) {
                         if (!sti.isSyncTaskError()) {//check for invalid sync task with error in master/target name, etc...
                             menu.findItem(R.id.menu_top_sync).setVisible(true);
                             break;
@@ -1429,7 +1447,7 @@ public class ActivityMain extends AppCompatActivity {
                 menu.findItem(R.id.menu_top_scheduler).setVisible(true);
                 menu.findItem(R.id.menu_top_exec_schedule).setVisible(false);
                 for(ScheduleItem si:mGp.syncScheduleList) {
-                    if (si.scheduleEnabled || mGp.syncScheduleAdapter.isSelectMode()) {
+                    if (si.scheduleEnabled || mGp.ui.syncScheduleAdapter.isSelectMode()) {
                         if (ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, si, true, false).equals("")) {//check for invalid schedule (name, sync list)
                             menu.findItem(R.id.menu_top_exec_schedule).setVisible(true);
                             break;
@@ -1449,7 +1467,7 @@ public class ActivityMain extends AppCompatActivity {
                 v.setOnLongClickListener(new View.OnLongClickListener() {
                     @Override
                     public boolean onLongClick(View v) {
-                        if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.syncTaskAdapter) > 0)  {
+                        if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter) > 0)  {
                             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_selected_profiles_toast));
                         } else {
                             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_auto_profiles_toast));
@@ -1514,8 +1532,8 @@ public class ActivityMain extends AppCompatActivity {
                 return true;
             case R.id.menu_top_sync:
                 if (isUiEnabled()) {
-                    if (mGp.syncTaskAdapter.isShowCheckBox()) {
-                        if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.syncTaskAdapter) > 0) {
+                    if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
+                        if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter) > 0) {
                             syncSelectedSyncTask();
                         } else {
                             //no sync task is selected
@@ -1525,14 +1543,14 @@ public class ActivityMain extends AppCompatActivity {
                     } else {
                         syncAutoSyncTask();
                     }
-                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
+                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     setSyncTaskContextButtonNormalMode();
                 }
                 return true;
             case R.id.menu_top_exec_schedule:
                 if (isUiEnabled()) {
-                    if (mGp.syncScheduleAdapter.isSelectMode()) {
-                        if (mGp.syncScheduleAdapter.getSelectedItemCount() > 0) {
+                    if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                        if (mGp.ui.syncScheduleAdapter.getSelectedItemCount() > 0) {
                             executeSelectedSchedule();
                         } else {
                             //no schedule is selected
@@ -1542,7 +1560,7 @@ public class ActivityMain extends AppCompatActivity {
                     } else {
                         executeAllEnabledSchedule();
                     }
-                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
+                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     setScheduleContextButtonNormalMode();
                 }
                 return true;
@@ -1815,23 +1833,23 @@ public class ActivityMain extends AppCompatActivity {
     private void houseKeepThreadOpenDialog() {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         setUiDisabled();
-        mGp.progressSpinView.setVisibility(LinearLayout.VISIBLE);
-//        mGp.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-        mGp.progressSpinView.bringToFront();
-        mGp.progressSpinSyncprof.setVisibility(TextView.GONE);
-        mGp.progressSpinMsg.setText(getString(R.string.msgs_progress_spin_dlg_housekeep_running));
-        mGp.progressSpinCancel.setText(getString(R.string.msgs_progress_spin_dlg_housekeep_cancel));
-        mGp.progressSpinCancel.setEnabled(true);
+        mGp.ui.progressSpinView.setVisibility(LinearLayout.VISIBLE);
+//        mGp.ui.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+        mGp.ui.progressSpinView.bringToFront();
+        mGp.ui.progressSpinSyncprof.setVisibility(TextView.GONE);
+        mGp.ui.progressSpinMsg.setText(getString(R.string.msgs_progress_spin_dlg_housekeep_running));
+        mGp.ui.progressSpinCancel.setText(getString(R.string.msgs_progress_spin_dlg_housekeep_cancel));
+        mGp.ui.progressSpinCancel.setEnabled(true);
         // CANCELボタンの指定
-        mGp.progressSpinCancelListener = new OnClickListener() {
+        mGp.ui.progressSpinCancelListener = new OnClickListener() {
             public void onClick(View v) {
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
                         mTcHousekeep.setDisabled();
-//                        mGp.progressSpinCancel.setText(getString(R.string.msgs_progress_dlg_canceling));
-                        mGp.progressSpinCancel.setEnabled(false);
+//                        mGp.ui.progressSpinCancel.setText(getString(R.string.msgs_progress_dlg_canceling));
+                        mGp.ui.progressSpinCancel.setEnabled(false);
                     }
 
                     @Override
@@ -1843,7 +1861,7 @@ public class ActivityMain extends AppCompatActivity {
                         "", ntfy);
             }
         };
-        mGp.progressSpinCancel.setOnClickListener(mGp.progressSpinCancelListener);
+        mGp.ui.progressSpinCancel.setOnClickListener(mGp.ui.progressSpinCancelListener);
 
         LogUtil.flushLog(mContext, mGp);
     }
@@ -1852,14 +1870,14 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " ended");
         LogUtil.flushLog(mContext, mGp);
 
-        mGp.progressBarCancelListener = null;
-        mGp.progressBarImmedListener = null;
-        mGp.progressSpinCancelListener = null;
-        mGp.progressBarCancel.setOnClickListener(null);
-        mGp.progressSpinCancel.setOnClickListener(null);
-        mGp.progressBarImmed.setOnClickListener(null);
+        mGp.ui.progressBarCancelListener = null;
+        mGp.ui.progressBarImmedListener = null;
+        mGp.ui.progressSpinCancelListener = null;
+        mGp.ui.progressBarCancel.setOnClickListener(null);
+        mGp.ui.progressSpinCancel.setOnClickListener(null);
+        mGp.ui.progressBarImmed.setOnClickListener(null);
 
-        mGp.progressSpinView.setVisibility(LinearLayout.GONE);
+        mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
 
         setUiEnabled();
     }
@@ -2053,7 +2071,7 @@ public class ActivityMain extends AppCompatActivity {
                                 msg_txt = mContext.getString(R.string.msgs_maintenance_last_mod_list_cancel_msg);
                             mUtil.addLogMsg("I", msg_txt);
                             mUtil.showCommonDialog(false, "W", msg_txt, "", null);
-                            mGp.uiHandler.post(new Runnable() {
+                            mGp.ui.uiHandler.post(new Runnable() {
                                 @Override
                                 public void run() {
                                     houseKeepThreadCloseDialog();
@@ -2091,29 +2109,29 @@ public class ActivityMain extends AppCompatActivity {
         mActionBar.setHomeButtonEnabled(false);
         mActionBar.setTitle(R.string.app_name);
 
-        mGp.syncTaskAdapter.setShowCheckBox(false);
-        mGp.syncTaskAdapter.setAllItemChecked(false);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+        mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         setSyncTaskContextButtonNormalMode();
 
-        mGp.syncHistoryAdapter.setShowCheckBox(false);
-        mGp.syncHistoryAdapter.setAllItemChecked(false);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+        mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
         exitHistoryCab();
     }
 
     private void processHomeButtonPress() {
         if (mCurrentTab.equals(mTabNameTask)) {
-            if (mGp.syncTaskAdapter.isShowCheckBox()) {
-                mGp.syncTaskAdapter.setShowCheckBox(false);
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
+                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
 
                 setSyncTaskContextButtonNormalMode();
             }
         } else if (mCurrentTab.equals(mTabNameHistory)) {
-            if (mGp.syncHistoryAdapter.isShowCheckBox()) {
-                mGp.syncHistoryAdapter.setShowCheckBox(false);
-                mGp.syncHistoryAdapter.notifyDataSetChanged();
+            if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 setHistoryItemUnselectAll();
 
                 exitHistoryCab();
@@ -2148,19 +2166,19 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                else mGp.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
+                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
                 reloadSettingParms();
                 ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
                 ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
                 setSyncTaskContextButtonNormalMode();
-                mGp.syncTaskAdapter.setShowCheckBox(false);
+                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
 
                 ArrayList<ScheduleItem>sl=ScheduleUtil.loadScheduleData(mActivity, mGp);
                 mGp.syncScheduleList.clear();
                 mGp.syncScheduleList.addAll(sl);
 
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 setScheduleTabMessage();
             }
 
@@ -2408,23 +2426,23 @@ public class ActivityMain extends AppCompatActivity {
 
     private void terminateApplication() {
         if (mMainTabLayout.getSelectedTabName().equals(mTabNameTask)) {//
-            if (mGp.syncTaskAdapter.isShowCheckBox()) {
-                mGp.syncTaskAdapter.setShowCheckBox(false);
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
+                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 setSyncTaskContextButtonNormalMode();
                 return;
             }
         } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameSchedule)) {
-            if (mGp.syncScheduleAdapter.isSelectMode()) {
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+            if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 setScheduleContextButtonNormalMode();
                 return;
             }
         } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameHistory)) {
-            if (mGp.syncHistoryAdapter.isShowCheckBox()) {
-                mGp.syncHistoryAdapter.setShowCheckBox(false);
-                mGp.syncHistoryAdapter.notifyDataSetChanged();
+            if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 setHistoryItemUnselectAll();
                 exitHistoryCab();
                 return;
@@ -2843,12 +2861,13 @@ public class ActivityMain extends AppCompatActivity {
             mGp.syncMessageList.clear();
             mGp.syncMessageList.addAll(msg_list);
         }
-        if (mGp.syncMessageListAdapter != null) mGp.syncMessageListAdapter.notifyDataSetChanged();
+        if (mGp.ui.syncMessageListAdapter != null) mGp.ui.syncMessageListAdapter.notifyDataSetChanged();
+        if (mGp.ui.messageListChangedCallback != null) mGp.ui.messageListChangedCallback.run();
 
         ArrayList<SyncHistoryItem> hist_list = mUtil.loadHistoryList();
         mGp.syncHistoryList.clear();
         mGp.syncHistoryList.addAll(hist_list);
-        if (mGp.syncHistoryAdapter != null) mGp.syncHistoryAdapter.notifyDataSetChanged();
+        if (mGp.ui.syncHistoryAdapter != null) mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -2915,7 +2934,7 @@ public class ActivityMain extends AppCompatActivity {
         } else if (requestCode == 0) {
             mUtil.addDebugMsg(1, "I", "Return from Settings.");
             reloadSettingParms();
-            if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
             else setSyncTaskContextButtonNormalMode();
         } else if (requestCode == (ACTIVITY_REQUEST_CODE_SDCARD_STORAGE_ACCESS + 1)) {
             mUtil.addDebugMsg(1, "I", "Return from Storage Picker. id=" + requestCode);
@@ -2948,7 +2967,7 @@ public class ActivityMain extends AppCompatActivity {
                                 mUtil.showCommonDialog(false, "W", "SDCARD UUID registration failed, please reselect SDCARD", saf_msg, null);
                                 mUtil.addLogMsg("E", "SDCARD UUID registration failed, please reselect SDCARD\n", saf_msg);
                             }
-                            mGp.syncTaskAdapter.notifyDataSetChanged();
+                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                             if (mSafSelectActivityNotify != null)
                                 mSafSelectActivityNotify.notifyToListener(true, new Object[]{data.getData()});
                         } else {
@@ -3004,7 +3023,7 @@ public class ActivityMain extends AppCompatActivity {
                                     mUtil.showCommonDialog(false, "W", "USB Media UUID registration failed, please reselect USB Media", saf_msg, null);
                                     mUtil.addLogMsg("E", "USB Media UUID registration failed, please reselect USB Media\n", saf_msg);
                                 }
-                                mGp.syncTaskAdapter.notifyDataSetChanged();
+                                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                                 if (mSafSelectActivityNotify != null) mSafSelectActivityNotify.notifyToListener(true, new Object[]{data.getData()});
                             }
                         } else {
@@ -3222,18 +3241,18 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setHistoryViewItemClickListener() {
-        mGp.syncHistoryListView.setEnabled(true);
-        mGp.syncHistoryListView
+        mGp.ui.syncHistoryListView.setEnabled(true);
+        mGp.ui.syncHistoryListView
                 .setOnItemClickListener(new AdapterView.OnItemClickListener() {
                     @Override
                     public void onItemClick(AdapterView<?> parent, View view,
                                             int position, long id) {
-                        mGp.syncHistoryListView.setEnabled(false);
-                        SyncHistoryItem item = mGp.syncHistoryAdapter.getItem(position);
-                        if (mGp.syncHistoryAdapter.isShowCheckBox()) {
+                        mGp.ui.syncHistoryListView.setEnabled(false);
+                        SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
+                        if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
                             item.isChecked = !item.isChecked;
                             refreshHistoryCabTitle();
-                            mGp.syncHistoryListView.setEnabled(true);
+                            mGp.ui.syncHistoryListView.setEnabled(true);
                         } else {
                             if (item.sync_result_file_path!=null && !item.sync_result_file_path.equals("")) {
                                 File lf=new File(item.sync_result_file_path);
@@ -3258,11 +3277,11 @@ public class ActivityMain extends AppCompatActivity {
                             mUiHandler.postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
-                                    mGp.syncHistoryListView.setEnabled(true);
+                                    mGp.ui.syncHistoryListView.setEnabled(true);
                                 }
                             }, 1000);
                         }
-                        mGp.syncHistoryAdapter.notifyDataSetChanged();
+                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                     }
                 });
 
@@ -3277,25 +3296,25 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
-        mGp.syncHistoryAdapter.setNotifyCheckBoxEventHandler(ntfy);
+        mGp.ui.syncHistoryAdapter.setNotifyCheckBoxEventHandler(ntfy);
     }
 
     private void setHistoryViewLongClickListener() {
-        mGp.syncHistoryListView
+        mGp.ui.syncHistoryListView
                 .setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                     @Override
                     public boolean onItemLongClick(AdapterView<?> arg0, View arg1,
                                                    int pos, long arg3) {
-                        if (mGp.syncHistoryAdapter.isEmptyAdapter()) return true;
+                        if (mGp.ui.syncHistoryAdapter.isEmptyAdapter()) return true;
                         if (!isUiEnabled()) return true;
 
-                        if (!mGp.syncHistoryAdapter.getItem(pos).isChecked) {
-                            if (mGp.syncHistoryAdapter.isAnyItemSelected()) {
+                        if (!mGp.ui.syncHistoryAdapter.getItem(pos).isChecked) {
+                            if (mGp.ui.syncHistoryAdapter.isAnyItemSelected()) {
                                 int down_sel_pos = -1, up_sel_pos = -1;
-                                int tot_cnt = mGp.syncHistoryAdapter.getCount();
+                                int tot_cnt = mGp.ui.syncHistoryAdapter.getCount();
                                 if (pos + 1 <= tot_cnt) {
                                     for (int i = pos + 1; i < tot_cnt; i++) {
-                                        if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
+                                        if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
                                             up_sel_pos = i;
                                             break;
                                         }
@@ -3303,7 +3322,7 @@ public class ActivityMain extends AppCompatActivity {
                                 }
                                 if (pos > 0) {
                                     for (int i = pos; i >= 0; i--) {
-                                        if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
+                                        if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
                                             down_sel_pos = i;
                                             break;
                                         }
@@ -3312,19 +3331,19 @@ public class ActivityMain extends AppCompatActivity {
 //						Log.v("","up="+up_sel_pos+", down="+down_sel_pos);
                                 if (up_sel_pos != -1 && down_sel_pos == -1) {
                                     for (int i = pos; i < up_sel_pos; i++)
-                                        mGp.syncHistoryAdapter.getItem(i).isChecked = true;
+                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
                                 } else if (up_sel_pos != -1 && down_sel_pos != -1) {
                                     for (int i = down_sel_pos + 1; i < up_sel_pos; i++)
-                                        mGp.syncHistoryAdapter.getItem(i).isChecked = true;
+                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
                                 } else if (up_sel_pos == -1 && down_sel_pos != -1) {
                                     for (int i = down_sel_pos + 1; i <= pos; i++)
-                                        mGp.syncHistoryAdapter.getItem(i).isChecked = true;
+                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
                                 }
-                                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                             } else {
-                                mGp.syncHistoryAdapter.setShowCheckBox(true);
-                                mGp.syncHistoryAdapter.getItem(pos).isChecked = true;
-                                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                                mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
+                                mGp.ui.syncHistoryAdapter.getItem(pos).isChecked = true;
+                                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                             }
                             startHistoryCab();
                         }
@@ -3337,9 +3356,9 @@ public class ActivityMain extends AppCompatActivity {
         final String zip_file_name = mGp.getLogDirName() + "log.zip";
 
         int no_of_files = 0;
-        for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
-//			Log.v("","name="+mGp.syncHistoryAdapter.getItem(i).sync_result_file_path);
-            if (mGp.syncHistoryAdapter.getItem(i).isChecked && !mGp.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
+        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
+//            Log.v("","name="+mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path);
+            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked && !mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
                 no_of_files++;
             }
         }
@@ -3356,9 +3375,9 @@ public class ActivityMain extends AppCompatActivity {
 //		Log.v("","file="+no_of_files);
         final String[] file_name = new String[no_of_files];
         int files_pos = 0;
-        for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
-            if (mGp.syncHistoryAdapter.getItem(i).isChecked && !mGp.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
-                file_name[files_pos] = mGp.syncHistoryAdapter.getItem(i).sync_result_file_path;
+        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
+            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked && !mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
+                file_name[files_pos] = mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path;
                 files_pos++;
             }
         }
@@ -3423,20 +3442,20 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setScheduleTabMessage() {
-        if (mGp.syncScheduleAdapter.getCount() == 0) {
-            mGp.syncScheduleMessage.setVisibility(TextView.VISIBLE);
-            mGp.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_no_schedule));
+        if (mGp.ui.syncScheduleAdapter.getCount() == 0) {
+            mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
+            mGp.ui.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_no_schedule));
         } else {
             if (mGp.settingScheduleSyncEnabled) {
-                if (mGp.syncScheduleAdapter.getCount()!=0) {
-                    mGp.syncScheduleMessage.setVisibility(TextView.GONE);
+                if (mGp.ui.syncScheduleAdapter.getCount()!=0) {
+                    mGp.ui.syncScheduleMessage.setVisibility(TextView.GONE);
                 }
             } else {
-                mGp.syncScheduleMessage.setVisibility(TextView.VISIBLE);
-                mGp.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_scheduler_disabled));
+                mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
+                mGp.ui.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_scheduler_disabled));
             }
         }
-        mGp.syncScheduleAdapter.notifyDataSetChanged();
+        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
     }
 
     //action when bottom buttons are pressed in schedule view when a schedule task is selected
@@ -3457,7 +3476,7 @@ public class ActivityMain extends AppCompatActivity {
 
     private void startScheduleCab() {
         if (mScheduleActionMode != null) {
-            setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+            setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
             return;
         }
         mScheduleActionMode = startSupportActionMode(
@@ -3507,25 +3526,25 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
                 mScheduleActionMode = null;
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.unselectAll();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 setActionBarNormalMode();
                 refreshOptionMenu();
             }
         });
-        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     private void scheduleActionSelectAll() {
-        mGp.syncScheduleAdapter.setSelectMode(true);
-        mGp.syncScheduleAdapter.selectAll();
-        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+        mGp.ui.syncScheduleAdapter.setSelectMode(true);
+        mGp.ui.syncScheduleAdapter.selectAll();
+        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     private void scheduleActionUnselectAll() {
-        mGp.syncScheduleAdapter.unselectAll();
-        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+        mGp.ui.syncScheduleAdapter.unselectAll();
+        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     private void scheduleActionActivate() {
@@ -3533,18 +3552,18 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
-                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked && !mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                        mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = true;
-                        mGp.syncScheduleAdapter.getItem(i).isChanged = true;
-                        mGp.syncScheduleAdapter.getItem(i).scheduleLastExecTime = System.currentTimeMillis();
+                for (int i = mGp.ui.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked && !mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                        mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled = true;
+                        mGp.ui.syncScheduleAdapter.getItem(i).isChanged = true;
+                        mGp.ui.syncScheduleAdapter.getItem(i).scheduleLastExecTime = System.currentTimeMillis();
                     }
                 }
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.unselectAll();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
                 saveScheduleList();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 refreshOptionMenu();
             }
 
@@ -3553,9 +3572,9 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         String del_list = "";
-        for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
-            if (mGp.syncScheduleAdapter.getItem(i).isChecked && !mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+        for (int i = 0; i<mGp.ui.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked && !mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                del_list += "- "+mGp.ui.syncScheduleAdapter.getItem(i).scheduleName + "\n";
             }
         }
         mUtil.showCommonDialog(true, "W",
@@ -3568,17 +3587,17 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
-                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                        mGp.syncScheduleAdapter.getItem(i).scheduleEnabled = false;
-                        mGp.syncScheduleAdapter.getItem(i).isChanged = true;
+                for (int i = mGp.ui.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked && mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                        mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled = false;
+                        mGp.ui.syncScheduleAdapter.getItem(i).isChanged = true;
                     }
                 }
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.unselectAll();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
                 saveScheduleList();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 refreshOptionMenu();
             }
 
@@ -3587,9 +3606,9 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         String del_list = "";
-        for (int i = 0; i<mGp.syncScheduleAdapter.getCount(); i++) {
-            if (mGp.syncScheduleAdapter.getItem(i).isChecked && mGp.syncScheduleAdapter.getItem(i).scheduleEnabled) {
-                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+        for (int i = 0; i<mGp.ui.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked && mGp.ui.syncScheduleAdapter.getItem(i).scheduleEnabled) {
+                del_list += "- "+mGp.ui.syncScheduleAdapter.getItem(i).scheduleName + "\n";
             }
         }
         mUtil.showCommonDialog(true, "W",
@@ -3602,19 +3621,19 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
-                for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                        mGp.syncScheduleAdapter.remove(mGp.syncScheduleAdapter.getItem(i));
+                for (int i = mGp.ui.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
+                        mGp.ui.syncScheduleAdapter.remove(mGp.ui.syncScheduleAdapter.getItem(i));
                     }
                 }
-                if (mGp.syncScheduleAdapter.getCount() == 0) {
-                    mGp.syncScheduleMessage.setVisibility(TextView.VISIBLE);
+                if (mGp.ui.syncScheduleAdapter.getCount() == 0) {
+                    mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
                 }
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.sort();
-                mGp.syncScheduleAdapter.unselectAll();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.sort();
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 saveScheduleList();
                 refreshOptionMenu();
                 setScheduleTabMessage();
@@ -3625,9 +3644,9 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         String del_list = "";
-        for (int i = 0; i < mGp.syncScheduleAdapter.getCount(); i++) {
-            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                del_list += "- "+mGp.syncScheduleAdapter.getItem(i).scheduleName + "\n";
+        for (int i = 0; i < mGp.ui.syncScheduleAdapter.getCount(); i++) {
+            if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
+                del_list += "- "+mGp.ui.syncScheduleAdapter.getItem(i).scheduleName + "\n";
             }
         }
         mUtil.showCommonDialog(true, "W",
@@ -3640,12 +3659,12 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.sort();
-                mGp.syncScheduleAdapter.unselectAll();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.sort();
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
                 saveScheduleList();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 refreshOptionMenu();
             }
 
@@ -3654,9 +3673,9 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         ScheduleItem si = null;
-        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                si = mGp.syncScheduleAdapter.getItem(i);
+        for (int i = mGp.ui.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+            if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
+                si = mGp.ui.syncScheduleAdapter.getItem(i);
                 break;
             }
         }
@@ -3674,12 +3693,12 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
                 ScheduleItem si = (ScheduleItem) objects[0];
-                mGp.syncScheduleAdapter.setSelectMode(false);
-                mGp.syncScheduleAdapter.add(si);
-                mGp.syncScheduleAdapter.unselectAll();
-                mGp.syncScheduleAdapter.sort();
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.add(si);
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                mGp.ui.syncScheduleAdapter.sort();
                 saveScheduleList();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 refreshOptionMenu();
             }
 
@@ -3688,9 +3707,9 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         ScheduleItem si = null;
-        for (int i = mGp.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
-            if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                si = mGp.syncScheduleAdapter.getItem(i);
+        for (int i = mGp.ui.syncScheduleAdapter.getCount() - 1; i >= 0; i--) {
+            if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
+                si = mGp.ui.syncScheduleAdapter.getItem(i);
                 ScheduleItem new_si = si.clone();
                 ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
                         false, mGp.syncScheduleList, new_si, ntfy);
@@ -3707,10 +3726,10 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
                 ScheduleItem si = (ScheduleItem) objects[0];
-                mGp.syncScheduleAdapter.add(si);
-                mGp.syncScheduleAdapter.sort();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
-                setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                mGp.ui.syncScheduleAdapter.add(si);
+                mGp.ui.syncScheduleAdapter.sort();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
                 saveScheduleList();
                 refreshOptionMenu();
                 setScheduleTabMessage();
@@ -3822,26 +3841,26 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setScheduleViewItemClickListener() {
-        mGp.syncScheduleListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        mGp.ui.syncScheduleListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
 //                Log.v("","before="+adapter.getItem(i).scheduleName);
                 if (isUiEnabled()) {
-                    if (mGp.syncScheduleAdapter.isSelectMode()) {
-                        if (mGp.syncScheduleAdapter.getItem(i).isChecked) {
-                            mGp.syncScheduleAdapter.getItem(i).isChecked = false;
+                    if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                        if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
+                            mGp.ui.syncScheduleAdapter.getItem(i).isChecked = false;
                         } else {
-                            mGp.syncScheduleAdapter.getItem(i).isChecked = true;
+                            mGp.ui.syncScheduleAdapter.getItem(i).isChecked = true;
                         }
-                        mGp.syncScheduleAdapter.notifyDataSetChanged();
-                        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+                        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
                     } else {
                         NotifyEvent ntfy = new NotifyEvent(mContext);
                         ntfy.setListener(new NotifyEventListener() {
                             @Override
                             public void positiveResponse(Context context, Object[] objects) {
                                 saveScheduleList();
-                                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                             }
 
                             @Override
@@ -3861,11 +3880,11 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
                 int pos=(int)objects[0];
-                if (mGp.syncScheduleAdapter.getItem(pos).scheduleEnabled) {
-                    mGp.syncScheduleAdapter.getItem(pos).scheduleLastExecTime = System.currentTimeMillis();
+                if (mGp.ui.syncScheduleAdapter.getItem(pos).scheduleEnabled) {
+                    mGp.ui.syncScheduleAdapter.getItem(pos).scheduleLastExecTime = System.currentTimeMillis();
                 }
                 saveScheduleList();
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 refreshOptionMenu();
             }
 
@@ -3873,7 +3892,7 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context context, Object[] objects) {
             }
         });
-        mGp.syncScheduleAdapter.setSwNotify(ntfy_sw);
+        mGp.ui.syncScheduleAdapter.setSwNotify(ntfy_sw);
 
         //start schedule button in front of each schedule item
         NotifyEvent ntfy_sync=new NotifyEvent(mContext);
@@ -3896,7 +3915,7 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void negativeResponse(Context context, Object[] objects) {}
         });
-        mGp.syncScheduleAdapter.setSyncButtonNotify(ntfy_sync);
+        mGp.ui.syncScheduleAdapter.setSyncButtonNotify(ntfy_sync);
 
         NotifyEvent ntfy_check=new NotifyEvent(mContext);
         ntfy_check.setListener(new NotifyEventListener() {
@@ -3909,7 +3928,7 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void negativeResponse(Context context, Object[] objects) {}
         });
-        mGp.syncScheduleAdapter.setCbNotify(ntfy_check);
+        mGp.ui.syncScheduleAdapter.setCbNotify(ntfy_check);
     }
 
     private void executeSelectedSchedule() {
@@ -3999,13 +4018,13 @@ public class ActivityMain extends AppCompatActivity {
 
 
     private void setScheduleViewLongClickListener() {
-        mGp.syncScheduleListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+        mGp.ui.syncScheduleListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(AdapterView<?> adapterView, View view, int i, long l) {
                 if (isUiEnabled()) {
-                    mGp.syncScheduleAdapter.setSelectMode(true);
-                    mGp.syncScheduleAdapter.getItem(i).isChecked = !mGp.syncScheduleAdapter.getItem(i).isChecked;
-                    mGp.syncScheduleAdapter.notifyDataSetChanged();
+                    mGp.ui.syncScheduleAdapter.setSelectMode(true);
+                    mGp.ui.syncScheduleAdapter.getItem(i).isChecked = !mGp.ui.syncScheduleAdapter.getItem(i).isChecked;
+                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                     startScheduleCab();
                 }
                 return true;
@@ -4014,7 +4033,7 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void saveScheduleList() {
-        mGp.syncScheduleAdapter.sort();
+        mGp.ui.syncScheduleAdapter.sort();
         ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
         ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
@@ -4023,10 +4042,10 @@ public class ActivityMain extends AppCompatActivity {
 
     private void setScheduleContextButtonNormalMode() {
         exitScheduleCab();
-        mGp.syncScheduleAdapter.setSelectMode(false);
-        mGp.syncScheduleAdapter.unselectAll();
-        mGp.syncScheduleAdapter.notifyDataSetChanged();
-        setScheduleContextButtonMode(mGp.syncScheduleAdapter);
+        mGp.ui.syncScheduleAdapter.setSelectMode(false);
+        mGp.ui.syncScheduleAdapter.unselectAll();
+        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     // phase30 (item 4): strip gone — the select-mode refresher drives
@@ -4046,6 +4065,10 @@ public class ActivityMain extends AppCompatActivity {
                 if (adapter.getItem(i).scheduleEnabled) enabled = true;
                 else disabled = true;
             }
+        }
+
+        if (mMainViewModel != null) {
+            mMainViewModel.updateScheduleCabSelection(mScheduleActionMode != null, sel_cnt, tot_cnt);
         }
 
         if (mScheduleActionMode != null) {
@@ -4136,8 +4159,8 @@ public class ActivityMain extends AppCompatActivity {
         mHistoryActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
             @Override
             public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                mGp.syncHistoryAdapter.setShowCheckBox(true);
-                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 mode.getMenuInflater().inflate(R.menu.cab_history, menu);
                 setTitleOnActionMode(mode, getString(R.string.msgs_tab_name_history));
                 return true;
@@ -4181,9 +4204,9 @@ public class ActivityMain extends AppCompatActivity {
 
             @Override
             public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-                mGp.syncHistoryAdapter.setShowCheckBox(false);
-                mGp.syncHistoryAdapter.setAllItemChecked(false);
-                mGp.syncHistoryAdapter.notifyDataSetChanged();
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 setActionBarNormalMode();
                 mHistoryActionMode = null;
             }
@@ -4199,10 +4222,15 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void refreshHistoryCabTitle() {
+        if (mMainViewModel != null) {
+            mMainViewModel.updateHistoryCabSelection(mHistoryActionMode != null,
+                    mGp.ui.syncHistoryAdapter != null ? mGp.ui.syncHistoryAdapter.getItemSelectedCount() : 0,
+                    mGp.ui.syncHistoryAdapter != null ? mGp.ui.syncHistoryAdapter.getCount() : 0);
+        }
         if (mHistoryActionMode != null) {
-            setTitleOnActionMode(mHistoryActionMode, mGp.syncHistoryAdapter.getItemSelectedCount() + "/" + mGp.syncHistoryAdapter.getCount());
+            setTitleOnActionMode(mHistoryActionMode, mGp.ui.syncHistoryAdapter.getItemSelectedCount() + "/" + mGp.ui.syncHistoryAdapter.getCount());
         } else {
-            setActionBarSelectMode(mGp.syncHistoryAdapter.getItemSelectedCount(), mGp.syncHistoryAdapter.getCount());
+            setActionBarSelectMode(mGp.ui.syncHistoryAdapter.getItemSelectedCount(), mGp.ui.syncHistoryAdapter.getCount());
         }
     }
 
@@ -4214,9 +4242,9 @@ public class ActivityMain extends AppCompatActivity {
     // the CAB menu)
     private void copyHistorySelectionToClipboard() {
         StringBuilder out = new StringBuilder(256);
-        for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
-            if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
-                SyncHistoryItem hli = mGp.syncHistoryAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
+            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
+                SyncHistoryItem hli = mGp.ui.syncHistoryAdapter.getItem(i);
                 out.append(hli.sync_date).append(" ");
                 out.append(hli.sync_time).append(" ");
                 out.append(hli.sync_prof).append("\n");
@@ -4253,30 +4281,30 @@ public class ActivityMain extends AppCompatActivity {
             }
         }
         CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_history_copy_completed));
-        mGp.syncHistoryAdapter.setAllItemChecked(false);
-        mGp.syncHistoryAdapter.setShowCheckBox(false);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+        mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
     }
 
     private void setHistoryItemUnselectAll() {
-        mGp.syncHistoryAdapter.setAllItemChecked(false);
-//		for (int i=0;i<mGp.syncHistoryAdapter.getCount();i++) mGp.syncHistoryAdapter.getItem(i).isChecked=false;
-//		mGp.syncHistoryAdapter.setShowCheckBox(false);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+//        for (int i=0;i<mGp.ui.syncHistoryAdapter.getCount();i++) mGp.ui.syncHistoryAdapter.getItem(i).isChecked=false;
+//        mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
         refreshHistoryCabTitle();
     }
 
     private void setHistoryItemSelectAll() {
-        mGp.syncHistoryAdapter.setAllItemChecked(true);
-//		for (int i=0;i<mGp.syncHistoryAdapter.getCount();i++) mGp.syncHistoryAdapter.getItem(i).isChecked=true;
-        mGp.syncHistoryAdapter.setShowCheckBox(true);
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter.setAllItemChecked(true);
+//        for (int i=0;i<mGp.ui.syncHistoryAdapter.getCount();i++) mGp.ui.syncHistoryAdapter.getItem(i).isChecked=true;
+        mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
         refreshHistoryCabTitle();
     }
 
     @SuppressWarnings("unused")
     private void setHistoryItemChecked(int pos, boolean p) {
-        mGp.syncHistoryAdapter.getItem(pos).isChecked = p;
+        mGp.ui.syncHistoryAdapter.getItem(pos).isChecked = p;
     }
 
     private void confirmDeleteHistory() {
@@ -4284,23 +4312,23 @@ public class ActivityMain extends AppCompatActivity {
         boolean del_all_history = false;
         int del_cnt = 0;
         String sep = "";
-        for (int i = 0; i < mGp.syncHistoryAdapter.getCount(); i++) {
-            if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
+        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
+            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
                 del_cnt++;
-                conf_list += sep + mGp.syncHistoryAdapter.getItem(i).sync_date + " " +
-                        mGp.syncHistoryAdapter.getItem(i).sync_time + " " +
-                        mGp.syncHistoryAdapter.getItem(i).sync_prof + " ";
+                conf_list += sep + mGp.ui.syncHistoryAdapter.getItem(i).sync_date + " " +
+                        mGp.ui.syncHistoryAdapter.getItem(i).sync_time + " " +
+                        mGp.ui.syncHistoryAdapter.getItem(i).sync_prof + " ";
                 sep = "\n";
             }
         }
-        if (del_cnt == mGp.syncHistoryAdapter.getCount()) del_all_history = true;
+        if (del_cnt == mGp.ui.syncHistoryAdapter.getCount()) del_all_history = true;
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                for (int i = mGp.syncHistoryAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.syncHistoryAdapter.getItem(i).isChecked) {
-                        String result_fp = mGp.syncHistoryAdapter.getItem(i).sync_result_file_path;
+                for (int i = mGp.ui.syncHistoryAdapter.getCount() - 1; i >= 0; i--) {
+                    if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
+                        String result_fp = mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path;
                         if (!result_fp.equals("")) {
                             File lf = new File(result_fp);
                             if (lf.exists()) {
@@ -4308,14 +4336,14 @@ public class ActivityMain extends AppCompatActivity {
                                 mUtil.addDebugMsg(1, "I", "Sync history log file deleted, fp=" + result_fp);
                             }
                         }
-                        mUtil.addDebugMsg(1, "I", "Sync history item deleted, item=" + mGp.syncHistoryAdapter.getItem(i).sync_prof);
-                        mGp.syncHistoryAdapter.remove(mGp.syncHistoryAdapter.getItem(i));
+                        mUtil.addDebugMsg(1, "I", "Sync history item deleted, item=" + mGp.ui.syncHistoryAdapter.getItem(i).sync_prof);
+                        mGp.ui.syncHistoryAdapter.remove(mGp.ui.syncHistoryAdapter.getItem(i));
                     }
                 }
                 mUtil.saveHistoryList(mGp.syncHistoryList);
-//				mGp.syncHistoryAdapter.setSyncHistoryList(mUtil.loadHistoryList());
-                mGp.syncHistoryAdapter.setShowCheckBox(false);
-                mGp.syncHistoryAdapter.notifyDataSetChanged();
+//                mGp.ui.syncHistoryAdapter.setSyncHistoryList(mUtil.loadHistoryList());
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 exitHistoryCab();
             }
 
@@ -4336,28 +4364,28 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setSyncTaskListItemClickListener() {
-        mGp.syncTaskListView.setEnabled(true);
-        mGp.syncTaskListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        mGp.ui.syncTaskListView.setEnabled(true);
+        mGp.ui.syncTaskListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view,
                                     int position, long id) {
                 if (isUiEnabled()) {
-                    mGp.syncTaskListView.setEnabled(false);
-                    SyncTaskItem item = mGp.syncTaskAdapter.getItem(position);
-                    if (!mGp.syncTaskAdapter.isShowCheckBox()) {
+                    mGp.ui.syncTaskListView.setEnabled(false);
+                    SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(position);
+                    if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) {
                         editSyncTask(item.getSyncTaskName(), item.isSyncTaskAuto(), position);
                         mUiHandler.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                mGp.syncTaskListView.setEnabled(true);
+                                mGp.ui.syncTaskListView.setEnabled(true);
                             }
                         }, 1000);
                     } else {
                         item.setChecked(!item.isChecked());
                         setSyncTaskContextButtonSelectMode();
-                        mGp.syncTaskListView.setEnabled(true);
+                        mGp.ui.syncTaskListView.setEnabled(true);
                     }
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 }
             }
         });
@@ -4366,9 +4394,9 @@ public class ActivityMain extends AppCompatActivity {
         ntfy_cb.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                if (!mGp.syncTaskAdapter.isShowCheckBox()) {
+                if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) {
 //					syncTaskListAdapter.setShowCheckBox(false);
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     setSyncTaskContextButtonNormalMode();
                 } else {
                     setSyncTaskContextButtonSelectMode();
@@ -4379,7 +4407,7 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
-        mGp.syncTaskAdapter.setNotifyCheckBoxEventHandler(ntfy_cb);
+        mGp.ui.syncTaskAdapter.setNotifyCheckBoxEventHandler(ntfy_cb);
 
         NotifyEvent ntfy_sync = new NotifyEvent(mContext);
         ntfy_sync.setListener(new NotifyEventListener() {
@@ -4395,26 +4423,26 @@ public class ActivityMain extends AppCompatActivity {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
-        mGp.syncTaskAdapter.setNotifySyncButtonEventHandler(ntfy_sync);
+        mGp.ui.syncTaskAdapter.setNotifySyncButtonEventHandler(ntfy_sync);
 
     }
 
     private void setSyncTaskListLongClickListener() {
-        mGp.syncTaskListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+        mGp.ui.syncTaskListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(final AdapterView<?> list_view, final View item_view,
                                            int pos, long arg3) {
-                if (mGp.syncTaskAdapter.isEmptyAdapter()) return true;
+                if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) return true;
                 if (!isUiEnabled()) return true;
 
-                if (!mGp.syncTaskAdapter.getItem(pos).isChecked()) {
-                    if (SyncTaskUtil.isSyncTaskSelected(mGp.syncTaskAdapter)) {
+                if (!mGp.ui.syncTaskAdapter.getItem(pos).isChecked()) {
+                    if (SyncTaskUtil.isSyncTaskSelected(mGp.ui.syncTaskAdapter)) {
 
                         int down_sel_pos = -1, up_sel_pos = -1;
-                        int tot_cnt = mGp.syncTaskAdapter.getCount();
+                        int tot_cnt = mGp.ui.syncTaskAdapter.getCount();
                         if (pos + 1 <= tot_cnt) {
                             for (int i = pos + 1; i < tot_cnt; i++) {
-                                if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
+                                if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
                                     up_sel_pos = i;
                                     break;
                                 }
@@ -4422,7 +4450,7 @@ public class ActivityMain extends AppCompatActivity {
                         }
                         if (pos > 0) {
                             for (int i = pos; i >= 0; i--) {
-                                if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
+                                if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
                                     down_sel_pos = i;
                                     break;
                                 }
@@ -4431,19 +4459,19 @@ public class ActivityMain extends AppCompatActivity {
     //						Log.v("","up="+up_sel_pos+", down="+down_sel_pos);
                         if (up_sel_pos != -1 && down_sel_pos == -1) {
                             for (int i = pos; i < up_sel_pos; i++)
-                                mGp.syncTaskAdapter.getItem(i).setChecked(true);
+                                mGp.ui.syncTaskAdapter.getItem(i).setChecked(true);
                         } else if (up_sel_pos != -1 && down_sel_pos != -1) {
                             for (int i = down_sel_pos + 1; i < up_sel_pos; i++)
-                                mGp.syncTaskAdapter.getItem(i).setChecked(true);
+                                mGp.ui.syncTaskAdapter.getItem(i).setChecked(true);
                         } else if (up_sel_pos == -1 && down_sel_pos != -1) {
                             for (int i = down_sel_pos + 1; i <= pos; i++)
-                                mGp.syncTaskAdapter.getItem(i).setChecked(true);
+                                mGp.ui.syncTaskAdapter.getItem(i).setChecked(true);
                         }
-                        mGp.syncTaskAdapter.notifyDataSetChanged();
+                        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     } else {
-                        mGp.syncTaskAdapter.setShowCheckBox(true);
-                        mGp.syncTaskAdapter.getItem(pos).setChecked(true);
-                        mGp.syncTaskAdapter.notifyDataSetChanged();
+                        mGp.ui.syncTaskAdapter.setShowCheckBox(true);
+                        mGp.ui.syncTaskAdapter.getItem(pos).setChecked(true);
+                        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     }
                     setSyncTaskContextButtonSelectMode();
                     startSyncTaskCab();
@@ -4458,8 +4486,8 @@ public class ActivityMain extends AppCompatActivity {
     // cab_message.xml) carry the surviving actions.
 
     private void releaseImageResource() {
-        mGp.syncTaskListView.setAdapter(null);
-        mGp.syncHistoryListView.setAdapter(null);
+        mGp.ui.syncTaskListView.setAdapter(null);
+        mGp.ui.syncHistoryListView.setAdapter(null);
     }
 
     private void createContextView() {
@@ -4540,9 +4568,9 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
                 mSyncTaskActionMode = null;
-                mGp.syncTaskAdapter.setAllItemChecked(false);
-                mGp.syncTaskAdapter.setShowCheckBox(false);
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+                mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 setActionBarNormalMode();
                 refreshOptionMenu();
             }
@@ -4551,37 +4579,37 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void taskActionSelectAll() {
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            mGp.syncTaskAdapter.getItem(i).setChecked(true);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            mGp.ui.syncTaskAdapter.getItem(i).setChecked(true);
         }
-        mGp.syncTaskAdapter.notifyDataSetChanged();
-        mGp.syncTaskAdapter.setShowCheckBox(true);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.setShowCheckBox(true);
         setSyncTaskContextButtonSelectMode();
     }
 
     private void taskActionUnselectAll() {
-        SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.syncTaskAdapter);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
+        SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.ui.syncTaskAdapter);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         setSyncTaskContextButtonSelectMode();
     }
 
     private void taskActionActivate() {
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(taskListChangedListener());
-        confirmActivate(mGp.syncTaskAdapter, ntfy);
+        confirmActivate(mGp.ui.syncTaskAdapter, ntfy);
     }
 
     private void taskActionInactivate() {
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(taskListChangedListener());
-        confirmInactivate(mGp.syncTaskAdapter, ntfy);
+        confirmInactivate(mGp.ui.syncTaskAdapter, ntfy);
     }
 
     private void taskActionCopy() {
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(taskListChangedListener());
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
                 mTaskUtil.copySyncTask(item, ntfy);
                 break;
@@ -4592,8 +4620,8 @@ public class ActivityMain extends AppCompatActivity {
     private void taskActionRename() {
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(taskListChangedListener());
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
                 mTaskUtil.renameSyncTask(item, ntfy);
                 break;
@@ -4615,35 +4643,35 @@ public class ActivityMain extends AppCompatActivity {
     // visible and no-op at bounds (guards below); visibility rule is
     // sel_cnt==1, set in setSyncTaskContextButtonSelectMode.
     private void taskActionMove(int direction) {
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
                 int c_pos = item.getSyncTaskPosition();
                 if (direction == SYNC_TASK_MOVE_UP && c_pos > 0) {
-                    for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
-                        if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos - 1)) {
-                            mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
+                    for (int j = 0; j < mGp.ui.syncTaskAdapter.getCount(); j++) {
+                        if (mGp.ui.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos - 1)) {
+                            mGp.ui.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
                         }
                     }
                     item.setSyncTaskPosition(c_pos - 1);
-                    mGp.syncTaskAdapter.sort();
+                    mGp.ui.syncTaskAdapter.sort();
                     SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     int set_pos = c_pos < 3 ? c_pos:c_pos-3;//show the 2 items before (moved item is set at c_pos-1)
-                    mGp.syncTaskListView.smoothScrollToPosition(set_pos);
-                } else if (direction == SYNC_TASK_MOVE_DOWN && c_pos < (mGp.syncTaskAdapter.getCount() - 1)) {
-                    for (int j = 0; j < mGp.syncTaskAdapter.getCount(); j++) {
-                        if (mGp.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
-                            mGp.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
+                    mGp.ui.syncTaskListView.smoothScrollToPosition(set_pos);
+                } else if (direction == SYNC_TASK_MOVE_DOWN && c_pos < (mGp.ui.syncTaskAdapter.getCount() - 1)) {
+                    for (int j = 0; j < mGp.ui.syncTaskAdapter.getCount(); j++) {
+                        if (mGp.ui.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
+                            mGp.ui.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
                         }
                     }
                     item.setSyncTaskPosition(c_pos + 1);
-                    mGp.syncTaskAdapter.sort();
+                    mGp.ui.syncTaskAdapter.sort();
                     SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
-                    int last_pos = mGp.syncTaskAdapter.getCount() - 1;
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                    int last_pos = mGp.ui.syncTaskAdapter.getCount() - 1;
                     int set_pos = c_pos > (last_pos - 3) ? c_pos:c_pos+3;//show next 2 items (moved item is set at c_pos+1)
-                    mGp.syncTaskListView.smoothScrollToPosition(set_pos);
+                    mGp.ui.syncTaskListView.smoothScrollToPosition(set_pos);
                 }
                 break;
             }
@@ -4659,12 +4687,12 @@ public class ActivityMain extends AppCompatActivity {
         return new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
+                if (mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
                 else setSyncTaskContextButtonNormalMode();
                 ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
                 SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
-                if (mGp.syncTaskList.size()==0) mGp.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                else mGp.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
+                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
             }
 
             @Override
@@ -4715,8 +4743,8 @@ public class ActivityMain extends AppCompatActivity {
                     mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error, e_msg), "", null);
                 } else {
                     mTaskUtil.setSyncTaskToAuto(mGp);
-                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
-                    mGp.syncScheduleAdapter.notifyDataSetChanged();
+                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
+                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                     refreshOptionMenu();
                     p_ntfy.notifyToListener(true, null);
                 }
@@ -4757,8 +4785,8 @@ public class ActivityMain extends AppCompatActivity {
                     mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error, e_msg), "", null);
                 } else {
                     mTaskUtil.setSyncTaskToManual();
-                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
-                    mGp.syncScheduleAdapter.notifyDataSetChanged();
+                    SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
+                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                     refreshOptionMenu();
                     p_ntfy.notifyToListener(true, null);
                 }
@@ -4780,27 +4808,31 @@ public class ActivityMain extends AppCompatActivity {
     // Set-Auto/Set-Manual hidden for test-mode selections;
     // Copy/Rename need exactly one selection.
     private void setSyncTaskContextButtonSelectMode() {
-        int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.syncTaskAdapter);
-        int tot_cnt = mGp.syncTaskAdapter.getCount();
+        int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter);
+        int tot_cnt = mGp.ui.syncTaskAdapter.getCount();
 
-        boolean any_selected = SyncTaskUtil.isSyncTaskSelected(mGp.syncTaskAdapter);
+        boolean any_selected = SyncTaskUtil.isSyncTaskSelected(mGp.ui.syncTaskAdapter);
 
         boolean act_prof_selected = false, inact_prof_selected = false;
         boolean test_mode_selected = false;
         if (any_selected) {
             for (int i = 0; i < tot_cnt; i++) {
-                if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
-                    if (mGp.syncTaskAdapter.getItem(i).isSyncTestMode()) {
+                if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
+                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTestMode()) {
                         //A Test Sync Task is selected: hide set to Auto/Manual menu items
                         act_prof_selected = false;
                         inact_prof_selected = false;
                         test_mode_selected = true;
                         break;
                     }
-                    if (mGp.syncTaskAdapter.getItem(i).isSyncTaskAuto()) act_prof_selected = true;
+                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTaskAuto()) act_prof_selected = true;
                     else inact_prof_selected = true;
                 }
             }
+        }
+
+        if (mMainViewModel != null) {
+            mMainViewModel.updateTaskCabSelection(mSyncTaskActionMode != null, sel_cnt, tot_cnt);
         }
 
         if (mSyncTaskActionMode != null) {
@@ -4847,9 +4879,9 @@ public class ActivityMain extends AppCompatActivity {
         mActionBar.setHomeButtonEnabled(false);
         mActionBar.setTitle(R.string.app_name);
 
-        mGp.syncTaskAdapter.setAllItemChecked(false);
-        mGp.syncTaskAdapter.setShowCheckBox(false);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+        mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
     }
 
     private void setActionBarSelectMode(int sel_cnt, int tot_cnt) {
@@ -4872,9 +4904,9 @@ public class ActivityMain extends AppCompatActivity {
     private void setSyncTaskContextButtonNormalMode() {
         setActionBarNormalMode();
 
-        mGp.syncTaskAdapter.setAllItemChecked(false);
-        mGp.syncTaskAdapter.setShowCheckBox(false);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+        mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
 
         exitSyncTaskCab();
 
@@ -4890,10 +4922,10 @@ public class ActivityMain extends AppCompatActivity {
     private androidx.appcompat.view.ActionMode mMessageActionMode = null;
 
     private void setMessageConsoleCabListener() {
-        mGp.syncMessageListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+        mGp.ui.syncMessageListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
             public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                if (mGp.syncMessageListAdapter == null || mGp.syncMessageListAdapter.isEmpty()) return true;
+                if (mGp.ui.syncMessageListAdapter == null || mGp.ui.syncMessageListAdapter.isEmpty()) return true;
                 if (mMessageActionMode != null) return true;
                 mMessageActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
                     @Override
@@ -4935,7 +4967,7 @@ public class ActivityMain extends AppCompatActivity {
 
     private void refreshMessageCabPinLabel(androidx.appcompat.view.ActionMode mode) {
         MenuItem pin_item = mode.getMenu().findItem(R.id.cab_message_pin);
-        if (mGp.freezeMessageViewScroll) {
+        if (mGp.ui.freezeMessageViewScroll) {
             pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_inactive);
         } else {
             pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_active);
@@ -4943,11 +4975,12 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void toggleMessagePin() {
-        mGp.freezeMessageViewScroll = !mGp.freezeMessageViewScroll;
-        if (mGp.freezeMessageViewScroll) {
+        mGp.ui.freezeMessageViewScroll = !mGp.ui.freezeMessageViewScroll;
+        if (mMainViewModel != null) mMainViewModel.setMessageScrollPinned(mGp.ui.freezeMessageViewScroll);
+        if (mGp.ui.freezeMessageViewScroll) {
             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
         } else {
-            mGp.syncMessageListView.setSelection(mGp.syncMessageListAdapter.getCount() - 1);
+            mGp.ui.syncMessageListView.setSelection(mGp.ui.syncMessageListAdapter.getCount() - 1);
             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_inactivate_pinned));
         }
     }
@@ -4957,8 +4990,8 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                mGp.syncMessageListView.setSelection(0);
-                if (mGp.syncMessageListAdapter != null) mGp.syncMessageListAdapter.clear();
+                mGp.ui.syncMessageListView.setSelection(0);
+                if (mGp.ui.syncMessageListAdapter != null) mGp.ui.syncMessageListAdapter.clear();
                 mUtil.addLogMsg("W", getString(R.string.msgs_log_msg_cleared));
                 CommonUtilities.saveMsgList(mGp);
             }
@@ -4976,7 +5009,7 @@ public class ActivityMain extends AppCompatActivity {
         ntfy_check.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                SyncTaskItem item = mGp.syncTaskAdapter.getItem(prof_num);
+                SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(prof_num);
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
@@ -5016,8 +5049,8 @@ public class ActivityMain extends AppCompatActivity {
         String sep = "";
         boolean test_sync_task_found = false;
         boolean error_sync_task_found_tmp = false;
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            item = mGp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked() && !item.isSyncTaskError()) {
                 t_list.add(item);
                 sync_list_tmp += sep + item.getSyncTaskName();
@@ -5066,8 +5099,8 @@ public class ActivityMain extends AppCompatActivity {
     private void syncAutoSyncTask() {
         final ArrayList<SyncTaskItem> t_list = new ArrayList<SyncTaskItem>();
         String sync_list_tmp = "", sep = "";
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isSyncTaskAuto() && !item.isSyncTestMode() && !item.isSyncTaskError()) {
                 t_list.add(item);
                 sync_list_tmp += sep + item.getSyncTaskName();
@@ -5093,10 +5126,10 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered");
         enableMainUi = true;
 
-        if (!mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
+        if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
         else setSyncTaskContextButtonSelectMode();
 
-        if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
+        if (!mGp.ui.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
         else refreshHistoryCabTitle();
 
         refreshOptionMenu();
@@ -5106,10 +5139,10 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered");
         enableMainUi = false;
 
-        if (!mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
+        if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonNormalMode();
         else setSyncTaskContextButtonSelectMode();
 
-        if (!mGp.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
+        if (!mGp.ui.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
         else refreshHistoryCabTitle();
 
         // phase30-review: the strip era hid the schedule container while
@@ -5222,14 +5255,14 @@ public class ActivityMain extends AppCompatActivity {
     private void syncThreadStarted() {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         setUiDisabled();
-        mGp.progressSpinView.setVisibility(LinearLayout.VISIBLE);
-//        mGp.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-        mGp.progressSpinView.bringToFront();
-        mGp.progressSpinSyncprof.setVisibility(TextView.VISIBLE);
-        mGp.progressSpinCancel.setText(getString(R.string.msgs_progress_spin_dlg_sync_cancel));
-        mGp.progressSpinCancel.setEnabled(true);
+        mGp.ui.progressSpinView.setVisibility(LinearLayout.VISIBLE);
+//        mGp.ui.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
+        mGp.ui.progressSpinView.bringToFront();
+        mGp.ui.progressSpinSyncprof.setVisibility(TextView.VISIBLE);
+        mGp.ui.progressSpinCancel.setText(getString(R.string.msgs_progress_spin_dlg_sync_cancel));
+        mGp.ui.progressSpinCancel.setEnabled(true);
         // CANCELボタンの指定
-        mGp.progressSpinCancelListener = new OnClickListener() {
+        mGp.ui.progressSpinCancelListener = new OnClickListener() {
             public void onClick(View v) {
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
@@ -5240,8 +5273,8 @@ public class ActivityMain extends AppCompatActivity {
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
-//                        mGp.progressSpinCancel.setText(getString(R.string.msgs_progress_dlg_canceling));
-                        mGp.progressSpinCancel.setEnabled(false);
+//                        mGp.ui.progressSpinCancel.setText(getString(R.string.msgs_progress_dlg_canceling));
+                        mGp.ui.progressSpinCancel.setEnabled(false);
                     }
 
                     @Override
@@ -5251,7 +5284,7 @@ public class ActivityMain extends AppCompatActivity {
                 mUtil.showCommonDialog(true, "W", getString(R.string.msgs_main_sync_cancel_confirm), "", ntfy);
             }
         };
-        mGp.progressSpinCancel.setOnClickListener(mGp.progressSpinCancelListener);
+        mGp.ui.progressSpinCancel.setOnClickListener(mGp.ui.progressSpinCancelListener);
 
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
 
@@ -5262,16 +5295,16 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         LogUtil.flushLog(mContext, mGp);
 
-        mGp.progressBarCancelListener = null;
-        mGp.progressBarImmedListener = null;
-        mGp.progressSpinCancelListener = null;
-        mGp.progressBarCancel.setOnClickListener(null);
-        mGp.progressSpinCancel.setOnClickListener(null);
-        mGp.progressBarImmed.setOnClickListener(null);
+        mGp.ui.progressBarCancelListener = null;
+        mGp.ui.progressBarImmedListener = null;
+        mGp.ui.progressSpinCancelListener = null;
+        mGp.ui.progressBarCancel.setOnClickListener(null);
+        mGp.ui.progressSpinCancel.setOnClickListener(null);
+        mGp.ui.progressBarImmed.setOnClickListener(null);
 
-        mGp.progressSpinView.setVisibility(LinearLayout.GONE);
+        mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
 
-        mGp.syncHistoryAdapter.notifyDataSetChanged();
+        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
 
         setUiEnabled();
     }
@@ -5325,7 +5358,7 @@ public class ActivityMain extends AppCompatActivity {
                 @Override
                 public void run() {
                     refreshOptionMenu();
-                    if (mGp.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
+                    if (mGp.ui.syncTaskAdapter.isShowCheckBox()) setSyncTaskContextButtonSelectMode();
                     else setSyncTaskContextButtonNormalMode();
                 }
             });
@@ -5337,8 +5370,8 @@ public class ActivityMain extends AppCompatActivity {
                 @Override
                 public void run() {
                     refreshOptionMenu();
-//					mGp.syncTaskAdapter.notifyDataSetChanged();
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
+//                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 }
             });
         }
@@ -5413,19 +5446,19 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void reshowDialogWindow() {
-        if (mGp.dialogWindowShowed) {
+        if (mGp.ui.dialogWindowShowed) {
             syncThreadStarted();
-            mGp.progressSpinSyncprof.setText(mGp.progressSpinSyncprofText);
-            mGp.progressSpinMsg.setText(mGp.progressSpinMsgText);
-            if (mGp.confirmDialogShowed)
-                showConfirmDialog(mGp.confirmDialogMethod, mGp.confirmDialogMessage,
-                        mGp.confirmDialogFilePathPairA, mGp.confirmDialogFileLengthPairA, mGp.confirmDialogFileLastModPairA,
-                        mGp.confirmDialogFilePathPairB, mGp.confirmDialogFileLengthPairB, mGp.confirmDialogFileLastModPairB);
+            mGp.ui.progressSpinSyncprof.setText(mGp.ui.progressSpinSyncprofText);
+            mGp.ui.progressSpinMsg.setText(mGp.ui.progressSpinMsgText);
+            if (mGp.ui.confirmDialogShowed)
+                showConfirmDialog(mGp.ui.confirmDialogMethod, mGp.ui.confirmDialogMessage,
+                        mGp.ui.confirmDialogFilePathPairA, mGp.ui.confirmDialogFileLengthPairA, mGp.ui.confirmDialogFileLastModPairA,
+                        mGp.ui.confirmDialogFilePathPairB, mGp.ui.confirmDialogFileLengthPairB, mGp.ui.confirmDialogFileLastModPairB);
         }
     }
 
     private void hideConfirmDialog() {
-        mGp.confirmView.setVisibility(LinearLayout.GONE);
+        mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
     }
 
     private void showConfirmDialog(final String method, final String msg,
@@ -5449,19 +5482,19 @@ public class ActivityMain extends AppCompatActivity {
 
     private void showConfirmDialogOverride(String method, String msg, String fp) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        final int prog_view=mGp.progressSpinView.getVisibility();
-        mGp.progressSpinView.setVisibility(ProgressBar.GONE);
+        final int prog_view=mGp.ui.progressSpinView.getVisibility();
+        mGp.ui.progressSpinView.setVisibility(ProgressBar.GONE);
 
-        mGp.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
-        mGp.confirmConflictView.setVisibility(LinearLayout.GONE);
-        mGp.confirmDialogShowed = true;
-        mGp.confirmDialogFilePathPairA = fp;
-        mGp.confirmDialogMethod = method;
-        mGp.confirmDialogMessage = msg;
+        mGp.ui.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
+        mGp.ui.confirmConflictView.setVisibility(LinearLayout.GONE);
+        mGp.ui.confirmDialogShowed = true;
+        mGp.ui.confirmDialogFilePathPairA = fp;
+        mGp.ui.confirmDialogMethod = method;
+        mGp.ui.confirmDialogMessage = msg;
 
-        mGp.confirmView.setVisibility(LinearLayout.VISIBLE);
-        mGp.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
-        mGp.confirmView.bringToFront();
+        mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
+        mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
+        mGp.ui.confirmView.bringToFront();
         String msg_text = "";
         if (method.equals(SMBSYNC2_CONFIRM_REQUEST_COPY)) {
             msg_text = String.format(getString(R.string.msgs_mirror_confirm_copy_confirm), fp);
@@ -5476,63 +5509,63 @@ public class ActivityMain extends AppCompatActivity {
             String date_time= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(fd);
             msg_text = String.format(getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_confirm), date_time, fp);
         }
-        mGp.confirmMsg.setText(msg_text);
+        mGp.ui.confirmMsg.setText(msg_text);
 
         // Yesボタンの指定
-        mGp.confirmYesListener = new OnClickListener() {
+        mGp.ui.confirmYesListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YES);
             }
         };
-        mGp.confirmYes.setOnClickListener(mGp.confirmYesListener);
+        mGp.ui.confirmYes.setOnClickListener(mGp.ui.confirmYesListener);
         // YesAllボタンの指定
-        mGp.confirmYesAllListener = new OnClickListener() {
+        mGp.ui.confirmYesAllListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YESALL);
             }
         };
-        mGp.confirmYesAll.setOnClickListener(mGp.confirmYesAllListener);
+        mGp.ui.confirmYesAll.setOnClickListener(mGp.ui.confirmYesAllListener);
         // Noボタンの指定
-        mGp.confirmNoListener = new OnClickListener() {
+        mGp.ui.confirmNoListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NO);
             }
         };
-        mGp.confirmNo.setOnClickListener(mGp.confirmNoListener);
+        mGp.ui.confirmNo.setOnClickListener(mGp.ui.confirmNoListener);
         // NoAllボタンの指定
-        mGp.confirmNoAllListener = new OnClickListener() {
+        mGp.ui.confirmNoAllListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NOALL);
             }
         };
-        mGp.confirmNoAll.setOnClickListener(mGp.confirmNoAllListener);
+        mGp.ui.confirmNoAll.setOnClickListener(mGp.ui.confirmNoAllListener);
         // Task cancelボタンの指定
-        mGp.confirmCancelListener = new OnClickListener() {
+        mGp.ui.confirmCancelListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_CANCEL);
             }
         };
-        mGp.confirmCancel.setOnClickListener(mGp.confirmCancelListener);
+        mGp.ui.confirmCancel.setOnClickListener(mGp.ui.confirmCancelListener);
 
         // phase34: the override dialog's four buttons carry YES/NO/
         // YESALL/NOALL labels from the layout; the CONFLICT leg needs
         // Overwrite / Don't copy / Overwrite all / Skip all. Relabel
         // per invocation and RESTORE the stock texts on every
         // non-conflict invocation (the buttons outlive this dialog).
-        mGp.confirmYes.setText(R.string.msgs_mirror_confirm_yes_btn);
-        mGp.confirmNo.setText(R.string.msgs_mirror_confirm_no_btn);
-        mGp.confirmYesAll.setText(R.string.msgs_mirror_confirm_yesall_btn);
-        mGp.confirmNoAll.setText(R.string.msgs_mirror_confirm_noall_btn);
+        mGp.ui.confirmYes.setText(R.string.msgs_mirror_confirm_yes_btn);
+        mGp.ui.confirmNo.setText(R.string.msgs_mirror_confirm_no_btn);
+        mGp.ui.confirmYesAll.setText(R.string.msgs_mirror_confirm_yesall_btn);
+        mGp.ui.confirmNoAll.setText(R.string.msgs_mirror_confirm_noall_btn);
     }
 
     /**
@@ -5546,105 +5579,105 @@ public class ActivityMain extends AppCompatActivity {
     private void showConfirmDialogConflictFile(final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
                                                 final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        final int prog_view=mGp.progressSpinView.getVisibility();
-        mGp.progressSpinView.setVisibility(ProgressBar.GONE);
+        final int prog_view=mGp.ui.progressSpinView.getVisibility();
+        mGp.ui.progressSpinView.setVisibility(ProgressBar.GONE);
 
-        mGp.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
-        mGp.confirmConflictView.setVisibility(LinearLayout.GONE);
-        mGp.confirmDialogShowed = true;
-        mGp.confirmDialogFilePathPairA = pair_a_path;
-        mGp.confirmDialogFileLengthPairA = pair_a_length;
-        mGp.confirmDialogFileLastModPairA = pair_a_last_mod;
-        mGp.confirmDialogFilePathPairB = pair_b_path;
-        mGp.confirmDialogFileLengthPairB = pair_b_length;
-        mGp.confirmDialogFileLastModPairB = pair_b_last_mod;
-        mGp.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
-        mGp.confirmDialogMessage = "";
+        mGp.ui.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
+        mGp.ui.confirmConflictView.setVisibility(LinearLayout.GONE);
+        mGp.ui.confirmDialogShowed = true;
+        mGp.ui.confirmDialogFilePathPairA = pair_a_path;
+        mGp.ui.confirmDialogFileLengthPairA = pair_a_length;
+        mGp.ui.confirmDialogFileLastModPairA = pair_a_last_mod;
+        mGp.ui.confirmDialogFilePathPairB = pair_b_path;
+        mGp.ui.confirmDialogFileLengthPairB = pair_b_length;
+        mGp.ui.confirmDialogFileLastModPairB = pair_b_last_mod;
+        mGp.ui.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
+        mGp.ui.confirmDialogMessage = "";
 
-        mGp.confirmView.setVisibility(LinearLayout.VISIBLE);
-        mGp.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
-        mGp.confirmView.bringToFront();
+        mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
+        mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
+        mGp.ui.confirmView.bringToFront();
 
         String msg_text = getString(R.string.msgs_mirror_confirm_conflict_title)
                 + "\n\n"
                 + String.format(getString(R.string.msgs_mirror_confirm_conflict_body), pair_a_path, pair_b_path);
-        mGp.confirmMsg.setText(msg_text);
+        mGp.ui.confirmMsg.setText(msg_text);
 
         // phase34: relabel the shared four-button row for this leg
         // (restored to stock by showConfirmDialogOverride on its next
         // invocation — the buttons outlive any single dialog).
-        mGp.confirmYes.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite);
-        mGp.confirmNo.setText(R.string.msgs_mirror_confirm_conflict_btn_keep);
-        mGp.confirmYesAll.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite_all);
-        mGp.confirmNoAll.setText(R.string.msgs_mirror_confirm_conflict_btn_keep_all);
+        mGp.ui.confirmYes.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite);
+        mGp.ui.confirmNo.setText(R.string.msgs_mirror_confirm_conflict_btn_keep);
+        mGp.ui.confirmYesAll.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite_all);
+        mGp.ui.confirmNoAll.setText(R.string.msgs_mirror_confirm_conflict_btn_keep_all);
 
         // Same listener wiring as the override leg (YES/NO/YESALL/
         // NOALL/CANCEL into the generic AIDL reply) — only the labels
         // differ, so duplicate the override listeners verbatim.
-        mGp.confirmYesListener = new OnClickListener() {
+        mGp.ui.confirmYesListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YES);
             }
         };
-        mGp.confirmYes.setOnClickListener(mGp.confirmYesListener);
-        mGp.confirmYesAllListener = new OnClickListener() {
+        mGp.ui.confirmYes.setOnClickListener(mGp.ui.confirmYesListener);
+        mGp.ui.confirmYesAllListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YESALL);
             }
         };
-        mGp.confirmYesAll.setOnClickListener(mGp.confirmYesAllListener);
-        mGp.confirmNoListener = new OnClickListener() {
+        mGp.ui.confirmYesAll.setOnClickListener(mGp.ui.confirmYesAllListener);
+        mGp.ui.confirmNoListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NO);
             }
         };
-        mGp.confirmNo.setOnClickListener(mGp.confirmNoListener);
-        mGp.confirmNoAllListener = new OnClickListener() {
+        mGp.ui.confirmNo.setOnClickListener(mGp.ui.confirmNoListener);
+        mGp.ui.confirmNoAllListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NOALL);
             }
         };
-        mGp.confirmNoAll.setOnClickListener(mGp.confirmNoAllListener);
-        mGp.confirmCancelListener = new OnClickListener() {
+        mGp.ui.confirmNoAll.setOnClickListener(mGp.ui.confirmNoAllListener);
+        mGp.ui.confirmCancelListener = new OnClickListener() {
             public void onClick(View v) {
-                mGp.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.progressSpinView.setVisibility(prog_view);
+                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+                mGp.ui.progressSpinView.setVisibility(prog_view);
                 sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_CANCEL);
             }
         };
-        mGp.confirmCancel.setOnClickListener(mGp.confirmCancelListener);
+        mGp.ui.confirmCancel.setOnClickListener(mGp.ui.confirmCancelListener);
     }
 
     static public void sendConfirmResponse(GlobalParameters gp, ISvcClient sc, int response) {
-        gp.confirmDialogShowed = false;
+        gp.ui.confirmDialogShowed = false;
         try {
             sc.aidlConfirmReply(response);
         } catch (RemoteException e) {
             e.printStackTrace();
         }
-        gp.confirmYesListener = null;
-        gp.confirmYesAllListener = null;
-        gp.confirmNoListener = null;
-        gp.confirmNoAllListener = null;
-        gp.confirmCancelListener = null;
-        gp.confirmCancel.setOnClickListener(null);
-        gp.confirmYes.setOnClickListener(null);
-        gp.confirmYesAll.setOnClickListener(null);
-        gp.confirmNo.setOnClickListener(null);
-        gp.confirmNoAll.setOnClickListener(null);
+        gp.ui.confirmYesListener = null;
+        gp.ui.confirmYesAllListener = null;
+        gp.ui.confirmNoListener = null;
+        gp.ui.confirmNoAllListener = null;
+        gp.ui.confirmCancelListener = null;
+        gp.ui.confirmCancel.setOnClickListener(null);
+        gp.ui.confirmYes.setOnClickListener(null);
+        gp.ui.confirmYesAll.setOnClickListener(null);
+        gp.ui.confirmNo.setOnClickListener(null);
+        gp.ui.confirmNoAll.setOnClickListener(null);
 
-        gp.confirmDialogConflictButtonSelectAListener = null;
-        gp.confirmDialogConflictButtonSelectBListener = null;
-        gp.confirmDialogConflictButtonSyncIgnoreFileListener = null;
-        gp.confirmDialogConflictButtonCancelSyncTaskListener = null;
+        gp.ui.confirmDialogConflictButtonSelectAListener = null;
+        gp.ui.confirmDialogConflictButtonSelectBListener = null;
+        gp.ui.confirmDialogConflictButtonSyncIgnoreFileListener = null;
+        gp.ui.confirmDialogConflictButtonCancelSyncTaskListener = null;
 
     }
 
@@ -5708,7 +5741,7 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered");
 
         if (!isTaskTermination) {
-            if (!isTaskDataExisted() || mGp.syncMessageListAdapter.resetDataChanged()) {
+            if (!isTaskDataExisted() || mGp.ui.syncMessageListAdapter.resetDataChanged()) {
             }
         }
     }

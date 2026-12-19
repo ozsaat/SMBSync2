@@ -141,7 +141,7 @@ public class EditUsbUuidList{
                         mGp.saveForceUsbUuidList(mContext);
                         mGp.safMgr.setUsbUuidList(mGp.forceUsbUuidList);
                         mGp.safMgr.loadSafFile();
-                        mGp.syncTaskAdapter.notifyDataSetChanged();
+                        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                         mDialog.dismiss();
                     }
 

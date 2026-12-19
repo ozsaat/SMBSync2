@@ -62,6 +62,10 @@ public class ApplicationPasswordUtil {
         return prefs.getString(SMBSYNC2_APPLICATION_PASSWORD_HASH_VALUE, "");
     }
 
+    static public String getApplicationPasswordHashValue(com.sentaroh.smbsync2.data.SettingsRepository prefs) {
+        return prefs.getString(SMBSYNC2_APPLICATION_PASSWORD_HASH_VALUE, "");
+    }
+
     static public void saveApplicationPasswordHashValue(GlobalParameters gp, SharedPreferences prefs, String hv) {
         prefs.edit().putString(SMBSYNC2_APPLICATION_PASSWORD_HASH_VALUE, hv).commit();
         gp.settingSecurityApplicationPasswordHashValue=hv;

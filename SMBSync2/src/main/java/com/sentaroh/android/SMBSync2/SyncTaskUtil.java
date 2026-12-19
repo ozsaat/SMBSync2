@@ -1008,7 +1008,7 @@ public class SyncTaskUtil {
         ok_btn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View arg0) {
-                if (ctv_reset_profile.isChecked()) mGp.syncTaskAdapter.clear();
+                if (ctv_reset_profile.isChecked()) mGp.ui.syncTaskAdapter.clear();
                 importSelectedSyncTaskItem(imp_list_adapt, tfl,
                         ctv_import_settings.isChecked(),
                         ctv_import_schedule.isChecked(),
@@ -1048,7 +1048,7 @@ public class SyncTaskUtil {
         for (int i = 0; i < imp_list_adapt.getCount(); i++) {
             AdapterExportImportTask.ExportImportListItem eipli = imp_list_adapt.getItem(i);
             if (eipli.isChecked &&
-                    getSyncTaskByName(mGp.syncTaskAdapter, eipli.item_name) != null) {
+                    getSyncTaskByName(mGp.ui.syncTaskAdapter, eipli.item_name) != null) {
                 repl_list += eipli.item_name + "\n";
             }
         }
@@ -1064,14 +1064,14 @@ public class SyncTaskUtil {
                     AdapterExportImportTask.ExportImportListItem eipli = imp_list_adapt.getItem(i);
                     if (eipli.isChecked) {
                         imp_list_temp += ipfli.getSyncTaskName() + "\n";
-                        SyncTaskItem mpfli = getSyncTaskByName(mGp.syncTaskAdapter, ipfli.getSyncTaskName());
+                        SyncTaskItem mpfli = getSyncTaskByName(mGp.ui.syncTaskAdapter, ipfli.getSyncTaskName());
                         if (mpfli != null) {
-                            mGp.syncTaskAdapter.remove(mpfli);
+                            mGp.ui.syncTaskAdapter.remove(mpfli);
                             ipfli.setSyncTaskPosition(mpfli.getSyncTaskPosition());
-                            mGp.syncTaskAdapter.add(ipfli);
+                            mGp.ui.syncTaskAdapter.add(ipfli);
                         } else {
-                            ipfli.setSyncTaskPosition(mGp.syncTaskAdapter.getCount());
-                            mGp.syncTaskAdapter.add(ipfli);
+                            ipfli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
+                            mGp.ui.syncTaskAdapter.add(ipfli);
                         }
                         if (ipfli.isSyncTaskError()) {
                             imp_error_temp+=ipfli.getSyncTaskName()+"\n";
@@ -1092,15 +1092,15 @@ public class SyncTaskUtil {
                 if (imp_list_temp.length() > 0) imp_list_temp += " ";
                 final String imp_list=imp_list_temp;
                 final String imp_smb=imp_error_temp;
-                mGp.syncTaskAdapter.sort();
-                mGp.syncTaskListView.setSelection(0);
+                mGp.ui.syncTaskAdapter.sort();
+                mGp.ui.syncTaskListView.setSelection(0);
                 final Dialog pd=CommonDialog.showProgressSpinIndicator(mActivity);
                 pd.show();
                 final Handler hndl=new Handler();
                 Thread th=new Thread(){
                     @Override
                     public void run(){
-                        final boolean save_success=saveSyncTaskList(mGp, mContext, mUtil, mGp.syncTaskAdapter.getArrayList());
+                        final boolean save_success=saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
                         hndl.post(new Runnable(){
                             @Override
                             public void run() {
@@ -1332,7 +1332,7 @@ public class SyncTaskUtil {
                     String fd = profile_dir;
 
                     if (saveSyncTaskListToFile(mGp, mContext, mUtil, true, fd, fp,
-                            mGp.syncTaskAdapter.getArrayList(), encrypt_required)) {
+                            mGp.ui.syncTaskAdapter.getArrayList(), encrypt_required)) {
                         mUtil.showCommonDialog(false, "I",
                                 mContext.getString(R.string.msgs_export_prof_success), "File=" + fp, null);
                         mUtil.addDebugMsg(1, "I", "Profile was exported. fn=" + fp);
@@ -1354,7 +1354,7 @@ public class SyncTaskUtil {
             String fp = profile_dir + "/" + profile_filename;
             String fd = profile_dir;
             if (saveSyncTaskListToFile(mGp, mContext, mUtil, true, fd, fp,
-                    mGp.syncTaskAdapter.getArrayList(), encrypt_required)) {
+                    mGp.ui.syncTaskAdapter.getArrayList(), encrypt_required)) {
                 mUtil.showCommonDialog(false, "I",
                         mContext.getString(R.string.msgs_export_prof_success), "File=" + fp, null);
                 mUtil.addDebugMsg(1, "I", "Profile was exported. fn=" + fp);
@@ -1461,44 +1461,44 @@ public class SyncTaskUtil {
     public void setSyncTaskToAuto(GlobalParameters gp) {
         SyncTaskItem item;
 
-        for (int i = 0; i < gp.syncTaskAdapter.getCount(); i++) {
-            item = gp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < gp.ui.syncTaskAdapter.getCount(); i++) {
+            item = gp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
                 item.setSyncTaskAuto(true);
             }
         }
 
-        saveSyncTaskList(mGp, mContext, mUtil, gp.syncTaskAdapter.getArrayList());
-        mGp.syncTaskAdapter.notifyDataSetChanged();
-        gp.syncTaskAdapter.setNotifyOnChange(true);
+        saveSyncTaskList(mGp, mContext, mUtil, gp.ui.syncTaskAdapter.getArrayList());
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        gp.ui.syncTaskAdapter.setNotifyOnChange(true);
 //		gp.profileListView.setSelectionFromTop(pos,posTop);
     }
 
     public void setSyncTaskToManual() {
         SyncTaskItem item;
 
-        int pos = mGp.syncTaskListView.getFirstVisiblePosition();
-        int posTop = mGp.syncTaskListView.getChildAt(0).getTop();
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            item = mGp.syncTaskAdapter.getItem(i);
+        int pos = mGp.ui.syncTaskListView.getFirstVisiblePosition();
+        int posTop = mGp.ui.syncTaskListView.getChildAt(0).getTop();
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
                 item.setSyncTaskAuto(false);
             }
         }
 
-        saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskAdapter.getArrayList(), false);
-        mGp.syncTaskAdapter.notifyDataSetChanged();
-        mGp.syncTaskAdapter.setNotifyOnChange(true);
-        mGp.syncTaskListView.setSelectionFromTop(pos, posTop);
+        saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.ui.syncTaskAdapter.getArrayList(), false);
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        mGp.ui.syncTaskAdapter.setNotifyOnChange(true);
+        mGp.ui.syncTaskListView.setSelectionFromTop(pos, posTop);
     }
 
     public void deleteSyncTask(final NotifyEvent p_ntfy) {
-        final int[] dpnum = new int[mGp.syncTaskAdapter.getCount()];
+        final int[] dpnum = new int[mGp.ui.syncTaskAdapter.getCount()];
         String dpmsg = "";
 
-        for (int i = 0; i < mGp.syncTaskAdapter.getCount(); i++) {
-            if (mGp.syncTaskAdapter.getItem(i).isChecked()) {
-                dpmsg = dpmsg + "- "+mGp.syncTaskAdapter.getItem(i).getSyncTaskName() + "\n";
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
+                dpmsg = dpmsg + "- "+mGp.ui.syncTaskAdapter.getItem(i).getSyncTaskName() + "\n";
                 dpnum[i] = i;
             } else dpnum[i] = -1;
         }
@@ -1509,31 +1509,31 @@ public class SyncTaskUtil {
             public void positiveResponse(Context c, Object[] o) {
                 ArrayList<SyncTaskItem> dpItemList = new ArrayList<SyncTaskItem>();
 //                ArrayList<ScheduleItem>sl=ScheduleUtil.loadScheduleData(c, mGp);
-                int pos = mGp.syncTaskListView.getFirstVisiblePosition();
+                int pos = mGp.ui.syncTaskListView.getFirstVisiblePosition();
                 for (int i = 0; i < dpnum.length; i++) {
                     if (dpnum[i] != -1)
-                        dpItemList.add(mGp.syncTaskAdapter.getItem(dpnum[i]));
+                        dpItemList.add(mGp.ui.syncTaskAdapter.getItem(dpnum[i]));
                 }
                 for (int i = 0; i < dpItemList.size(); i++) {
-                    mGp.syncTaskAdapter.remove(dpItemList.get(i));
+                    mGp.ui.syncTaskAdapter.remove(dpItemList.get(i));
                     mUtil.addDebugMsg(1,"I","Sync task deleted, name="+dpItemList.get(i).getSyncTaskName());
                     ScheduleUtil.removeSyncTaskFromSchedule(mGp, mUtil, mGp.syncScheduleList, dpItemList.get(i).getSyncTaskName());
                 }
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 ScheduleUtil.saveScheduleData(c, mGp, mGp.syncScheduleList);
 
-                mGp.syncTaskAdapter.sort();
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+                mGp.ui.syncTaskAdapter.sort();
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
 
-                saveSyncTaskList(mGp, mContext, mUtil, mGp.syncTaskAdapter.getArrayList());
+                saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
 
-                mGp.syncTaskListView.setSelection(pos);
+                mGp.ui.syncTaskListView.setSelection(pos);
 
-                if (mGp.syncTaskAdapter.isEmptyAdapter()) {
-                    mGp.syncTaskAdapter.setShowCheckBox(false);
+                if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) {
+                    mGp.ui.syncTaskAdapter.setShowCheckBox(false);
                 }
 
-                SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
+                SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
 
                 p_ntfy.notifyToListener(true, null);
             }
@@ -1690,7 +1690,7 @@ public class SyncTaskUtil {
 
     public boolean isExternalSdcardUsedByOutput() {
         boolean result = false;
-        for (SyncTaskItem pli : mGp.syncTaskAdapter.getArrayList()) {
+        for (SyncTaskItem pli : mGp.ui.syncTaskAdapter.getArrayList()) {
             if (pli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
                 result = true;
                 break;
@@ -1973,15 +1973,15 @@ public class SyncTaskUtil {
                 pli.setSyncTaskName(new_name);
                 mUtil.addDebugMsg(1,"I","Sync task renamed, from="+prev_name+", new="+new_name);
                 ScheduleUtil.renameSyncTaskFromSchedule(mGp, mUtil, mGp.syncScheduleList, prev_name, new_name);
-                mGp.syncScheduleAdapter.notifyDataSetChanged();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
 
-                mGp.syncTaskAdapter.sort();
-                mGp.syncTaskAdapter.notifyDataSetChanged();
+                mGp.ui.syncTaskAdapter.sort();
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
 
-                saveSyncTaskList(mGp, mContext, mUtil, mGp.syncTaskAdapter.getArrayList());
+                saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
 
-                SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.syncTaskAdapter);
+                SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
 
                 p_ntfy.notifyToListener(true, null);
             }
@@ -2465,9 +2465,9 @@ public class SyncTaskUtil {
 
     static public SyncTaskItem getExternalSdcardUsedSyncTask(GlobalParameters gp) {
         SyncTaskItem pli = null;
-        for (int i = 0; i < gp.syncTaskAdapter.getCount(); i++) {
-            if (gp.syncTaskAdapter.getItem(i).getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
-                pli = gp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < gp.ui.syncTaskAdapter.getCount(); i++) {
+            if (gp.ui.syncTaskAdapter.getItem(i).getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
+                pli = gp.ui.syncTaskAdapter.getItem(i);
                 break;
             }
         }
@@ -2476,9 +2476,9 @@ public class SyncTaskUtil {
 
     static public SyncTaskItem getUsbMediaUsedSyncTask(GlobalParameters gp) {
         SyncTaskItem pli = null;
-        for (int i = 0; i < gp.syncTaskAdapter.getCount(); i++) {
-            if (gp.syncTaskAdapter.getItem(i).getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
-                pli = gp.syncTaskAdapter.getItem(i);
+        for (int i = 0; i < gp.ui.syncTaskAdapter.getCount(); i++) {
+            if (gp.ui.syncTaskAdapter.getItem(i).getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
+                pli = gp.ui.syncTaskAdapter.getItem(i);
                 break;
             }
         }
@@ -4368,7 +4368,7 @@ public class SyncTaskUtil {
     //                 called when rename/create a sync task)
     //checkDup==true : check if task name is already a duplicate in the syncTaskAdapter (previous versions bug, settings file modification)
     //                 called when editing sync task and in the Sync Task Adapter
-    //WARNING: on early load of Sync settings from file, gp.syncTaskAdapter/syncTaskList are not init (ActivityMain and SyncService)
+    //WARNING: on early load of Sync settings from file, gp.ui.syncTaskAdapter/syncTaskList are not init (ActivityMain and SyncService)
     //         check for duplicates will fail if we pass GlobalParameters as arg
     static public String isValidSyncTaskName(Context c, ArrayList<SyncTaskItem> stl, String t_name, boolean checkDup, boolean showAllError) {
         String result = "", sep="";
@@ -4907,7 +4907,7 @@ public class SyncTaskUtil {
     }
 
     public boolean isSyncTaskExists(String prof_name) {
-        return isSyncTaskExists(prof_name, mGp.syncTaskAdapter.getArrayList());
+        return isSyncTaskExists(prof_name, mGp.ui.syncTaskAdapter.getArrayList());
     }
 
     static public boolean isSyncTaskExists(String prof_name, ArrayList<SyncTaskItem> pfl) {
@@ -4928,10 +4928,10 @@ public class SyncTaskUtil {
                                          String prof_name) {
         boolean active = false;
 
-        for (int i = 0; i <= gp.syncTaskAdapter.getCount() - 1; i++) {
-            String item_key = gp.syncTaskAdapter.getItem(i).getSyncTaskName();
+        for (int i = 0; i <= gp.ui.syncTaskAdapter.getCount() - 1; i++) {
+            String item_key = gp.ui.syncTaskAdapter.getItem(i).getSyncTaskName();
             if (item_key.equalsIgnoreCase(prof_name)) {
-                active = gp.syncTaskAdapter.getItem(i).isSyncTaskAuto();
+                active = gp.ui.syncTaskAdapter.getItem(i).isSyncTaskAuto();
             }
         }
         return active;

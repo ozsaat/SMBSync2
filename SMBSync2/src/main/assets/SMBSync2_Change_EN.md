@@ -7,6 +7,7 @@
 - Existing tasks keep the previous behaviour ("Overwrite": destination is replaced when the master is newer), including on import of old backups — backups from versions before 3.4.0 and lines with an unrecognised value fall back to that behaviour safely.
 - The "Move" type applies the same policies: a moved file whose destination collides is kept under a numbered name, preserving the existing destination file.
 - Internal maintenance: the synchronization engine was moved into its own package and several small support classes were rewritten in Kotlin. No changes to the synchronization itself.
+- Internal maintenance: the app's internal settings access and main-screen state handling were reorganised (settings repository and view-model seams). No user-visible change.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

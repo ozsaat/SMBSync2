@@ -71,10 +71,13 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_TIMER_EXPIRED;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_NAME_KEY;
 
-import com.sentaroh.smbsync2.sync.SyncThread;
+import com.sentaroh.smbsync2.sync.DefaultSyncEngineGateway;
+import com.sentaroh.smbsync2.sync.SyncEngineGateway;
 @SuppressLint("Wakelock")
 public class SyncService extends Service {
     private GlobalParameters mGp = null;
+
+    private SyncEngineGateway mSyncEngineGateway = new DefaultSyncEngineGateway();
 
     private CommonUtilities mUtil = null;
 
@@ -212,7 +215,7 @@ public class SyncService extends Service {
             stopForeground(Service.STOP_FOREGROUND_DETACH);
             SystemClock.sleep(50);
             stopForeground(Service.STOP_FOREGROUND_REMOVE);
-            mGp.notificationManager.cancel(R.string.app_name);
+            mGp.notif.notificationManager.cancel(R.string.app_name);
             mUtil.addDebugMsg(1, "I", "stopForeground(Service.STOP_FOREGROUND_DETACH&REMOVE) issued");
         } else {
             stopForeground(true);
@@ -224,7 +227,7 @@ public class SyncService extends Service {
 //    private void stopForegroundCompatRemoveX() {
 //        if (Build.VERSION.SDK_INT>=26) {
 //            stopForeground(Service.STOP_FOREGROUND_REMOVE);
-//            mGp.notificationManager.cancel(R.string.app_name);
+//            mGp.notif.notificationManager.cancel(R.string.app_name);
 //            mUtil.addDebugMsg(1, "I", "stopForeground(Service.STOP_FOREGROUND_REMOVE) issued");
 //        } else {
 //            stopForeground(true);
@@ -238,8 +241,8 @@ public class SyncService extends Service {
     private void startForegroundCompat() {
         if (!mStartForegroundActive) {
             mStartForegroundActive =true;
-            startForeground(R.string.app_name, mGp.notification);
-            mUtil.addDebugMsg(1, "I", "startForeground(R.string.app_name, mGp.notification) issued.");
+            startForeground(R.string.app_name, mGp.notif.notification);
+            mUtil.addDebugMsg(1, "I", "startForeground(R.string.app_name, mGp.notif.notification) issued.");
         } else {
             mUtil.addDebugMsg(1, "I", "startForeground() already issued.");
         }
@@ -251,9 +254,9 @@ public class SyncService extends Service {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         unregisterReceiver(mSleepReceiver);
         unregisterReceiver(mMediaStatusChangeReceiver);
-        if (mGp.notificationLastShowedMessage != null && !mGp.notificationLastShowedMessage.equals("")) {
+        if (mGp.notif.notificationLastShowedMessage != null && !mGp.notif.notificationLastShowedMessage.equals("")) {
             showSyncEndNotificationMessage();
-            mGp.notificationLastShowedMessage = null;
+            mGp.notif.notificationLastShowedMessage = null;
         }
         mGp.releaseWakeLock(mUtil);
         mUtil.addLogMsgFromUI("I",mContext.getString(R.string.msgs_terminate_application));
@@ -724,7 +727,7 @@ public class SyncService extends Service {
                         } else {
                             stopForegroundCompat();
                             showSyncEndNotificationMessage();
-                            mGp.notificationLastShowedMessage = "";
+                            mGp.notif.notificationLastShowedMessage = "";
                             if (mGp.callbackStub == null) {
                                 stopSelf();
                             }
@@ -741,7 +744,7 @@ public class SyncService extends Service {
                         mGp.syncRequestQueue.clear();
                         stopForegroundCompat();
                         showSyncEndNotificationMessage();
-                        mGp.notificationLastShowedMessage = "";
+                        mGp.notif.notificationLastShowedMessage = "";
                         if (mGp.callbackStub == null) {
                             stopSelf();
                         }
@@ -751,10 +754,7 @@ public class SyncService extends Service {
 
             showDialogWindow();
 
-            Thread tm = new SyncThread(mContext, mGp, ntfy);
-            tm.setName("SyncThread");
-            tm.setPriority(Thread.MIN_PRIORITY);
-            tm.start();
+            mSyncEngineGateway.startSyncEngine(mContext, mGp, ntfy);
         } else {
             mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " task has not started, queued task does not exist");
             stopForegroundCompat();
@@ -785,13 +785,13 @@ public class SyncService extends Service {
             if (mSyncThreadResult == SyncTaskItem.SYNC_STATUS_SUCCESS || mSyncThreadResult == SyncTaskItem.SYNC_STATUS_CANCEL) {
                 if (mGp.settingNotificationMessageWhenSyncEnded.equals(SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ALWAYS) ||
                         mGp.settingNotificationMessageWhenSyncEnded.equals(SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_SUCCESS)) {
-                    NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, mGp.notificationLastShowedMessage, sound, vibration);
+                    NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, mGp.notif.notificationLastShowedMessage, sound, vibration);
                     is_notice_message_showed=true;
                 }
             } else if (mSyncThreadResult == SyncTaskItem.SYNC_STATUS_ERROR) {
                 if (mGp.settingNotificationMessageWhenSyncEnded.equals(SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ALWAYS) ||
                         mGp.settingNotificationMessageWhenSyncEnded.equals(SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ERROR)) {
-                    NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, mGp.notificationLastShowedMessage, sound, vibration);
+                    NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, mGp.notif.notificationLastShowedMessage, sound, vibration);
                     is_notice_message_showed=true;
                 }
             }
@@ -806,14 +806,14 @@ public class SyncService extends Service {
         // double-notify when the message leg already fired — only
         // sound/vibration with no message post a silent-text notice).
         if (!is_notice_message_showed && (sound || vibration)) {
-            String msg = mGp.notificationLastShowedMessage;
+            String msg = mGp.notif.notificationLastShowedMessage;
             if (msg == null) msg = "";
             NotificationUtil.showNoticeMsg(mContext, mGp, mUtil, msg, sound, vibration);
         }
     }
 
     private void showDialogWindow() {
-        mGp.dialogWindowShowed = true;
+        mGp.ui.dialogWindowShowed = true;
         try {
             if (mGp.callbackStub != null) mGp.callbackStub.cbThreadStarted();
         } catch (RemoteException e) {
@@ -822,7 +822,7 @@ public class SyncService extends Service {
     }
 
     private void hideDialogWindow() {
-        mGp.dialogWindowShowed = false;
+        mGp.ui.dialogWindowShowed = false;
         try {
             if (mGp.callbackStub != null) mGp.callbackStub.cbThreadEnded();
         } catch (RemoteException e) {

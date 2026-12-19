@@ -413,6 +413,13 @@ dependencies {
     // re-crashes lint at detector load, change the PIN (as here), not
     // the lint gates.
     implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+    // phase37: MainViewModel uses these APIs directly — declare them
+    // explicitly rather than relying on the transitive viewmodel-compose
+    // / coroutines-android route (pins match the resolved graph: the
+    // viewmodel pin pairs with viewmodel-compose 2.8.7 above;
+    // coroutines-core 1.8.1 is the graph's version).
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1'
     // ui-tooling-preview (1.9.4 via BOM): @Preview support for the
     // debug-only demo component. DEBUG-ONLY graph node —
     // debugImplementation keeps it out of the release APK and variant

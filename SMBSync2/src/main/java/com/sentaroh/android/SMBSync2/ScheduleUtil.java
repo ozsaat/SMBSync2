@@ -867,22 +867,24 @@ public class ScheduleUtil {
             }
             String sched_info ="";
             if (schedule_error) {
-                gp.scheduleErrorText = String.format(c.getString(R.string.msgs_scheduler_info_next_schedule_main_error));
-                gp.scheduleErrorView.setText(gp.scheduleErrorText);
-                gp.scheduleErrorView.setTextColor(gp.themeColorList.text_color_warning);
-                gp.scheduleErrorView.setVisibility(TextView.VISIBLE);
+                gp.ui.scheduleErrorText = String.format(c.getString(R.string.msgs_scheduler_info_next_schedule_main_error));
+                if (gp.ui.scheduleErrorView != null) {
+                    gp.ui.scheduleErrorView.setText(gp.ui.scheduleErrorText);
+                    gp.ui.scheduleErrorView.setTextColor(gp.themeColorList.text_color_warning);
+                    gp.ui.scheduleErrorView.setVisibility(TextView.VISIBLE);
+                }
             } else {
-                gp.scheduleErrorText="";
-                gp.scheduleErrorView.setVisibility(TextView.GONE);
+                gp.ui.scheduleErrorText="";
+                if (gp.ui.scheduleErrorView != null) gp.ui.scheduleErrorView.setVisibility(TextView.GONE);
             }
             sched_info = c.getString(R.string.msgs_scheduler_info_next_schedule_main_info, key[0], sched_list);
-            gp.scheduleInfoText = sched_info;
-            gp.scheduleInfoView.setText(gp.scheduleInfoText);
+            gp.ui.scheduleInfoText = sched_info;
+            if (gp.ui.scheduleInfoView != null) gp.ui.scheduleInfoView.setText(gp.ui.scheduleInfoText);
         } else {
-            gp.scheduleInfoText = c.getString(R.string.msgs_scheduler_info_schedule_disabled);
-            gp.scheduleInfoView.setText(gp.scheduleInfoText);
-            gp.scheduleErrorText="";
-            gp.scheduleErrorView.setVisibility(TextView.GONE);
+            gp.ui.scheduleInfoText = c.getString(R.string.msgs_scheduler_info_schedule_disabled);
+            if (gp.ui.scheduleInfoView != null) gp.ui.scheduleInfoView.setText(gp.ui.scheduleInfoText);
+            gp.ui.scheduleErrorText="";
+            if (gp.ui.scheduleErrorView != null) gp.ui.scheduleErrorView.setVisibility(TextView.GONE);
         }
     }
 

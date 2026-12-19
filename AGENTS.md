@@ -7,7 +7,8 @@ Programme 1 is COMPLETE (`phase07-tests`); programme 2
 3's phase34 is COMPLETE (3.4.0/295, `phase34g-release`), phase35
 (Compose floor) is COMPLETE (`phase35-toolchain`) and phase36
 (Kotlinisation + package structure, first wave) is COMPLETE
-(`phase36-kotlin`). The governing
+(`phase36-kotlin`) and phase37 (ViewModels + StateFlow + GP surgery +
+gateway) is COMPLETE (`phase37-mvvm`). The governing
 plan for programme 3 (frictionless sync-conflict, Kotlinisation +
 package restructure, MVVM, Jetpack Compose, UI refresh, 4.0.0 cut) is
 `.opencode/plans/v3/MISSION_V3.md`; the v2 plan + RESEARCH_DOSSIER are
@@ -247,10 +248,40 @@ update the AGENTS.md text in the same commit.
   commented-out ActivityDataHolder was); SyncHistoryItem, SyncRequestItem
   and RemoteAuthInfo stay put and are asserted NON-Serializable by the
   same test. `com.sentaroh.jcifs` stays FROZEN (its JcifsException svUID
-  is pinned too). `.sync.adapters`, `.ui.*`, `.data` are deferred to the
-  MVVM/Compose waves (phase37–39); any future rename needs a read-old
-  shim + oracle. `SyncThreadSyncZip.zipEntryName` is PUBLIC since phase36
-  (widened for the root-package test oracle).
+  is pinned too). `.sync.adapters` is deferred; `.data`, `.ui.main` and
+  `.notification` landed in phase37
+  (`com.sentaroh.smbsync2.data.SettingsRepository` +
+  `SharedPreferencesSettingsRepository`; `ui.main.MainViewModel`;
+  `notification.NotificationHolder`); any future rename needs a read-old
+  shim + oracle.
+  `SyncThreadSyncZip.zipEntryName` is PUBLIC since phase36 (widened for
+  the root-package test oracle).
+- **GlobalParameters surgery (phase37)**: widget/adapter/listener
+  fields are OFF GlobalParameters. Activity-view + shared
+  dialog/schedule/notification state lives on `MainUiHolder`
+  (`mGp.ui`, root package — Java because it exposes package-private
+  `AdapterScheduleList`; ScheduleUtil/SyncThread still write its
+  dialog/schedule text/views) and `NotificationHolder` (`mGp.notif`,
+  `com.sentaroh.smbsync2.notification`); domain lists (`syncTaskList`,
+  `syncScheduleList`, `syncHistoryList`, `syncMessageList`) stay on GP.
+  `MainUiHolder.clearActivityReferences()` is called from
+  `ActivityMain.onDestroy`. GlobalParameters' own
+  settings-load/seed/load paths run through the plain
+  `SettingsRepository` seam (private `settingsRepositoryFor(c)` +
+  public `mGp.settingsRepository`, lazily filled) —
+  SharedPreferences-backed, synchronous commit, keys byte-identical
+  (S2 frozen keys; the phase30 IT-typo startup-password shim has
+  repository variants); DataStore stays rejected. Remaining
+  direct-`PreferenceManager` call sites outside GP init/settings/load
+  (GP static helpers, ActivityMain, SyncTaskUtil, ScheduleUtil,
+  KeyStoreUtil, ActivitySettings) are the follow-up inventory.
+  `SyncService.startSyncThread()` launches the engine via
+  `SyncEngineGateway` (`DefaultSyncEngineGateway` replicates the
+  `SyncThread(c,gp,ntfy)` + name + MIN_PRIORITY + start contract).
+  `ActivityMain` pushes tab/CAB/message-feed state into
+  `MainViewModel` (StateFlow; no UI change — the flow is one-way
+  publishing until the Compose waves) and the message feed callback is
+  `mGp.ui.messageListChangedCallback`.
 
 ## Contracts that regenerate (never hand-edit)
 

@@ -524,3 +524,39 @@ you touch a surface whose history matters.
 - Changelog: EN+JA "Internal maintenance" bullet added to the 3.4.0
   section (engine package move + small support classes in Kotlin; no
   sync-behaviour change).
+
+## phase37-mvvm (ViewModels + StateFlow + GP surgery + gateway)
+
+- `SyncEngineGateway` seam added in `com.sentaroh.smbsync2.sync`
+  (`DefaultSyncEngineGateway` default impl with injectable
+  engineFactory/threadNamer; `SyncService.startSyncThread()` now calls
+  `startSyncEngine(mContext, mGp, ntfy)`). Oracle:
+  `SyncEngineGatewayTest` pins thread name/priority/start + pass-through.
+- GlobalParameters surgery: 79 widget/adapter/listener fields peeled
+  into `MainUiHolder` (`mGp.ui`, Java — exposes package-private
+  `AdapterScheduleList`) and `NotificationHolder` (`mGp.notif`, Kotlin,
+  `@JvmField`). Callers rewritten mechanically to `mGp.ui.*` /
+  `mGp.notif.*` / `gp.ui.*` / `stwa.gp.ui.*`. Domain lists stay on GP.
+  `ActivityMain.onDestroy` calls `mGp.ui.clearActivityReferences()`.
+- Settings seam: `SettingsRepository` (plain interface) +
+  `SharedPreferencesSettingsRepository` (commit-synchronous);
+  `GlobalParameters` init/settings/load paths routed through it (leftover
+  static shim helpers kept SharedPreferences-compatible plus repository
+  overloads for `readAppStartupPasswordGatePref`/
+  `writeAppStartupPasswordGatePref`/`ApplicationPasswordUtil.getApplicationPasswordHashValue`).
+  Oracle: `SettingsRepositoryTest` (fake prefs; pass-through +
+  commit count + IT-typo shim through the seam).
+- `MainViewModel` (com.sentaroh.smbsync2.ui.main): `MainUiState`
+  (currentTab, per-CAB CabSelectionState, messages, messageScrollPinned)
+  exposed as StateFlow; `ActivityMain` pushes at the existing listener
+  points (tab switch, three CAB refreshers, message feed callback wired
+  into `CommonUtilities` message append + `reloadMigratedListsInPlace`,
+  toggleMessagePin). No UI change; flow is one-way publishing until the
+  Compose waves. Oracle: `MainViewModelTest`.
+- Leftover: `.sync.adapters` remains deferred; `MainUiHolder.java`
+  stays Java (package-private adapter type); activity-local confirm/
+  progress dialog views live on the holder rather than inside
+  ActivityMain for now.
+- Verify: `VERIFY_BASE=phase36-kotlin make verify --layer full` ALL
+  GREEN (457 tests, 2 skipped, 0 failures; emulator-5554 needed ~300MB
+  freed by uninstalling stale side-loaded apps before install -r).

@@ -47,11 +47,11 @@ public class NotificationUtil {
     final public static String NOTIFICATION_CHANNEL_VIBRATE="Vibrate";
     final public static String NOTIFICATION_CHANNEL_BOTH="Vibrate_Sound";
     static final public void setNotificationEnabled(GlobalParameters gwa, boolean p) {
-        gwa.notificationEnabled = p;
+        gwa.notif.notificationEnabled = p;
     }
 
     static final public boolean isNotificationEnabled(GlobalParameters gwa) {
-        return gwa.notificationEnabled;
+        return gwa.notif.notificationEnabled;
     }
 
     private static int piFlags(int base_flags) {
@@ -60,38 +60,38 @@ public class NotificationUtil {
     }
 
     static final public void initNotification(GlobalParameters gwa, CommonUtilities util, Context c) {
-        gwa.notificationManager = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        gwa.notification = new Notification(R.drawable.ic_48_smbsync_wait,
+        gwa.notif.notificationManager = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        gwa.notif.notification = new Notification(R.drawable.ic_48_smbsync_wait,
                 c.getString(R.string.app_name), 0);
 
-        gwa.notificationAppName = c.getString(R.string.app_name);
+        gwa.notif.notificationAppName = c.getString(R.string.app_name);
 
-        gwa.notificationIntent = new Intent(c, ActivityMain.class);
-        gwa.notificationIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-        gwa.notificationIntent.setAction(Intent.ACTION_MAIN);
-        gwa.notificationIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        gwa.notif.notificationIntent = new Intent(c, ActivityMain.class);
+        gwa.notif.notificationIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        gwa.notif.notificationIntent.setAction(Intent.ACTION_MAIN);
+        gwa.notif.notificationIntent.addCategory(Intent.CATEGORY_LAUNCHER);
 
-        gwa.notificationPendingIntent = PendingIntent.getActivity(c, 0, gwa.notificationIntent,
+        gwa.notif.notificationPendingIntent = PendingIntent.getActivity(c, 0, gwa.notif.notificationIntent,
                 piFlags(PendingIntent.FLAG_UPDATE_CURRENT));
-//        gwa.notificationLargeIcon = BitmapFactory.decodeResource(c.getResources(), gwa.notificationSmallIcon);
-        gwa.notificationBuilder = new NotificationCompat.Builder(c);
-        gwa.notificationBuilder.setContentIntent(gwa.notificationPendingIntent)
+//        gwa.notificationLargeIcon = BitmapFactory.decodeResource(c.getResources(), gwa.notif.notificationSmallIcon);
+        gwa.notif.notificationBuilder = new NotificationCompat.Builder(c);
+        gwa.notif.notificationBuilder.setContentIntent(gwa.notif.notificationPendingIntent)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setSmallIcon(R.drawable.ic_48_smbsync_wait)//smbsync_animation)
-                .setContentTitle(gwa.notificationAppName)
+                .setContentTitle(gwa.notif.notificationAppName)
                 .setContentText("")
                 .setWhen(0)
         ;
         if (Build.VERSION.SDK_INT>=26) {
-            gwa.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
+            gwa.notif.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
         }
-        gwa.notification = gwa.notificationBuilder.build();
-        gwa.notificationBigTextStyle =
-                new NotificationCompat.BigTextStyle(gwa.notificationBuilder);
-        gwa.notificationBigTextStyle
-                .setBigContentTitle(gwa.notificationLastShowedTitle)
-                .bigText(gwa.notificationLastShowedMessage);
+        gwa.notif.notification = gwa.notif.notificationBuilder.build();
+        gwa.notif.notificationBigTextStyle =
+                new NotificationCompat.BigTextStyle(gwa.notif.notificationBuilder);
+        gwa.notif.notificationBigTextStyle
+                .setBigContentTitle(gwa.notif.notificationLastShowedTitle)
+                .bigText(gwa.notif.notificationLastShowedMessage);
 
         if (Build.VERSION.SDK_INT>=26) {
             // phase29 (targetSdk 33): channels are CREATE-IF-ABSENT.
@@ -113,7 +113,7 @@ public class NotificationUtil {
             def_ch.setSound(null,null);
             def_ch.enableVibration(false);
             def_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.createNotificationChannel(def_ch);
+            gwa.notif.notificationManager.createNotificationChannel(def_ch);
 
             NotificationChannel sound_ch = new NotificationChannel(
                     "Sound",
@@ -124,7 +124,7 @@ public class NotificationUtil {
             sound_ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), null);
             sound_ch.enableVibration(false);
             sound_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.createNotificationChannel(sound_ch);
+            gwa.notif.notificationManager.createNotificationChannel(sound_ch);
 
             NotificationChannel vibrate_ch = new NotificationChannel(
                     "Vibrate",
@@ -135,7 +135,7 @@ public class NotificationUtil {
             vibrate_ch.setSound(null, null);
             vibrate_ch.enableVibration(true);
             vibrate_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.createNotificationChannel(vibrate_ch);
+            gwa.notif.notificationManager.createNotificationChannel(vibrate_ch);
 
             NotificationChannel vibrate_sound_ch = new NotificationChannel(
                     "Vibrate_Sound",
@@ -146,7 +146,7 @@ public class NotificationUtil {
             vibrate_sound_ch.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), null);
             vibrate_sound_ch.enableVibration(true);
             vibrate_sound_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
-            gwa.notificationManager.createNotificationChannel(vibrate_sound_ch);
+            gwa.notif.notificationManager.createNotificationChannel(vibrate_sound_ch);
 
         }
 
@@ -154,33 +154,33 @@ public class NotificationUtil {
 
     static final public void setNotificationIcon(GlobalParameters gwa, CommonUtilities util,
                                                  int small_icon, int large_icon) {
-        gwa.notificationSmallIcon = small_icon;
+        gwa.notif.notificationSmallIcon = small_icon;
 //        if (gwa.notificationLargeIcon != null) gwa.notificationLargeIcon.recycle();
 //        gwa.notificationLargeIcon = BitmapFactory.decodeResource(c.getResources(), large_icon);
-        gwa.notificationBuilder.setContentIntent(gwa.notificationPendingIntent)
-                .setSmallIcon(gwa.notificationSmallIcon)//smbsync_animation)
+        gwa.notif.notificationBuilder.setContentIntent(gwa.notif.notificationPendingIntent)
+                .setSmallIcon(gwa.notif.notificationSmallIcon)//smbsync_animation)
                 ;//.setLargeIcon(gwa.notificationLargeIcon);
         ;
         if (Build.VERSION.SDK_INT>=26) {
-            gwa.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
+            gwa.notif.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
         }
-        gwa.notification = gwa.notificationBuilder.build();
-        gwa.notificationBigTextStyle =
-                new NotificationCompat.BigTextStyle(gwa.notificationBuilder);
-        gwa.notificationBigTextStyle
-                .setBigContentTitle(gwa.notificationLastShowedTitle)
-                .bigText(gwa.notificationLastShowedMessage);
+        gwa.notif.notification = gwa.notif.notificationBuilder.build();
+        gwa.notif.notificationBigTextStyle =
+                new NotificationCompat.BigTextStyle(gwa.notif.notificationBuilder);
+        gwa.notif.notificationBigTextStyle
+                .setBigContentTitle(gwa.notif.notificationLastShowedTitle)
+                .bigText(gwa.notif.notificationLastShowedMessage);
     }
 
     final static public Notification getNotification(GlobalParameters gwa) {
-        return gwa.notification;
+        return gwa.notif.notification;
     }
 
     //sets the text of the progress message in system notification area when app is in background
     final static public void setNotificationMessage(GlobalParameters gwa, CommonUtilities util, long when,
                                                     String prof, String fp, String msg, String type) {
-        if (prof.equals("")) gwa.notificationLastShowedTitle = gwa.notificationAppName;
-        else gwa.notificationLastShowedTitle = prof;//gwa.notificationAppName+"       "+prof;
+        if (prof.equals("")) gwa.notif.notificationLastShowedTitle = gwa.notif.notificationAppName;
+        else gwa.notif.notificationLastShowedTitle = prof;//gwa.notif.notificationAppName+"       "+prof;
 
         String[] msg_list = {fp, msg, type};
         String final_msg = "";
@@ -191,9 +191,9 @@ public class NotificationUtil {
             }
         }
 
-        gwa.notificationLastShowedMessage = final_msg;
+        gwa.notif.notificationLastShowedMessage = final_msg;
 
-        gwa.notificationLastShowedWhen = when;
+        gwa.notif.notificationLastShowedWhen = when;
     }
 
     final static public Notification showOngoingMsg(GlobalParameters gwa, CommonUtilities util, long when,
@@ -215,50 +215,50 @@ public class NotificationUtil {
     final static public Notification showOngoingMsg(GlobalParameters gwa, CommonUtilities util, long when,
                                                     String prof, String fp, String msg, String type) {
         setNotificationMessage(gwa, util, when, prof, fp, msg, type);
-        gwa.notificationBuilder
-                .setContentIntent(gwa.notificationPendingIntent)
-                .setContentTitle(gwa.notificationLastShowedTitle)
-                .setContentText(gwa.notificationLastShowedMessage)
-                .setSmallIcon(gwa.notificationSmallIcon)//smbsync_animation)
+        gwa.notif.notificationBuilder
+                .setContentIntent(gwa.notif.notificationPendingIntent)
+                .setContentTitle(gwa.notif.notificationLastShowedTitle)
+                .setContentText(gwa.notif.notificationLastShowedMessage)
+                .setSmallIcon(gwa.notif.notificationSmallIcon)//smbsync_animation)
 //                .setLargeIcon(gwa.notificationLargeIcon)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)//.PRIORITY_MAX)
         ;
-        if (when != 0) gwa.notificationBuilder.setWhen(when);
+        if (when != 0) gwa.notif.notificationBuilder.setWhen(when);
         if (Build.VERSION.SDK_INT>=26) {
-            gwa.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
+            gwa.notif.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
         }
-        gwa.notificationBigTextStyle
-                .setBigContentTitle(gwa.notificationLastShowedTitle)
-                .bigText(gwa.notificationLastShowedMessage);
-        gwa.notification = gwa.notificationBigTextStyle.build();
+        gwa.notif.notificationBigTextStyle
+                .setBigContentTitle(gwa.notif.notificationLastShowedTitle)
+                .bigText(gwa.notif.notificationLastShowedMessage);
+        gwa.notif.notification = gwa.notif.notificationBigTextStyle.build();
         if (isNotificationEnabled(gwa))
-            gwa.notificationManager.notify(R.string.app_name, gwa.notification);
+            gwa.notif.notificationManager.notify(R.string.app_name, gwa.notif.notification);
 
-        return gwa.notification;
+        return gwa.notif.notification;
     }
 
     final static public Notification reShowOngoingMsg(GlobalParameters gwa, CommonUtilities util) {
-        gwa.notificationBuilder
-                .setContentIntent(gwa.notificationPendingIntent)
-                .setContentTitle(gwa.notificationLastShowedTitle)
-                .setContentText(gwa.notificationLastShowedMessage)
-                .setSmallIcon(gwa.notificationSmallIcon)//smbsync_animation)
+        gwa.notif.notificationBuilder
+                .setContentIntent(gwa.notif.notificationPendingIntent)
+                .setContentTitle(gwa.notif.notificationLastShowedTitle)
+                .setContentText(gwa.notif.notificationLastShowedMessage)
+                .setSmallIcon(gwa.notif.notificationSmallIcon)//smbsync_animation)
 //                .setLargeIcon(gwa.notificationLargeIcon)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)//.PRIORITY_MAX)
         ;
         if (Build.VERSION.SDK_INT>=26) {
-            gwa.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
+            gwa.notif.notificationBuilder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
         }
-        gwa.notificationBuilder.setWhen(gwa.notificationLastShowedWhen);
-        gwa.notificationBigTextStyle
-                .setBigContentTitle(gwa.notificationLastShowedTitle)
-                .bigText(gwa.notificationLastShowedMessage);
-        gwa.notification = gwa.notificationBigTextStyle.build();
+        gwa.notif.notificationBuilder.setWhen(gwa.notif.notificationLastShowedWhen);
+        gwa.notif.notificationBigTextStyle
+                .setBigContentTitle(gwa.notif.notificationLastShowedTitle)
+                .bigText(gwa.notif.notificationLastShowedMessage);
+        gwa.notif.notification = gwa.notif.notificationBigTextStyle.build();
         if (isNotificationEnabled(gwa))
-            gwa.notificationManager.notify(R.string.app_name, gwa.notification);
+            gwa.notif.notificationManager.notify(R.string.app_name, gwa.notif.notification);
 //		}
 
-        return gwa.notification;
+        return gwa.notif.notification;
     }
 
     final static public void showNoticeMsg(Context c, GlobalParameters gwa, CommonUtilities util, String msg, boolean playback_sound, boolean vibration) {
@@ -266,7 +266,7 @@ public class NotificationUtil {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(c);
         builder.setOngoing(false)
                 .setAutoCancel(true)
-                .setSmallIcon(gwa.notificationSmallIcon)//smbsync_animation)
+                .setSmallIcon(gwa.notif.notificationSmallIcon)//smbsync_animation)
                 .setContentTitle(c.getString(R.string.app_name))
                 .setContentText(msg)
                 .setWhen(System.currentTimeMillis())
@@ -286,7 +286,7 @@ public class NotificationUtil {
             builder.setContentIntent(activity_pi);
         }
         if (isNotificationEnabled(gwa)) {
-            gwa.notificationManager.notify(R.string.app_name, builder.build());
+            gwa.notif.notificationManager.notify(R.string.app_name, builder.build());
             util.addDebugMsg(1, "I", "showNoticeMsg issued, msg="+msg);
         }
     }
@@ -307,7 +307,7 @@ public class NotificationUtil {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(c);
         builder.setOngoing(false)
                 .setAutoCancel(true)
-                .setSmallIcon(gwa.notificationSmallIcon)
+                .setSmallIcon(gwa.notif.notificationSmallIcon)
                 .setContentTitle(c.getString(R.string.app_name))
                 .setContentText(msg)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(
@@ -321,10 +321,10 @@ public class NotificationUtil {
         // T2 drill: numPostedByApp stayed 0). Channel creation mirrors
         // initNotification WITHOUT its delete+recreate (creating an existing
         // channel is a no-op — never destroys user channel settings).
-        NotificationManager nm = gwa.notificationManager;
+        NotificationManager nm = gwa.notif.notificationManager;
         if (nm == null) {
             nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            gwa.notificationManager = nm;
+            gwa.notif.notificationManager = nm;
         }
         if (nm == null) {
             log.addDebugMsg(1, "W", "showMissedScheduleNotification: no NotificationManager, cannot notify");
@@ -366,7 +366,7 @@ public class NotificationUtil {
 
     final static public void clearNotification(GlobalParameters gwa, CommonUtilities util) {
         try {
-            gwa.notificationManager.cancelAll();
+            gwa.notif.notificationManager.cancelAll();
             util.addDebugMsg(1, "I", "clearNotification() issued");
         } catch(SecurityException e) {
             if (util!=null) {

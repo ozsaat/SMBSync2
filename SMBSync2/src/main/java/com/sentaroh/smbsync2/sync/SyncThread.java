@@ -488,9 +488,9 @@ public class SyncThread extends Thread {
                 String alert_line = String.format(
                         mStwa.context.getString(R.string.msgs_mirror_conflict_alert),
                         mStwa.conflictAlertTotalSkipped);
-                String base_msg = mGp.notificationLastShowedMessage;
-                if (base_msg == null || base_msg.equals("")) mGp.notificationLastShowedMessage = alert_line;
-                else mGp.notificationLastShowedMessage = base_msg + "\n" + alert_line;
+                String base_msg = mGp.notif.notificationLastShowedMessage;
+                if (base_msg == null || base_msg.equals("")) mGp.notif.notificationLastShowedMessage = alert_line;
+                else mGp.notif.notificationLastShowedMessage = base_msg + "\n" + alert_line;
                 mStwa.util.addLogMsg("I", alert_line);
             }
 
@@ -1105,7 +1105,7 @@ public class SyncThread extends Thread {
                     mGp.syncThreadRequestIDdisplay = "";
 
                     mGp.syncThreadActive = false;
-                    mGp.dialogWindowShowed = false;
+                    mGp.ui.dialogWindowShowed = false;
                     mGp.syncRequestQueue.clear();
 
                     SyncTaskUtil.saveSyncTaskListToFile(mGp, mStwa.context, mStwa.util, false, "", "", mGp.syncTaskList, false);
@@ -1119,15 +1119,15 @@ public class SyncThread extends Thread {
             };
 
     private void refreshSyncTaskListAdapter() {
-        mGp.uiHandler.post(new Runnable() {
+        mGp.ui.uiHandler.post(new Runnable() {
             @Override
             public void run() {
-                if (mGp.syncTaskAdapter != null) {
+                if (mGp.ui.syncTaskAdapter != null) {
                     int run_task = -1;
                     for (int i = 0; i < mGp.syncTaskList.size(); i++)
                         if (mGp.syncTaskList.get(i).isSyncTaskRunning()) run_task = i;
-                    mGp.syncTaskAdapter.notifyDataSetChanged();
-                    mGp.syncTaskListView.setSelection(run_task);
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                    if (mGp.ui.syncTaskListView != null) mGp.ui.syncTaskListView.setSelection(run_task);
                 }
             }
         });
@@ -2366,16 +2366,16 @@ public class SyncThread extends Thread {
 
     static public void showProgressMsg(final SyncThreadWorkArea stwa, final String task_name, final String msg) {
         NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, task_name, msg);
-        stwa.gp.progressSpinSyncprofText = task_name;
-        stwa.gp.progressSpinMsgText = msg;
-        if (stwa.gp.dialogWindowShowed && stwa.gp.progressSpinSyncprof != null) {
-            stwa.gp.uiHandler.post(new Runnable() {
+        stwa.gp.ui.progressSpinSyncprofText = task_name;
+        stwa.gp.ui.progressSpinMsgText = msg;
+        if (stwa.gp.ui.dialogWindowShowed && stwa.gp.ui.progressSpinSyncprof != null) {
+            stwa.gp.ui.uiHandler.post(new Runnable() {
                 @Override
                 public void run() {
-                    if (stwa.gp.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
-                        stwa.gp.progressSpinSyncprof.setText(stwa.gp.progressSpinSyncprofText);
+                    if (stwa.gp.ui.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
+                        stwa.gp.ui.progressSpinSyncprof.setText(stwa.gp.ui.progressSpinSyncprofText);
                         ;
-                        stwa.gp.progressSpinMsg.setText(stwa.gp.progressSpinMsgText);
+                        stwa.gp.ui.progressSpinMsg.setText(stwa.gp.ui.progressSpinMsgText);
                     }
                 }
             });
@@ -2408,18 +2408,18 @@ public class SyncThread extends Thread {
         }
 
         //ongoing progress message in top of screen during sync, not saved to Messages tab
-        stwa.gp.progressSpinSyncprofText = task_name;//title of in app progress notification
-        stwa.gp.progressSpinMsgText = notif_msg;//text of in app progress notification
+        stwa.gp.ui.progressSpinSyncprofText = task_name;//title of in app progress notification
+        stwa.gp.ui.progressSpinMsgText = notif_msg;//text of in app progress notification
 
         if (!log_only) {//set onscreen notification progress
             NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, System.currentTimeMillis(), task_name, file_name, msg, type);//system notification if app in background
-            if (stwa.gp.dialogWindowShowed && stwa.gp.progressSpinSyncprof != null) {
-                stwa.gp.uiHandler.post(new Runnable() {//in app progress notification
+            if (stwa.gp.ui.dialogWindowShowed && stwa.gp.ui.progressSpinSyncprof != null) {
+                stwa.gp.ui.uiHandler.post(new Runnable() {//in app progress notification
                     @Override
                     public void run() {
-                        if (stwa.gp.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
-                            stwa.gp.progressSpinSyncprof.setText(stwa.gp.progressSpinSyncprofText);
-                            stwa.gp.progressSpinMsg.setText(stwa.gp.progressSpinMsgText);
+                        if (stwa.gp.ui.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
+                            stwa.gp.ui.progressSpinSyncprof.setText(stwa.gp.ui.progressSpinSyncprofText);
+                            stwa.gp.ui.progressSpinMsg.setText(stwa.gp.ui.progressSpinMsgText);
                         }
                     }
                 });
@@ -2466,18 +2466,18 @@ public class SyncThread extends Thread {
         }
 
         //ongoing progress message in top of screen during sync, not saved to Messages tab
-        stwa.gp.progressSpinSyncprofText = task_name;//title of in app progress notification
-        stwa.gp.progressSpinMsgText = notif_msg;//text of in app progress notification
+        stwa.gp.ui.progressSpinSyncprofText = task_name;//title of in app progress notification
+        stwa.gp.ui.progressSpinMsgText = notif_msg;//text of in app progress notification
 
         if (!log_only) {//set onscreen notification progress
             NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, System.currentTimeMillis(), task_name, from_file_name, msg, type);//system notification if app in background
-            if (stwa.gp.dialogWindowShowed && stwa.gp.progressSpinSyncprof != null) {
-                stwa.gp.uiHandler.post(new Runnable() {//in app progress notification
+            if (stwa.gp.ui.dialogWindowShowed && stwa.gp.ui.progressSpinSyncprof != null) {
+                stwa.gp.ui.uiHandler.post(new Runnable() {//in app progress notification
                     @Override
                     public void run() {
-                        if (stwa.gp.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
-                            stwa.gp.progressSpinSyncprof.setText(stwa.gp.progressSpinSyncprofText);
-                            stwa.gp.progressSpinMsg.setText(stwa.gp.progressSpinMsgText);
+                        if (stwa.gp.ui.progressSpinSyncprof != null && !stwa.gp.activityIsBackground) {
+                            stwa.gp.ui.progressSpinSyncprof.setText(stwa.gp.ui.progressSpinSyncprofText);
+                            stwa.gp.ui.progressSpinMsg.setText(stwa.gp.ui.progressSpinMsgText);
                         }
                     }
                 });
@@ -2551,9 +2551,9 @@ public class SyncThread extends Thread {
                         msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_move);
                     }
                     NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                    stwa.gp.confirmDialogShowed = true;
-                    stwa.gp.confirmDialogFilePathPairA = url;
-                    stwa.gp.confirmDialogMethod = type;
+                    stwa.gp.ui.confirmDialogShowed = true;
+                    stwa.gp.ui.confirmDialogFilePathPairA = url;
+                    stwa.gp.ui.confirmDialogMethod = type;
                     stwa.gp.syncThreadConfirm.initThreadCtrl();
                     stwa.gp.releaseWakeLock(stwa.util);
                     if (stwa.gp.callbackStub != null) {
@@ -2618,9 +2618,9 @@ public class SyncThread extends Thread {
                     msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_archive);
                 }
                 NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                stwa.gp.confirmDialogShowed = true;
-                stwa.gp.confirmDialogFilePathPairA = url;
-                stwa.gp.confirmDialogMethod = type;
+                stwa.gp.ui.confirmDialogShowed = true;
+                stwa.gp.ui.confirmDialogFilePathPairA = url;
+                stwa.gp.ui.confirmDialogMethod = type;
                 stwa.gp.syncThreadConfirm.initThreadCtrl();
                 stwa.gp.releaseWakeLock(stwa.util);
                 if (stwa.gp.callbackStub != null) {
@@ -2694,17 +2694,17 @@ public class SyncThread extends Thread {
             try {
                 String msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_conflict);
                 NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                stwa.gp.confirmDialogShowed = true;
+                stwa.gp.ui.confirmDialogShowed = true;
                 // Pair A = master, Pair B = destination — the
                 // config-change replay path (ActivityMain.showConfirmDialog
                 // re-invoked from cbShowDialogsEnabled) reads these.
-                stwa.gp.confirmDialogFilePathPairA = master_path;
-                stwa.gp.confirmDialogFileLengthPairA = master_length;
-                stwa.gp.confirmDialogFileLastModPairA = master_last_mod;
-                stwa.gp.confirmDialogFilePathPairB = dest_path;
-                stwa.gp.confirmDialogFileLengthPairB = dest_length;
-                stwa.gp.confirmDialogFileLastModPairB = dest_last_mod;
-                stwa.gp.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
+                stwa.gp.ui.confirmDialogFilePathPairA = master_path;
+                stwa.gp.ui.confirmDialogFileLengthPairA = master_length;
+                stwa.gp.ui.confirmDialogFileLastModPairA = master_last_mod;
+                stwa.gp.ui.confirmDialogFilePathPairB = dest_path;
+                stwa.gp.ui.confirmDialogFileLengthPairB = dest_length;
+                stwa.gp.ui.confirmDialogFileLastModPairB = dest_last_mod;
+                stwa.gp.ui.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
                 stwa.gp.syncThreadConfirm.initThreadCtrl();
                 stwa.gp.releaseWakeLock(stwa.util);
                 if (stwa.gp.callbackStub != null) {
@@ -4882,12 +4882,12 @@ public class SyncThread extends Thread {
             pfli.setLastSyncTime(date + " " + time);
             pfli.setLastSyncResult(status);
         }
-        if (mGp.syncHistoryAdapter != null) {
-            mGp.uiHandler.post(new Runnable() {
+        if (mGp.ui.syncHistoryAdapter != null) {
+            mGp.ui.uiHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     mGp.syncHistoryList.add(0, hli);
-                    mGp.syncHistoryAdapter.notifyDataSetChanged();
+                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                     mStwa.util.saveHistoryList(mGp.syncHistoryList);
                 }
             });
