@@ -34,6 +34,7 @@ import java.util.GregorianCalendar
 import java.util.Locale
 
 data class SyncFolderEditorLabels(
+    val help: String,
     val folderTypeLabel: String,
     val folderTypeInternal: String,
     val folderTypeSmb: String,
@@ -136,6 +137,7 @@ data class SyncFolderEditorLabels(
         @JvmStatic
         fun fromContext(c: Context): SyncFolderEditorLabels =
             SyncFolderEditorLabels(
+                help = c.getString(R.string.msgs_help),
                 folderTypeLabel = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_folder_type),
                 folderTypeInternal = c.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_type_internal),
                 folderTypeSmb = c.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_type_smb),

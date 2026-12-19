@@ -50,6 +50,14 @@ data class ScheduleLabels(
     val executeSelectedScheduleFormat: String,
     val noScheduleMessage: String,
     val schedulerDisabledMessage: String,
+    val actionActivate: String,
+    val actionInactivate: String,
+    val actionCopy: String,
+    val actionRename: String,
+    val actionDelete: String,
+    val actionSelectAll: String,
+    val actionUnselectAll: String,
+    val actionClose: String,
 ) {
     companion object {
         @JvmStatic
@@ -78,6 +86,14 @@ data class ScheduleLabels(
                     c.getString(R.string.msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name),
                 noScheduleMessage = c.getString(R.string.msgs_schedule_list_edit_no_schedule),
                 schedulerDisabledMessage = c.getString(R.string.msgs_schedule_list_edit_scheduler_disabled),
+                actionActivate = c.getString(R.string.msgs_schedule_cont_label_activate),
+                actionInactivate = c.getString(R.string.msgs_schedule_cont_label_inactivate),
+                actionCopy = c.getString(R.string.msgs_schedule_cont_label_copy),
+                actionRename = c.getString(R.string.msgs_schedule_cont_label_rename),
+                actionDelete = c.getString(R.string.msgs_schedule_cont_label_delete),
+                actionSelectAll = c.getString(R.string.msgs_schedule_cont_label_select_all),
+                actionUnselectAll = c.getString(R.string.msgs_schedule_cont_label_unselect_all),
+                actionClose = c.getString(R.string.msgs_common_dialog_close),
             )
     }
 }
@@ -100,6 +116,7 @@ data class ScheduleUiState(
     val rows: List<ScheduleRowState> = emptyList(),
     val message: String? = null,
     val schedulerEnabled: Boolean = true,
+    val selection: SelectionBarState = SelectionBarState(),
 )
 
 class ScheduleViewModel : ViewModel() {
@@ -182,6 +199,45 @@ object ScheduleUiStateMapper {
         } else {
             String.format(labels.selectedProfileFormat, item.syncTaskList)
         }
+
+    @JvmStatic
+    fun buildSelection(
+        selectMode: Boolean,
+        selectedCount: Int,
+        totalCount: Int,
+        anySelectedEnabled: Boolean,
+        anySelectedDisabled: Boolean,
+        labels: ScheduleLabels,
+    ): SelectionBarState {
+        if (!selectMode || totalCount == 0) return SelectionBarState()
+        val actions = ArrayList<SelectionActionEntry>()
+        if (selectedCount > 0 && anySelectedDisabled) {
+            actions.add(SelectionActionEntry(SelectionAction.ACTIVATE, labels.actionActivate))
+        }
+        if (selectedCount > 0 && anySelectedEnabled) {
+            actions.add(SelectionActionEntry(SelectionAction.INACTIVATE, labels.actionInactivate))
+        }
+        if (selectedCount == 1) {
+            actions.add(SelectionActionEntry(SelectionAction.COPY, labels.actionCopy))
+            actions.add(SelectionActionEntry(SelectionAction.RENAME, labels.actionRename))
+        }
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.DELETE, labels.actionDelete))
+        }
+        if (selectedCount != totalCount) {
+            actions.add(SelectionActionEntry(SelectionAction.SELECT_ALL, labels.actionSelectAll))
+        }
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.UNSELECT_ALL, labels.actionUnselectAll))
+        }
+        return SelectionBarState(
+            active = true,
+            selectedCount = selectedCount,
+            totalCount = totalCount,
+            actions = actions,
+            closeLabel = labels.actionClose,
+        )
+    }
 
     @JvmStatic
     fun buildRows(

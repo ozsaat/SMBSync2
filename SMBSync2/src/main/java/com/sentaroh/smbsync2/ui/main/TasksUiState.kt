@@ -54,6 +54,18 @@ data class TasksLabels(
     val wifiOptionUnsupported: String,
     val syncHintFormat: String,
     val emptyMessage: String,
+    val actionActivate: String,
+    val actionInactivate: String,
+    val actionCopy: String,
+    val actionRename: String,
+    val actionDelete: String,
+    val actionMoveUp: String,
+    val actionMoveDown: String,
+    val actionSelectAll: String,
+    val actionUnselectAll: String,
+    val actionClose: String,
+    val undo: String,
+    val deletedFormat: String,
 ) {
     companion object {
         @JvmStatic
@@ -76,6 +88,18 @@ data class TasksLabels(
                     c.getString(R.string.msgs_main_permission_ap_list_no_longer_available_task_list_msg),
                 syncHintFormat = c.getString(R.string.msgs_main_sync_profile),
                 emptyMessage = c.getString(R.string.msgs_main_sync_task_press_add_button_to_create_new_sync_task),
+                actionActivate = c.getString(R.string.msgs_prof_cont_label_activate),
+                actionInactivate = c.getString(R.string.msgs_prof_cont_label_inactivate),
+                actionCopy = c.getString(R.string.msgs_prof_cont_label_copy),
+                actionRename = c.getString(R.string.msgs_prof_cont_label_rename),
+                actionDelete = c.getString(R.string.msgs_prof_cont_label_delete),
+                actionMoveUp = c.getString(R.string.msgs_prof_cont_label_up),
+                actionMoveDown = c.getString(R.string.msgs_prof_cont_label_down),
+                actionSelectAll = c.getString(R.string.msgs_prof_cont_label_select_all),
+                actionUnselectAll = c.getString(R.string.msgs_prof_cont_label_unselect_all),
+                actionClose = c.getString(R.string.msgs_common_dialog_close),
+                undo = c.getString(R.string.msgs_undo),
+                deletedFormat = c.getString(R.string.msgs_main_tasks_deleted_with_undo),
             )
     }
 }
@@ -115,14 +139,32 @@ data class TaskRowState(
 data class TasksUiState(
     val rows: List<TaskRowState> = emptyList(),
     val message: String? = null,
+    val selection: SelectionBarState = SelectionBarState(),
+)
+
+data class TasksSnackbar(
+    val id: Int,
+    val message: String,
+    val actionLabel: String,
 )
 
 class TasksViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(TasksUiState())
     val uiState: StateFlow<TasksUiState> = _uiState.asStateFlow()
 
+    private val _snackbar = MutableStateFlow<TasksSnackbar?>(null)
+    val snackbar: StateFlow<TasksSnackbar?> = _snackbar.asStateFlow()
+
     fun publish(state: TasksUiState) {
         _uiState.value = state
+    }
+
+    fun showSnackbar(snackbar: TasksSnackbar) {
+        _snackbar.value = snackbar
+    }
+
+    fun clearSnackbar(id: Int) {
+        if (_snackbar.value?.id == id) _snackbar.value = null
     }
 }
 
@@ -362,6 +404,50 @@ object TasksUiStateMapper {
                 TaskFolderDisplay("", R.drawable.ms_dns, false)
             }
         }
+    }
+
+    @JvmStatic
+    fun buildSelection(
+        selectMode: Boolean,
+        selectedCount: Int,
+        totalCount: Int,
+        anySelectedAuto: Boolean,
+        anySelectedManual: Boolean,
+        anySelectedTestMode: Boolean,
+        labels: TasksLabels,
+    ): SelectionBarState {
+        if (!selectMode || totalCount == 0) return SelectionBarState()
+        val actions = ArrayList<SelectionActionEntry>()
+        if (selectedCount > 0 && anySelectedManual && !anySelectedTestMode) {
+            actions.add(SelectionActionEntry(SelectionAction.ACTIVATE, labels.actionActivate))
+        }
+        if (selectedCount > 0 && anySelectedAuto && !anySelectedTestMode) {
+            actions.add(SelectionActionEntry(SelectionAction.INACTIVATE, labels.actionInactivate))
+        }
+        if (selectedCount == 1) {
+            actions.add(SelectionActionEntry(SelectionAction.COPY, labels.actionCopy))
+            actions.add(SelectionActionEntry(SelectionAction.RENAME, labels.actionRename))
+        }
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.DELETE, labels.actionDelete))
+        }
+        if (selectedCount == 1) {
+            actions.add(SelectionActionEntry(SelectionAction.MOVE_UP, labels.actionMoveUp))
+            actions.add(SelectionActionEntry(SelectionAction.MOVE_DOWN, labels.actionMoveDown))
+        }
+        if (selectedCount != totalCount) {
+            actions.add(SelectionActionEntry(SelectionAction.SELECT_ALL, labels.actionSelectAll))
+        }
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.UNSELECT_ALL, labels.actionUnselectAll))
+        }
+        return SelectionBarState(
+            active = true,
+            selectedCount = selectedCount,
+            totalCount = totalCount,
+            actions = actions,
+            closeLabel = labels.actionClose,
+        )
     }
 
     @JvmStatic

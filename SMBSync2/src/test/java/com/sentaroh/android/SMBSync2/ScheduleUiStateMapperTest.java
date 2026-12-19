@@ -34,6 +34,9 @@ import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel;
+import com.sentaroh.smbsync2.ui.main.SelectionAction;
+import com.sentaroh.smbsync2.ui.main.SelectionBarState;
+import com.sentaroh.smbsync2.ui.main.SelectionActionEntry;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,7 +57,8 @@ public class ScheduleUiStateMapperTest {
                 "Minute", "Last day",
                 Arrays.asList("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"),
                 "Execute all auto sync tasks", "Sync task(s) %s", "Execute the schedule (%s)",
-                "No schedule", "Scheduler disabled");
+                "No schedule", "Scheduler disabled",
+                "Enable", "Disable", "Copy", "Rename", "Delete", "Select all", "Deselect all", "Close");
     }
 
     private static ScheduleItem item(String name) {
@@ -241,8 +245,47 @@ public class ScheduleUiStateMapperTest {
     public void viewModel_publish_exposesState() {
         ScheduleViewModel vm = new ScheduleViewModel();
         assertTrue(vm.getUiState().getValue().getRows().isEmpty());
-        ScheduleUiState state = new ScheduleUiState(new ArrayList<ScheduleRowState>(), "No schedule", false);
+        ScheduleUiState state = new ScheduleUiState(new ArrayList<ScheduleRowState>(), "No schedule", false, new SelectionBarState());
         vm.publish(state);
         assertSame(state, vm.getUiState().getValue());
+    }
+
+    @Test
+    public void selection_inactiveWhenNotSelectModeOrEmpty() {
+        assertFalse(ScheduleUiStateMapper.buildSelection(
+                false, 1, 2, true, false, labels()).getActive());
+        assertFalse(ScheduleUiStateMapper.buildSelection(
+                true, 0, 0, false, false, labels()).getActive());
+    }
+
+    @Test
+    public void selection_singleEnabledShowsExpectedActions() {
+        SelectionBarState sel = ScheduleUiStateMapper.buildSelection(
+                true, 1, 3, true, false, labels());
+        assertTrue(sel.getActive());
+        assertEquals("1/3", sel.getTitle());
+        assertEquals("Close", sel.getCloseLabel());
+        List<SelectionAction> ids = new ArrayList<>();
+        for (SelectionActionEntry e : sel.getActions()) ids.add(e.getAction());
+        assertEquals(Arrays.asList(
+                SelectionAction.INACTIVATE,
+                SelectionAction.COPY,
+                SelectionAction.RENAME,
+                SelectionAction.DELETE,
+                SelectionAction.SELECT_ALL,
+                SelectionAction.UNSELECT_ALL), ids);
+    }
+
+    @Test
+    public void selection_multiDisabledAndAllSelectedRules() {
+        SelectionBarState sel = ScheduleUiStateMapper.buildSelection(
+                true, 2, 2, false, true, labels());
+        List<SelectionAction> ids = new ArrayList<>();
+        for (SelectionActionEntry e : sel.getActions()) ids.add(e.getAction());
+        assertEquals(Arrays.asList(
+                SelectionAction.ACTIVATE,
+                SelectionAction.DELETE,
+                SelectionAction.UNSELECT_ALL), ids);
+        assertEquals("Enable", sel.getActions().get(0).getLabel());
     }
 }

@@ -364,7 +364,7 @@ class SyncTaskEditorUiStateMapperTest {
                 roots(),
                 true,
             )
-        assertEquals("label0", mirror.title)
+        assertEquals(labels.titleAdd, mirror.title)
         assertEquals("", mirror.titleSub)
         assertTrue(mirror.swapVisible)
         assertTrue(mirror.swapEnabled)
@@ -398,7 +398,7 @@ class SyncTaskEditorUiStateMapperTest {
                 roots(),
                 true,
             )
-        assertEquals("label1", copy.title)
+        assertEquals(labels.titleCopy, copy.title)
         assertEquals(" (Task)", copy.titleSub)
         assertEquals(5, copy.syncTypeOptions.size)
 
@@ -413,7 +413,7 @@ class SyncTaskEditorUiStateMapperTest {
                 roots(),
                 false,
             )
-        assertEquals("label2", edit.title)
+        assertEquals(labels.titleEdit, edit.title)
         assertFalse(edit.taskNameVisible)
         assertFalse(edit.taskNameEnabled)
         assertEquals(

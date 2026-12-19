@@ -106,21 +106,6 @@
         android:text="@string/msgs_profile_edit_sync_folder_dlg_select_sdcard"
         android:textAppearance="?android:attr/textAppearanceMedium" />
 
-    <!-- phase35: debug-only Compose-floor demo entry (hidden unless
-         mGp.debuggable, same gate as select-storage). Non-translatable
-         dev surface — a literal label, no strings-gate footprint. -->
-    <Button
-        android:id="@+id/about_dialog_btn_compose_demo"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="5dp"
-        android:layout_marginRight="5dp"
-        android:layout_marginTop="5dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:text="Compose floor demo (debug)"
-        android:textAppearance="?android:attr/textAppearanceMedium" />
-
     <WebView
         android:id="@+id/about_dialog_doc_view"
         android:layout_width="fill_parent"

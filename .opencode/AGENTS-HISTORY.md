@@ -940,3 +940,73 @@ you touch a surface whose history matters.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (532 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).
+
+- Sub-step 38g — phase38 tail: UX refresh + demo deletion + S0 Compose
+  literal gate:
+  - Compose-floor demo DELETED (decision): `ComposeFloorDemoHost.kt`,
+    debug `ComposeFloorDemoPreview.kt`, `composeFloorDemoScreen` in
+    `Smbsync2ComposeTheme.kt`, the About dialog's debug button + layout
+    row and `ActivityMain.showComposeFloorDemo`; `src/debug` is absent
+    (empty dirs removed). The phase35 ComponentDialog/ViewTreeLifecycle
+    note is preserved in AGENTS.md.
+  - S0 strings gate grew the Compose literal-string check: Kotlin
+    sources (main+debug) are scanned for letter-bearing literals in
+    Compose UI sinks (`Text("...")`, `text`/`contentDescription`/`title`/
+    `subtitle`/`label`/`placeholder`/`supportingText = "..."`) after
+    stripping comments; punctuation-only separators (", ") stay legal.
+    The check passes on the converted tree (it would have flagged the
+    deleted demo's literal labels).
+  - Selection-mode CABs -> Compose selection bars (Schedule/Tasks/
+    History): `com.sentaroh.smbsync2.ui.main.SelectionBarState.kt`
+    (`SelectionAction` enum mirroring the retired cab menu ids,
+    `SelectionActionEntry`, `SelectionBarState` snapshot) +
+    `compose/SelectionActionBar.kt` (localized Close button, `sel/tot`
+    title, horizontally scrollable action buttons; delete in error
+    colour). Each UiState carries `selection`; pure `buildSelection`
+    mappers in Schedule/Tasks/History mappers carry the retired CAB
+    visibility rules (oracle tests added). `ActivityMain` no longer
+    starts support ActionModes for these three tabs (`m*ActionMode`
+    fields/CAB callbacks removed); listeners expose `onSelectionAction`/
+    `onSelectionClose`, long-press/selection flows still drive the
+    adapters (`setSelectMode`/`setShowCheckBox`), and the action
+    handlers (`scheduleAction*`, `taskAction*`, history share/copy/
+    delete/select-all) are unchanged. `cab_schedule.xml`/
+    `cab_sync_task.xml`/`cab_history.xml` retired; `cab_message.xml`
+    stays for phase39's console. History delete still waits for its
+    async confirm (no eager exit).
+  - Task delete undo snackbar: `TasksTabListener` gains
+    `onSnackbarAction`/`onSnackbarDismissed`; `TasksViewModel` carries a
+    separate snackbar StateFlow (survives `publish`); `TasksTabScreen`
+    hosts a Material3 `SnackbarHost` overlay. `ActivityMain.taskActionDelete`
+    now deletes the checked tasks immediately (same task-list/schedule/
+    autosave semantics as `SyncTaskUtil.deleteSyncTask`), keeps a
+    `TaskDeleteUndo` snapshot (deleted `SyncTaskItem`s + `si.clone()`
+    schedule snapshot), and shows "<n> task(s) deleted" / "Undo"; Undo
+    restores tasks + schedules and re-persists both lists.
+  - Resources: new `msgs_undo`, `msgs_main_tasks_deleted_with_undo`
+    and `msgs_help` ×6 locales (real translations); editor Help icons
+    (task editor top + conflict policy, folder editor) get localized
+    `contentDescription = labels.help` (closing the phase38d deferred
+    icon-only-Help accessibility item). Empty tab states are centred.
+  - Pull-to-refresh: consciously NOT added — the tab lists are
+    reactive snapshots of in-memory adapters; a pull gesture has no
+    honest reload source (recorded in AGENTS.md).
+  - Gate fix: verify.sh's ktlint delta-ratchet now skips deleted `.kt`
+    paths from the change set instead of failing on a non-existent
+    path (demo deletion surfaced it); present-but-unreadable still
+    fails closed.
+  - Docs: AGENTS.md phase35/phase38/selection-race text updated;
+    EN+JA changelogs gain the selection-bar/Help-label and task-delete
+    Undo lines.
+  - Device witness (emulator-5554): all three tabs long-press entry
+    shows the Compose selection bar (`Close`, `1/N`, localized action
+    labels); Tasks delete showed the `1 task(s) deleted`/`Undo`
+    snackbar, Undo restored both tasks; Schedule/History selection
+    bars opened and closed via `Close`; process alive (pid 14401).
+  - DoD rows (phase38 tail): strings gate green (1128 names / 97
+    orphans, Compose literal check green); unit tests 540 executed /
+    2 skipped / 0 failures; lint/ktlint/format/build/device green;
+    release remains the recorded SKIP (no signing env).
+- Verify: `make verify --layer full` (base origin/2.55) ALL GREEN
+  (540 tests, 2 skipped, 0 failures; emulator-5554 device smoke;
+  release SKIP no signing env, recorded downgrade).

@@ -24,27 +24,11 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 package com.sentaroh.android.SMBSync2.compose
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sentaroh.android.SMBSync2.Constants
 
 /**
@@ -170,61 +154,8 @@ fun smbsync2ComposeTheme(
     )
 }
 
-/**
- * phase35 throwaway proof component (debug-only entry point:
- * ActivityMain.aboutSMBSync's debuggable-gated demo button; the file
- * itself ships in main until the phase38 decision point). Exercises
- * toolchain (@Composable compilation, plugin codegen), theme bridging
- * (scheme roles through MaterialTheme) and a spread of M3 widgets the
- * later screens will use (Text, Surface, Button, Switch, TextField).
- */
-@Composable
-fun composeFloorDemoScreen() {
-    var checked by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
-    Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "Compose floor demo",
-            fontSize = 22.sp,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Surface(
-            tonalElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(text = "background: applied theme bridge")
-                Text(
-                    text = "error colour",
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Text(
-                    text = "sync-started sample",
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = { checked = it })
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            label = { Text("sample input") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(onClick = { }) {
-            Text("sample button")
-        }
-    }
-}
-
-// (@Preview wrappers live in the debug source set —
-// src/debug/java/com/sentaroh/android/SMBSync2/compose/
-// ComposeFloorDemoPreview.kt — because ui-tooling-preview is a
-// debugImplementation-classpath artifact; annotating main sources with
-// @Preview would fail release compilation.)
+// phase38 decision point: the phase35 Compose-floor demo component and
+// its @Preview wrappers are deleted now that real Compose screens exist.
+// @Preview wrappers for future screens, if added, live in the debug
+// source set (ui-tooling-preview stays a debugImplementation artifact —
+// annotating main sources with @Preview would fail release compilation).

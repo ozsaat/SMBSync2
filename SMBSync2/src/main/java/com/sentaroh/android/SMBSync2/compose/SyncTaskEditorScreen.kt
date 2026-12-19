@@ -205,7 +205,7 @@ fun syncTaskEditorScreen(
                     IconButton(onClick = { listener.onHelpClick() }) {
                         Icon(
                             painter = painterResource(R.drawable.ms_help),
-                            contentDescription = null,
+                            contentDescription = labels.help,
                             tint = titleTextColor,
                             modifier = Modifier.size(32.dp),
                         )
@@ -638,7 +638,7 @@ private fun optionsSection(
                     IconButton(onClick = { listener.onConflictPolicyHelpClick() }) {
                         Icon(
                             painter = painterResource(R.drawable.ms_help),
-                            contentDescription = null,
+                            contentDescription = labels.help,
                             modifier = Modifier.size(28.dp),
                         )
                     }

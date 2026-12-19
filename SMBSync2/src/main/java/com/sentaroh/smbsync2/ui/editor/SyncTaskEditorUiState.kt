@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class SyncTaskEditorLabels(
+    val help: String,
     val titleAdd: String,
     val titleCopy: String,
     val titleEdit: String,
@@ -112,6 +113,7 @@ data class SyncTaskEditorLabels(
         @JvmStatic
         fun fromContext(c: Context): SyncTaskEditorLabels =
             SyncTaskEditorLabels(
+                help = c.getString(R.string.msgs_help),
                 titleAdd = c.getString(R.string.msgs_add_sync_profile),
                 titleCopy = c.getString(R.string.msgs_copy_sync_profile),
                 titleEdit = c.getString(R.string.msgs_edit_sync_profile),

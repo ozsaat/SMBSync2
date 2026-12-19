@@ -49,6 +49,7 @@
         <string name="msgs_export_pswd_opt_out_title">Esportare senza password?</string>
         <string name="msgs_export_pswd_opt_out_msg">Il file di backup verrà scritto SENZA protezione tramite password.\nAltre app possono leggere i file nell\'archiviazione condivisa (il file sopravvive anche alla disinstallazione). Per sicurezza, i nomi degli account SMB, le password degli account SMB e le password dei file ZIP NON sono inclusi nei backup non crittografati. Reinseriscili dopo l\'importazione.</string>
     <!-- Help -->
+        <string name="msgs_help">Guida</string>
         <string name="msgs_help_sync_task_file">SMBSync2_Help_IT_task.md</string>
         <string name="msgs_help_sync_task_title">Aiuto Sync Task</string>
         <string name="msgs_help_sync_folder_internal_file">SMBSync2_Help_IT_folder_internal.md</string>
@@ -1168,6 +1169,8 @@
         <string name="msgs_common_dialog_add">Aggiungi</string>
         <string name="msgs_common_dialog_cancel">Annulla</string>
         <string name="msgs_common_dialog_canceling">Cancellazione</string>
+        <string name="msgs_undo">Annulla</string>
+        <string name="msgs_main_tasks_deleted_with_undo">%s attività eliminate</string>
         <string name="msgs_common_dialog_close">Chiudere</string>
         <string name="msgs_common_dialog_confirm">Confermare</string>
         <string name="msgs_common_dialog_danger">Pericolo</string>

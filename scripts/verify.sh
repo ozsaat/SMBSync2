@@ -26,7 +26,8 @@
 #            in the resolved graph, so this is the PRIMARY binary gate)
 #   strings  S0 locale-parity gate (phase09): name parity + placeholder
 #            parity vs EN across all 6 locales, asset-pointer resolution,
-#            orphan-name allowlist ratchet (scripts/strings-gate.sh)
+#            orphan-name allowlist ratchet, Compose literal-string check
+#            (scripts/strings-gate.sh)
 #   ktlint   Kotlin style delta-ratchet (phase13): ktlint-cli runs ONLY
 #            on .kt files ADDED/TOUCHED by this change set — new Kotlin
 #            code is born style-clean; pre-existing Java is untouched
@@ -436,6 +437,13 @@ run_ktlint() {
     local p
     while IFS= read -r p; do
         [ -n "$p" ] || continue
+        # phase38g: a deleted .kt file still appears in the change-set
+        # name list; it has no content to lint, so skip it (not a
+        # silent skip of a live file — a present-but-unreadable path
+        # below still fails closed).
+        if [ ! -e "$p" ]; then
+            continue
+        fi
         if [ ! -r "$p" ]; then
             printf 'ktlint target not readable: %s\n' "$p" >>"$OUT/ktlint.log"
             record FAIL ktlint "change-set .kt path exists in the diff but not readable on disk ($p) — investigate (deleted in-worktree? rename?)"

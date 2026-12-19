@@ -46,6 +46,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -56,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -68,7 +73,9 @@ import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.smbsync2.ui.main.ListScrollController
+import com.sentaroh.smbsync2.ui.main.SelectionAction
 import com.sentaroh.smbsync2.ui.main.TaskRowState
+import com.sentaroh.smbsync2.ui.main.TasksSnackbar
 import com.sentaroh.smbsync2.ui.main.TasksUiState
 import com.sentaroh.smbsync2.ui.main.TasksViewModel
 import kotlinx.coroutines.delay
@@ -90,6 +97,14 @@ interface TasksTabListener {
     )
 
     fun onSyncClick(index: Int)
+
+    fun onSelectionAction(action: SelectionAction)
+
+    fun onSelectionClose()
+
+    fun onSnackbarAction(id: Int)
+
+    fun onSnackbarDismissed(id: Int)
 }
 
 object TasksTabHost {
@@ -109,6 +124,7 @@ object TasksTabHost {
         val composeView = ComposeView(activity)
         composeView.setContent {
             val state by viewModel.uiState.collectAsState()
+            val snackbar by viewModel.snackbar.collectAsState()
             smbsync2ComposeTheme(
                 usedTheme =
                     when (screenThemeValue) {
@@ -120,6 +136,7 @@ object TasksTabHost {
             ) {
                 tasksTabScreen(
                     state = state,
+                    snackbar = snackbar,
                     warningColor = Color(warningColor),
                     runningColor = Color(runningColor),
                     testModeColor = Color(testModeColor),
@@ -136,6 +153,7 @@ object TasksTabHost {
 @Composable
 fun tasksTabScreen(
     state: TasksUiState,
+    snackbar: TasksSnackbar?,
     warningColor: Color,
     runningColor: Color,
     testModeColor: Color,
@@ -159,35 +177,74 @@ fun tasksTabScreen(
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .collect { (index, offset) -> scrollController.updateVisible(index, offset) }
     }
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Color.Transparent,
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            state.message?.let { message ->
-                Text(
-                    text = message,
-                    color = warningColor,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(snackbar?.id) {
+        val current = snackbar ?: return@LaunchedEffect
+        val result =
+            snackbarHostState.showSnackbar(
+                message = current.message,
+                actionLabel = current.actionLabel,
+                duration = SnackbarDuration.Long,
+            )
+        if (result == SnackbarResult.ActionPerformed) {
+            listener.onSnackbarAction(current.id)
+        } else {
+            listener.onSnackbarDismissed(current.id)
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Transparent,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                selectionActionBar(
+                    selection = state.selection,
+                    onAction = { action -> listener.onSelectionAction(action) },
+                    onClose = { listener.onSelectionClose() },
                 )
-            }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-            ) {
-                items(state.rows, key = { it.index }) { row ->
-                    taskRow(
-                        row = row,
-                        warningColor = warningColor,
-                        runningColor = runningColor,
-                        testModeColor = testModeColor,
-                        errorColor = errorColor,
-                        listener = listener,
-                    )
+                if (state.rows.isEmpty() && state.message != null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = state.message,
+                            color = warningColor,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                } else {
+                    state.message?.let { message ->
+                        Text(
+                            text = message,
+                            color = warningColor,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
+                        )
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                    ) {
+                        items(state.rows, key = { it.index }) { row ->
+                            taskRow(
+                                row = row,
+                                warningColor = warningColor,
+                                runningColor = runningColor,
+                                testModeColor = testModeColor,
+                                errorColor = errorColor,
+                                listener = listener,
+                            )
+                        }
+                    }
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+        )
     }
 }
 

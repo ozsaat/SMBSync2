@@ -33,6 +33,9 @@ import com.sentaroh.smbsync2.ui.main.HistoryTone;
 import com.sentaroh.smbsync2.ui.main.HistoryUiState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.HistoryViewModel;
+import com.sentaroh.smbsync2.ui.main.SelectionAction;
+import com.sentaroh.smbsync2.ui.main.SelectionActionEntry;
+import com.sentaroh.smbsync2.ui.main.SelectionBarState;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,7 +55,9 @@ public class HistoryUiStateMapperTest {
                 "Succeeded", "Error", "Canceled", "Warning",
                 "Normal", "Test",
                 "Copied:", "Deleted:",
-                "Mode:", "Elapsed time:", "Average transfer rate:");
+                "Mode:", "Elapsed time:", "Average transfer rate:",
+                "Share", "Copy to clipboard", "Delete history item",
+                "Select all", "Deselect all", "Close");
     }
 
     private static SyncHistoryItem item(String name) {
@@ -230,8 +235,34 @@ public class HistoryUiStateMapperTest {
         assertTrue(vm.getUiState().getValue().getRows().isEmpty());
         HistoryRowState row = HistoryUiStateMapper.buildRows(
                 new ArrayList<>(Arrays.asList(item("p"))), false, labels()).get(0);
-        HistoryUiState state = new HistoryUiState(new ArrayList<>(Arrays.asList(row)));
+        HistoryUiState state = new HistoryUiState(new ArrayList<>(Arrays.asList(row)), new SelectionBarState());
         vm.publish(state);
         assertSame(state, vm.getUiState().getValue());
+    }
+
+    @Test
+    public void selection_actionsFollowSelectionCount() {
+        SelectionBarState none = HistoryUiStateMapper.buildSelection(true, 0, 3, labels());
+        assertTrue(none.getActive());
+        List<SelectionAction> noneIds = new ArrayList<>();
+        for (SelectionActionEntry e : none.getActions()) noneIds.add(e.getAction());
+        assertEquals(Arrays.asList(SelectionAction.SELECT_ALL), noneIds);
+
+        SelectionBarState some = HistoryUiStateMapper.buildSelection(true, 1, 3, labels());
+        List<SelectionAction> someIds = new ArrayList<>();
+        for (SelectionActionEntry e : some.getActions()) someIds.add(e.getAction());
+        assertEquals(Arrays.asList(
+                SelectionAction.SHARE,
+                SelectionAction.COPY,
+                SelectionAction.DELETE,
+                SelectionAction.SELECT_ALL,
+                SelectionAction.UNSELECT_ALL), someIds);
+        assertEquals("1/3", some.getTitle());
+        assertEquals("Close", some.getCloseLabel());
+    }
+
+    @Test
+    public void selection_inactiveWhenCheckboxHidden() {
+        assertFalse(HistoryUiStateMapper.buildSelection(false, 1, 3, labels()).getActive());
     }
 }

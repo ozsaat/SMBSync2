@@ -49,6 +49,12 @@ data class HistoryLabels(
     val modeLabel: String,
     val elapsedTimeLabel: String,
     val transferSpeedLabel: String,
+    val actionShare: String,
+    val actionCopy: String,
+    val actionDelete: String,
+    val actionSelectAll: String,
+    val actionUnselectAll: String,
+    val actionClose: String,
 ) {
     companion object {
         @JvmStatic
@@ -65,6 +71,12 @@ data class HistoryLabels(
                 modeLabel = c.getString(R.string.msgs_main_sync_history_mode),
                 elapsedTimeLabel = c.getString(R.string.msgs_main_sync_history_elapsed_time),
                 transferSpeedLabel = c.getString(R.string.msgs_main_sync_history_transfer_speed),
+                actionShare = c.getString(R.string.msgs_hist_cont_label_share),
+                actionCopy = c.getString(R.string.msgs_hist_cont_label_copy),
+                actionDelete = c.getString(R.string.msgs_hist_cont_label_delete),
+                actionSelectAll = c.getString(R.string.msgs_hist_cont_label_select_all),
+                actionUnselectAll = c.getString(R.string.msgs_hist_cont_label_unselect_all),
+                actionClose = c.getString(R.string.msgs_common_dialog_close),
             )
     }
 }
@@ -99,6 +111,7 @@ data class HistoryRowState(
 
 data class HistoryUiState(
     val rows: List<HistoryRowState> = emptyList(),
+    val selection: SelectionBarState = SelectionBarState(),
 )
 
 class HistoryViewModel : ViewModel() {
@@ -179,6 +192,35 @@ object HistoryUiStateMapper {
             selectMode = false,
             checked = false,
         )
+
+    @JvmStatic
+    fun buildSelection(
+        selectMode: Boolean,
+        selectedCount: Int,
+        totalCount: Int,
+        labels: HistoryLabels,
+    ): SelectionBarState {
+        if (!selectMode || totalCount == 0) return SelectionBarState()
+        val actions = ArrayList<SelectionActionEntry>()
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.SHARE, labels.actionShare))
+            actions.add(SelectionActionEntry(SelectionAction.COPY, labels.actionCopy))
+            actions.add(SelectionActionEntry(SelectionAction.DELETE, labels.actionDelete))
+        }
+        if (selectedCount != totalCount) {
+            actions.add(SelectionActionEntry(SelectionAction.SELECT_ALL, labels.actionSelectAll))
+        }
+        if (selectedCount > 0) {
+            actions.add(SelectionActionEntry(SelectionAction.UNSELECT_ALL, labels.actionUnselectAll))
+        }
+        return SelectionBarState(
+            active = true,
+            selectedCount = selectedCount,
+            totalCount = totalCount,
+            actions = actions,
+            closeLabel = labels.actionClose,
+        )
+    }
 
     @JvmStatic
     fun buildRows(

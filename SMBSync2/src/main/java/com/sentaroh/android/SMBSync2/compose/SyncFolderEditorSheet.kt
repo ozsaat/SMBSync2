@@ -119,7 +119,7 @@ private fun syncFolderEditorContent(
             IconButton(onClick = { listener.onFolderEditorHelp(form.folderType) }) {
                 Icon(
                     painter = painterResource(R.drawable.ms_help),
-                    contentDescription = null,
+                    contentDescription = labels.help,
                     modifier = Modifier.size(30.dp),
                 )
             }

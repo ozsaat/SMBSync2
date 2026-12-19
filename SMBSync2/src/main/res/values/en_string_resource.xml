@@ -49,6 +49,7 @@
         <string name="msgs_export_pswd_opt_out_title">Export without password?</string>
         <string name="msgs_export_pswd_opt_out_msg">The backup file will be written WITHOUT password protection.\nOther apps may read files in shared storage (the file also survives uninstall). For safety, SMB account names, SMB account passwords and ZIP passwords are NOT included in unencrypted backups. Re-enter them after importing.</string>
     <!-- Help -->
+        <string name="msgs_help">Help</string>
         <string name="msgs_help_sync_task_file">SMBSync2_Help_EN_task.md</string>
         <string name="msgs_help_sync_task_title">Sync Task Help</string>
         <string name="msgs_help_sync_folder_internal_file">SMBSync2_Help_EN_folder_internal.md</string>
@@ -1168,6 +1169,8 @@
         <string name="msgs_common_dialog_add">Add</string>
         <string name="msgs_common_dialog_cancel">Cancel</string>
         <string name="msgs_common_dialog_canceling">Canceling</string>
+        <string name="msgs_undo">Undo</string>
+        <string name="msgs_main_tasks_deleted_with_undo">%s task(s) deleted</string>
         <string name="msgs_common_dialog_close">Close</string>
         <string name="msgs_common_dialog_confirm">Confirm</string>
         <string name="msgs_common_dialog_danger">Danger</string>

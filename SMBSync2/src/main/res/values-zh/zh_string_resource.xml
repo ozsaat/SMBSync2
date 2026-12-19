@@ -49,6 +49,7 @@
         <string name="msgs_export_pswd_opt_out_title">不使用密码导出？</string>
         <string name="msgs_export_pswd_opt_out_msg">备份文件将在没有密码保护的情况下写入。\n共享存储中的文件可能被其他应用读取（卸载应用后文件仍会保留）。为安全起见，未加密的备份中不包含SMB账户名、SMB账户密码和ZIP密码。请在导入后重新输入。</string>
     <!-- Help -->
+        <string name="msgs_help">帮助</string>
         <string name="msgs_help_sync_task_file">SMBSync2_Help_ZH_task.md</string>
         <string name="msgs_help_sync_task_title">同步任务帮助</string>
         <string name="msgs_help_sync_folder_internal_file">SMBSync2_Help_ZH_folder_internal.md</string>
@@ -1168,6 +1169,8 @@
         <string name="msgs_common_dialog_add">加法</string>
         <string name="msgs_common_dialog_cancel">取消</string>
         <string name="msgs_common_dialog_canceling">我取消了</string>
+        <string name="msgs_undo">撤销</string>
+        <string name="msgs_main_tasks_deleted_with_undo">已删除 %s 个任务</string>
         <string name="msgs_common_dialog_close">合上</string>
         <string name="msgs_common_dialog_confirm">证实</string>
         <string name="msgs_common_dialog_danger">危险</string>

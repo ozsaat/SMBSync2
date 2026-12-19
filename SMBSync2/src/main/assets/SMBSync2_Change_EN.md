@@ -14,6 +14,8 @@
 - Internal maintenance: the sync task edit form is now drawn with the modern Compose UI toolkit as well. No changes to sync-task behaviour.
 - Internal maintenance: the sync-folder editor (including SMB account and ZIP password fields) is now drawn as a Compose bottom sheet. No changes to sync-task behaviour.
 - Internal maintenance: the common message dialogs and the System info dialog are now drawn with the modern Compose UI toolkit as well. No changes to dialog behaviour.
+- The Schedule, Tasks and History tabs now show their multi-selection actions in an in-screen selection bar with a Close button (instead of the system context bar), and the editor Help buttons are announced to accessibility services.
+- Deleting sync tasks no longer asks for confirmation: the tasks are removed immediately and an Undo snackbar lets you restore them.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

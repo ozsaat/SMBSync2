@@ -15,6 +15,12 @@
 #       committed allowlist (scripts/strings-orphan-allowlist.txt); the
 #       count must EQUAL the allowlist — new orphans fail, deletions
 #       ratchet it down (edit the allowlist in the same commit).
+#   (e) COMPOSE LITERAL strings (phase38): Compose renders literal text
+#       verbatim, bypassing resources and locale parity. Kotlin sources
+#       (main + debug) are scanned for letter-bearing literals in the
+#       user-visible UI sinks (Text("..."), text/contentDescription/
+#       title/subtitle/label/placeholder/supportingText = "..."). Pure
+#       punctuation/separator literals (", ", ": ") are exempt.
 #
 # Parsing is xml.etree.ElementTree (NOT regex over raw text — the first
 # draft's regex missed the files' `</string-array >` closer (trailing
@@ -225,6 +231,32 @@ say(f'INFO orphans: {len(orphans)} defined-but-unreferenced names, allowlist has
     + ('' if not (new_orphans or resurrected) else ' (MISMATCH)'))
 if not new_orphans and not resurrected:
     say(f'PASS orphan-ratchet: orphan set == allowlist ({len(orphans)} names)')
+
+# --- (e) Compose literal-string check ------------------------------------------
+# phase38: literals passed to Compose UI sinks are user-visible text that
+# never reaches the resource tables, so name/placeholder parity cannot see
+# them. Scan Kotlin sources for literal sinks; letter-bearing values fail
+# (pure punctuation/space separators like ",  " are layout glue).
+literal_sinks = re.compile(
+    r'(?:\bText\s*\(\s*|(?:text|contentDescription|title|subtitle|label|placeholder|supportingText)\s*=\s*)"((?:[^"\\\n]|\\.)*)"'
+)
+def strip_kotlin_comments(src):
+    # preserve newlines so finding line numbers stay true
+    src = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), src, flags=re.S)
+    return re.sub(r'//[^\n]*', '', src)
+literal_hits = 0
+for root in srcs:
+    for f in (glob.glob(f'{root}/**/*.kt', recursive=True)):
+        raw = open(f, encoding='utf-8', errors='replace').read()
+        clean = strip_kotlin_comments(raw)
+        for lineno, line in enumerate(clean.splitlines(), 1):
+            for m in literal_sinks.finditer(line):
+                val = m.group(1)
+                if re.search(r'[A-Za-z]', val):
+                    literal_hits += 1
+                    say(f'FAIL compose-literal: {f}:{lineno} hardcodes "{val}" in a Compose UI sink — use a string resource', True)
+if literal_hits == 0:
+    say('PASS compose-literals: no hardcoded letter-bearing strings in Compose UI sinks')
 
 # --- emit ------------------------------------------------------------------------
 verdict = 'FAIL' if fail else 'PASS'

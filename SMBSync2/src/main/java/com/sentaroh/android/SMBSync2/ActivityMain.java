@@ -71,10 +71,13 @@ import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel;
+import com.sentaroh.smbsync2.ui.main.SelectionAction;
+import com.sentaroh.smbsync2.ui.main.SelectionBarState;
 import com.sentaroh.smbsync2.ui.main.TaskFolderRoots;
 import com.sentaroh.smbsync2.ui.main.TaskRowState;
 import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
+import com.sentaroh.smbsync2.ui.main.TasksSnackbar;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
@@ -1095,7 +1098,28 @@ public class ActivityMain extends AppCompatActivity {
                 textProvider,
                 roots);
         String message = TasksUiStateMapper.buildMessage(rows.size(), labels);
-        mTasksTabViewModel.publish(new TasksUiState(rows, message));
+        int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter);
+        boolean any_selected = SyncTaskUtil.isSyncTaskSelected(mGp.ui.syncTaskAdapter);
+        boolean act_selected = false, inact_selected = false, test_selected = false;
+        if (any_selected) {
+            for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+                if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
+                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTestMode()) {
+                        act_selected = false;
+                        inact_selected = false;
+                        test_selected = true;
+                        break;
+                    }
+                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTaskAuto()) act_selected = true;
+                    else inact_selected = true;
+                }
+            }
+        }
+        SelectionBarState selection = TasksUiStateMapper.buildSelection(
+                mGp.ui.syncTaskAdapter.isShowCheckBox(), sel_cnt,
+                mGp.ui.syncTaskAdapter.getCount(), act_selected, inact_selected,
+                test_selected, labels);
+        mTasksTabViewModel.publish(new TasksUiState(rows, message, selection));
     }
 
     private AdapterSyncHistory createHistoryAdapter(ArrayList<SyncHistoryItem> history_list) {
@@ -1116,7 +1140,11 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.ui.syncHistoryAdapter.getSyncHistoryList(),
                 mGp.ui.syncHistoryAdapter.isShowCheckBox(),
                 labels);
-        mHistoryTabViewModel.publish(new HistoryUiState(rows));
+        SelectionBarState selection = HistoryUiStateMapper.buildSelection(
+                mGp.ui.syncHistoryAdapter.isShowCheckBox(),
+                mGp.ui.syncHistoryAdapter.getItemSelectedCount(),
+                mGp.ui.syncHistoryAdapter.getCount(), labels);
+        mHistoryTabViewModel.publish(new HistoryUiState(rows, selection));
     }
 
     private LinearLayout mSyncTaskView;
@@ -2383,28 +2411,6 @@ public class ActivityMain extends AppCompatActivity {
             btn_select_storage.setVisibility(Button.GONE);
         }
 
-        // phase35 Compose floor: debug-only demo entry. The button is the
-        // phase's gate decision (mGp.debuggable — the same runtime
-        // debuggable() gate select-storage uses; release users never see
-        // the row). Hosting delegates to the Kotlin host seam
-        // (ComposeFloorDemoHost.show — @Composable setContent from Java is
-        // not ergonomic), proving toolchain + bridging on-device before
-        // phase38's real screens. The demo component itself is
-        // com.sentaroh.android.SMBSync2.compose.Smbsync2ComposeTheme.kt
-        // (screen: composeFloorDemoScreen).
-        Button btn_compose_demo = (Button) dialog.findViewById(R.id.about_dialog_btn_compose_demo);
-        if (mGp.debuggable) {
-            btn_compose_demo.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                    showComposeFloorDemo();
-                }
-            });
-        } else {
-            btn_compose_demo.setVisibility(Button.GONE);
-        }
-
         // phase30 (item 6): no in-dialog Close button anymore — the
         // dialog fills the screen, back/outside-touch dismisses.
         dialog.setOnCancelListener(new Dialog.OnCancelListener() {
@@ -2415,21 +2421,6 @@ public class ActivityMain extends AppCompatActivity {
         });
 
         dialog.show();
-    }
-
-    // phase35: the Compose-floor demo host — a themed full-screen Dialog
-    // whose ONLY content is a ComposeView running the demo screen inside
-    // the phase35 theme bridge. Delegates to the Kotlin host helper
-    // (ComposeFloorDemoHost — @Composable setContent from Java is not
-    // ergonomic; the codebase has Kotlin since phase13). Theme inputs come
-    // from the loaded GlobalParameters (same source the XML setTheme flow
-    // reads), so all 4 theme states exercise the identical mapping
-    // decisions. Debug-only caller (aboutSMBSync's mGp.debuggable-gated
-    // row); phase38 decides the component's fate.
-    private void showComposeFloorDemo() {
-        com.sentaroh.android.SMBSync2.compose.ComposeFloorDemoHost.show(
-                mActivity, mGp.applicationTheme,
-                mGp.settingScreenTheme, mGp.settingUseDynamicColor);
     }
 
     // phase30 (item 6): one WebView, several documents. Args come in
@@ -3407,6 +3398,40 @@ public class ActivityMain extends AppCompatActivity {
                 }
                 if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) refreshHistoryCabTitle();
             }
+
+            @Override
+            public void onSelectionAction(SelectionAction action) {
+                switch (action) {
+                    case SHARE:
+                        if (isUiEnabled()) sendHistoryFile();
+                        exitHistoryCab();
+                        break;
+                    case COPY:
+                        if (isUiEnabled()) copyHistorySelectionToClipboard();
+                        exitHistoryCab();
+                        break;
+                    case DELETE:
+                        // NO eager exit here: exitHistoryCab clears all
+                        // checkboxes, but the confirm dialog resolves
+                        // asynchronously and the positive handler re-reads
+                        // isChecked — exiting first would make delete a
+                        // silent no-op (phase30-review finding). The
+                        // positive handler exits the selection itself.
+                        if (isUiEnabled()) confirmDeleteHistory();
+                        break;
+                    case SELECT_ALL:
+                        setHistoryItemSelectAll();
+                        break;
+                    case UNSELECT_ALL:
+                        setHistoryItemUnselectAll();
+                        break;
+                }
+            }
+
+            @Override
+            public void onSelectionClose() {
+                exitHistoryCab();
+            }
         };
     }
 
@@ -3529,7 +3554,21 @@ public class ActivityMain extends AppCompatActivity {
                         mGp.ui.syncScheduleAdapter.getCount(),
                         mGp.settingScheduleSyncEnabled,
                         labels);
-        mScheduleTabViewModel.publish(new ScheduleUiState(rows, message, mGp.settingScheduleSyncEnabled));
+        int sel_cnt = 0;
+        boolean sel_enabled = false, sel_disabled = false;
+        for (int i = 0; i < mGp.ui.syncScheduleAdapter.getCount(); i++) {
+            ScheduleItem si = mGp.ui.syncScheduleAdapter.getItem(i);
+            if (si.isChecked) {
+                sel_cnt++;
+                if (si.scheduleEnabled) sel_enabled = true;
+                else sel_disabled = true;
+            }
+        }
+        SelectionBarState selection = ScheduleUiStateMapper.buildSelection(
+                mGp.ui.syncScheduleAdapter.isSelectMode(), sel_cnt,
+                mGp.ui.syncScheduleAdapter.getCount(), sel_enabled, sel_disabled,
+                labels);
+        mScheduleTabViewModel.publish(new ScheduleUiState(rows, message, mGp.settingScheduleSyncEnabled, selection));
     }
 
     private ScheduleTabListener createScheduleTabListener() {
@@ -3613,85 +3652,61 @@ public class ActivityMain extends AppCompatActivity {
                     mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_schedule_sync_task_dialog_title), e_msg, null);
                 }
             }
+
+            @Override
+            public void onSelectionAction(SelectionAction action) {
+                switch (action) {
+                    case ACTIVATE:
+                        if (isUiEnabled()) scheduleActionActivate();
+                        break;
+                    case INACTIVATE:
+                        if (isUiEnabled()) scheduleActionInactivate();
+                        break;
+                    case COPY:
+                        if (isUiEnabled()) scheduleActionCopy();
+                        break;
+                    case RENAME:
+                        if (isUiEnabled()) scheduleActionRename();
+                        break;
+                    case DELETE:
+                        if (isUiEnabled()) scheduleActionDelete();
+                        break;
+                    case SELECT_ALL:
+                        scheduleActionSelectAll();
+                        break;
+                    case UNSELECT_ALL:
+                        scheduleActionUnselectAll();
+                        break;
+                }
+            }
+
+            @Override
+            public void onSelectionClose() {
+                setScheduleContextButtonNormalMode();
+            }
         };
     }
 
     //action when bottom buttons are pressed in schedule view when a schedule task is selected
-    // ---- phase30 (item 4): Schedule strip -> contextual action mode ------
-    // Same conversion as the Tasks tab: the context_view_schedule.xml
-    // strip is gone. Long-press toggles selection and opens the CAB
-    // (Activate/Inactivate/Copy/Rename/Delete/SelectAll/UnselectAll);
-    // Add-schedule moved to the options overflow.
-    private androidx.appcompat.view.ActionMode mScheduleActionMode = null;
-
+    // ---- phase30 (item 4) / phase38g: Schedule selection mode ------------
+    // The context strips and the framework ActionMode CAB are gone; the
+    // Compose schedule tab renders the selection bar (SelectionActionBar)
+    // from the published ScheduleUiState.selection snapshot. The action
+    // handlers below keep their strip/CAB-era semantics.
     private void exitScheduleCab() {
-        if (mScheduleActionMode != null) {
-            androidx.appcompat.view.ActionMode am = mScheduleActionMode;
-            mScheduleActionMode = null;
-            am.finish();
+        if (mGp.ui.syncScheduleAdapter != null) {
+            mGp.ui.syncScheduleAdapter.setSelectMode(false);
+            mGp.ui.syncScheduleAdapter.unselectAll();
+            mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+            setActionBarNormalMode();
+            setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
         }
     }
 
     private void startScheduleCab() {
-        if (mScheduleActionMode != null) {
+        if (mGp.ui.syncScheduleAdapter != null) {
             setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
-            return;
         }
-        mScheduleActionMode = startSupportActionMode(
-                new androidx.appcompat.view.ActionMode.Callback() {
-            @Override
-            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                mode.getMenuInflater().inflate(R.menu.cab_schedule, menu);
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                return false;
-            }
-
-            @Override
-            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
-                int iid = item.getItemId();
-                // mutating actions gated on isUiEnabled(), mirroring the
-                // Tasks CAB (phase30-review security finding: the strip
-                // era hid the whole container while a sync ran)
-                if (iid == R.id.cab_sched_activate) {
-                    if (isUiEnabled()) scheduleActionActivate();
-                    return true;
-                } else if (iid == R.id.cab_sched_inactivate) {
-                    if (isUiEnabled()) scheduleActionInactivate();
-                    return true;
-                } else if (iid == R.id.cab_sched_copy) {
-                    if (isUiEnabled()) scheduleActionCopy();
-                    return true;
-                } else if (iid == R.id.cab_sched_rename) {
-                    if (isUiEnabled()) scheduleActionRename();
-                    return true;
-                } else if (iid == R.id.cab_sched_delete) {
-                    if (isUiEnabled()) scheduleActionDelete();
-                    return true;
-                } else if (iid == R.id.cab_sched_select_all) {
-                    scheduleActionSelectAll();
-                    return true;
-                } else if (iid == R.id.cab_sched_unselect_all) {
-                    scheduleActionUnselectAll();
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-                mScheduleActionMode = null;
-                mGp.ui.syncScheduleAdapter.setSelectMode(false);
-                mGp.ui.syncScheduleAdapter.unselectAll();
-                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                setActionBarNormalMode();
-                refreshOptionMenu();
-            }
-        });
-        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     private void scheduleActionSelectAll() {
@@ -4091,10 +4106,6 @@ public class ActivityMain extends AppCompatActivity {
 
     private void setScheduleContextButtonNormalMode() {
         exitScheduleCab();
-        mGp.ui.syncScheduleAdapter.setSelectMode(false);
-        mGp.ui.syncScheduleAdapter.unselectAll();
-        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
     }
 
     // phase30 (item 4): strip gone — the select-mode refresher drives
@@ -4116,38 +4127,17 @@ public class ActivityMain extends AppCompatActivity {
             }
         }
 
+        boolean active = adapter.isSelectMode();
         if (mMainViewModel != null) {
-            mMainViewModel.updateScheduleCabSelection(mScheduleActionMode != null, sel_cnt, tot_cnt);
+            mMainViewModel.updateScheduleCabSelection(active, sel_cnt, tot_cnt);
         }
 
-        if (mScheduleActionMode != null) {
-            if (tot_cnt == 0) {
-                // deleting the last item leaves nothing to act on —
-                // leave the CAB instead of stranding a 0/0 bar
-                exitScheduleCab();
-                return;
-            }
-            mScheduleActionMode.setTitle(sel_cnt + "/" + tot_cnt);
-            Menu cab_menu = mScheduleActionMode.getMenu();
-            MenuItem mi;
-            mi = cab_menu.findItem(R.id.cab_sched_activate);
-            if (mi != null) mi.setVisible(disabled && selected);
-            mi = cab_menu.findItem(R.id.cab_sched_inactivate);
-            if (mi != null) mi.setVisible(enabled && selected);
-            mi = cab_menu.findItem(R.id.cab_sched_copy);
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_sched_rename);
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_sched_delete);
-            if (mi != null) mi.setVisible(selected);
-            mi = cab_menu.findItem(R.id.cab_sched_select_all);
-            if (mi != null) mi.setVisible(sel_cnt != tot_cnt);
-            mi = cab_menu.findItem(R.id.cab_sched_unselect_all);
-            if (mi != null) mi.setVisible(selected);
-        } else {
-            setActionBarNormalMode();
+        if (active && tot_cnt == 0) {
+            exitScheduleCab();
+            return;
         }
-
+        setActionBarNormalMode();
+        publishScheduleTab();
         refreshOptionMenu();
     }
 
@@ -4176,115 +4166,44 @@ public class ActivityMain extends AppCompatActivity {
         return result;
     }
 
-    // ---- phase30 (item 4): History contextual ActionMode ------------------
-    // Replaces the long-press-check-select + bottom context-button strip:
-    // long-press starts the standard CAB (checkboxes + action-bar menus:
-    // share / copy / delete / select all / unselect all). The 8 scroll/
-    // page/move strip buttons are GONE — native ListView scrolling
-    // covers them.
-    private androidx.appcompat.view.ActionMode mHistoryActionMode = null;
-
+    // ---- phase30 (item 4) / phase38g: History selection mode --------------
+    // The context strip and the framework ActionMode CAB are gone; the
+    // Compose history tab renders the selection bar from the published
+    // HistoryUiState.selection snapshot. Checkbox selection still flows
+    // through the adapter exactly as before.
     private void setHistoryCabListener() {
-        // No-op mount: the ListView stays CHOICE_MODE_NONE; the CAB is
-        // driven by startHistoryCab() from the long-press listener and
-        // selection flows through the adapter checkboxes exactly like
-        // the strip era (AbsListView.MultiChoiceModeListener binds to
-        // the framework android.view.ActionMode and requires
-        // CHOICE_MODE_MULTIPLE_MODAL — the androidx-compatible manual
-        // path avoids both).
+        // No-op mount kept for the legacy listener setup call sites.
     }
 
     private void startHistoryCab() {
-        if (mHistoryActionMode != null) {
+        if (mGp.ui.syncHistoryAdapter != null) {
+            mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
             refreshHistoryCabTitle();
-            return;
         }
-        // entering CAB through the legacy long-press range-select path:
-        // checkboxes already mark the selection; this callback carries
-        // the SAME menu/handlers the MultiChoiceModeListener would (the
-        // ListView is CHOICE_MODE_NONE, so startSupportActionMode is
-        // the driver, and onItemCheckedStateChanged runs through the
-        // item-click path instead).
-        mHistoryActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
-            @Override
-            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
-                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                mode.getMenuInflater().inflate(R.menu.cab_history, menu);
-                setTitleOnActionMode(mode, getString(R.string.msgs_tab_name_history));
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                return true;
-            }
-
-            @Override
-            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
-                switch (item.getItemId()) {
-                    case R.id.cab_history_share:
-                        if (isUiEnabled()) sendHistoryFile();
-                        mode.finish();
-                        return true;
-                    case R.id.cab_history_copy:
-                        if (isUiEnabled()) copyHistorySelectionToClipboard();
-                        mode.finish();
-                        return true;
-                    case R.id.cab_history_delete:
-                        // NO eager mode.finish() here: onDestroyActionMode
-                        // clears all checkboxes, but the confirm dialog
-                        // resolves asynchronously and the positive
-                        // handler re-reads isChecked — finishing first
-                        // made delete a silent no-op (phase30-review
-                        // blocking finding, device-reproduced). The
-                        // positive handler exits the CAB itself.
-                        if (isUiEnabled()) confirmDeleteHistory();
-                        return true;
-                    case R.id.cab_history_select_all:
-                        setHistoryItemSelectAll();
-                        return true;
-                    case R.id.cab_history_unselect_all:
-                        setHistoryItemUnselectAll();
-                        return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
-                mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
-                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                setActionBarNormalMode();
-                mHistoryActionMode = null;
-            }
-        });
-        refreshHistoryCabTitle();
     }
 
     // exit used by the tab-switch/home/back paths when the strip-era
     // setShowCheckBox(false) resets run
     private void exitHistoryCab() {
-        if (mHistoryActionMode != null) mHistoryActionMode.finish();
+        if (mGp.ui.syncHistoryAdapter != null) {
+            mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+            mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+            mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+        }
         setActionBarNormalMode();
+        refreshHistoryCabTitle();
     }
 
     private void refreshHistoryCabTitle() {
+        boolean active = mGp.ui.syncHistoryAdapter != null
+                && mGp.ui.syncHistoryAdapter.isShowCheckBox();
         if (mMainViewModel != null) {
-            mMainViewModel.updateHistoryCabSelection(mHistoryActionMode != null,
+            mMainViewModel.updateHistoryCabSelection(active,
                     mGp.ui.syncHistoryAdapter != null ? mGp.ui.syncHistoryAdapter.getItemSelectedCount() : 0,
                     mGp.ui.syncHistoryAdapter != null ? mGp.ui.syncHistoryAdapter.getCount() : 0);
         }
-        if (mHistoryActionMode != null) {
-            setTitleOnActionMode(mHistoryActionMode, mGp.ui.syncHistoryAdapter.getItemSelectedCount() + "/" + mGp.ui.syncHistoryAdapter.getCount());
-        } else {
-            setActionBarSelectMode(mGp.ui.syncHistoryAdapter.getItemSelectedCount(), mGp.ui.syncHistoryAdapter.getCount());
-        }
-    }
-
-    private void setTitleOnActionMode(androidx.appcompat.view.ActionMode mode, String title) {
-        mode.setTitle(title);
+        setActionBarNormalMode();
+        publishHistoryTab();
     }
 
     // the strip-era copy handler body (verbatim semantics; called from
@@ -4512,6 +4431,57 @@ public class ActivityMain extends AppCompatActivity {
                     }, 1000);
                 }
             }
+
+            @Override
+            public void onSelectionAction(SelectionAction action) {
+                switch (action) {
+                    case ACTIVATE:
+                        if (isUiEnabled()) taskActionActivate();
+                        break;
+                    case INACTIVATE:
+                        if (isUiEnabled()) taskActionInactivate();
+                        break;
+                    case COPY:
+                        if (isUiEnabled()) taskActionCopy();
+                        break;
+                    case RENAME:
+                        if (isUiEnabled()) taskActionRename();
+                        break;
+                    case DELETE:
+                        if (isUiEnabled()) taskActionDelete();
+                        break;
+                    case MOVE_UP:
+                        if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_UP);
+                        break;
+                    case MOVE_DOWN:
+                        if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_DOWN);
+                        break;
+                    case SELECT_ALL:
+                        taskActionSelectAll();
+                        break;
+                    case UNSELECT_ALL:
+                        taskActionUnselectAll();
+                        break;
+                }
+            }
+
+            @Override
+            public void onSelectionClose() {
+                setSyncTaskContextButtonNormalMode();
+            }
+
+            @Override
+            public void onSnackbarAction(int id) {
+                undoTaskDelete(id);
+            }
+
+            @Override
+            public void onSnackbarDismissed(int id) {
+                if (mPendingTaskDeleteUndo != null && mPendingTaskDeleteUndo.id == id) {
+                    mPendingTaskDeleteUndo = null;
+                }
+                if (mTasksTabViewModel != null) mTasksTabViewModel.clearSnackbar(id);
+            }
         };
     }
 
@@ -4532,78 +4502,24 @@ public class ActivityMain extends AppCompatActivity {
     // Selection state is still adapter checkbox-driven (the ListView
     // stays CHOICE_MODE_NONE); range-fill-on-long-press (fill between
     // last anchor and pressed row) is preserved.
-    private androidx.appcompat.view.ActionMode mSyncTaskActionMode = null;
-
+    // phase38g: selection mode renders inside the Compose tasks tab
+    // (SelectionActionBar) instead of a framework ActionMode CAB.
+    // Selection state is still adapter checkbox-driven; range-fill-on-
+    // long-press (fill between last anchor and pressed row) is preserved.
     private void exitSyncTaskCab() {
-        if (mSyncTaskActionMode != null) {
-            androidx.appcompat.view.ActionMode am = mSyncTaskActionMode;
-            mSyncTaskActionMode = null;
-            am.finish();
+        if (mGp.ui.syncTaskAdapter != null) {
+            mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+            mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+            if (mMainViewModel != null) {
+                mMainViewModel.updateTaskCabSelection(false, 0, mGp.ui.syncTaskAdapter.getCount());
+            }
         }
+        setActionBarNormalMode();
+        publishTasksTab();
     }
 
     private void startSyncTaskCab() {
-        if (mSyncTaskActionMode != null) {
-            setSyncTaskContextButtonSelectMode();
-            return;
-        }
-        mSyncTaskActionMode = startSupportActionMode(
-                new androidx.appcompat.view.ActionMode.Callback() {
-            @Override
-            public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                mode.getMenuInflater().inflate(R.menu.cab_sync_task, menu);
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                return false;
-            }
-
-            @Override
-            public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
-                int iid = item.getItemId();
-                if (iid == R.id.cab_task_activate) {
-                    if (isUiEnabled()) taskActionActivate();
-                    return true;
-                } else if (iid == R.id.cab_task_inactivate) {
-                    if (isUiEnabled()) taskActionInactivate();
-                    return true;
-                } else if (iid == R.id.cab_task_copy) {
-                    if (isUiEnabled()) taskActionCopy();
-                    return true;
-                } else if (iid == R.id.cab_task_rename) {
-                    if (isUiEnabled()) taskActionRename();
-                    return true;
-                } else if (iid == R.id.cab_task_delete) {
-                    if (isUiEnabled()) taskActionDelete();
-                    return true;
-                } else if (iid == R.id.cab_task_move_up) {
-                    if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_UP);
-                    return true;
-                } else if (iid == R.id.cab_task_move_down) {
-                    if (isUiEnabled()) taskActionMove(SYNC_TASK_MOVE_DOWN);
-                    return true;
-                } else if (iid == R.id.cab_task_select_all) {
-                    taskActionSelectAll();
-                    return true;
-                } else if (iid == R.id.cab_task_unselect_all) {
-                    taskActionUnselectAll();
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-                mSyncTaskActionMode = null;
-                mGp.ui.syncTaskAdapter.setAllItemChecked(false);
-                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
-                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                setActionBarNormalMode();
-                refreshOptionMenu();
-            }
-        });
         setSyncTaskContextButtonSelectMode();
     }
 
@@ -4658,10 +4574,89 @@ public class ActivityMain extends AppCompatActivity {
         }
     }
 
+    private static class TaskDeleteUndo {
+        final int id;
+        final ArrayList<SyncTaskItem> deleted_tasks;
+        final ArrayList<ScheduleItem> schedules;
+
+        TaskDeleteUndo(int id, ArrayList<SyncTaskItem> deleted_tasks, ArrayList<ScheduleItem> schedules) {
+            this.id = id;
+            this.deleted_tasks = deleted_tasks;
+            this.schedules = schedules;
+        }
+    }
+
+    private TaskDeleteUndo mPendingTaskDeleteUndo = null;
+    private int mTaskDeleteUndoId = 1000;
+
+    // phase38g UX refresh: destructive task delete skips the confirm
+    // dialog and shows an Undo snackbar in the Compose tasks tab. The
+    // removal semantics match SyncTaskUtil.deleteSyncTask (task list +
+    // schedule task references + scheduler info + autosave); Undo
+    // restores the deleted task objects and the pre-delete schedule
+    // snapshot, then persists both lists again.
     private void taskActionDelete() {
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(taskListChangedListener());
-        mTaskUtil.deleteSyncTask(ntfy);
+        ArrayList<SyncTaskItem> deleted = new ArrayList<SyncTaskItem>();
+        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
+            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
+            if (item.isChecked()) deleted.add(item);
+        }
+        if (deleted.isEmpty()) return;
+        ArrayList<ScheduleItem> schedule_snapshot = new ArrayList<ScheduleItem>();
+        for (ScheduleItem si : mGp.syncScheduleList) schedule_snapshot.add(si.clone());
+        int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
+        for (SyncTaskItem item : deleted) {
+            item.setChecked(false);
+            mGp.ui.syncTaskAdapter.remove(item);
+            mUtil.addDebugMsg(1, "I", "Sync task deleted, name=" + item.getSyncTaskName());
+            ScheduleUtil.removeSyncTaskFromSchedule(mGp, mUtil, mGp.syncScheduleList, item.getSyncTaskName());
+        }
+        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+        ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
+        mGp.ui.syncTaskAdapter.sort();
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        SyncTaskUtil.saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
+        mGp.ui.tasksScrollController.requestScrollTo(pos, 0);
+        if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) {
+            mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+        }
+        SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.ui.syncTaskAdapter);
+        exitSyncTaskCab();
+        ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
+        SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
+        publishTasksTab();
+        mTaskDeleteUndoId++;
+        mPendingTaskDeleteUndo = new TaskDeleteUndo(mTaskDeleteUndoId, deleted, schedule_snapshot);
+        if (mTasksTabViewModel != null && mTasksLabels != null) {
+            mTasksTabViewModel.showSnackbar(new TasksSnackbar(
+                    mTaskDeleteUndoId,
+                    String.format(mTasksLabels.getDeletedFormat(), deleted.size()),
+                    mTasksLabels.getUndo()));
+        }
+    }
+
+    private void undoTaskDelete(int id) {
+        if (mPendingTaskDeleteUndo == null || mPendingTaskDeleteUndo.id != id) return;
+        TaskDeleteUndo undo = mPendingTaskDeleteUndo;
+        mPendingTaskDeleteUndo = null;
+        for (SyncTaskItem item : undo.deleted_tasks) {
+            item.setChecked(false);
+            if (!mGp.syncTaskList.contains(item)) mGp.syncTaskList.add(item);
+        }
+        mGp.ui.syncTaskAdapter.sort();
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        SyncTaskUtil.saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
+        mGp.syncScheduleList.clear();
+        mGp.syncScheduleList.addAll(undo.schedules);
+        mGp.ui.syncScheduleAdapter.sort();
+        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+        ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
+        ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
+        SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
+        if (mTasksTabViewModel != null) mTasksTabViewModel.clearSnackbar(id);
+        publishTasksTab();
+        publishScheduleTab();
+        refreshOptionMenu();
     }
 
     private static final int SYNC_TASK_MOVE_UP = 0, SYNC_TASK_MOVE_DOWN = 1;
@@ -4836,69 +4831,18 @@ public class ActivityMain extends AppCompatActivity {
     // Set-Auto/Set-Manual hidden for test-mode selections;
     // Copy/Rename need exactly one selection.
     private void setSyncTaskContextButtonSelectMode() {
-        int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter);
         int tot_cnt = mGp.ui.syncTaskAdapter.getCount();
-
-        boolean any_selected = SyncTaskUtil.isSyncTaskSelected(mGp.ui.syncTaskAdapter);
-
-        boolean act_prof_selected = false, inact_prof_selected = false;
-        boolean test_mode_selected = false;
-        if (any_selected) {
-            for (int i = 0; i < tot_cnt; i++) {
-                if (mGp.ui.syncTaskAdapter.getItem(i).isChecked()) {
-                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTestMode()) {
-                        //A Test Sync Task is selected: hide set to Auto/Manual menu items
-                        act_prof_selected = false;
-                        inact_prof_selected = false;
-                        test_mode_selected = true;
-                        break;
-                    }
-                    if (mGp.ui.syncTaskAdapter.getItem(i).isSyncTaskAuto()) act_prof_selected = true;
-                    else inact_prof_selected = true;
-                }
-            }
-        }
-
+        int sel_cnt = SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter);
+        boolean active = mGp.ui.syncTaskAdapter.isShowCheckBox();
         if (mMainViewModel != null) {
-            mMainViewModel.updateTaskCabSelection(mSyncTaskActionMode != null, sel_cnt, tot_cnt);
+            mMainViewModel.updateTaskCabSelection(active, sel_cnt, tot_cnt);
         }
-
-        if (mSyncTaskActionMode != null) {
-            if (tot_cnt == 0) {
-                // deleting the last item leaves nothing to act on —
-                // leave the CAB instead of stranding a 0/0 bar
-                exitSyncTaskCab();
-                return;
-            }
-            Menu cab_menu = mSyncTaskActionMode.getMenu();
-            mSyncTaskActionMode.setTitle(sel_cnt + "/" + tot_cnt);
-            MenuItem mi;
-            mi = cab_menu.findItem(R.id.cab_task_activate);
-            if (mi != null) mi.setVisible(!test_mode_selected && inact_prof_selected && any_selected);
-            mi = cab_menu.findItem(R.id.cab_task_inactivate);
-            if (mi != null) mi.setVisible(!test_mode_selected && act_prof_selected && any_selected);
-            mi = cab_menu.findItem(R.id.cab_task_copy);
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_task_rename);
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_task_delete);
-            if (mi != null) mi.setVisible(any_selected);
-            mi = cab_menu.findItem(R.id.cab_task_move_up);
-            // sel_cnt == 1: strip-era rule — move acted on one item only;
-            // the bounds-hiding (first row hides Up etc.) is DROPPED, the
-            // action no-ops at bounds (taskActionMove's c_pos>0/last-pos
-            // guards remain)
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_task_move_down);
-            if (mi != null) mi.setVisible(sel_cnt == 1);
-            mi = cab_menu.findItem(R.id.cab_task_unselect_all);
-            if (mi != null) mi.setVisible(any_selected);
-            mi = cab_menu.findItem(R.id.cab_task_select_all);
-            if (mi != null) mi.setVisible(sel_cnt != tot_cnt);
-        } else {
-            setActionBarSelectMode(sel_cnt, tot_cnt);
+        if (active && tot_cnt == 0) {
+            exitSyncTaskCab();
+            return;
         }
-
+        setActionBarNormalMode();
+        publishTasksTab();
         refreshOptionMenu();
     }
 
@@ -4910,14 +4854,6 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.syncTaskAdapter.setAllItemChecked(false);
         mGp.ui.syncTaskAdapter.setShowCheckBox(false);
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-    }
-
-    private void setActionBarSelectMode(int sel_cnt, int tot_cnt) {
-        ActionBar actionBar = getSupportActionBar();
-        actionBar.setHomeButtonEnabled(true);
-        actionBar.setDisplayHomeAsUpEnabled(true);
-        String sel_txt = "" + sel_cnt + "/" + tot_cnt;
-        actionBar.setTitle(sel_txt);
     }
 
     private void setActionBarNormalMode() {
@@ -5174,8 +5110,8 @@ public class ActivityMain extends AppCompatActivity {
         else refreshHistoryCabTitle();
 
         // phase30-review: the strip era hid the schedule container while
-        // a sync ran; the CAB equivalent is leaving it
-        if (mScheduleActionMode != null) exitScheduleCab();
+        // a sync ran; the selection-mode equivalent is leaving it
+        if (mGp.ui.syncScheduleAdapter.isSelectMode()) exitScheduleCab();
 
         refreshOptionMenu();
     }

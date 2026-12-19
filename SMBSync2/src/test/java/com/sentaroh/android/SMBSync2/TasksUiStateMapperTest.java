@@ -38,6 +38,10 @@ import com.sentaroh.smbsync2.ui.main.ListScrollController;
 import com.sentaroh.smbsync2.ui.main.ListScrollRequest;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.SelectionAction;
+import com.sentaroh.smbsync2.ui.main.SelectionActionEntry;
+import com.sentaroh.smbsync2.ui.main.SelectionBarState;
+import com.sentaroh.smbsync2.ui.main.TasksSnackbar;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
 
 import java.util.ArrayList;
@@ -60,7 +64,10 @@ public class TasksUiStateMapperTest {
                 "Running", "Success", "Error", "Cancel", "Warning",
                 "MIRR", "COPY", "MOVE", "SYNC", "ARCH",
                 "Unsupported", "Start sync task (%s)",
-                "Use the menu to create a new sync task.");
+                "Use the menu to create a new sync task.",
+                "Set auto", "Set manual", "Copy task", "Rename task", "Delete task",
+                "Move up", "Move down", "Select all tasks", "Deselect all tasks",
+                "Close", "Undo", "%s task(s) deleted");
     }
 
     private static TaskFolderRoots roots(String sdcard, String usb) {
@@ -412,7 +419,7 @@ public class TasksUiStateMapperTest {
     public void viewModel_publish_exposesState() {
         TasksViewModel vm = new TasksViewModel();
         assertTrue(vm.getUiState().getValue().getRows().isEmpty());
-        TasksUiState state = new TasksUiState(new ArrayList<TaskRowState>(), "empty");
+        TasksUiState state = new TasksUiState(new ArrayList<TaskRowState>(), "empty", new SelectionBarState());
         vm.publish(state);
         assertSame(state, vm.getUiState().getValue());
     }
@@ -446,5 +453,46 @@ public class TasksUiStateMapperTest {
         sc.updateVisible(4, 33);
         assertEquals(4, sc.getFirstVisibleIndex());
         assertEquals(33, sc.getFirstVisibleScrollOffset());
+    }
+
+    @Test
+    public void selection_singleSelectionShowsMoveAndCopy() {
+        SelectionBarState sel = TasksUiStateMapper.buildSelection(
+                true, 1, 3, false, true, false, labels());
+        assertTrue(sel.getActive());
+        List<SelectionAction> ids = new ArrayList<>();
+        for (SelectionActionEntry e : sel.getActions()) ids.add(e.getAction());
+        assertEquals(Arrays.asList(
+                SelectionAction.ACTIVATE,
+                SelectionAction.COPY,
+                SelectionAction.RENAME,
+                SelectionAction.DELETE,
+                SelectionAction.MOVE_UP,
+                SelectionAction.MOVE_DOWN,
+                SelectionAction.SELECT_ALL,
+                SelectionAction.UNSELECT_ALL), ids);
+    }
+
+    @Test
+    public void selection_testModeHidesActivateAndInactivate() {
+        SelectionBarState sel = TasksUiStateMapper.buildSelection(
+                true, 2, 4, true, true, true, labels());
+        List<SelectionAction> ids = new ArrayList<>();
+        for (SelectionActionEntry e : sel.getActions()) ids.add(e.getAction());
+        assertFalse(ids.contains(SelectionAction.ACTIVATE));
+        assertFalse(ids.contains(SelectionAction.INACTIVATE));
+        assertTrue(ids.contains(SelectionAction.DELETE));
+    }
+
+    @Test
+    public void viewModel_snackbarLifecycle() {
+        TasksViewModel vm = new TasksViewModel();
+        assertNull(vm.getSnackbar().getValue());
+        vm.showSnackbar(new TasksSnackbar(7, "2 task(s) deleted", "Undo"));
+        assertEquals(7, vm.getSnackbar().getValue().getId());
+        vm.clearSnackbar(8);
+        assertEquals(7, vm.getSnackbar().getValue().getId());
+        vm.clearSnackbar(7);
+        assertNull(vm.getSnackbar().getValue());
     }
 }

@@ -66,6 +66,7 @@ import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.smbsync2.ui.main.ScheduleRowState
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel
+import com.sentaroh.smbsync2.ui.main.SelectionAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -91,6 +92,10 @@ interface ScheduleTabListener {
     )
 
     fun onSyncClick(index: Int)
+
+    fun onSelectionAction(action: SelectionAction)
+
+    fun onSelectionClose()
 }
 
 object ScheduleTabHost {
@@ -140,22 +145,40 @@ fun scheduleTabScreen(
         color = Color.Transparent,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            state.message?.let { message ->
-                Text(
-                    text = message,
-                    color = warningColor,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
-                )
-            }
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(state.rows, key = { it.index }) { row ->
-                    scheduleRow(
-                        row = row,
-                        warningColor = warningColor,
-                        disabledBackground = disabledBackground,
-                        listener = listener,
+            selectionActionBar(
+                selection = state.selection,
+                onAction = { action -> listener.onSelectionAction(action) },
+                onClose = { listener.onSelectionClose() },
+            )
+            if (state.rows.isEmpty() && state.message != null) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = state.message,
+                        color = warningColor,
+                        style = MaterialTheme.typography.bodyLarge,
                     )
+                }
+            } else {
+                state.message?.let { message ->
+                    Text(
+                        text = message,
+                        color = warningColor,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
+                    )
+                }
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(state.rows, key = { it.index }) { row ->
+                        scheduleRow(
+                            row = row,
+                            warningColor = warningColor,
+                            disabledBackground = disabledBackground,
+                            listener = listener,
+                        )
+                    }
                 }
             }
         }

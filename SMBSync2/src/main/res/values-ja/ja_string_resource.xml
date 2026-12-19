@@ -49,6 +49,7 @@
         <string name="msgs_export_pswd_opt_out_title">パスワードなしでエクスポートしますか？</string>
         <string name="msgs_export_pswd_opt_out_msg">バックアップファイルはパスワード保護なしで書き込まれます。\n共有ストレージ内のファイルは他のアプリから読み取られる可能性があります（ファイルはアンインストール後も残ります）。安全のため、暗号化しないバックアップにはSMBアカウント名、SMBアカウントのパスワード、ZIPパスワードは含まれません。インポート後に再入力してください。</string>
     <!-- Help -->
+        <string name="msgs_help">ヘルプ</string>
         <string name="msgs_help_sync_task_file">SMBSync2_Help_JA_task.md</string>
         <string name="msgs_help_sync_task_title">同期タスクのヘルプ</string>
         <string name="msgs_help_sync_folder_internal_file">SMBSync2_Help_JA_folder_internal.md</string>
@@ -1168,6 +1169,8 @@
         <string name="msgs_common_dialog_add">追加</string>
         <string name="msgs_common_dialog_cancel">キャンセル</string>
         <string name="msgs_common_dialog_canceling">キャンセルしています</string>
+        <string name="msgs_undo">元に戻す</string>
+        <string name="msgs_main_tasks_deleted_with_undo">%s 件のタスクを削除しました</string>
         <string name="msgs_common_dialog_close">閉じる</string>
         <string name="msgs_common_dialog_confirm">確認</string>
         <string name="msgs_common_dialog_danger">危険</string>

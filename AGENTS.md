@@ -149,23 +149,19 @@ update the AGENTS.md text in the same commit.
   Smbsync2ComposeTheme.kt`; the STATIC half is the pure
   `smbsync2StaticColorScheme(usedTheme)` pinned by
   `Smbsync2ComposeThemeTest` (src/test, pure-JVM oracle — update the
-  test if the mapping ever changes). Debug-only demo: About dialog's
-  mGp.debuggable-gated "Compose floor demo (debug)" button ->
-  ComposeFloorDemoHost (ComponentDialog — a plain android.app.Dialog
-  window has NO ViewTreeLifecycleOwner and ComposeView CRASHES onAttach:
-  IllegalStateException, caught by the phase35 device walkthrough;
-  phase38 hosts Compose in activities, or ComponentDialog when a
-  dialog must host it). Release-footprint DECISION: the demo + bridge
-  live in src/main behind the RUNTIME mGp.debuggable gate, so R8 cannot
-  prune them — the release APK retains the reachable Compose runtime
-  (ui/foundation/material3/activity-compose; ui-tooling-preview is
-  debugImplementation) until phase38 deletes the demo or converts real
-  screens; revisit at the phase38 decision point. @Preview wrappers
-  live in src/debug (ui-tooling-preview is debugImplementation; main
-  sources cannot import it or release compilation breaks);
-  verify.sh's format/ktlint/layer nets cover src/debug since phase35,
-  and the strings-gate R.string scan includes src/debug/java since
-  phase35 too (src/main+src/debug; src/test/androidTest stay OUT by
+  test if the mapping ever changes). phase38g DECISION: the phase35
+  Compose-floor demo (About dialog's mGp.debuggable-gated row,
+  ComposeFloorDemoHost, composeFloorDemoScreen and its debug @Preview)
+  is DELETED now that real Compose screens exist; the release APK is
+  no longer retaining a demo. Host note kept: a ComposeView needs a
+  ComponentDialog (plain android.app.Dialog windows have NO
+  ViewTreeLifecycleOwner and crash onAttach); phase38 hosts Compose in
+  activities or returns ComponentDialog from dialog hosts. @Preview
+  wrappers, if added later, live in src/debug (ui-tooling-preview is
+  debugImplementation; main sources cannot import it or release
+  compilation breaks); verify.sh's format/ktlint/layer nets and the
+  strings-gate R.string/Compose-literal scans cover src/debug when it
+  exists (src/main+src/debug; src/test/androidTest stay OUT by
   design). Device drill witness (emulator-5554,
   phase35): all 4 states render — Standard bg ~(48,48,48) + M3 dark
   surfaces, Light silver 0xFFC0C0C0 + M3 light surfaces, Black pure
@@ -354,8 +350,24 @@ update the AGENTS.md text in the same commit.
   (sensitive-clip copy and send logic preserved). `Smbsync2ThemeSetting`
   shares the setting->theme mapping. The `common_dialog*.xml` layouts
   retired; raw-Dialog FLAG_SECURE sites (password/settings/export/etc.)
-  remain untouched. Deferred: Compose-floor demo deletion/decision,
-  S0 Compose-string check and the UX refresh.
+  remain untouched. phase38g closes the phase38 tail: the three Compose
+  tabs render their multi-selection actions in an in-screen
+  `SelectionActionBar` (shared `SelectionBarState`/`SelectionAction`
+  model in `.ui.main`, pure per-tab `buildSelection` mappers) replacing
+  the framework ActionMode CABs; the `cab_schedule`/`cab_sync_task`/
+  `cab_history` menu XMLs are retired (the message-console `cab_message`
+  stays for phase39). Task delete skips the confirm dialog and shows an
+  Undo snackbar in the tasks tab (`TasksViewModel` snackbar flow,
+  `ActivityMain` snapshot/restore of tasks + schedule clones); History
+  delete still keeps its selection until the async confirm resolves.
+  Editor Help icons now carry localized `contentDescription` (`msgs_help`).
+  Pull-to-refresh is intentionally NOT added: the tab lists publish
+  reactively from in-memory adapters, so a pull gesture would have no
+  honest reload source. S0 strings gate grew the Compose literal-string
+  check (letter-bearing literals in Text/`text`/`contentDescription`/
+  `title`/`label`/etc. sinks fail). The Compose-floor demo is deleted.
+  Deferred: Compose message console + settings/About (phase39), UX
+  refresh beyond the tail items (e.g. S4 screenshot regeneration).
 
 ## Contracts that regenerate (never hand-edit)
 
@@ -449,15 +461,19 @@ update the AGENTS.md text in the same commit.
   config-recreation stranding: `ActivityMain.reapplySyncTaskEditorHostState()`
   at the onCreate tail AND the reloadScreen tail, plus
   `SyncTaskEditor.onStart()` re-asserting `syncTaskEditorOpened(this)`.
-- CAB async-confirm race class: a CAB action whose confirm dialog
-  resolves asynchronously must NEVER call `mode.finish()` eagerly before
-  the dialog resolves — onDestroyActionMode clears the selection the
-  positive handler still needs. The surviving pattern: the positive
-  handler snapshots/exits the CAB itself (Task delete snapshots indices
-  synchronously; History/Schedule positive handlers re-read live
-  selection behind the modal). Schedule's delete re-reads live
-  `isChecked` behind its confirm — safe today, snapshot first if
-  touched. CAB ui-disable asymmetry is deliberate strip-era parity.
+- Selection async-confirm race class: an action whose confirm dialog
+  resolves asynchronously must NEVER clear the selection eagerly before
+  the dialog resolves — the exit clears the flags/checkboxes the
+  positive handler still reads. The surviving pattern: the positive
+  handler exits the selection itself (History delete leaves its
+  selection until the confirm resolves and then calls
+  `exitHistoryCab()`; Schedule/Tasks positive handlers re-read live
+  state behind the modal). The phase39 message-console ActionMode
+  (`cab_message.xml`) keeps the same rule (`mode.finish()` only after
+  the confirm resolves). Selection-bar action visibility is computed in
+  the pure per-tab `buildSelection` mappers (oracle-tested), mirroring
+  the retired CAB visibility rules; ui-disable asymmetry is deliberate
+  strip-era parity.
 - Inert-since-phase30 pref: `settings_playback_ringtone_volume` — its
   settings ROW is deleted (with its SeekBarPreference widget class +
   strings, swept from all 6 locales), but the KEY-CARRYING string +

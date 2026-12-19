@@ -59,6 +59,7 @@ import com.sentaroh.smbsync2.ui.main.HistoryTone
 import com.sentaroh.smbsync2.ui.main.HistoryUiState
 import com.sentaroh.smbsync2.ui.main.HistoryViewModel
 import com.sentaroh.smbsync2.ui.main.ListScrollController
+import com.sentaroh.smbsync2.ui.main.SelectionAction
 
 /**
  * phase38c: Java-friendly listener the Compose history tab dispatches
@@ -75,6 +76,10 @@ interface HistoryTabListener {
         index: Int,
         checked: Boolean,
     )
+
+    fun onSelectionAction(action: SelectionAction)
+
+    fun onSelectionClose()
 }
 
 object HistoryTabHost {
@@ -143,17 +148,24 @@ fun historyTabScreen(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent,
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-        ) {
-            items(visibleRows, key = { it.index }) { row ->
-                historyRow(
-                    row = row,
-                    warningColor = warningColor,
-                    errorColor = errorColor,
-                    listener = listener,
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            selectionActionBar(
+                selection = state.selection,
+                onAction = { action -> listener.onSelectionAction(action) },
+                onClose = { listener.onSelectionClose() },
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+            ) {
+                items(visibleRows, key = { it.index }) { row ->
+                    historyRow(
+                        row = row,
+                        warningColor = warningColor,
+                        errorColor = errorColor,
+                        listener = listener,
+                    )
+                }
             }
         }
     }
