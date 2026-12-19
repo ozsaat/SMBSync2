@@ -2003,166 +2003,34 @@ public class SyncTaskUtil {
 
     }
 
-    public void invokeScanSmbServerDlg(Dialog dialog) {
-        final TextView dlg_msg = (TextView) dialog.findViewById(R.id.edit_sync_folder_dlg_msg);
-        final EditText edithost = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_server);
-        final CheckedTextView ctv_use_port_number = (CheckedTextView) dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_use_remote_port_number);
-        final EditText editport = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_port);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        //Listen setRemoteShare response
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context arg0, Object[] arg1) {
-                edithost.setText((String) arg1[1]);
-            }
-
-            @Override
-            public void negativeResponse(Context arg0, Object[] arg1) {
-                dlg_msg.setText("");
-            }
-
-        });
-        String port_num = "";
-        if (ctv_use_port_number.isChecked()) port_num = editport.getText().toString();
-        final Spinner sp_sync_folder_smb_proto = (Spinner) dialog.findViewById(R.id.edit_sync_folder_dlg_smb_protocol);
-//        scanSmbServerDlg(ntfy, port_num, false, sp_sync_folder_smb_proto.getSelectedItemPosition()+1);
-        scanSmbServerDlg(ntfy, port_num, true, sp_sync_folder_smb_proto.getSelectedItemPosition()+1);
-    }
-
-    public void invokeSelectSmbShareDlg(Dialog dialog) {
-//		final TextView dlg_msg=(TextView) dialog.findViewById(R.id.edit_sync_folder_dlg_msg);
-
-        final Spinner sp_sync_folder_smb_proto = (Spinner) dialog.findViewById(R.id.edit_sync_folder_dlg_smb_protocol);
-        final EditText edituser = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_user);
-        final EditText editpass = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_pass);
-        final EditText editshare = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_share_name);
-        final EditText edithost = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_server);
-        final CheckedTextView ctv_use_userpass = (CheckedTextView) dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_use_user_pass);
-        final EditText editport = (EditText) dialog.findViewById(R.id.edit_sync_folder_dlg_remote_port);
-        final CheckedTextView ctv_use_port_number = (CheckedTextView) dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_use_remote_port_number);
-        final CheckedTextView ctv_sync_folder_smb_ipc_enforced = (CheckedTextView) dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_smb_ipc_signing_enforced);
-        final CheckedTextView ctv_sync_folder_smb_use_smb2_negotiation = (CheckedTextView) dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_smb_use_smb2_negotiation);
-        String remote_addr="", remote_user = "", remote_pass = "", remote_host="";
-
-        if (ctv_use_userpass.isChecked()) {
-            remote_user = edituser.getText().toString().trim();
-            remote_pass = editpass.getText().toString();
-        }
-
-        final String smb_proto=""+(sp_sync_folder_smb_proto.getSelectedItemPosition()+1);
-        final boolean ipc_enforced=ctv_sync_folder_smb_ipc_enforced.isChecked();
-        final boolean smb2_negotiation=ctv_sync_folder_smb_use_smb2_negotiation.isChecked();
-        setSmbUserPass(remote_user, remote_pass);
-        String host=edithost.getText().toString().trim();
-        if (JcifsUtil.isValidIpAddress(host)) {
-            remote_addr = host;
-        } else {
-            if (host.contains(":")) remote_addr=host;
-            else remote_host = host;
-        }
-        String remote_port = "";
-        if (ctv_use_port_number.isChecked() && editport.getText().length() > 0)
-            remote_port = editport.getText().toString();
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context arg0, Object[] arg1) {
-                editshare.setText((String) arg1[0]);
-            }
-
-            @Override
-            public void negativeResponse(Context arg0, Object[] arg1) {
-                if (arg1 != null) {
-                    String msg_text = (String) arg1[0];
-                    mUtil.showCommonDialog(false, "E", "SMB Error", msg_text, null);
-                }
-            }
-
-        });
-        selectRemoteShareDlg(remote_host, remote_addr, remote_port, ipc_enforced, smb2_negotiation, smb_proto, ntfy);
-    }
-
     public void setSmbUserPass(String user, String pass) {
         smbUser = user;
         smbPass = pass;
     }
 
-    public void selectRemoteDirectoryDlg(Dialog p_dialog, final boolean show_create) {
-        final Spinner sp_sync_folder_smb_proto = (Spinner) p_dialog.findViewById(R.id.edit_sync_folder_dlg_smb_protocol);
-        final EditText edithost = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_remote_server);
-        final EditText edituser = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_remote_user);
-        final EditText editpass = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_remote_pass);
-        final EditText editshare = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_share_name);
-        final EditText editdir = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_smb_directory_name);
-        final CheckedTextView ctv_use_userpass = (CheckedTextView) p_dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_use_user_pass);
-        final EditText editport = (EditText) p_dialog.findViewById(R.id.edit_sync_folder_dlg_remote_port);
-        final CheckedTextView ctv_use_port_number = (CheckedTextView) p_dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_use_remote_port_number);
-        final CheckedTextView ctv_sync_folder_smb_ipc_enforced = (CheckedTextView) p_dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_smb_ipc_signing_enforced);
-        final CheckedTextView ctv_sync_folder_smb_use_smb2_negotiation = (CheckedTextView) p_dialog.findViewById(R.id.edit_sync_folder_dlg_ctv_smb_use_smb2_negotiation);
-        String t_remote_addr="", remote_user = "", remote_pass = "", t_remote_host="";
-        if (ctv_use_userpass.isChecked()) {
-            remote_user = edituser.getText().toString();
-            remote_pass = editpass.getText().toString();
-        }
-
-        final String smb_proto=""+(sp_sync_folder_smb_proto.getSelectedItemPosition()+1);
-        final boolean ipc_enforced=ctv_sync_folder_smb_ipc_enforced.isChecked();
-        final boolean smb2_negotiation=ctv_sync_folder_smb_use_smb2_negotiation.isChecked();
-
-        final String p_dir = editdir.getText().toString();
-
-        setSmbUserPass(remote_user, remote_pass);
-        String host = edithost.getText().toString();
-        if (JcifsUtil.isValidIpAddress(host)) {
-            t_remote_addr = host;
-        } else {
-            if (host.contains(":")) t_remote_addr = host;
-            else t_remote_host = host;
-        }
-        String t_remote_port = "";
-        if (ctv_use_port_number.isChecked() && editport.getText().length() > 0)
-            t_remote_port = editport.getText().toString();
-        final String remote_addr=t_remote_addr;
-        final String remote_host=t_remote_host;
-        final String remote_share = editshare.getText().toString();
-        final String remote_port=t_remote_port;
-//        mSmbBaseUrl="smb://" + t_url + h_port + "/" + remote_share + "/";
-
-        final ArrayList<TreeFilelistItem> rows = new ArrayList<TreeFilelistItem>();
+    public void selectRemoteDirectoryDlg(final String host_name, final String host_addr, final String host_share,
+                                         final String host_port, final boolean ipc_enforced,
+                                         final boolean smb2_negotiation, final String smb_proto,
+                                         final boolean show_create, final NotifyEvent p_ntfy) {
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
+                final ArrayList<TreeFilelistItem> rows = new ArrayList<TreeFilelistItem>();
                 @SuppressWarnings("unchecked")
                 ArrayList<TreeFilelistItem> rfl = (ArrayList<TreeFilelistItem>) o[0];
-
-                for (int i = 0; i < rfl.size(); i++) {
-//                    if (rfl.get(i).isDir() && rfl.get(i).canRead())
-                        rows.add(rfl.get(i));
-                }
+                for (int i = 0; i < rfl.size(); i++) rows.add(rfl.get(i));
                 Collections.sort(rows);
-                NotifyEvent ntfy_sel=new NotifyEvent(mContext);
-                ntfy_sel.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] o) {
-                        String sel = (String)o[0];
-                        editdir.setText(sel.startsWith("/")?sel.substring(1):sel);
-                    }
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                remoteDirectorySelector(rows, remote_host, remote_addr, remote_share, remote_port, p_dir, ipc_enforced, smb2_negotiation, smb_proto, show_create, ntfy_sel);
+                remoteDirectorySelector(rows, host_name, host_addr, host_share, host_port, "",
+                        ipc_enforced, smb2_negotiation, smb_proto, show_create, p_ntfy);
             }
 
             @Override
             public void negativeResponse(Context c, Object[] o) {
-                String msg_text = (String) o[0];
-                mUtil.showCommonDialog(false, "E", "SMB Error", msg_text, null);
+                p_ntfy.notifyToListener(false, o);
             }
         });
-//        createRemoteFileList(remurl, p_dir, ipc_enforced, smb_proto, ntfy, true);
-        createRemoteFileList(remote_host, remote_addr, remote_share, remote_port, "", ipc_enforced, smb2_negotiation, smb_proto, ntfy, true);
+        createRemoteFileList(host_name, host_addr, host_share, host_port, "", ipc_enforced, smb2_negotiation, smb_proto, ntfy, true);
     }
 
     private void remoteDirectorySelector(ArrayList<TreeFilelistItem> rows, String host_name, String host_addr, String host_share, String host_port, String p_dir,

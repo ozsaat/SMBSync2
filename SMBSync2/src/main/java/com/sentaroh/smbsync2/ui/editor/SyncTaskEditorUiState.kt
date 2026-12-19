@@ -337,8 +337,15 @@ class SyncTaskEditorViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(SyncTaskEditorUiState())
     val uiState: StateFlow<SyncTaskEditorUiState> = _uiState.asStateFlow()
 
+    private val _folderEditorState = MutableStateFlow<SyncFolderEditorUiState?>(null)
+    val folderEditorState: StateFlow<SyncFolderEditorUiState?> = _folderEditorState.asStateFlow()
+
     fun publish(state: SyncTaskEditorUiState) {
         _uiState.value = state
+    }
+
+    fun publishFolderEditor(state: SyncFolderEditorUiState?) {
+        _folderEditorState.value = state
     }
 }
 

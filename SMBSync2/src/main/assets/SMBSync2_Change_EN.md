@@ -12,6 +12,7 @@
 - Internal maintenance: the tasks tab is now drawn with the modern Compose UI toolkit as well. No changes to sync-task behaviour.
 - Internal maintenance: the history tab is now drawn with the modern Compose UI toolkit as well. No changes to history behaviour.
 - Internal maintenance: the sync task edit form is now drawn with the modern Compose UI toolkit as well. No changes to sync-task behaviour.
+- Internal maintenance: the sync-folder editor (including SMB account and ZIP password fields) is now drawn as a Compose bottom sheet. No changes to sync-task behaviour.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

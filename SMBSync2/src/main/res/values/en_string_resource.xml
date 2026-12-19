@@ -257,7 +257,6 @@
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_press_select_btn">Write to SDCARD is not allowed. Press "Allow write to SDCARD" to allow writing to SDCARD.</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted">SDCARD is not mounted.</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_internal">Internal Storage</string>
-        <string name="msgs_main_sync_profile_dlg_sync_folder_type_prompt">Select storage type</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_sdcard">SDCARD</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_smb">SMB Server</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_usb">USB Media</string>
@@ -328,10 +327,8 @@
         <string name="msgs_profile_edit_sync_folder_dlg_search_remote_server">Search SMB server</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_sdcard">Allow write to SDCARD</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_usb">Allow write to USB Media</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_show_password">Show password</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_ipc_signing_enforced">SMB IPC Signing Enforced</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_use_smb2_negotiation">Use SMB2 negotiation</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_prompt_title">Select SMB protocol</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_hdr">SMB protocol</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb1">Use SMB V1</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb201">Use SMB V2 (2.01)</string>
@@ -339,7 +336,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb212">Use SMB V2/3 (2.12)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb214">Use SMB V2/3 (2.14)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_suggestion_message">The selected SMB protocol does not allow connection to the SMB server. Change the protocol to SMBv1, SMBv2/3(2.12) or SMBv2(2.14).</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_system">Determined by system</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_master_folder">An error exists in the master folder. Please fix it.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_target_folder">An error exists in the target folder. Please fix it.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_import_failed_account_name">The user name could not be decrypted while importing the task list. Retype the user name.</string>
@@ -359,7 +355,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_zip_crypto">Zip Compatible</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes128">AES 128 Bit</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes256">AES 256 Bit</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_select_msg">Select Encryption Method</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_title">Encryption method</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filelist">List Files</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filename">Zip file</string>

@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorFormState
+import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorLabels
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFormState
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorLabels
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState
@@ -97,6 +99,30 @@ interface SyncTaskEditorListener {
     fun onOkClick()
 
     fun onCancelClick()
+
+    fun onFolderEditorFormChanged(form: SyncFolderEditorFormState)
+
+    fun onFolderEditorSearchHost()
+
+    fun onFolderEditorSelectShare()
+
+    fun onFolderEditorListRemoteDirectory()
+
+    fun onFolderEditorListLocalDirectory(folderType: String)
+
+    fun onFolderEditorSelectSdcard()
+
+    fun onFolderEditorSelectUsb()
+
+    fun onFolderEditorSelectZipFile()
+
+    fun onFolderEditorHelp(folderType: String)
+
+    fun onFolderEditorWarning(warning: String)
+
+    fun onFolderEditorOk()
+
+    fun onFolderEditorCancel()
 }
 
 object SyncTaskEditorHost {
@@ -109,12 +135,14 @@ object SyncTaskEditorHost {
         titleTextColor: Int,
         errorColor: Int,
         labels: SyncTaskEditorLabels,
+        folderLabels: SyncFolderEditorLabels,
         viewModel: SyncTaskEditorViewModel,
         listener: SyncTaskEditorListener,
     ): ComposeView {
         val composeView = ComposeView(activity)
         composeView.setContent {
             val state by viewModel.uiState.collectAsState()
+            val folderState by viewModel.folderEditorState.collectAsState()
             smbsync2ComposeTheme(
                 usedTheme =
                     when (screenThemeValue) {
@@ -132,6 +160,13 @@ object SyncTaskEditorHost {
                     errorColor = Color(errorColor),
                     listener = listener,
                 )
+                folderState?.let { folderUiState ->
+                    syncFolderEditorSheet(
+                        state = folderUiState,
+                        labels = folderLabels,
+                        listener = listener,
+                    )
+                }
             }
         }
         return composeView

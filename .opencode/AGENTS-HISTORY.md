@@ -840,3 +840,53 @@ you touch a surface whose history matters.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (513 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).
+- Sub-step 38e — sync folder editor (SMB/ZIP credentials) as Compose
+  bottom sheet:
+  - `com.sentaroh.smbsync2.ui.editor.SyncFolderEditorUiState.kt`:
+    `SyncFolderEditorLabels`, mutable `SyncFolderEditData` (Java-facing
+    round trip from the svUID-pinned `SyncFolderEditValue`),
+    `SyncFolderEditorEnv`/`FormState`/`UiState`, and pure
+    `SyncFolderEditorUiStateMapper` (form/data round trip per folder
+    type, SMB/ZIP validation incl. decrypt-failed messages, archive
+    dirty/ok tracking, visibility matrix, keyword/archive sanitizers,
+    Java-friendly `with*` helpers). Oracle:
+    `SyncFolderEditorUiStateMapperTest` (7 tests in
+    `com.sentaroh.smbsync2.ui.editor`).
+  - `com.sentaroh.android.SMBSync2.compose.SyncFolderEditorSheet.kt`:
+    Material3 `ModalBottomSheet` rendering all folder types (SMB,
+    internal mount point, SDCARD/USB, ZIP, keyword insertion, archive
+    options/preview, built-in help). Security: the sheet is its OWN
+    dialog window, so it sets
+    `ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn)`
+    rather than relying on the editor window's FLAG_SECURE.
+  - `SyncTaskEditor.java`: `editSyncFolder` now publishes the sheet state
+    through `SyncTaskEditorViewModel.folderEditorState`; callbacks cover
+    SMB host scan/share/remote-dir, local dir pickers, SDCARD/USB/ZIP
+    pickers, help, warnings, OK/Cancel (incl. unsaved confirm). Old
+    folder dialog listeners/view builders/checkers/field-help helpers
+    removed; nested pickers remain legacy dialogs.
+  - `SyncTaskUtil`: added primitive-args `selectRemoteDirectoryDlg`
+    overload (delegates to `createRemoteFileList` +
+    `remoteDirectorySelector`); removed obsolete Dialog-based
+    scan/share/remote-dir helpers.
+  - Resources: `edit_sync_folder_dlg*.xml`, `layout-land`/`layout-large`
+    `edit_sync_folder_keyword.xml` and base keyword layout retired; five
+    newly orphaned strings (`msgs_main_sync_profile_dlg_sync_folder_type_prompt`,
+    `msgs_profile_edit_sync_folder_dlg_show_password`,
+    `msgs_profile_edit_sync_folder_dlg_smb_protocol_prompt_title`,
+    `msgs_profile_edit_sync_folder_dlg_smb_protocol_system`,
+    `msgs_profile_edit_sync_folder_dlg_zip_encrypt_select_msg`) swept
+    from all 6 locales (strings gate 1125 names / 97 orphans green).
+  - Docs: folder-editor Compose bottom-sheet bullet added to EN+JA
+    changelogs under 3.4.0; AGENTS.md Compose-tab + phase31 editor-seam
+    text updated (sheet secure policy, retired layouts, remaining
+    deferred items).
+  - Device witness (emulator-5554): master sheet rendered at 1080x2400
+    and 720x1280; target SMB sheet rendered at 1080x2400; process alive.
+  - DoD rows: strings gate green; unit tests 520 executed / 2 skipped /
+    0 failures; lint green; release remains the recorded SKIP (no signing
+    env). S0 Compose-string check and UX refresh remain deferred with
+    common dialogs/Compose-floor demo decision.
+- Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
+  (520 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
+  SKIP no signing env, recorded downgrade).

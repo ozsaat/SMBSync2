@@ -318,13 +318,26 @@ update the AGENTS.md text in the same commit.
   `com.sentaroh.android.SMBSync2.compose.SyncTaskEditorScreen.kt`
   (`SyncTaskEditorHost` / `syncTaskEditorScreen`) renders the form in a
   ComposeView inside the existing `SyncTaskEditor` Fragment; the
-  Fragment keeps the draft/validation seam and legacy folder-picker
-  dialogs, while `ActivityMain` keeps the host/FLAG_SECURE/back dispatch.
-  The `edit_sync_task_dlg*.xml` layouts retired; two obsolete
-  pre-layout-switch strings were swept from all 6 locales. Deferred:
-  SMB/ZIP folder/credential pickers as Compose bottom sheets (legacy
-  dialogs retained), common dialogs, and the Compose-floor demo
-  deletion/decision.
+  Fragment keeps the draft/validation seam, while `ActivityMain` keeps
+  the host/FLAG_SECURE/back dispatch. The `edit_sync_task_dlg*.xml`
+  layouts retired; two obsolete pre-layout-switch strings were swept
+  from all 6 locales. The sync-folder editor is now a Compose
+  `ModalBottomSheet` too (phase38e): `SyncFolderEditorUiState.kt`
+  (`SyncFolderEditorLabels`/`SyncFolderEditData`/`SyncFolderEditorEnv`/
+  `SyncFolderEditorFormState`/`SyncFolderEditorUiState` + pure
+  `SyncFolderEditorUiStateMapper`, oracle
+  `SyncFolderEditorUiStateMapperTest`) and `SyncFolderEditorSheet.kt`
+  rendered from the editor host's ComposeView with
+  `ModalBottomSheetProperties(securePolicy = SecureFlagPolicy.SecureOn)`
+  (the sheet is its own dialog window, so the flag must be set there,
+  not inherited); `SyncTaskEditor` maps `SyncFolderEditValue`
+  (svUID-pinned, unchanged) to/from the mutable data class, keeps the
+  archive preview/help/validation glue and still runs the nested SMB
+  host-scan/share/remote-directory pickers and local/SAF file pickers as
+  legacy dialogs. The `edit_sync_folder_dlg*.xml` + keyword layouts and
+  old folder-dialog listeners retired; five newly orphaned strings were
+  swept from all 6 locales. Deferred: common dialogs and the
+  Compose-floor demo deletion/decision.
 
 ## Contracts that regenerate (never hand-edit)
 
@@ -404,8 +417,11 @@ update the AGENTS.md text in the same commit.
   a replaced fragment must not steal the successor's slot; no counter
   exists: the reference IS the depth). Back presses route from
   `ActivityMain.onKeyDown` through `onBackPressedByHost()` into the same
-  Cancel-button logic; nested folder editors REMAIN Dialogs with their
-  own window key-listeners + FLAG_SECURE. `setRetainInstance(true)` is
+  Cancel-button logic; the outer sync-folder editor is a Compose
+  ModalBottomSheet hosted from the editor's ComposeView (own dialog
+  window, secured via `SecureFlagPolicy.SecureOn`), while nested
+  SMB/local file-picker dialogs REMAIN Dialogs with their own window
+  key-listeners + FLAG_SECURE. `setRetainInstance(true)` is
   kept deliberately (carries edit state across same-process activity
   recreation), while the `mTerminateRequired` guard self-removes a
   process-death-restored instance. `reloadScreen` (`setContentView`) is

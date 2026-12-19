@@ -257,7 +257,6 @@
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_press_select_btn">Accès en écriture à la carte SD non autorisé. Pressez "Autoriser l\'accès à la carte SD".</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted">Carte SD non présente.</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_internal">Stockage Interne</string>
-        <string name="msgs_main_sync_profile_dlg_sync_folder_type_prompt">Choisir le type de stockage</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_sdcard">Carte SD</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_smb">Serveur SMB</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_usb">Stockage USB</string>
@@ -328,10 +327,8 @@
         <string name="msgs_profile_edit_sync_folder_dlg_search_remote_server">Rechercher les serveurs SMB</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_sdcard">Accès à la carte SD</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_usb">Autoriser l\'accès au stockage USB</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_show_password">Montrer le mot de passe</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_ipc_signing_enforced">Exiger l\'authentification SMB IPC</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_use_smb2_negotiation">Utiliser le protocole SMB2</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_prompt_title">Sélectionnez le protocole SMB</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_hdr">Protocole SMB</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb1">Utiliser SMB V1</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb201">Utiliser SMB V2 (2.01)</string>
@@ -339,7 +336,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb212">Utiliser SMB V2/3 (2.12)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb214">Utiliser SMB V2/3 (2.14)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_suggestion_message">Le protocole SMB sélectionné ne permet pas la connexion au serveur SMB. Veuillez choisir un autre protocole tel que SMBv1, SMBv2/3(2.12) ou SMBv2(2.14).</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_system">Detection Auto</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_master_folder">Erreur dans le dossier source. Merci de la corriger.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_target_folder">Erreur dans le dossier destination. Merci de la corriger.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_import_failed_account_name">Le nom d\'utilisateur n\'a pas pu être décrypté lors de l\'importation de la tâche. Vous devez le saisir à nouveau.</string>
@@ -359,7 +355,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_zip_crypto">Zip Compatible</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes128">AES 128 Bit</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes256">AES 256 Bit</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_select_msg">Choisir la Méthode de Cryptage</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_title">Méthode de cryptage</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filelist">Afficher les fichiers</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filename">Fichier Zip</string>

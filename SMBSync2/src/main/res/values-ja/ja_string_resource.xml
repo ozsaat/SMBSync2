@@ -257,7 +257,6 @@
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_press_select_btn">SDCARDへの書込みが許可されていません、「SDCARDへの書込許可」を押してSDCARDへの書込みを許可してください。</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted">SDCADがマウントされていません</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_internal">内部ストレージ</string>
-        <string name="msgs_main_sync_profile_dlg_sync_folder_type_prompt">フォルダーの選択</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_sdcard">SDCARD</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_smb">SMB共有</string>
         <string name="msgs_main_sync_profile_dlg_sync_folder_type_usb">USBメディア</string>
@@ -328,10 +327,8 @@
         <string name="msgs_profile_edit_sync_folder_dlg_search_remote_server">SMBサーバーの検索</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_sdcard">SDCARDへの書込許可</string>
         <string name="msgs_profile_edit_sync_folder_dlg_select_usb">USBメディアへの書込許可</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_show_password">パスワードの表示</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_ipc_signing_enforced">SMB IPC Signing Enforced</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_use_smb2_negotiation">Use SMB2 negotiation</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_prompt_title">SMBプロトコルの選択</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_hdr">SMBプロトコル</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb1">SMB1</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb201">SMB V2 (2.01)</string>
@@ -339,7 +336,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb212">SMB V2/3 (2.12)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_smb214">SMB V2/3 (2.14)</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_suggestion_message">現在のSMBプロトコルではSMBサーバーに接続できません。SMBv1、SMBv2/3(2.12)またはSMBv2/3(2.14)に変更してみてください。</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_smb_protocol_system">システムで判別</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_master_folder">マスターフォルダーにエラーが存在しています。修正してください。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_import_failed_target_folder">ターゲットフォルダーにエラーが存在しています。修正してください。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_smb_import_failed_account_name">タスクリストの取込みでアカウント名の復号ができませんでした。正しいアカウント名に修正してください。</string>
@@ -359,7 +355,6 @@
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_zip_crypto">ZIP2.0互換</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes128">AES128ビット</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_aes256">AES256ビット</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_select_msg">暗号化方式の選択</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_encrypt_title">暗号化</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filelist">ファイル一覧</string>
         <string name="msgs_profile_edit_sync_folder_dlg_zip_filename">ファイル名</string>
