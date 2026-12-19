@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- phase32: the modernised settings host layout — a single
-     scrollable PreferenceFragmentCompat (settings_frag.xml tree) in a
-     plain container. The framework PreferenceActivity headers/multipane
-     chrome died with the deprecated parent. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/settings_fragment_container"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent" />

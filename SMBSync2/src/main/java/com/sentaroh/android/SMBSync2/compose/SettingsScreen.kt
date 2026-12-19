@@ -1,0 +1,937 @@
+@file:Suppress("ktlint:standard:package-name")
+
+/*
+The MIT License (MIT)
+Copyright (c) 2011 Sentaroh
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+*/
+
+package com.sentaroh.android.SMBSync2.compose
+
+import android.app.Activity
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.sentaroh.android.SMBSync2.Constants
+import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.smbsync2.ui.settings.SettingsCategory
+import com.sentaroh.smbsync2.ui.settings.SettingsEntry
+import com.sentaroh.smbsync2.ui.settings.SettingsRowState
+import com.sentaroh.smbsync2.ui.settings.SettingsUiState
+import com.sentaroh.smbsync2.ui.settings.SettingsViewModel
+import java.io.File
+
+interface SettingsScreenListener {
+    fun onCheckboxChanged(
+        entry: SettingsEntry,
+        checked: Boolean,
+    )
+
+    fun onValueSelected(
+        entry: SettingsEntry,
+        value: String,
+    )
+
+    fun onEditValueConfirmed(
+        entry: SettingsEntry,
+        value: String,
+    )
+
+    fun onDirectorySelected(value: String)
+
+    fun onEntryClicked(entry: SettingsEntry)
+}
+
+object SettingsHost {
+    @JvmStatic
+    fun createView(
+        activity: Activity,
+        screenThemeValue: String,
+        dynamicColor: Boolean,
+        viewModel: SettingsViewModel,
+        listener: SettingsScreenListener,
+    ): ComposeView {
+        val composeView = ComposeView(activity)
+        composeView.setContent {
+            val state by viewModel.uiState.collectAsState()
+            smbsync2ComposeTheme(
+                usedTheme = Smbsync2ThemeSetting.discriminator(screenThemeValue),
+                dynamicColor = dynamicColor,
+            ) {
+                settingsScreen(state = state, listener = listener)
+            }
+        }
+        return composeView
+    }
+}
+
+private enum class SettingsRowKind {
+    CHECKBOX,
+    SWITCH,
+    LIST,
+    EDIT_TEXT,
+    DIRECTORY,
+    ACTION,
+}
+
+private fun settingsRowKind(entry: SettingsEntry): SettingsRowKind =
+    when (entry) {
+        SettingsEntry.ERROR_OPTION,
+        SettingsEntry.WIFI_LOCK,
+        SettingsEntry.SYNC_HISTORY_LOG,
+        SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC,
+        SettingsEntry.ENABLE_USB_UUID_LIST,
+        SettingsEntry.EXIT_CLEAN,
+        SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
+        SettingsEntry.DEVICE_ORIENTATION_PORTRAIT,
+        SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET,
+        SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC,
+        SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
+        SettingsEntry.SMB_USE_EXTENDED_SECURITY,
+        SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
+        SettingsEntry.LOG_OPTION,
+        SettingsEntry.PUT_LOGCAT_OPTION,
+        -> {
+            SettingsRowKind.CHECKBOX
+        }
+
+        SettingsEntry.USE_DYNAMIC_COLOR -> {
+            SettingsRowKind.SWITCH
+        }
+
+        SettingsEntry.SCREEN_THEME,
+        SettingsEntry.SCREEN_THEME_LANGUAGE,
+        SettingsEntry.SCREEN_THEME_WEEK_NUMBER,
+        SettingsEntry.DISPLAY_FONT_SCALE_FACTOR,
+        SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
+        SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
+        SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
+        SettingsEntry.SMB_LM_COMPATIBILITY,
+        SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
+        SettingsEntry.LOG_LEVEL,
+        SettingsEntry.LOG_FILE_MAX_COUNT,
+        -> {
+            SettingsRowKind.LIST
+        }
+
+        SettingsEntry.NO_COMPRESS_FILE_TYPE,
+        SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
+        -> {
+            SettingsRowKind.EDIT_TEXT
+        }
+
+        SettingsEntry.MGT_DIR -> {
+            SettingsRowKind.DIRECTORY
+        }
+
+        SettingsEntry.SMB_ADVANCED_FOLD,
+        SettingsEntry.SMB_SET_DEFAULT_VALUE,
+        SettingsEntry.SECURITY_APPLICATION_PASSWORD,
+        -> {
+            SettingsRowKind.ACTION
+        }
+    }
+
+@StringRes
+private fun categoryTitleRes(category: SettingsCategory): Int =
+    when (category) {
+        SettingsCategory.SYNC -> R.string.settings_sync_title
+        SettingsCategory.UI -> R.string.settings_ui_title
+        SettingsCategory.NOTIFICATION -> R.string.settings_notification_group_title
+        SettingsCategory.SMB -> R.string.settings_smb_title
+        SettingsCategory.SMB_ADVANCED -> R.string.settings_smb_advanced_fold_title
+        SettingsCategory.LOG -> R.string.settings_log_title
+        SettingsCategory.SECURITY -> R.string.settings_security_title
+    }
+
+@StringRes
+private fun rowTitleRes(entry: SettingsEntry): Int =
+    when (entry) {
+        SettingsEntry.ERROR_OPTION -> {
+            R.string.settings_error_option_title
+        }
+
+        SettingsEntry.WIFI_LOCK -> {
+            R.string.settings_wifi_lock_title
+        }
+
+        SettingsEntry.SYNC_HISTORY_LOG -> {
+            R.string.settings_sync_history_log_title
+        }
+
+        SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC -> {
+            R.string.settings_force_screen_on_while_sync_title
+        }
+
+        SettingsEntry.NO_COMPRESS_FILE_TYPE -> {
+            R.string.settings_no_compress_file_type_title
+        }
+
+        SettingsEntry.MGT_DIR -> {
+            R.string.settings_mgt_dir_title
+        }
+
+        SettingsEntry.ENABLE_USB_UUID_LIST -> {
+            R.string.settings_enable_usb_uuid_list_title
+        }
+
+        SettingsEntry.EXIT_CLEAN -> {
+            R.string.settings_exit_clean_title
+        }
+
+        SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT -> {
+            R.string.settings_conflict_bulk_collision_limit_title
+        }
+
+        SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW -> {
+            R.string.settings_sync_message_use_standard_text_view_title
+        }
+
+        SettingsEntry.SCREEN_THEME -> {
+            R.string.settings_screen_theme_title
+        }
+
+        SettingsEntry.USE_DYNAMIC_COLOR -> {
+            R.string.settings_use_dynamic_color_title
+        }
+
+        SettingsEntry.SCREEN_THEME_LANGUAGE -> {
+            R.string.settings_screen_theme_language_title
+        }
+
+        SettingsEntry.SCREEN_THEME_WEEK_NUMBER -> {
+            R.string.settings_screen_theme_week_number_title
+        }
+
+        SettingsEntry.DISPLAY_FONT_SCALE_FACTOR -> {
+            R.string.settings_display_font_scale_factor_title
+        }
+
+        SettingsEntry.DEVICE_ORIENTATION_PORTRAIT -> {
+            R.string.settings_device_orientation_portrait_title
+        }
+
+        SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET -> {
+            R.string.settings_device_orientation_landscape_tablet_title
+        }
+
+        SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC -> {
+            R.string.settings_dim_screen_on_while_sync_title
+        }
+
+        SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR -> {
+            R.string.settings_suppress_warning_app_specific_dir_title
+        }
+
+        SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED -> {
+            R.string.settings_notification_message_when_sync_ended_title
+        }
+
+        SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED -> {
+            R.string.settings_playback_ringtone_when_sync_ended_title
+        }
+
+        SettingsEntry.VIBRATE_WHEN_SYNC_ENDED -> {
+            R.string.settings_vibrate_when_sync_ended_title
+        }
+
+        SettingsEntry.SMB_ADVANCED_FOLD -> {
+            R.string.settings_smb_advanced_fold_title
+        }
+
+        SettingsEntry.SMB_SET_DEFAULT_VALUE -> {
+            R.string.settings_smb_set_default_value_text
+        }
+
+        SettingsEntry.SMB_LM_COMPATIBILITY -> {
+            R.string.settings_smb_lm_compatibility_title
+        }
+
+        SettingsEntry.SMB_USE_EXTENDED_SECURITY -> {
+            R.string.settings_smb_use_extended_security_title
+        }
+
+        SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS -> {
+            R.string.settings_smb_disable_plain_text_passwords_title
+        }
+
+        SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT -> {
+            R.string.settings_smb_client_response_timeout_title
+        }
+
+        SettingsEntry.LOG_OPTION -> {
+            R.string.settings_log_option_title
+        }
+
+        SettingsEntry.PUT_LOGCAT_OPTION -> {
+            R.string.settings_put_logcat_option_title
+        }
+
+        SettingsEntry.LOG_LEVEL -> {
+            R.string.settings_log_level_title
+        }
+
+        SettingsEntry.LOG_FILE_MAX_COUNT -> {
+            R.string.settings_log_file_max_count_title
+        }
+
+        SettingsEntry.SECURITY_APPLICATION_PASSWORD -> {
+            R.string.settings_security_application_password_setting_title
+        }
+    }
+
+@StringRes
+private fun staticSummaryRes(entry: SettingsEntry): Int? =
+    when (entry) {
+        SettingsEntry.ERROR_OPTION -> {
+            R.string.settings_error_option_summary_ena
+        }
+
+        SettingsEntry.WIFI_LOCK -> {
+            R.string.settings_wifi_lock_summary_ena
+        }
+
+        SettingsEntry.SYNC_HISTORY_LOG -> {
+            R.string.settings_sync_history_log_summary_ena
+        }
+
+        SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC -> {
+            R.string.settings_force_screen_on_while_sync_summary_ena
+        }
+
+        SettingsEntry.ENABLE_USB_UUID_LIST -> {
+            R.string.settings_enable_usb_uuid_list_summary_ena
+        }
+
+        SettingsEntry.EXIT_CLEAN -> {
+            R.string.settings_exit_clean_summary_ena
+        }
+
+        SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW -> {
+            R.string.settings_sync_message_use_standard_text_view_summary_ena
+        }
+
+        SettingsEntry.USE_DYNAMIC_COLOR -> {
+            R.string.settings_use_dynamic_color_summary
+        }
+
+        SettingsEntry.DEVICE_ORIENTATION_PORTRAIT -> {
+            R.string.settings_device_orientation_portrait_summary_ena
+        }
+
+        SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET -> {
+            R.string.settings_device_orientation_landscape_tablet_summary_ena
+        }
+
+        SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC -> {
+            R.string.settings_dim_screen_on_while_sync_summary_ena
+        }
+
+        SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR -> {
+            R.string.settings_suppress_warning_app_specific_dir_summary_ena
+        }
+
+        SettingsEntry.SMB_ADVANCED_FOLD -> {
+            R.string.settings_smb_advanced_fold_summary
+        }
+
+        SettingsEntry.SMB_USE_EXTENDED_SECURITY -> {
+            R.string.settings_smb_use_extended_security_summary_ena
+        }
+
+        SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS -> {
+            R.string.settings_smb_disable_plain_text_passwords_summary_ena
+        }
+
+        SettingsEntry.LOG_OPTION -> {
+            R.string.settings_log_option_summary_ena
+        }
+
+        SettingsEntry.PUT_LOGCAT_OPTION -> {
+            R.string.settings_put_logcat_option_summary_ena
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private class SettingsListSpec(
+    @StringRes val dialogTitleRes: Int,
+    @ArrayRes val entriesRes: Int,
+    @ArrayRes val valuesRes: Int,
+)
+
+private fun listSpec(entry: SettingsEntry): SettingsListSpec? =
+    when (entry) {
+        SettingsEntry.SCREEN_THEME -> {
+            SettingsListSpec(
+                R.string.settings_screen_theme_dialog_title,
+                R.array.settings_screen_theme_list_entries,
+                R.array.settings_screen_theme_list_values,
+            )
+        }
+
+        SettingsEntry.SCREEN_THEME_LANGUAGE -> {
+            SettingsListSpec(
+                R.string.settings_screen_theme_language_dialog_title,
+                R.array.settings_screen_theme_language_list_entries,
+                R.array.settings_screen_theme_language_list_values,
+            )
+        }
+
+        SettingsEntry.SCREEN_THEME_WEEK_NUMBER -> {
+            SettingsListSpec(
+                R.string.settings_screen_theme_week_number_dialog_title,
+                R.array.settings_screen_theme_week_number_list_entries,
+                R.array.settings_screen_theme_week_number_list_values,
+            )
+        }
+
+        SettingsEntry.DISPLAY_FONT_SCALE_FACTOR -> {
+            SettingsListSpec(
+                R.string.settings_display_font_scale_factor_dialog_title,
+                R.array.settings_display_font_scale_factor_list_entries,
+                R.array.settings_display_font_scale_factor_list_values,
+            )
+        }
+
+        SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED -> {
+            SettingsListSpec(
+                R.string.settings_notification_message_when_sync_ended_dialog_title,
+                R.array.settings_notification_message_when_sync_ended_list_entries,
+                R.array.settings_notification_message_when_sync_ended_list_values,
+            )
+        }
+
+        SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED -> {
+            SettingsListSpec(
+                R.string.settings_playback_ringtone_when_sync_ended_dialog_title,
+                R.array.settings_playback_ringtone_when_sync_ended_list_entries,
+                R.array.settings_playback_ringtone_when_sync_ended_list_values,
+            )
+        }
+
+        SettingsEntry.VIBRATE_WHEN_SYNC_ENDED -> {
+            SettingsListSpec(
+                R.string.settings_vibrate_when_sync_ended_dialog_title,
+                R.array.settings_vibrate_when_sync_ended_list_entries,
+                R.array.settings_vibrate_when_sync_ended_list_values,
+            )
+        }
+
+        SettingsEntry.SMB_LM_COMPATIBILITY -> {
+            SettingsListSpec(
+                R.string.settings_smb_lm_compatibility_dialog_title,
+                R.array.settings_smb_lm_compatibility_list_entries,
+                R.array.settings_smb_lm_compatibility_list_values,
+            )
+        }
+
+        SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT -> {
+            SettingsListSpec(
+                R.string.settings_smb_client_response_timeout_dialog_title,
+                R.array.settings_smb_client_response_timeout_list_entries,
+                R.array.settings_smb_client_response_timeout_list_values,
+            )
+        }
+
+        SettingsEntry.LOG_LEVEL -> {
+            SettingsListSpec(
+                R.string.settings_log_level_dialog_title,
+                R.array.settings_log_level_list_entries,
+                R.array.settings_log_level_list_values,
+            )
+        }
+
+        SettingsEntry.LOG_FILE_MAX_COUNT -> {
+            SettingsListSpec(
+                R.string.settings_log_file_max_count_dialog_title,
+                R.array.settings_log_file_max_count_list_entries,
+                R.array.settings_log_file_max_count_list_values,
+            )
+        }
+
+        else -> {
+            null
+        }
+    }
+
+@Composable
+fun settingsScreen(
+    state: SettingsUiState,
+    listener: SettingsScreenListener,
+) {
+    var dialogEntry by remember { mutableStateOf<SettingsEntry?>(null) }
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            for (category in state.categories) {
+                item(key = "category_${category.category.name}") {
+                    Text(
+                        text = stringResource(categoryTitleRes(category.category)),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+                    )
+                    HorizontalDivider()
+                }
+                items(category.rows.size, key = { i -> "${category.category.name}_${category.rows[i].entry.name}" }) { i ->
+                    val row = category.rows[i]
+                    settingsRow(
+                        row = row,
+                        listener = listener,
+                        onOpenDialog = { entry -> dialogEntry = entry },
+                    )
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+    val activeDialog = dialogEntry
+    if (activeDialog != null) {
+        when (settingsRowKind(activeDialog)) {
+            SettingsRowKind.LIST -> {
+                val row = state.findRow(activeDialog)
+                val spec = listSpec(activeDialog)
+                if (row != null && spec != null) {
+                    listChoiceDialog(
+                        row = row,
+                        spec = spec,
+                        onDismiss = { dialogEntry = null },
+                        onSelect = { value ->
+                            dialogEntry = null
+                            listener.onValueSelected(activeDialog, value)
+                        },
+                    )
+                }
+            }
+
+            SettingsRowKind.EDIT_TEXT -> {
+                val row = state.findRow(activeDialog)
+                if (row != null) {
+                    editValueDialog(
+                        row = row,
+                        numeric = activeDialog == SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
+                        onDismiss = { dialogEntry = null },
+                        onConfirm = { value ->
+                            dialogEntry = null
+                            listener.onEditValueConfirmed(activeDialog, value)
+                        },
+                    )
+                }
+            }
+
+            SettingsRowKind.DIRECTORY -> {
+                val row = state.findRow(activeDialog)
+                if (row != null) {
+                    directoryPickerDialog(
+                        initialValue = row.currentValue,
+                        onDismiss = { dialogEntry = null },
+                        onConfirm = { value ->
+                            dialogEntry = null
+                            listener.onDirectorySelected(value)
+                        },
+                    )
+                }
+            }
+
+            else -> {
+                dialogEntry = null
+            }
+        }
+    }
+}
+
+private fun SettingsUiState.findRow(entry: SettingsEntry): SettingsRowState? =
+    categories.flatMap { it.rows }.firstOrNull { it.entry == entry }
+
+@Composable
+private fun settingsRow(
+    row: SettingsRowState,
+    listener: SettingsScreenListener,
+    onOpenDialog: (SettingsEntry) -> Unit,
+) {
+    val kind = settingsRowKind(row.entry)
+    val summary =
+        row.summary ?: staticSummaryRes(row.entry)?.let { stringResource(it) }
+    val clickable = row.enabled
+    val rowAction: () -> Unit =
+        when (kind) {
+            SettingsRowKind.CHECKBOX,
+            SettingsRowKind.SWITCH,
+            -> {
+                {
+                    if (row.enabled) listener.onCheckboxChanged(row.entry, !row.checked)
+                }
+            }
+
+            SettingsRowKind.LIST,
+            SettingsRowKind.EDIT_TEXT,
+            SettingsRowKind.DIRECTORY,
+            -> {
+                {
+                    if (row.enabled) onOpenDialog(row.entry)
+                }
+            }
+
+            SettingsRowKind.ACTION -> {
+                {
+                    if (row.enabled) listener.onEntryClicked(row.entry)
+                }
+            }
+        }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(if (clickable) Modifier.clickable(onClick = rowAction) else Modifier)
+                .padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                text = stringResource(rowTitleRes(row.entry)),
+                style = MaterialTheme.typography.bodyLarge,
+                color =
+                    if (row.enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+            )
+            if (!summary.isNullOrEmpty()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color =
+                        if (row.enabled) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        },
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        when (kind) {
+            SettingsRowKind.CHECKBOX -> {
+                Checkbox(
+                    checked = row.checked,
+                    onCheckedChange = { checked -> if (row.enabled) listener.onCheckboxChanged(row.entry, checked) },
+                    enabled = row.enabled,
+                )
+            }
+
+            SettingsRowKind.SWITCH -> {
+                Switch(
+                    checked = row.checked,
+                    onCheckedChange = { checked -> if (row.enabled) listener.onCheckboxChanged(row.entry, checked) },
+                    enabled = row.enabled,
+                )
+            }
+
+            else -> {}
+        }
+    }
+}
+
+@Composable
+private fun listChoiceDialog(
+    row: SettingsRowState,
+    spec: SettingsListSpec,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val entries = remember(spec) { context.resources.getStringArray(spec.entriesRes).toList() }
+    val values = remember(spec) { context.resources.getStringArray(spec.valuesRes).toList() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(spec.dialogTitleRes)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
+            }
+        },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                for (index in entries.indices) {
+                    val label = entries[index]
+                    val value = values.getOrElse(index) { "" }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(value) }
+                                .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = value == row.currentValue,
+                            onClick = { onSelect(value) },
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun editValueDialog(
+    row: SettingsRowState,
+    numeric: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var value by remember(row.entry, row.currentValue) { mutableStateOf(row.currentValue) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(rowTitleRes(row.entry))) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(value) }) {
+                Text(text = stringResource(R.string.msgs_common_dialog_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
+            }
+        },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                singleLine = true,
+                keyboardOptions =
+                    if (numeric) {
+                        KeyboardOptions(keyboardType = KeyboardType.Number)
+                    } else {
+                        KeyboardOptions.Default
+                    },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    )
+}
+
+@Composable
+private fun directoryPickerDialog(
+    initialValue: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val mountPointConfig =
+        remember {
+            val dirs = context.getExternalFilesDirs(null)
+            if (dirs == null) {
+                Pair(listOf("/mnt/sdcard"), false)
+            } else {
+                val result = ArrayList<String>()
+                for (item in dirs) {
+                    if (item == null) continue
+                    val path = item.path.substring(0, item.path.indexOf("/Android/data/"))
+                    val probe = File(path, "work_temp.tmp")
+                    try {
+                        probe.createNewFile()
+                        if (probe.exists()) result.add(path)
+                    } catch (e: java.io.IOException) {
+                        e.printStackTrace()
+                    } finally {
+                        probe.delete()
+                    }
+                }
+                if (result.isEmpty()) result.add("/mnt/sdcard")
+                Pair(result, true)
+            }
+        }
+    val mountPoints = mountPointConfig.first
+    val mountEnabled = mountPointConfig.second
+    val initialMount = mountPoints.firstOrNull { initialValue.startsWith(it) } ?: mountPoints.first()
+    val initialRelative =
+        if (initialValue.startsWith(initialMount)) {
+            initialValue.removePrefix(initialMount)
+        } else {
+            initialValue
+        }
+    var selectedMount by remember { mutableStateOf(initialMount) }
+    var pathText by remember { mutableStateOf(initialRelative) }
+    var mountMenuExpanded by remember { mutableStateOf(false) }
+    val normalizedPath =
+        when {
+            pathText.isEmpty() -> ""
+            pathText.startsWith("/") -> pathText.trimEnd('/')
+            else -> "/$pathText".trimEnd('/')
+        }
+    val dirs =
+        remember(selectedMount, normalizedPath) {
+            val current = File(selectedMount + normalizedPath)
+            current
+                .listFiles()
+                ?.filter { it.isDirectory && it.canRead() }
+                ?.sortedBy { it.name }
+                ?: emptyList()
+        }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.settings_mgt_dir_title)) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selectedMount + pathText) }) {
+                Text(text = stringResource(R.string.msgs_common_dialog_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
+            }
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.msgs_file_select_edit_local_mount_point),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(
+                        onClick = { mountMenuExpanded = true },
+                        enabled = mountEnabled,
+                    ) {
+                        Text(text = selectedMount)
+                    }
+                    DropdownMenu(
+                        expanded = mountMenuExpanded,
+                        onDismissRequest = { mountMenuExpanded = false },
+                    ) {
+                        for (mount in mountPoints) {
+                            DropdownMenuItem(
+                                text = { Text(text = mount) },
+                                onClick = {
+                                    mountMenuExpanded = false
+                                    selectedMount = mount
+                                    pathText = "/"
+                                },
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = pathText,
+                    onValueChange = { pathText = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (normalizedPath.isNotEmpty()) {
+                        val parentPath =
+                            normalizedPath.substringBeforeLast('/', missingDelimiterValue = "").ifEmpty { "" }
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { pathText = parentPath.ifEmpty { "/" } }
+                                    .padding(vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.msgs_file_select_edit_parent_directory),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                    if (dirs.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.msgs_file_select_edit_dir_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    } else {
+                        for (dir in dirs) {
+                            val childPath = normalizedPath + "/" + dir.name
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { pathText = childPath }
+                                        .padding(vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = dir.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}

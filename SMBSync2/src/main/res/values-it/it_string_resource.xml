@@ -911,7 +911,6 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_log_level_summary">Livello corrente messaggi di debug=%s</string>
         <string name="settings_log_level_title">Livello Messaggi Debug</string>
         <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">Registra eventi app e task in un file log</string>
@@ -919,7 +918,6 @@
         <string name="settings_log_preference_screen_title">Logging</string>
         <string name="settings_log_title">Logging</string>
         <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
-        <string name="settings_mgt_dir_summary">Non specificato=</string>
         <string name="settings_mgt_dir_title">Percorso Configurazione File</string>
         <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">Invia messaggi evento al Android Logcat</string>
@@ -1034,7 +1032,6 @@
             <item>60000</item>
             <item>120000</item>
         </string-array >
-        <string name="settings_smb_client_response_timeout_summary">Risposta Timeout</string>
         <string name="settings_smb_client_response_timeout_title">Timeout Connessione Server (SMBv1/2/3)</string>
         <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">Cripta Sempre Password</string>
@@ -1055,7 +1052,6 @@
             <item>3</item>
             <item>4</item>
         </string-array >
-        <string name="settings_smb_lm_compatibility_summary">LmLivello Compatibilità</string>
         <string name="settings_smb_lm_compatibility_title">LmLivello Compatibilità (SMBv1)</string>
         <string name="settings_smb_title">Impostazioni SMB</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>

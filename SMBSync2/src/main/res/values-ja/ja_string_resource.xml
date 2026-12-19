@@ -911,7 +911,6 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_log_level_summary">現設定=%s</string>
         <string name="settings_log_level_title">デバッグ情報</string>
         <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">ログをファイルに記録する</string>
@@ -919,7 +918,6 @@
         <string name="settings_log_preference_screen_title">ログ</string>
         <string name="settings_log_title">ログ</string>
         <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
-        <string name="settings_mgt_dir_summary">無指定=</string>
         <string name="settings_mgt_dir_title">管理ファイルの保存ディレクトリ</string>
         <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">ログメッセージをLogcatに出力する</string>
@@ -1034,7 +1032,6 @@
             <item>60000</item>
             <item>120000</item>
         </string-array >
-        <string name="settings_smb_client_response_timeout_summary">Response timeout</string>
         <string name="settings_smb_client_response_timeout_title">Server Connection Timeout (SMBv1/2/3)</string>
         <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">Disable Plain Text Passwords</string>
@@ -1055,7 +1052,6 @@
             <item>3</item>
             <item>4</item>
         </string-array >
-        <string name="settings_smb_lm_compatibility_summary">LmCompatibility Level</string>
         <string name="settings_smb_lm_compatibility_title">LmCompatibility Level (SMBv1)</string>
         <string name="settings_smb_title">SMB設定</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>

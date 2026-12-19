@@ -258,7 +258,7 @@ object SyncConflictPolicyResolver {
      * expert row must never brick a sync run), negative input clamps
      * to 0 (= safeguard disabled, matching bulkAutoSkip's documented
      * defensive semantics). BOTH consumers — GlobalParameters'
-     * prefs read and the SettingsFragment row summary — delegate
+     * prefs read and the settings row summary (SettingsUiStateMapper) — delegate
      * here so the shown value and the engine value can never diverge.
      */
     @JvmStatic

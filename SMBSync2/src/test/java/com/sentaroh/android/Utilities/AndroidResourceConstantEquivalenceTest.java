@@ -14,12 +14,12 @@ import org.junit.Test;
  * NOT provable here and NOT asserted: android.R.layout.* resource ids —
  * the unit-test framework jar REASSIGNS resource ids sequentially, so
  * the 17367048/17367058 raw ints recovered from the pre-strip aar
- * bytecode are kept VERBATIM in the phase32
- * DirectorySelectPreferenceCompat port (successor to the deleted
- * DirectorySelectPreference) with a documented lint suppression
- * instead of a named-constant substitution (resource-table equality
- * requires the real platform android.jar — SDK-tree access is out of
- * bounds for this port).
+ * bytecode were kept VERBATIM in the phase32
+ * DirectorySelectPreferenceCompat port with a documented lint
+ * suppression instead of a named-constant substitution (resource-table
+ * equality requires the real platform android.jar — SDK-tree access is
+ * out of bounds for this port). The port itself was retired at phase39b
+ * when the Compose settings tree replaced PreferenceFragmentCompat.
  *
  * Verified equivalent (real framework constants):
  * - checkCallingOrSelfUriPermission(mUri, 1|2): the aar passed raw 1/2 —

@@ -911,7 +911,6 @@
             <item>2</item>
             <item>3</item>
         </string-array >
-        <string name="settings_log_level_summary">当前调试消息级别=%s</string>
         <string name="settings_log_level_title">调试消息级别</string>
         <string name="settings_log_option" translatable="false">settings_log_option</string>
         <string name="settings_log_option_summary_ena">在日志文件中记录应用程序和任务事件</string>
@@ -919,7 +918,6 @@
         <string name="settings_log_preference_screen_title">日志</string>
         <string name="settings_log_title">日志</string>
         <string name="settings_mgt_dir" translatable="false">settings_mgt_dir</string>
-        <string name="settings_mgt_dir_summary">未指定=</string>
         <string name="settings_mgt_dir_title">配置文件的路径</string>
         <string name="settings_put_logcat_option" translatable="false">settings_put_logcat_option</string>
         <string name="settings_put_logcat_option_summary_ena">将事件消息发送到Android Logcat</string>
@@ -1034,7 +1032,6 @@
             <item>60000</item>
             <item>120000</item>
         </string-array >
-        <string name="settings_smb_client_response_timeout_summary">响应超时</string>
         <string name="settings_smb_client_response_timeout_title">服务器连接超时(SMBv1/2/3)</string>
         <string name="settings_smb_disable_plain_text_passwords" translatable="false">settings_smb_disable_plain_text_passwords</string>
         <string name="settings_smb_disable_plain_text_passwords_summary_ena">一律加密密码</string>
@@ -1055,7 +1052,6 @@
             <item>3</item>
             <item>4</item>
         </string-array >
-        <string name="settings_smb_lm_compatibility_summary">Lm兼容性等级</string>
         <string name="settings_smb_lm_compatibility_title">Lm兼容性等级(SMBv1)</string>
         <string name="settings_smb_title">SMB设定</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>

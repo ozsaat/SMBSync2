@@ -1043,3 +1043,34 @@ you touch a surface whose history matters.
   - Docs: message-console bullet added to EN+JA changelogs under 3.4.0;
     AGENTS.md Compose text updated. No new string keys (strings gate
     green). Device walkthrough/6-locale/S4 rows pending (phase39 rest).
+
+- Sub-step 39b — settings tree in Compose (rest of phase39 still open):
+  - `com.sentaroh.smbsync2.ui.settings.SettingsUiState.kt`:
+    `SettingsEntry` (all 31 rows + Advanced SMB + security), `SettingsCategory`,
+    `SettingsRowState`/`SettingsCategoryState`/`SettingsUiState`,
+    `SettingsViewModel` (StateFlow), `SettingsKeys` (S2 frozen keys incl.
+    legacy literal carriers and the timeout typo key), `SettingsValues`
+    (pure snapshot + `fromPreferences`), `SettingsLabels`, pure
+    `SettingsUiStateMapper` (notification/ringtone/vibrate summaries,
+    LM-compatibility extended-security lockout, portrait/tablet
+    exclusion, language codec labelling, week-number live summary,
+    conflict bulk-limit parse, security composite summary, mgt-dir
+    external-storage gate). Oracle: `SettingsUiStateMapperTest` (6 tests).
+  - `com.sentaroh.android.SMBSync2.compose.SettingsScreen.kt`:
+    `SettingsHost.createView` (ComposeView + theme bridge + collectAsState),
+    `settingsScreen` (LazyColumn categories, checkbox/switch/list/edit/
+    directory/action rows), list choice dialog, edit dialog, Compose
+    directory picker (mountpoint writable probe + directory navigation +
+    editable path, persists `mountpoint + path`), Java-facing
+    `SettingsScreenListener`.
+  - `ActivitySettings` rewritten as the Compose host: advanced SMB
+    subscreen state (saved/restored, back returns to root), pref-change
+    listener publishing snapshots, theme/language/font relaunch flows,
+    SMB restore-defaults, security panel moved from SettingsFragment
+    (legacy FLAG_SECURE Dialog retained). `SettingsFragment.kt`,
+    `settings_frag.xml`, `activity_settings.xml`,
+    `DirectorySelectPreferenceCompat.java`, `directory_select_preference.xml`
+    retired; four now-dead XML summary strings swept from all 6 locales.
+  - Docs: settings bullet added to EN+JA changelogs under 3.4.0;
+    AGENTS.md Compose text updated. Device walkthrough/6-locale/S4 rows
+    pending (phase39 rest).

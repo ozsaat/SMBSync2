@@ -375,9 +375,20 @@ update the AGENTS.md text in the same commit.
   phase30 toast/polarity parity, `CLEAR` keeps its confirm dialog and
   closes the bar only after the confirm resolves), the list follows new
   messages to the bottom unless pinned, and `AdapterSyncMessage` /
-  `msg_list_item_view.xml` / `cab_message.xml` are retired. Deferred:
-  Compose settings/About + polish (rest of phase39), UX refresh beyond
-  the tail items (e.g. S4 screenshot regeneration).
+  `msg_list_item_view.xml` / `cab_message.xml` are retired.
+  Phase39b moves the settings tree to Compose too:
+  `SettingsScreen`/`SettingsHost` + `SettingsViewModel` +
+  pure `SettingsUiStateMapper` in `com.sentaroh.smbsync2.ui.settings`
+  (oracle `SettingsUiStateMapperTest`) host the whole root settings list
+  and the Advanced SMB sub-screen inside `ActivitySettings`;
+  `SettingsFragment`, `settings_frag.xml`, `activity_settings.xml`,
+  `DirectorySelectPreferenceCompat` + `directory_select_preference.xml`
+  are retired. Frozen keys live in `SettingsKeys` (S2 byte-identical,
+  legacy literal carriers kept), summaries/gates/relaunch flows carry
+  over 1:1, and the security password panel stays a legacy FLAG_SECURE
+  Dialog until the polish pass. Deferred: Compose About + polish (rest
+  of phase39), UX refresh beyond the tail items (e.g. S4 screenshot
+  regeneration).
 
 ## Contracts that regenerate (never hand-edit)
 
