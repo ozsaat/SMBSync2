@@ -70,11 +70,13 @@ fun selectionActionBar(
             TextButton(onClick = onClose) {
                 Text(text = selection.closeLabel)
             }
-            Text(
-                text = selection.title,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
+            if (selection.title.isNotEmpty()) {
+                Text(
+                    text = selection.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
             Row(
                 modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
@@ -84,7 +86,9 @@ fun selectionActionBar(
                         Text(
                             text = entry.label,
                             color =
-                                if (entry.action == SelectionAction.DELETE) {
+                                if (entry.action == SelectionAction.DELETE ||
+                                    entry.action == SelectionAction.CLEAR
+                                ) {
                                     MaterialTheme.colorScheme.error
                                 } else {
                                     Color.Unspecified

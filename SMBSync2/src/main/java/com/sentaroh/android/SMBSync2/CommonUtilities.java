@@ -487,13 +487,6 @@ public final class CommonUtilities {
             }
             mGp.syncMessageList.add(mli);
             if (mGp.ui.messageListChangedCallback != null) mGp.ui.messageListChangedCallback.run();
-            if (mGp.ui.syncMessageListAdapter != null) {
-                mGp.ui.syncMessageListAdapter.notifyDataSetChanged();
-                if (!mGp.ui.freezeMessageViewScroll) {
-                    mGp.ui.syncMessageListView.setSelection(mGp.syncMessageList.size()-1);
-                    mGp.ui.messageListViewMoveToBottomRequired =true;
-                }
-            }
         }
     }
 

@@ -26,7 +26,6 @@ import android.os.Handler;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -53,12 +52,6 @@ public class MainUiHolder {
 
     public boolean freezeMessageViewScroll = false;
 
-    public AdapterSyncMessage syncMessageListAdapter = null;
-
-    public ListView syncMessageListView = null;
-
-    public boolean messageListViewMoveToBottomRequired = false;
-
     public Runnable messageListChangedCallback = null;
 
     public AdapterSyncHistory syncHistoryAdapter = null;
@@ -70,6 +63,8 @@ public class MainUiHolder {
     public final ListScrollController tasksScrollController = new ListScrollController();
 
     public final ListScrollController historyScrollController = new ListScrollController();
+
+    public final ListScrollController messageScrollController = new ListScrollController();
 
     public TextView scheduleInfoView = null;
 
@@ -178,8 +173,6 @@ public class MainUiHolder {
     public View.OnClickListener progressSpinCancelListener = null;
 
     public void clearActivityReferences() {
-        syncMessageListAdapter = null;
-        syncMessageListView = null;
         messageListChangedCallback = null;
         syncHistoryAdapter = null;
         syncScheduleAdapter = null;

@@ -65,6 +65,11 @@ import com.sentaroh.smbsync2.ui.main.HistoryUiState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.HistoryViewModel;
 import com.sentaroh.smbsync2.ui.main.MainViewModel;
+import com.sentaroh.smbsync2.ui.main.MessageConsoleLabels;
+import com.sentaroh.smbsync2.ui.main.MessageConsoleUiState;
+import com.sentaroh.smbsync2.ui.main.MessageConsoleUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.MessageConsoleViewModel;
+import com.sentaroh.smbsync2.ui.main.MessageRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
@@ -83,6 +88,8 @@ import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
 import com.sentaroh.android.SMBSync2.compose.HistoryTabHost;
 import com.sentaroh.android.SMBSync2.compose.HistoryTabListener;
+import com.sentaroh.android.SMBSync2.compose.MessageConsoleHost;
+import com.sentaroh.android.SMBSync2.compose.MessageConsoleListener;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabHost;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
 import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
@@ -111,7 +118,6 @@ import android.view.WindowManager;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.AbsListView;
-import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -195,6 +201,10 @@ public class ActivityMain extends AppCompatActivity {
     private HistoryLabels mHistoryLabels = null;
     private HistoryTabListener mHistoryTabListener = null;
     private boolean mHistoryTabClickLocked = false;
+    private MessageConsoleViewModel mMessageConsoleViewModel = null;
+    private MessageConsoleLabels mMessageConsoleLabels = null;
+    private MessageConsoleListener mMessageConsoleListener = null;
+    private boolean mMessageActionBarVisible = false;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -269,6 +279,7 @@ public class ActivityMain extends AppCompatActivity {
                         mMainViewModel.publishMessages(mGp.syncMessageList);
                     }
                 }
+                publishMessageConsole();
             }
         };
 //        getWindow().setNavigationBarColor(mGp.themeColorList.window_background_color_content);
@@ -287,7 +298,6 @@ public class ActivityMain extends AppCompatActivity {
         ccMenu = new CustomContextMenu(getResources(), getSupportFragmentManager());
         mCommonDlg = new CommonDialog(mActivity, getSupportFragmentManager());
         mTaskUtil = new SyncTaskUtil(mUtil, mActivity, mCommonDlg, ccMenu, mGp, getSupportFragmentManager());
-        mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mGp.syncMessageList, mGp);
 
         mGp.syncScheduleList = ScheduleUtil.loadScheduleData(mActivity, mGp);
 
@@ -477,8 +487,6 @@ public class ActivityMain extends AppCompatActivity {
                                                     // merged into History — a running sync
                                                     // now focuses the merged tab.
                                                     mMainTabLayout.setCurrentTabByName(mTabNameHistory);
-                                                } else {
-                                                    mGp.ui.messageListViewMoveToBottomRequired=true;
                                                 }
                                                 pd.dismiss();
                                             }
@@ -558,9 +566,8 @@ public class ActivityMain extends AppCompatActivity {
         }
         checkStorageStatus();
         // phase30 (items 3+4): the History/Messages bottom strips are
-        // gone; the surviving actions live in long-press ActionMode CABs
-        // (setMessageConsoleCabListener/setHistoryCabListener).
-        setMessageConsoleCabListener();
+        // gone; the surviving actions live in the in-screen selection
+        // bar (history) and message-console action bar.
         setSyncTaskContextButtonNormalMode();
 
         setHistoryCabListener();
@@ -905,11 +912,6 @@ public class ActivityMain extends AppCompatActivity {
 
         ArrayList<SyncTaskItem> pfl = mGp.ui.syncTaskAdapter.getArrayList();
 
-        mGp.ui.syncMessageListView.setAdapter(null);
-
-        ArrayList<SyncMessageItem> mfl=new ArrayList<SyncMessageItem>();
-        if (mGp.ui.syncMessageListAdapter !=null) mfl=mGp.ui.syncMessageListAdapter.getMessageList();
-
         boolean sync_schedule_adapter_select_mode=mGp.ui.syncScheduleAdapter.isSelectMode();
 
         createTabView();
@@ -917,8 +919,6 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.syncTaskAdapter = createSyncTaskAdapter(pfl);
         mGp.ui.syncTaskAdapter.setShowCheckBox(vsa.prof_adapter_show_cb);
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-
-        mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mfl, mGp);
 
         mGp.ui.syncHistoryAdapter = createHistoryAdapter(vsa.sync_hist_list);
         mGp.ui.syncHistoryAdapter.setShowCheckBox(vsa.sync_adapter_show_cb);
@@ -932,8 +932,6 @@ public class ActivityMain extends AppCompatActivity {
 
         // phase30 (items 3+4): strips gone; CABs own the surviving
         // actions (see setMainListener twin note).
-        setMessageConsoleCabListener();
-
         setHistoryCabListener();
 
         setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
@@ -968,9 +966,8 @@ public class ActivityMain extends AppCompatActivity {
         vsa.prof_list_view_pos_x = mGp.ui.tasksScrollController.getFirstVisibleIndex();
         vsa.prof_list_view_pos_y = mGp.ui.tasksScrollController.getFirstVisibleScrollOffset();
         vsa.prof_adapter_show_cb = mGp.ui.syncTaskAdapter.isShowCheckBox();
-        vsa.msg_list_view_pos_x = mGp.ui.syncMessageListView.getFirstVisiblePosition();
-        if (mGp.ui.syncMessageListView.getChildAt(0) != null)
-            vsa.msg_list_view_pos_y = mGp.ui.syncMessageListView.getChildAt(0).getTop();
+        vsa.msg_list_view_pos_x = mGp.ui.messageScrollController.getFirstVisibleIndex();
+        vsa.msg_list_view_pos_y = mGp.ui.messageScrollController.getFirstVisibleScrollOffset();
         vsa.sync_list_view_pos_x = mGp.ui.historyScrollController.getFirstVisibleIndex();
         vsa.sync_list_view_pos_y = mGp.ui.historyScrollController.getFirstVisibleScrollOffset();
         vsa.sync_adapter_show_cb = mGp.ui.syncHistoryAdapter.isShowCheckBox();
@@ -1009,7 +1006,7 @@ public class ActivityMain extends AppCompatActivity {
         mWhileRestoreViewProcess=false;
 
         mGp.ui.tasksScrollController.requestScrollTo(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
-        mGp.ui.syncMessageListView.setSelectionFromTop(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
+        mGp.ui.messageScrollController.requestScrollTo(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
         mGp.ui.historyScrollController.requestScrollTo(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
 
         mGp.ui.confirmMsg.setText(vsa.confirm_msg);
@@ -1057,11 +1054,8 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void initAdapterAndView() {
-        mGp.ui.syncMessageListView.setAdapter(mGp.ui.syncMessageListAdapter);
-        mGp.ui.syncMessageListView.setDrawingCacheEnabled(true);
-        mGp.ui.syncMessageListView.setSelection(mGp.ui.syncMessageListAdapter.getCount() - 1);
-
         publishTasksTab();
+        publishMessageConsole();
 
         publishHistoryTab();
         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
@@ -1147,6 +1141,56 @@ public class ActivityMain extends AppCompatActivity {
         mHistoryTabViewModel.publish(new HistoryUiState(rows, selection));
     }
 
+    private MessageConsoleListener createMessageConsoleListener() {
+        return new MessageConsoleListener() {
+            @Override
+            public void onRowLongClick() {
+                if (mGp.syncMessageList.isEmpty()) return;
+                if (mMessageActionBarVisible) return;
+                mMessageActionBarVisible = true;
+                publishMessageConsole();
+            }
+
+            @Override
+            public void onSelectionAction(SelectionAction action) {
+                if (action == SelectionAction.PIN) {
+                    toggleMessagePin();
+                } else if (action == SelectionAction.CLEAR) {
+                    confirmClearMessages();
+                }
+            }
+
+            @Override
+            public void onSelectionClose() {
+                closeMessageActionBar();
+            }
+        };
+    }
+
+    private void closeMessageActionBar() {
+        if (!mMessageActionBarVisible) return;
+        mMessageActionBarVisible = false;
+        publishMessageConsole();
+    }
+
+    private void publishMessageConsole() {
+        if (mMessageConsoleViewModel == null || mMessageConsoleLabels == null) return;
+        final MessageConsoleLabels labels = mMessageConsoleLabels;
+        List<MessageRowState> rows;
+        boolean hasMessages;
+        synchronized (mGp.syncMessageList) {
+            rows = MessageConsoleUiStateMapper.buildRows(mGp.syncMessageList, labels);
+            hasMessages = !mGp.syncMessageList.isEmpty();
+        }
+        SelectionBarState actionBar = MessageConsoleUiStateMapper.buildActionBar(
+                mMessageActionBarVisible,
+                mGp.ui.freezeMessageViewScroll,
+                hasMessages,
+                labels);
+        mMessageConsoleViewModel.publish(new MessageConsoleUiState(
+                rows, mGp.ui.freezeMessageViewScroll, actionBar));
+    }
+
     private LinearLayout mSyncTaskView;
     private LinearLayout mScheduleView;
     private LinearLayout mHistoryView;
@@ -1165,8 +1209,19 @@ public class ActivityMain extends AppCompatActivity {
         mScheduleView = (LinearLayout) vi.inflate(R.layout.main_schedule, null);
         mHistoryView = (LinearLayout) vi.inflate(R.layout.main_history, null);
 
-        mGp.ui.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
-        mGp.ui.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        mMessageConsoleViewModel = new ViewModelProvider(this).get(MessageConsoleViewModel.class);
+        mMessageConsoleLabels = MessageConsoleLabels.fromContext(mContext);
+        mMessageConsoleListener = createMessageConsoleListener();
+        FrameLayout message_container = (FrameLayout) mHistoryView.findViewById(R.id.main_message_compose_container);
+        message_container.addView(MessageConsoleHost.createView(mActivity,
+                mGp.settingScreenTheme, mGp.settingUseDynamicColor,
+                mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_error,
+                mGp.themeColorList.text_color_sync_started, mGp.themeColorList.text_color_sync_success,
+                mGp.themeColorList.text_color_sync_cancel, mGp.themeColorList.text_color_file_delete,
+                mGp.themeColorList.text_color_file_replace,
+                mGp.ui.messageScrollController, mMessageConsoleViewModel, mMessageConsoleListener));
+        publishMessageConsole();
+
         mHistoryTabViewModel = new ViewModelProvider(this).get(HistoryViewModel.class);
         mHistoryLabels = HistoryLabels.fromContext(mContext);
         mHistoryTabListener = createHistoryTabListener();
@@ -1344,6 +1399,7 @@ public class ActivityMain extends AppCompatActivity {
                 mMainViewPager.setCurrentItem(mMainTabLayout.getSelectedTabPosition());
 
                 if (!mWhileRestoreViewProcess) {
+                    closeMessageActionBar();
                     if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
                         mGp.ui.syncTaskAdapter.setShowCheckBox(false);
                         mGp.ui.syncTaskAdapter.setAllItemChecked(false);
@@ -2293,6 +2349,10 @@ public class ActivityMain extends AppCompatActivity {
                     mSyncTaskEditor.onBackPressedByHost();
                     return true;
                 }
+                if (mMessageActionBarVisible) {
+                    closeMessageActionBar();
+                    return true;
+                }
                 if (isUiEnabled()) {
                     terminateApplication();
                 } else {
@@ -2917,7 +2977,6 @@ public class ActivityMain extends AppCompatActivity {
             mGp.syncMessageList.clear();
             mGp.syncMessageList.addAll(msg_list);
         }
-        if (mGp.ui.syncMessageListAdapter != null) mGp.ui.syncMessageListAdapter.notifyDataSetChanged();
         if (mGp.ui.messageListChangedCallback != null) mGp.ui.messageListChangedCallback.run();
 
         ArrayList<SyncHistoryItem> hist_list = mUtil.loadHistoryList();
@@ -4487,7 +4546,7 @@ public class ActivityMain extends AppCompatActivity {
 
     // phase30 (items 3+4): the History + Messages context-strip button
     // fields are GONE — long-press ActionMode CABs (cab_history.xml /
-    // cab_message.xml) carry the surviving actions.
+    // in-screen MessageConsole action bar) carry the surviving actions.
 
     private void createContextView() {
     }
@@ -4877,76 +4936,21 @@ public class ActivityMain extends AppCompatActivity {
         refreshOptionMenu();
     }
 
-    // ---- phase30 (items 3+4): message-console ActionMode -------------------
-    // The merged History tab hosts the live-sync message console; its
-    // 7-button strip is gone. Long-press the console: Clear (confirm-
+    // ---- phase39a: message-console Compose action bar ---------------------
+    // The merged History tab hosts the live-sync message console; long-
+    // press opens the in-screen action bar carrying Clear (confirm-
     // guarded, same handler semantics as the strip era) and the pinned
     // auto-scroll toggle (freeze while a sync streams; released returns
     // to the bottom). Native scrolling covers move/scroll/page.
-    private androidx.appcompat.view.ActionMode mMessageActionMode = null;
-
-    private void setMessageConsoleCabListener() {
-        mGp.ui.syncMessageListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
-                if (mGp.ui.syncMessageListAdapter == null || mGp.ui.syncMessageListAdapter.isEmpty()) return true;
-                if (mMessageActionMode != null) return true;
-                mMessageActionMode = startSupportActionMode(new androidx.appcompat.view.ActionMode.Callback() {
-                    @Override
-                    public boolean onCreateActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                        mode.getMenuInflater().inflate(R.menu.cab_message, menu);
-                        refreshMessageCabPinLabel(mode);
-                        return true;
-                    }
-
-                    @Override
-                    public boolean onPrepareActionMode(androidx.appcompat.view.ActionMode mode, Menu menu) {
-                        refreshMessageCabPinLabel(mode);
-                        return true;
-                    }
-
-                    @Override
-                    public boolean onActionItemClicked(androidx.appcompat.view.ActionMode mode, MenuItem item) {
-                        if (item.getItemId() == R.id.cab_message_pin) {
-                            toggleMessagePin();
-                            refreshMessageCabPinLabel(mode);
-                            return true;
-                        } else if (item.getItemId() == R.id.cab_message_clear) {
-                            confirmClearMessages();
-                            mode.finish();
-                            return true;
-                        }
-                        return false;
-                    }
-
-                    @Override
-                    public void onDestroyActionMode(androidx.appcompat.view.ActionMode mode) {
-                        mMessageActionMode = null;
-                    }
-                });
-                return true;
-            }
-        });
-    }
-
-    private void refreshMessageCabPinLabel(androidx.appcompat.view.ActionMode mode) {
-        MenuItem pin_item = mode.getMenu().findItem(R.id.cab_message_pin);
-        if (mGp.ui.freezeMessageViewScroll) {
-            pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_inactive);
-        } else {
-            pin_item.setTitle(R.string.msgs_msg_cont_label_pinned_active);
-        }
-    }
-
     private void toggleMessagePin() {
         mGp.ui.freezeMessageViewScroll = !mGp.ui.freezeMessageViewScroll;
         if (mMainViewModel != null) mMainViewModel.setMessageScrollPinned(mGp.ui.freezeMessageViewScroll);
         if (mGp.ui.freezeMessageViewScroll) {
             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_activate_pinned));
         } else {
-            mGp.ui.syncMessageListView.setSelection(mGp.ui.syncMessageListAdapter.getCount() - 1);
             CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_log_inactivate_pinned));
         }
+        publishMessageConsole();
     }
 
     private void confirmClearMessages() {
@@ -4954,14 +4958,19 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                mGp.ui.syncMessageListView.setSelection(0);
-                if (mGp.ui.syncMessageListAdapter != null) mGp.ui.syncMessageListAdapter.clear();
+                synchronized (mGp.syncMessageList) {
+                    mGp.syncMessageList.clear();
+                }
+                mMessageActionBarVisible = false;
                 mUtil.addLogMsg("W", getString(R.string.msgs_log_msg_cleared));
                 CommonUtilities.saveMsgList(mGp);
+                publishMessageConsole();
             }
 
             @Override
             public void negativeResponse(Context c, Object[] o) {
+                mMessageActionBarVisible = false;
+                publishMessageConsole();
             }
         });
         mUtil.showCommonDialog(true, "W",
@@ -5704,10 +5713,7 @@ public class ActivityMain extends AppCompatActivity {
     private void saveTaskData() {
         mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered");
 
-        if (!isTaskTermination) {
-            if (!isTaskDataExisted() || mGp.ui.syncMessageListAdapter.resetDataChanged()) {
-            }
-        }
+
     }
 
     private String printStackTraceElement(StackTraceElement[] ste) {

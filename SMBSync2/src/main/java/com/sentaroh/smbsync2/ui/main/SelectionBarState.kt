@@ -38,6 +38,8 @@ enum class SelectionAction {
     SELECT_ALL,
     UNSELECT_ALL,
     SHARE,
+    PIN,
+    CLEAR,
 }
 
 data class SelectionActionEntry(
@@ -57,7 +59,8 @@ data class SelectionBarState(
     val totalCount: Int = 0,
     val actions: List<SelectionActionEntry> = emptyList(),
     val closeLabel: String = "",
+    val titleText: String? = null,
 ) {
     val title: String
-        get() = "$selectedCount/$totalCount"
+        get() = titleText ?: "$selectedCount/$totalCount"
 }

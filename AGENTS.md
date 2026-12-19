@@ -366,8 +366,18 @@ update the AGENTS.md text in the same commit.
   honest reload source. S0 strings gate grew the Compose literal-string
   check (letter-bearing literals in Text/`text`/`contentDescription`/
   `title`/`label`/etc. sinks fail). The Compose-floor demo is deleted.
-  Deferred: Compose message console + settings/About (phase39), UX
-  refresh beyond the tail items (e.g. S4 screenshot regeneration).
+  Phase39a moves the message-console pane to Compose too
+  (`MessageConsoleScreen`/`MessageConsoleHost` in `main_history.xml`'s
+  `main_message_compose_container`, driven by `MessageConsoleViewModel` +
+  `MessageConsoleUiStateMapper`, oracle
+  `MessageConsoleUiStateMapperTest`): long-press opens the in-screen
+  action bar (`SelectionAction.PIN` toggles auto-scroll freezes with the
+  phase30 toast/polarity parity, `CLEAR` keeps its confirm dialog and
+  closes the bar only after the confirm resolves), the list follows new
+  messages to the bottom unless pinned, and `AdapterSyncMessage` /
+  `msg_list_item_view.xml` / `cab_message.xml` are retired. Deferred:
+  Compose settings/About + polish (rest of phase39), UX refresh beyond
+  the tail items (e.g. S4 screenshot regeneration).
 
 ## Contracts that regenerate (never hand-edit)
 

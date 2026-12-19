@@ -13,17 +13,15 @@
          tabs) are GONE — long-press now opens the standard contextual
          ActionMode carrying the surviving actions (item 4).
          phase38c: the history pane is rendered by the Compose screen
-         (HistoryTabScreen); the ComposeView is attached into the
-         container below by ActivityMain.createTabView. The message
-         console ListView remains until phase39. -->
-    <ListView
-        android:id="@+id/main_message_list_view"
+         (HistoryTabScreen); phase39a: the message console pane is
+         rendered by the Compose screen (MessageConsoleScreen). Both
+         ComposeViews are attached into the containers below by
+         ActivityMain.createTabView. -->
+    <FrameLayout
+        android:id="@+id/main_message_compose_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fastScrollEnabled="true"
-        android:fadeScrollbars="false" >
-    </ListView>
+        android:layout_weight="1" />
     <include layout="@layout/divider_line1_turquoise" />
     <FrameLayout
         android:id="@+id/main_history_compose_container"

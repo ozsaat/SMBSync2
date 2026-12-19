@@ -1010,3 +1010,36 @@ you touch a surface whose history matters.
 - Verify: `make verify --layer full` (base origin/2.55) ALL GREEN
   (540 tests, 2 skipped, 0 failures; emulator-5554 device smoke;
   release SKIP no signing env, recorded downgrade).
+
+- Sub-step 39a — message console in Compose (rest of phase39 still open):
+  - `com.sentaroh.smbsync2.ui.main.MessageConsoleUiState.kt`:
+    `MessageConsoleLabels` (15 reused 6-locale keys), `MessageTone`
+    (`NORMAL`/`WARNING`/`ERROR`/`SYNC_STARTED`/`SYNC_SUCCESS`/
+    `SYNC_CANCEL`/`FILE_DELETE`/`FILE_REPLACE`), `MessageRowState`,
+    `MessageConsoleUiState`, `MessageConsoleViewModel` (StateFlow), pure
+    `MessageConsoleUiStateMapper` (header tone from category + message
+    suffix rules, type tone with W/E fallback + delete/replace/cancel
+    overrides, null-safe row fields, action-bar visibility/pin-label).
+    Oracle: `MessageConsoleUiStateMapperTest` (7 tests).
+  - `com.sentaroh.android.SMBSync2.compose.MessageConsoleScreen.kt`:
+    `MessageConsoleHost.createView` (ComposeView + phase35 theme bridge
+    + collectAsState), `messageConsoleScreen` (LazyColumn, scroll-controller
+    request/visible feedback, auto-follow-to-bottom unless pinned,
+    un-pin jump to bottom, selectionActionBar reuse), `messageRow`
+    (date/time, title, path, type, message with the legacy color table),
+    Java-facing `MessageConsoleListener`.
+  - `AdapterSyncMessage`, `msg_list_item_view.xml` and `cab_message.xml`
+    retired; `MainUiHolder` loses `syncMessageListAdapter`/
+    `syncMessageListView`/`messageListViewMoveToBottomRequired` and gains
+    `messageScrollController`; `CommonUtilities.putMsgListArray` just
+    appends + invokes the callback; ActivityMain publishes snapshots and
+    mail messages to both MainViewModel (phase37 pin) and
+    MessageConsoleViewModel; long-press/clear/confirm-race and back/tab
+    close rules wired; save/restore uses the message scroll controller.
+  - Shared selection bar: `SelectionAction` gains `PIN`/`CLEAR`,
+    `SelectionBarState` gains `titleText` (null keeps selected/total),
+    SelectionActionBar targets CLEAR with the delete error color and
+    hides an empty title.
+  - Docs: message-console bullet added to EN+JA changelogs under 3.4.0;
+    AGENTS.md Compose text updated. No new string keys (strings gate
+    green). Device walkthrough/6-locale/S4 rows pending (phase39 rest).
