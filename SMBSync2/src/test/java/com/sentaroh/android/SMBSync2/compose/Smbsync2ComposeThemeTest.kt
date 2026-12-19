@@ -87,4 +87,13 @@ class Smbsync2ComposeThemeTest {
             smbsync2StaticColorScheme(2).background,
         )
     }
+
+    @Test
+    fun themeSettingDiscriminatorMatchesPersistedValues() {
+        assertEquals(0, Smbsync2ThemeSetting.discriminator("0"))
+        assertEquals(1, Smbsync2ThemeSetting.discriminator("1"))
+        assertEquals(2, Smbsync2ThemeSetting.discriminator("2"))
+        assertEquals(0, Smbsync2ThemeSetting.discriminator("99"))
+        assertEquals(0, Smbsync2ThemeSetting.discriminator(null))
+    }
 }

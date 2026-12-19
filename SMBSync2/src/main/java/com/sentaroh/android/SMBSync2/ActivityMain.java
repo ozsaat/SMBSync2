@@ -82,8 +82,14 @@ import com.sentaroh.android.SMBSync2.compose.HistoryTabHost;
 import com.sentaroh.android.SMBSync2.compose.HistoryTabListener;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabHost;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
+import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
+import com.sentaroh.android.SMBSync2.compose.SystemInfoDialogHost;
+import com.sentaroh.android.SMBSync2.compose.SystemInfoDialogListener;
 import com.sentaroh.android.SMBSync2.compose.TasksTabHost;
 import com.sentaroh.android.SMBSync2.compose.TasksTabListener;
+import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogLabels;
+import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiState;
+import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiStateMapper;
 import android.graphics.Color;
 import android.text.Editable;
 import android.text.InputType;
@@ -131,7 +137,6 @@ import com.sentaroh.android.Utilities.ThemeUtil;
 import com.sentaroh.android.Utilities.ThreadCtrl;
 import com.sentaroh.android.Utilities.Widget.CustomViewPager;
 import com.sentaroh.android.Utilities.Widget.CustomViewPagerAdapter;
-import com.sentaroh.android.Utilities.Widget.NonWordwrapTextView;
 import com.sentaroh.android.Utilities.ZipUtil;
 
 import java.io.File;
@@ -684,101 +689,62 @@ public class ActivityMain extends AppCompatActivity {
 
 
     private void showSystemInfo() {
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.common_dialog);
+        ArrayList<String> sil = CommonUtilities.listSystemInfo(mContext, mGp);
+        StringBuilder si_builder = new StringBuilder();
+        for (String si_item : sil) si_builder.append(si_item).append("\n");
+        final String si_text = si_builder.toString();
 
-        final LinearLayout ll_title=(LinearLayout) dialog.findViewById(R.id.common_dialog_title_view);
-        ll_title.setBackgroundColor(mGp.themeColorList.title_background_color);
-        final TextView tv_title=(TextView)dialog.findViewById(R.id.common_dialog_title);
-        tv_title.setTextColor(mGp.themeColorList.title_text_color);
-        final TextView tv_msg_old=(TextView)dialog.findViewById(R.id.common_dialog_msg);
-        tv_msg_old.setVisibility(TextView.GONE);
-        final NonWordwrapTextView tv_msg=(NonWordwrapTextView) dialog.findViewById(R.id.common_dialog_nonwordwrap_text_view);
-        tv_msg.setVisibility(TextView.VISIBLE);
-        tv_msg.setWordWrapEnabled(mGp.settingSyncMessageUseStandardTextView);
-//        if (Build.VERSION.SDK_INT>=23) tv_msg.setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY);
-        final Button btn_copy=(Button)dialog.findViewById(R.id.common_dialog_btn_ok);
-        final Button btn_close=(Button)dialog.findViewById(R.id.common_dialog_btn_cancel);
-        final Button btn_send=(Button)dialog.findViewById(R.id.common_dialog_extra_button);
-        btn_send.setText(mContext.getString(R.string.msgs_info_storage_send_btn_title));
-        btn_send.setVisibility(Button.VISIBLE);
-
-        tv_title.setText(mContext.getString(R.string.msgs_menu_list_storage_info));
-        btn_close.setText(mContext.getString(R.string.msgs_common_dialog_close));
-        btn_copy.setText(mContext.getString(R.string.msgs_info_storage_copy_clipboard));
-
-        ArrayList<String>sil= CommonUtilities.listSystemInfo(mContext, mGp);
-        String si_text="";
-        for(String si_item:sil) si_text+=si_item+"\n";
-
-        tv_msg.setText(si_text);
-
-        CommonDialog.setDlgBoxSizeLimit(dialog,true);
-
-        btn_copy.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                android.content.ClipboardManager cm=(android.content.ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                // phase30 credential-surface hardening: system info
-                // carries storage paths — sensitive clip on 33+
-                ClipData cd=ClipData.newPlainText("SMBSync2 storage info", tv_msg.getOriginalText().toString());
-                if (Build.VERSION.SDK_INT >= 33) {
-                    cd.getDescription().setExtras(new PersistableBundle());
-                    cd.getDescription().getExtras().putBoolean(
-                            android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
-                }
-                cm.setPrimaryClip(cd);
-                CommonUtilities.showToastMessageLong(mActivity, mContext.getString(R.string.msgs_info_storage_copy_completed));
-            }
-        });
-
-        btn_close.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
-            }
-        });
-
-        btn_send.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                NotifyEvent ntfy=new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
+        SystemInfoDialogLabels labels = SystemInfoDialogLabels.fromContext(mContext);
+        SystemInfoDialogUiState state = SystemInfoDialogUiStateMapper.build(si_text, labels);
+        SystemInfoDialogHost.show(mActivity, mGp.applicationTheme, state,
+                Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                mGp.settingUseDynamicColor,
+                new SystemInfoDialogListener() {
                     @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        String desc=(String)objects[0];
-                        Intent intent=new Intent();
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        intent.setAction(Intent.ACTION_SEND);
-                        intent.setType("message/rfc822");
+                    public void onCopy(String text) {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                        // phase30 credential-surface hardening: system info
+                        // carries storage paths — sensitive clip on 33+
+                        ClipData cd = ClipData.newPlainText("SMBSync2 storage info", text);
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            cd.getDescription().setExtras(new PersistableBundle());
+                            cd.getDescription().getExtras().putBoolean(
+                                    android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
+                        }
+                        cm.setPrimaryClip(cd);
+                        CommonUtilities.showToastMessageLong(mActivity, mContext.getString(R.string.msgs_info_storage_copy_completed));
+                    }
+
+                    @Override
+                    public void onSend() {
+                        NotifyEvent ntfy = new NotifyEvent(mContext);
+                        ntfy.setListener(new NotifyEventListener() {
+                            @Override
+                            public void positiveResponse(Context context, Object[] objects) {
+                                String desc = (String) objects[0];
+                                Intent intent = new Intent();
+                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                intent.setAction(Intent.ACTION_SEND);
+                                intent.setType("message/rfc822");
 //                intent.setType("text/plain");
 //                intent.setType("application/zip");
 
-                        intent.putExtra(Intent.EXTRA_EMAIL, new String[]{"gm.developer.fhoshino@gmail.com"});
+                                intent.putExtra(Intent.EXTRA_EMAIL, new String[]{"gm.developer.fhoshino@gmail.com"});
 //                intent.putExtra(Intent.EXTRA_CC, new String[]{"cc@example.com"});
 //                intent.putExtra(Intent.EXTRA_BCC, new String[]{"bcc@example.com"});
-                        intent.putExtra(Intent.EXTRA_SUBJECT, "SMBSync2 System Info");
-                        intent.putExtra(Intent.EXTRA_TEXT, desc+ "\n\n\n"+tv_msg.getOriginalText().toString());
+                                intent.putExtra(Intent.EXTRA_SUBJECT, "SMBSync2 System Info");
+                                intent.putExtra(Intent.EXTRA_TEXT, desc + "\n\n\n" + si_text);
 //                intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(lf));
-                        mContext.startActivity(intent);
-                    }
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
+                                mContext.startActivity(intent);
+                            }
+
+                            @Override
+                            public void negativeResponse(Context context, Object[] objects) {
+                            }
+                        });
+                        getProblemDescription(ntfy);
                     }
                 });
-                getProblemDescription(ntfy);
-            }
-        });
-
-        dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
-            @Override
-            public void onCancel(DialogInterface dialogInterface) {
-                btn_close.performClick();
-            }
-        });
-
-        dialog.show();
     }
 
     private void getProblemDescription(final NotifyEvent p_ntfy) {

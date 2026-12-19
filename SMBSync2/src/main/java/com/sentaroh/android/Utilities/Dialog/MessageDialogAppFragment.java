@@ -1,30 +1,33 @@
 package com.sentaroh.android.Utilities.Dialog;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.app.Fragment;
 import android.app.FragmentManager;
 import android.app.FragmentTransaction;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
+import android.view.Window;
+import android.view.WindowManager;
 
+import androidx.activity.ComponentDialog;
+import androidx.compose.ui.platform.ComposeView;
+
+import com.sentaroh.android.SMBSync2.GlobalParameters;
+import com.sentaroh.android.SMBSync2.GlobalWorkArea;
+import com.sentaroh.android.SMBSync2.compose.MessageDialogHost;
+import com.sentaroh.android.SMBSync2.compose.MessageDialogListener;
+import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.SMBSync2.R;
-import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
+import com.sentaroh.smbsync2.ui.dialog.MessageDialogLabels;
+import com.sentaroh.smbsync2.ui.dialog.MessageDialogUiState;
+import com.sentaroh.smbsync2.ui.dialog.MessageDialogUiStateMapper;
 
 /**
  * Source port of the Utilities-1.0.19 aar's MessageDialogAppFragment
@@ -43,9 +46,12 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  * phase30/32 decision, never a port rider. The parent pin is enforced
  * by DialogClusterConstantsTest.
  *
+ * phase38f: dialog content is Compose (MessageDialogScreen.kt), hosted
+ * in a ComponentDialog window returned by this framework DialogFragment;
+ * the framework-parent pin and argument-key surface are unchanged.
+ *
  * Resources resolve through the app R table (aar-namespace transitive
- * table retired with the aar at phase24; phase19 moved
- * common_dialog/dialog_* into app res under the same names).
+ * table retired with the aar at phase24).
  *
  * Upstream quirks FROZEN verbatim: no button-text bundle keys in
  * newInstance (unlike the support twin); the BUG-19917 workaround key;
@@ -65,7 +71,7 @@ public class MessageDialogAppFragment extends DialogFragment {
     private String mDialogMsgText = "";
     private boolean mDialogTypeNegative = false;
     private NotifyEvent mNotifyEvent = null;
-    private ThemeColorList mThemeColorList;
+    private boolean mResultSent = false;
 
     public static MessageDialogAppFragment newInstance(boolean negative, String type,
             String title, String msgtext) {
@@ -103,13 +109,6 @@ public class MessageDialogAppFragment extends DialogFragment {
         this.reInitViewWidget();
     }
 
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-            Bundle savedInstanceState) {
-        View view = super.onCreateView(inflater, container, savedInstanceState);
-        CommonDialog.setDlgBoxSizeCompact(this.mDialog);
-        return view;
-    }
-
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (!this.terminateRequired) {
@@ -121,10 +120,6 @@ public class MessageDialogAppFragment extends DialogFragment {
             this.mDialogTypeNegative = bd.getBoolean("negative");
         }
         this.mFragment = this;
-    }
-
-    public final void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
     }
 
     public final void onAttach(Activity activity) {
@@ -155,12 +150,10 @@ public class MessageDialogAppFragment extends DialogFragment {
 
     public void onCancel(DialogInterface di) {
         if (!this.terminateRequired) {
-            Button btnOk = (Button) this.mDialog.findViewById(R.id.common_dialog_btn_ok);
-            Button btnCancel = (Button) this.mDialog.findViewById(R.id.common_dialog_btn_cancel);
             if (this.mDialogTypeNegative) {
-                btnCancel.performClick();
+                handleNegative();
             } else {
-                btnOk.performClick();
+                handlePositive();
             }
         }
         super.onCancel(di);
@@ -171,12 +164,19 @@ public class MessageDialogAppFragment extends DialogFragment {
     }
 
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        this.mDialog = new Dialog(this.getActivity(),
-                ThemeUtil.getAppTheme(this.getActivity()));
-        this.mDialog.requestWindowFeature(1);
-        this.mDialog.setCanceledOnTouchOutside(false);
+        Activity activity = this.getActivity();
+        ComponentDialog dialog = new ComponentDialog(activity,
+                ThemeUtil.getAppTheme(activity));
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        this.mDialog = dialog;
         if (!this.terminateRequired) {
-            this.mThemeColorList = ThemeUtil.getThemeColorList(this.getActivity());
             this.initViewWidget();
         }
         return this.mDialog;
@@ -190,7 +190,6 @@ public class MessageDialogAppFragment extends DialogFragment {
                 public void run() {
                     MessageDialogAppFragment.this.mDialog.hide();
                     MessageDialogAppFragment.this.initViewWidget();
-                    CommonDialog.setDlgBoxSizeCompact(MessageDialogAppFragment.this.mDialog);
                     MessageDialogAppFragment.this.mDialog.onContentChanged();
                     MessageDialogAppFragment.this.mDialog.show();
                 }
@@ -198,63 +197,64 @@ public class MessageDialogAppFragment extends DialogFragment {
         }
     }
 
-    // WrongConstant: raw visibility ints inside are the verbatim aar
-    // bytecode-literals (0=VISIBLE etc.), family-wide in this port —
-    // the phase18 raw-int fidelity precedent.
-    @SuppressLint("WrongConstant")
     private void initViewWidget() {
-        this.mDialog.setContentView(R.layout.common_dialog);
-        ImageView title_icon = (ImageView) this.mDialog.findViewById(R.id.common_dialog_icon);
-        TextView title = (TextView) this.mDialog.findViewById(R.id.common_dialog_title);
-        LinearLayout title_view =
-                (LinearLayout) this.mDialog.findViewById(R.id.common_dialog_title_view);
-        title_view.setBackgroundColor(this.mThemeColorList.title_background_color);
-        ScrollView msg_view = (ScrollView) this.mDialog.findViewById(R.id.common_dialog_msg_view);
-        LinearLayout btn_view =
-                (LinearLayout) this.mDialog.findViewById(R.id.common_dialog_btn_view);
-        if (this.mDialogTitleType.equals("I")) {
-            title_icon.setImageResource(R.drawable.ms_info);
-        } else if (this.mDialogTitleType.equals("W")) {
-            title_icon.setImageResource(R.drawable.ms_warning);
-        } else if (this.mDialogTitleType.equals("E")) {
-            title_icon.setImageResource(R.drawable.ms_error);
+        Activity activity = this.getActivity();
+        if (activity == null || this.mDialog == null) {
+            return;
         }
-        title.setTextColor(this.mThemeColorList.title_text_color);
-        title.setText(this.mDialogTitle);
-        TextView msg_text = (TextView) this.mDialog.findViewById(R.id.common_dialog_msg);
-        if (this.mDialogMsgText.equals("")) {
-            msg_text.setVisibility(8);
-        } else {
-            msg_text.setText(this.mDialogMsgText);
+        GlobalParameters gp = GlobalWorkArea.getGlobalParameters(activity);
+        MessageDialogLabels labels = MessageDialogLabels.fromContext(activity);
+        MessageDialogUiState state = MessageDialogUiStateMapper.buildAppDialogState(
+                this.mDialogTypeNegative,
+                this.mDialogTitleType,
+                this.mDialogTitle,
+                this.mDialogMsgText,
+                labels);
+        ComposeView composeView = MessageDialogHost.createView(
+                activity,
+                state,
+                Smbsync2ThemeSetting.discriminator(gp.settingScreenTheme),
+                gp.settingUseDynamicColor,
+                new MessageDialogListener() {
+                    @Override
+                    public void onConfirm() {
+                        handlePositive();
+                    }
+
+                    @Override
+                    public void onDismiss() {
+                        handleNegative();
+                    }
+                });
+        this.mDialog.setContentView(composeView);
+    }
+
+    private void handlePositive() {
+        if (this.mResultSent) {
+            return;
         }
-        Button btnOk = (Button) this.mDialog.findViewById(R.id.common_dialog_btn_ok);
-        Button btnCancel = (Button) this.mDialog.findViewById(R.id.common_dialog_btn_cancel);
-        if (this.mDialogTypeNegative) {
-            btnCancel.setVisibility(0);
-        } else {
-            btnCancel.setVisibility(8);
+        this.mResultSent = true;
+        this.mFragment.dismissAllowingStateLoss();
+        if (this.mNotifyEvent != null) {
+            this.mNotifyEvent.notifyToListener(true, null);
         }
-        btnOk.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                MessageDialogAppFragment.this.mFragment.dismissAllowingStateLoss();
-                if (MessageDialogAppFragment.this.mNotifyEvent != null) {
-                    MessageDialogAppFragment.this.mNotifyEvent.notifyToListener(true, null);
-                }
-            }
-        });
-        btnCancel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                MessageDialogAppFragment.this.mFragment.dismissAllowingStateLoss();
-                if (MessageDialogAppFragment.this.mNotifyEvent != null) {
-                    MessageDialogAppFragment.this.mNotifyEvent.notifyToListener(false, null);
-                }
-            }
-        });
+    }
+
+    private void handleNegative() {
+        if (this.mResultSent) {
+            return;
+        }
+        this.mResultSent = true;
+        this.mFragment.dismissAllowingStateLoss();
+        if (this.mNotifyEvent != null) {
+            this.mNotifyEvent.notifyToListener(false, null);
+        }
     }
 
     public void showDialog(FragmentManager fm, Fragment frag, NotifyEvent ntfy) {
         this.terminateRequired = false;
         this.mNotifyEvent = ntfy;
+        this.mResultSent = false;
         FragmentTransaction ft = fm.beginTransaction();
         ft.add(frag, null);
         ft.commitAllowingStateLoss();

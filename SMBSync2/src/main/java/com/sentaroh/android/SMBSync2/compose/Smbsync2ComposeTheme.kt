@@ -45,6 +45,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sentaroh.android.SMBSync2.Constants
+
+/**
+ * phase38f: shared mapping from the persisted settings_screen_theme
+ * value (Constants.SMBSYNC2_SCREEN_THEME_*) to the AppUsedTheme
+ * discriminator consumed by smbsync2ComposeTheme. Extracted so the
+ * Java-hosted common dialogs and the Compose screens agree bit-for-bit;
+ * pure-JVM pinned by MessageDialogUiStateMapperTest.
+ */
+object Smbsync2ThemeSetting {
+    @JvmStatic
+    fun discriminator(screenThemeValue: String?): Int =
+        when (screenThemeValue) {
+            Constants.SMBSYNC2_SCREEN_THEME_LIGHT -> 1
+            Constants.SMBSYNC2_SCREEN_THEME_BLACK -> 2
+            else -> 0
+        }
+}
 
 /**
  * phase35 theme bridge: the AppUsedTheme/ThemeColorList -> Compose

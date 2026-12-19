@@ -336,8 +336,26 @@ update the AGENTS.md text in the same commit.
   host-scan/share/remote-directory pickers and local/SAF file pickers as
   legacy dialogs. The `edit_sync_folder_dlg*.xml` + keyword layouts and
   old folder-dialog listeners retired; five newly orphaned strings were
-  swept from all 6 locales. Deferred: common dialogs and the
-  Compose-floor demo deletion/decision.
+  swept from all 6 locales. The common message dialogs and the System
+  info dialog are now Compose too (phase38f):
+  `com.sentaroh.smbsync2.ui.dialog.MessageDialogUiState.kt` +
+  `SystemInfoDialogUiState.kt` carry labels/state and pure mappers
+  (oracles `MessageDialogUiStateMapperTest` /
+  `SystemInfoDialogUiStateMapperTest`), while
+  `compose/MessageDialogScreen.kt` + `SystemInfoDialogScreen.kt` render
+  a Material3 alert-dialog surface inside their own `ComponentDialog`
+  window (returned by the DialogFragments; created directly by
+  `SystemInfoDialogHost`; single window, not a nested `AlertDialog`
+  composable). `MessageDialogFragment` / `MessageDialogAppFragment`
+  keep their bundle keys, NotifyEvent contract, BUG-19917 workaround
+  and `DialogClusterConstantsTest` pins (the app fragment stays a
+  framework `android.app.DialogFragment`); `ActivityMain.showSystemInfo`
+  uses `SystemInfoDialogHost` + `SystemInfoDialogUiStateMapper`
+  (sensitive-clip copy and send logic preserved). `Smbsync2ThemeSetting`
+  shares the setting->theme mapping. The `common_dialog*.xml` layouts
+  retired; raw-Dialog FLAG_SECURE sites (password/settings/export/etc.)
+  remain untouched. Deferred: Compose-floor demo deletion/decision,
+  S0 Compose-string check and the UX refresh.
 
 ## Contracts that regenerate (never hand-edit)
 

@@ -890,3 +890,53 @@ you touch a surface whose history matters.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (520 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).
+- Sub-step 38f — common message dialogs + System info dialog in Compose:
+  - `com.sentaroh.smbsync2.ui.dialog.MessageDialogUiState.kt`:
+    `MessageDialogLabels`/`Tone`/`UiState` and pure
+    `MessageDialogUiStateMapper` (type->tone for support/app fragments,
+    blank button fallback, negative/showDismiss/cancelResult semantics,
+    null title/message normalisation, colour passthrough on support
+    builder only). Oracle: `MessageDialogUiStateMapperTest`.
+  - `com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiState.kt`:
+    labels/state + pure `SystemInfoDialogUiStateMapper` (null message
+    normalised to empty). Oracle: `SystemInfoDialogUiStateMapperTest`.
+  - `compose/MessageDialogScreen.kt` + `SystemInfoDialogScreen.kt`:
+    Material3 alert-dialog surface rendered inside each host's own
+    `ComponentDialog` window (returned by the DialogFragments; created
+    directly by `SystemInfoDialogHost`) — single window, not a nested
+    `AlertDialog` composable. `Smbsync2ThemeSetting.discriminator`
+    shares the setting->theme mapping (oracle moved to
+    `Smbsync2ComposeThemeTest`).
+  - `MessageDialogFragment`/`MessageDialogAppFragment`: rewritten to
+    host a ComposeView while keeping bundle keys, NotifyEvent contract,
+    BUG-19917 workaround and `DialogClusterConstantsTest` pins (the app
+    fragment stays a framework `android.app.DialogFragment`);
+    support/app type, icon, title-colour, danger, button/back and
+    colour semantics preserved.
+  - `ActivityMain.showSystemInfo`: now uses `SystemInfoDialogHost` +
+    `SystemInfoDialogUiStateMapper`, preserving the API 33
+    sensitive-clip copy payload and send-to-developer follow-up.
+    Raw-Dialog FLAG_SECURE sites (password/settings/export/etc.) left
+    untouched.
+  - Resources: all five `common_dialog*.xml` layout variants retired
+    (base, v14, large-v4, large-v14); no new user-visible strings
+    (strings gate 1125 names / 97 orphans green).
+  - Docs: phase38 Compose-tab seam updated in AGENTS.md; EN+JA
+    changelogs gain the 3.4.0 common/System-info Compose line.
+  - Device witness (emulator-5554): System info and a common
+    confirm dialog rendered at 1080x2400 and 720x1280; Cancel/back
+    preserved selection without deletion, OK deleted the selected
+    history item; process alive; screenshots in `.verify/walk/`.
+  - Review fix-set (4-lens; security CLEAN; build CLEAN): docs symbol
+    corrected to `SystemInfoDialogUiStateMapper` + host window wording;
+    tests strengthened to assert `tone` in both builders, app-wrapper
+    null/showDismiss coverage added, theme-discriminator oracle moved to
+    `Smbsync2ComposeThemeTest`.
+  - DoD rows (phase38 screen DoD): strings gate green; unit tests 532
+    executed / 2 skipped / 0 failures; lint/ktlint/format/build/device
+    green; release remains the recorded SKIP (no signing env). S0
+    Compose-string check and UX refresh remain deferred with the
+    Compose-floor demo deletion/decision.
+- Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
+  (532 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
+  SKIP no signing env, recorded downgrade).
