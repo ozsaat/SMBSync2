@@ -66,8 +66,18 @@ import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel;
+import com.sentaroh.smbsync2.ui.main.TaskFolderRoots;
+import com.sentaroh.smbsync2.ui.main.TaskRowState;
+import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
+import com.sentaroh.smbsync2.ui.main.TasksLabels;
+import com.sentaroh.smbsync2.ui.main.TasksUiState;
+import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.TasksViewModel;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabHost;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
+import com.sentaroh.android.SMBSync2.compose.TasksTabHost;
+import com.sentaroh.android.SMBSync2.compose.TasksTabListener;
+import android.graphics.Color;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -161,6 +171,11 @@ public class ActivityMain extends AppCompatActivity {
     private ScheduleViewModel mScheduleTabViewModel = null;
     private ScheduleLabels mScheduleLabels = null;
     private ScheduleTabListener mScheduleTabListener = null;
+    private TasksViewModel mTasksTabViewModel = null;
+    private TasksLabels mTasksLabels = null;
+    private TasksTabListener mTasksTabListener = null;
+    private boolean mTasksTabClickLocked = false;
+    private boolean mTasksTabSyncLocked = false;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -260,10 +275,10 @@ public class ActivityMain extends AppCompatActivity {
         if (mGp.syncTaskList == null) {
             mSyncTaskListCreateRequired=true;
             mGp.syncTaskList=new ArrayList<SyncTaskItem>();
-            mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
+            mGp.ui.syncTaskAdapter = createSyncTaskAdapter(mGp.syncTaskList);
         } else {
             mSyncTaskListCreateRequired=false;
-            mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, mGp.syncTaskList, mGp);
+            mGp.ui.syncTaskAdapter = createSyncTaskAdapter(mGp.syncTaskList);
         }
 
         if (mGp.syncHistoryList == null) mGp.syncHistoryList = mUtil.loadHistoryList();
@@ -399,7 +414,6 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void processOnResumeForStart() {
-        mGp.ui.syncTaskListView.setVisibility(ListView.INVISIBLE);
         final Dialog pd= CommonDialog.showProgressSpinIndicator(mActivity);
         pd.show();
         Thread th = new Thread() {
@@ -438,9 +452,7 @@ public class ActivityMain extends AppCompatActivity {
                                         app_pswd_ntfy.setListener(new NotifyEventListener() {
                                             @Override
                                             public void positiveResponse(Context c, Object[] o) {
-                                                mGp.ui.syncTaskListView.setVisibility(ListView.VISIBLE);
-                                                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                                                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                                                publishTasksTab();
                                                 if (mGp.syncThreadActive) {
                                                     // phase30 (item 3): the Messages TAB
                                                     // merged into History — a running sync
@@ -530,8 +542,6 @@ public class ActivityMain extends AppCompatActivity {
         // gone; the surviving actions live in long-press ActionMode CABs
         // (setMessageConsoleCabListener/setHistoryCabListener).
         setMessageConsoleCabListener();
-        setSyncTaskListItemClickListener();
-        setSyncTaskListLongClickListener();
         setSyncTaskContextButtonNormalMode();
 
         setHistoryCabListener();
@@ -918,7 +928,6 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.ui.syncHistoryListView.setAdapter(null);
 
-        mGp.ui.syncTaskListView.setAdapter(null);
         ArrayList<SyncTaskItem> pfl = mGp.ui.syncTaskAdapter.getArrayList();
 
         mGp.ui.syncMessageListView.setAdapter(null);
@@ -930,11 +939,9 @@ public class ActivityMain extends AppCompatActivity {
 
         createTabView();
 
-        mGp.ui.syncTaskAdapter = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, pfl, mGp);
+        mGp.ui.syncTaskAdapter = createSyncTaskAdapter(pfl);
         mGp.ui.syncTaskAdapter.setShowCheckBox(vsa.prof_adapter_show_cb);
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-        if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-        else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
 
         mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mfl, mGp);
 
@@ -951,8 +958,6 @@ public class ActivityMain extends AppCompatActivity {
         // phase30 (items 3+4): strips gone; CABs own the surviving
         // actions (see setMainListener twin note).
         setMessageConsoleCabListener();
-        setSyncTaskListItemClickListener();
-        setSyncTaskListLongClickListener();
 
         setHistoryCabListener();
         setHistoryViewItemClickListener();
@@ -987,9 +992,8 @@ public class ActivityMain extends AppCompatActivity {
         vsa.current_tab_pos = mMainTabLayout.getSelectedTabPosition();
         vsa.current_pager_pos = mMainViewPager.getCurrentItem();
 
-        vsa.prof_list_view_pos_x = mGp.ui.syncTaskListView.getFirstVisiblePosition();
-        if (mGp.ui.syncTaskListView.getChildAt(0) != null)
-            vsa.prof_list_view_pos_y = mGp.ui.syncTaskListView.getChildAt(0).getTop();
+        vsa.prof_list_view_pos_x = mGp.ui.tasksScrollController.getFirstVisibleIndex();
+        vsa.prof_list_view_pos_y = mGp.ui.tasksScrollController.getFirstVisibleScrollOffset();
         vsa.prof_adapter_show_cb = mGp.ui.syncTaskAdapter.isShowCheckBox();
         vsa.msg_list_view_pos_x = mGp.ui.syncMessageListView.getFirstVisiblePosition();
         if (mGp.ui.syncMessageListView.getChildAt(0) != null)
@@ -1032,7 +1036,7 @@ public class ActivityMain extends AppCompatActivity {
         mMainViewPager.setCurrentItem(vsa.current_pager_pos);
         mWhileRestoreViewProcess=false;
 
-        mGp.ui.syncTaskListView.setSelectionFromTop(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
+        mGp.ui.tasksScrollController.requestScrollTo(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
         mGp.ui.syncMessageListView.setSelectionFromTop(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
         mGp.ui.syncHistoryListView.setSelectionFromTop(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
 
@@ -1085,11 +1089,44 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.syncMessageListView.setDrawingCacheEnabled(true);
         mGp.ui.syncMessageListView.setSelection(mGp.ui.syncMessageListAdapter.getCount() - 1);
 
-        mGp.ui.syncTaskListView.setAdapter(mGp.ui.syncTaskAdapter);
-        mGp.ui.syncTaskListView.setDrawingCacheEnabled(true);
+        publishTasksTab();
 
         mGp.ui.syncHistoryListView.setAdapter(mGp.ui.syncHistoryAdapter);
         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+    }
+
+    private AdapterSyncTask createSyncTaskAdapter(ArrayList<SyncTaskItem> task_list) {
+        AdapterSyncTask adapter = new AdapterSyncTask(mActivity, task_list);
+        adapter.setStateChangedCallback(new Runnable() {
+            @Override
+            public void run() {
+                publishTasksTab();
+            }
+        });
+        return adapter;
+    }
+
+    private void publishTasksTab() {
+        if (mTasksTabViewModel == null || mTasksLabels == null || mGp.ui.syncTaskAdapter == null) return;
+        final TasksLabels labels = mTasksLabels;
+        TaskRowTextProvider textProvider =
+                new TaskRowTextProvider() {
+            @Override
+            public String nameError(SyncTaskItem item) {
+                return SyncTaskUtil.isValidSyncTaskName(mContext, mGp.syncTaskList, item.getSyncTaskName(), true, true);
+            }
+        };
+        TaskFolderRoots roots = new TaskFolderRoots(
+                mGp.safMgr.getSdcardRootPath(),
+                mGp.safMgr.getUsbRootPath());
+        List<TaskRowState> rows = TasksUiStateMapper.buildRows(
+                mGp.syncTaskList,
+                mGp.ui.syncTaskAdapter.isShowCheckBox(),
+                labels,
+                textProvider,
+                roots);
+        String message = TasksUiStateMapper.buildMessage(rows.size(), labels);
+        mTasksTabViewModel.publish(new TasksUiState(rows, message));
     }
 
     private LinearLayout mSyncTaskView;
@@ -1112,10 +1149,22 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.ui.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
         mGp.ui.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        mGp.ui.syncTaskListView = (ListView) mSyncTaskView.findViewById(R.id.main_sync_task_view_list);
-        mGp.ui.syncTaskEmptyMessage=(TextView)mSyncTaskView.findViewById(R.id.main_sync_task_view_empty_message);
-        mGp.ui.syncTaskEmptyMessage.setTextColor(mGp.themeColorList.text_color_warning);
         mGp.ui.syncHistoryListView = (ListView) mHistoryView.findViewById(R.id.main_history_list_view);
+
+        mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);
+        mTasksLabels = TasksLabels.fromContext(mContext);
+        mTasksTabListener = createTasksTabListener();
+        final boolean lightTheme = ThemeUtil.isLightThemeUsed(mContext);
+        int runningColor = lightTheme ? Color.argb(255, 0, 192, 192) : Color.argb(255, 0, 128, 128);
+        int testModeColor = lightTheme ? Color.argb(64, 255, 32, 255) : Color.argb(64, 255, 0, 128);
+        int errorColor = Color.argb(64, 255, 0, 0);
+        FrameLayout tasks_container = (FrameLayout) mSyncTaskView.findViewById(R.id.main_sync_task_compose_container);
+        tasks_container.addView(TasksTabHost.createView(mActivity,
+                mGp.settingScreenTheme, mGp.settingUseDynamicColor,
+                mGp.themeColorList.text_color_warning,
+                runningColor, testModeColor, errorColor,
+                mGp.ui.tasksScrollController, mTasksTabViewModel, mTasksTabListener));
+        publishTasksTab();
 
         mGp.ui.syncScheduleAdapter = new AdapterScheduleList(mActivity, mGp.syncScheduleList);
         mScheduleTabViewModel = new ViewModelProvider(this).get(ScheduleViewModel.class);
@@ -2185,8 +2234,7 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                publishTasksTab();
                 reloadSettingParms();
                 ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
                 ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
@@ -4373,81 +4421,38 @@ public class ActivityMain extends AppCompatActivity {
         }
     }
 
-    private void setSyncTaskListItemClickListener() {
-        mGp.ui.syncTaskListView.setEnabled(true);
-        mGp.ui.syncTaskListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+    private TasksTabListener createTasksTabListener() {
+        return new TasksTabListener() {
             @Override
-            public void onItemClick(AdapterView<?> parent, View view,
-                                    int position, long id) {
-                if (isUiEnabled()) {
-                    mGp.ui.syncTaskListView.setEnabled(false);
-                    SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(position);
-                    if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) {
-                        editSyncTask(item.getSyncTaskName(), item.isSyncTaskAuto(), position);
-                        mUiHandler.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                mGp.ui.syncTaskListView.setEnabled(true);
-                            }
-                        }, 1000);
-                    } else {
-                        item.setChecked(!item.isChecked());
-                        setSyncTaskContextButtonSelectMode();
-                        mGp.ui.syncTaskListView.setEnabled(true);
-                    }
-                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                }
-            }
-        });
-
-        NotifyEvent ntfy_cb = new NotifyEvent(mContext);
-        ntfy_cb.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
+            public void onRowClick(int position) {
+                if (!isUiEnabled()) return;
+                if (position < 0 || position >= mGp.ui.syncTaskAdapter.getCount()) return;
+                if (mTasksTabClickLocked) return;
+                SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(position);
                 if (!mGp.ui.syncTaskAdapter.isShowCheckBox()) {
-//					syncTaskListAdapter.setShowCheckBox(false);
-                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                    setSyncTaskContextButtonNormalMode();
+                    mTasksTabClickLocked = true;
+                    editSyncTask(item.getSyncTaskName(), item.isSyncTaskAuto(), position);
+                    mUiHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            mTasksTabClickLocked = false;
+                        }
+                    }, 1000);
                 } else {
+                    item.setChecked(!item.isChecked());
                     setSyncTaskContextButtonSelectMode();
                 }
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
             }
 
             @Override
-            public void negativeResponse(Context c, Object[] o) {
-            }
-        });
-        mGp.ui.syncTaskAdapter.setNotifyCheckBoxEventHandler(ntfy_cb);
-
-        NotifyEvent ntfy_sync = new NotifyEvent(mContext);
-        ntfy_sync.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
-                if (isUiEnabled()) {
-                    SyncTaskItem sti=(SyncTaskItem)o[0];
-                    syncSpecificSyncTask(sti);
-                }
-            }
-
-            @Override
-            public void negativeResponse(Context c, Object[] o) {
-            }
-        });
-        mGp.ui.syncTaskAdapter.setNotifySyncButtonEventHandler(ntfy_sync);
-
-    }
-
-    private void setSyncTaskListLongClickListener() {
-        mGp.ui.syncTaskListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(final AdapterView<?> list_view, final View item_view,
-                                           int pos, long arg3) {
-                if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) return true;
-                if (!isUiEnabled()) return true;
+            public void onRowLongClick(int pos) {
+                if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) return;
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncTaskAdapter.getCount()) return;
 
                 if (!mGp.ui.syncTaskAdapter.getItem(pos).isChecked()) {
                     if (SyncTaskUtil.isSyncTaskSelected(mGp.ui.syncTaskAdapter)) {
-
                         int down_sel_pos = -1, up_sel_pos = -1;
                         int tot_cnt = mGp.ui.syncTaskAdapter.getCount();
                         if (pos + 1 <= tot_cnt) {
@@ -4466,7 +4471,6 @@ public class ActivityMain extends AppCompatActivity {
                                 }
                             }
                         }
-    //						Log.v("","up="+up_sel_pos+", down="+down_sel_pos);
                         if (up_sel_pos != -1 && down_sel_pos == -1) {
                             for (int i = pos; i < up_sel_pos; i++)
                                 mGp.ui.syncTaskAdapter.getItem(i).setChecked(true);
@@ -4486,9 +4490,38 @@ public class ActivityMain extends AppCompatActivity {
                     setSyncTaskContextButtonSelectMode();
                     startSyncTaskCab();
                 }
-                return true;
             }
-        });
+
+            @Override
+            public void onToggleChecked(int pos, boolean checked) {
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncTaskAdapter.getCount()) return;
+                SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(pos);
+                if (item.isChecked() != checked) {
+                    item.setChecked(checked);
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                }
+                setSyncTaskContextButtonSelectMode();
+            }
+
+            @Override
+            public void onSyncClick(int pos) {
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncTaskAdapter.getCount()) return;
+                if (mTasksTabSyncLocked) return;
+                SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(pos);
+                if (!item.isSyncTaskError()) {
+                    mTasksTabSyncLocked = true;
+                    syncSpecificSyncTask(item);
+                    mUiHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            mTasksTabSyncLocked = false;
+                        }
+                    }, 1000);
+                }
+            }
+        };
     }
 
     // phase30 (items 3+4): the History + Messages context-strip button
@@ -4496,7 +4529,6 @@ public class ActivityMain extends AppCompatActivity {
     // cab_message.xml) carry the surviving actions.
 
     private void releaseImageResource() {
-        mGp.ui.syncTaskListView.setAdapter(null);
         mGp.ui.syncHistoryListView.setAdapter(null);
     }
 
@@ -4668,7 +4700,7 @@ public class ActivityMain extends AppCompatActivity {
                     SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
                     mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     int set_pos = c_pos < 3 ? c_pos:c_pos-3;//show the 2 items before (moved item is set at c_pos-1)
-                    mGp.ui.syncTaskListView.smoothScrollToPosition(set_pos);
+                    mGp.ui.tasksScrollController.smoothScrollTo(set_pos);
                 } else if (direction == SYNC_TASK_MOVE_DOWN && c_pos < (mGp.ui.syncTaskAdapter.getCount() - 1)) {
                     for (int j = 0; j < mGp.ui.syncTaskAdapter.getCount(); j++) {
                         if (mGp.ui.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
@@ -4681,7 +4713,7 @@ public class ActivityMain extends AppCompatActivity {
                     mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     int last_pos = mGp.ui.syncTaskAdapter.getCount() - 1;
                     int set_pos = c_pos > (last_pos - 3) ? c_pos:c_pos+3;//show next 2 items (moved item is set at c_pos+1)
-                    mGp.ui.syncTaskListView.smoothScrollToPosition(set_pos);
+                    mGp.ui.tasksScrollController.smoothScrollTo(set_pos);
                 }
                 break;
             }
@@ -4701,8 +4733,7 @@ public class ActivityMain extends AppCompatActivity {
                 else setSyncTaskContextButtonNormalMode();
                 ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
                 SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
-                if (mGp.syncTaskList.size()==0) mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.VISIBLE);
-                else mGp.ui.syncTaskEmptyMessage.setVisibility(TextView.GONE);
+                publishTasksTab();
             }
 
             @Override

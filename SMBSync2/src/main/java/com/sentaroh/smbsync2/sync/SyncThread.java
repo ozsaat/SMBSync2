@@ -1127,7 +1127,7 @@ public class SyncThread extends Thread {
                     for (int i = 0; i < mGp.syncTaskList.size(); i++)
                         if (mGp.syncTaskList.get(i).isSyncTaskRunning()) run_task = i;
                     mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                    if (mGp.ui.syncTaskListView != null) mGp.ui.syncTaskListView.setSelection(run_task);
+                    if (run_task >= 0) mGp.ui.tasksScrollController.requestScrollTo(run_task, 0);
                 }
             }
         });

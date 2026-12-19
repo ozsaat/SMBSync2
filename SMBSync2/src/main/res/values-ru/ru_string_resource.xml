@@ -237,7 +237,6 @@
         <string name="msgs_main_sync_list_array_mtype_mirr">ЗЕРКАЛО</string>
         <string name="msgs_main_sync_list_array_mtype_move">ПЕРЕНЕСТИ</string>
         <string name="msgs_main_sync_list_array_mtype_sync">СИНХРОНИЗИРОВАТЬ</string>
-        <string name="msgs_main_sync_list_array_no_last_sync_time">Задача синхронизации не была выполнена.</string>
         <string name="msgs_main_sync_prof_name_list">Запущена задача синхронизации:</string>
         <string name="msgs_main_sync_profile">Синхронизация задачи (%s)</string>
         <string name="msgs_main_sync_profile_dlg_archive">Архив</string>

@@ -1,0 +1,427 @@
+/*
+The MIT License (MIT)
+Copyright (c) 2011 Sentaroh
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+*/
+
+package com.sentaroh.smbsync2.ui.main
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.android.Utilities.SafManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * phase38b: tasks-tab state for the Compose screen. The Activity
+ * remains the owner of the task list and the AdapterSyncTask mutation
+ * seam; this state is a published snapshot (one-way, same pattern as
+ * ScheduleViewModel from phase38a).
+ */
+data class TasksLabels(
+    val activeAuto: String,
+    val activeManual: String,
+    val activeTest: String,
+    val statusRunning: String,
+    val statusSuccess: String,
+    val statusError: String,
+    val statusCancel: String,
+    val statusWarning: String,
+    val typeMirror: String,
+    val typeCopy: String,
+    val typeMove: String,
+    val typeSync: String,
+    val typeArchive: String,
+    val wifiOptionUnsupported: String,
+    val syncHintFormat: String,
+    val emptyMessage: String,
+) {
+    companion object {
+        @JvmStatic
+        fun fromContext(c: Context): TasksLabels =
+            TasksLabels(
+                activeAuto = c.getString(R.string.msgs_main_sync_list_array_activ_activ),
+                activeManual = c.getString(R.string.msgs_main_sync_list_array_activ_inact),
+                activeTest = c.getString(R.string.msgs_main_sync_list_array_activ_test),
+                statusRunning = c.getString(R.string.msgs_main_sync_history_status_running),
+                statusSuccess = c.getString(R.string.msgs_main_sync_history_status_success),
+                statusError = c.getString(R.string.msgs_main_sync_history_status_error),
+                statusCancel = c.getString(R.string.msgs_main_sync_history_status_cancel),
+                statusWarning = c.getString(R.string.msgs_main_sync_history_status_warning),
+                typeMirror = c.getString(R.string.msgs_main_sync_list_array_mtype_mirr),
+                typeCopy = c.getString(R.string.msgs_main_sync_list_array_mtype_copy),
+                typeMove = c.getString(R.string.msgs_main_sync_list_array_mtype_move),
+                typeSync = c.getString(R.string.msgs_main_sync_list_array_mtype_sync),
+                typeArchive = c.getString(R.string.msgs_main_sync_list_array_mtype_archive),
+                wifiOptionUnsupported =
+                    c.getString(R.string.msgs_main_permission_ap_list_no_longer_available_task_list_msg),
+                syncHintFormat = c.getString(R.string.msgs_main_sync_profile),
+                emptyMessage = c.getString(R.string.msgs_main_sync_task_press_add_button_to_create_new_sync_task),
+            )
+    }
+}
+
+data class TaskFolderRoots(
+    val sdcardRoot: String,
+    val usbRoot: String,
+)
+
+data class TaskFolderDisplay(
+    val path: String,
+    val iconRes: Int,
+    val disabled: Boolean,
+)
+
+data class TaskRowState(
+    val index: Int,
+    val seqText: String,
+    val name: String,
+    val activeLabel: String,
+    val syncTypeLabel: String,
+    val masterPath: String,
+    val masterIconRes: Int,
+    val targetPath: String,
+    val targetIconRes: Int,
+    val resultText: String,
+    val resultWarning: Boolean,
+    val running: Boolean,
+    val testMode: Boolean,
+    val error: Boolean,
+    val selectMode: Boolean,
+    val checked: Boolean,
+    val syncButtonVisible: Boolean,
+    val syncHint: String,
+)
+
+data class TasksUiState(
+    val rows: List<TaskRowState> = emptyList(),
+    val message: String? = null,
+)
+
+class TasksViewModel : ViewModel() {
+    private val _uiState = MutableStateFlow(TasksUiState())
+    val uiState: StateFlow<TasksUiState> = _uiState.asStateFlow()
+
+    fun publish(state: TasksUiState) {
+        _uiState.value = state
+    }
+}
+
+data class TasksScrollRequest(
+    val id: Int,
+    val position: Int,
+    val offset: Int,
+    val smooth: Boolean,
+)
+
+/**
+ * phase38b scroll seam replacing the legacy ListView scroll calls from
+ * Java (SyncTaskUtil/SyncTaskEditor/SyncThread/ActivityMain). The
+ * Compose LazyColumn feeds back its visible item and consumes one-shot
+ * scroll requests.
+ */
+class TasksListScrollController {
+    @Volatile
+    var firstVisibleIndex: Int = 0
+        private set
+
+    @Volatile
+    var firstVisibleScrollOffset: Int = 0
+        private set
+
+    private val _scrollRequest = MutableStateFlow(TasksScrollRequest(0, 0, 0, false))
+    val scrollRequest: StateFlow<TasksScrollRequest> = _scrollRequest.asStateFlow()
+
+    private var nextRequestId = 1
+
+    fun requestScrollTo(
+        position: Int,
+        offset: Int,
+    ) {
+        if (position < 0) return
+        _scrollRequest.value = TasksScrollRequest(nextRequestId++, position, offset, false)
+    }
+
+    fun smoothScrollTo(position: Int) {
+        if (position < 0) return
+        _scrollRequest.value = TasksScrollRequest(nextRequestId++, position, 0, true)
+    }
+
+    fun updateVisible(
+        index: Int,
+        offset: Int,
+    ) {
+        firstVisibleIndex = index
+        firstVisibleScrollOffset = offset
+    }
+}
+
+interface TaskRowTextProvider {
+    fun nameError(item: SyncTaskItem): String
+}
+
+/**
+ * Pure formatting/mapping half of the tasks tab (oracle-pinned by
+ * TasksUiStateMapperTest). Mirrors the row formatting previously held
+ * in AdapterSyncTask.getView.
+ */
+object TasksUiStateMapper {
+    @JvmStatic
+    fun buildMessage(
+        itemCount: Int,
+        labels: TasksLabels,
+    ): String? = if (itemCount == 0) labels.emptyMessage else null
+
+    @JvmStatic
+    fun formatActiveLabel(
+        item: SyncTaskItem,
+        labels: TasksLabels,
+    ): String =
+        when {
+            item.isSyncTestMode() -> labels.activeTest
+            item.isSyncTaskAuto() -> labels.activeAuto
+            else -> labels.activeManual
+        }
+
+    @JvmStatic
+    fun formatSyncType(
+        item: SyncTaskItem,
+        labels: TasksLabels,
+    ): String =
+        when (item.getSyncTaskType()) {
+            SyncTaskItem.SYNC_TASK_TYPE_MIRROR -> labels.typeMirror
+            SyncTaskItem.SYNC_TASK_TYPE_MOVE -> labels.typeMove
+            SyncTaskItem.SYNC_TASK_TYPE_COPY -> labels.typeCopy
+            SyncTaskItem.SYNC_TASK_TYPE_SYNC -> labels.typeSync
+            SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE -> labels.typeArchive
+            else -> "ERR"
+        }
+
+    @JvmStatic
+    fun formatStatus(
+        item: SyncTaskItem,
+        labels: TasksLabels,
+    ): String =
+        if (item.isSyncTaskRunning()) {
+            labels.statusRunning
+        } else {
+            when (item.getLastSyncResult()) {
+                SyncTaskItem.SYNC_STATUS_SUCCESS -> labels.statusSuccess
+                SyncTaskItem.SYNC_STATUS_CANCEL -> labels.statusCancel
+                SyncTaskItem.SYNC_STATUS_ERROR -> labels.statusError
+                SyncTaskItem.SYNC_STATUS_WARNING -> labels.statusWarning
+                else -> ""
+            }
+        }
+
+    private fun directoryWithSlash(dir: String): String = if (dir.startsWith("/")) dir.substring(1) else dir
+
+    @JvmStatic
+    fun formatMasterDisplay(
+        item: SyncTaskItem,
+        roots: TaskFolderRoots,
+    ): TaskFolderDisplay {
+        val dir = directoryWithSlash(item.getMasterDirectoryName())
+        return when (item.getMasterFolderType()) {
+            SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL -> {
+                val path =
+                    if (dir.isEmpty()) {
+                        item.getMasterLocalMountPoint()
+                    } else {
+                        item.getMasterLocalMountPoint() + "/" + dir
+                    }
+                TaskFolderDisplay(path, R.drawable.ms_smartphone, false)
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD -> {
+                val root = roots.sdcardRoot
+                val path = if (dir.isEmpty()) root else root + "/" + dir
+                if (root == SafManager.UNKNOWN_SDCARD_DIRECTORY) {
+                    TaskFolderDisplay(path, R.drawable.ms_block, true)
+                } else {
+                    TaskFolderDisplay(path, R.drawable.ms_sd_card, false)
+                }
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_USB -> {
+                val root = roots.usbRoot
+                val path = if (dir.isEmpty()) root else root + "/" + dir
+                if (root == SafManager.UNKNOWN_USB_DIRECTORY) {
+                    TaskFolderDisplay(path, R.drawable.ms_block, true)
+                } else {
+                    TaskFolderDisplay(path, R.drawable.ms_usb, false)
+                }
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_SMB -> {
+                val host =
+                    if (item.getMasterSmbAddr().isEmpty()) {
+                        item.getMasterSmbHostName()
+                    } else {
+                        item.getMasterSmbAddr()
+                    }
+                val share = item.getMasterSmbShareName()
+                val path =
+                    if (dir.isEmpty()) {
+                        "smb://" + host + "/" + share
+                    } else {
+                        "smb://" + host + "/" + share + "/" + dir
+                    }
+                TaskFolderDisplay(path, R.drawable.ms_dns, false)
+            }
+
+            else -> {
+                TaskFolderDisplay("", R.drawable.ms_dns, false)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun formatTargetDisplay(
+        item: SyncTaskItem,
+        roots: TaskFolderRoots,
+    ): TaskFolderDisplay {
+        val dir = directoryWithSlash(item.getTargetDirectoryName())
+        return when (item.getTargetFolderType()) {
+            SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL -> {
+                val path =
+                    if (dir.isEmpty()) {
+                        item.getTargetLocalMountPoint()
+                    } else {
+                        item.getTargetLocalMountPoint() + "/" + dir
+                    }
+                TaskFolderDisplay(path, R.drawable.ms_smartphone, false)
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD -> {
+                val root = roots.sdcardRoot
+                val path = if (dir.isEmpty()) root else root + "/" + dir
+                if (root == SafManager.UNKNOWN_SDCARD_DIRECTORY) {
+                    TaskFolderDisplay(path, R.drawable.ms_block, true)
+                } else {
+                    TaskFolderDisplay(path, R.drawable.ms_sd_card, false)
+                }
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_USB -> {
+                val root = roots.usbRoot
+                val path = if (dir.isEmpty()) root else root + "/" + dir
+                if (root == SafManager.UNKNOWN_USB_DIRECTORY) {
+                    TaskFolderDisplay(path, R.drawable.ms_block, true)
+                } else {
+                    TaskFolderDisplay(path, R.drawable.ms_usb, false)
+                }
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_ZIP -> {
+                val path = item.getTargetLocalMountPoint() + item.getTargetZipOutputFileName()
+                if (item.isTargetZipUseExternalSdcard() && roots.sdcardRoot == SafManager.UNKNOWN_SDCARD_DIRECTORY) {
+                    TaskFolderDisplay(path, R.drawable.ms_block, true)
+                } else {
+                    TaskFolderDisplay(path, R.drawable.ms_archive, false)
+                }
+            }
+
+            SyncTaskItem.SYNC_FOLDER_TYPE_SMB -> {
+                val host =
+                    if (item.getTargetSmbAddr().isEmpty()) {
+                        item.getTargetSmbHostName()
+                    } else {
+                        item.getTargetSmbAddr()
+                    }
+                val share = item.getTargetSmbShareName()
+                val path =
+                    if (dir.isEmpty()) {
+                        "smb://" + host + "/" + share
+                    } else {
+                        "smb://" + host + "/" + share + "/" + dir
+                    }
+                TaskFolderDisplay(path, R.drawable.ms_dns, false)
+            }
+
+            else -> {
+                TaskFolderDisplay("", R.drawable.ms_dns, false)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun buildRows(
+        items: List<SyncTaskItem>,
+        selectMode: Boolean,
+        labels: TasksLabels,
+        textProvider: TaskRowTextProvider,
+        roots: TaskFolderRoots,
+    ): List<TaskRowState> =
+        items.mapIndexed { index, item ->
+            val nameError = textProvider.nameError(item)
+            val wifiError = item.getSyncTaskWifiOptionError()
+            val master = formatMasterDisplay(item, roots)
+            val target = formatTargetDisplay(item, roots)
+            val disableSyncButton =
+                nameError.isNotEmpty() || wifiError || master.disabled || target.disabled
+            val lastSyncTime = item.getLastSyncTime()
+            val resultText: String
+            val resultWarning: Boolean
+            when {
+                nameError.isNotEmpty() -> {
+                    resultText = nameError
+                    resultWarning = true
+                }
+
+                wifiError -> {
+                    resultText = labels.wifiOptionUnsupported
+                    resultWarning = true
+                }
+
+                lastSyncTime.isNotEmpty() -> {
+                    resultText = lastSyncTime + " - " + formatStatus(item, labels)
+                    resultWarning = false
+                }
+
+                else -> {
+                    resultText = ""
+                    resultWarning = false
+                }
+            }
+            TaskRowState(
+                index = index,
+                seqText = String.format("%1\$3d)", index + 1),
+                name = item.getSyncTaskName(),
+                activeLabel = formatActiveLabel(item, labels),
+                syncTypeLabel = formatSyncType(item, labels),
+                masterPath = master.path,
+                masterIconRes = master.iconRes,
+                targetPath = target.path,
+                targetIconRes = target.iconRes,
+                resultText = resultText,
+                resultWarning = resultWarning,
+                running = item.isSyncTaskRunning(),
+                testMode = item.isSyncTestMode(),
+                error = item.isSyncTaskError(),
+                selectMode = selectMode,
+                checked = item.isChecked(),
+                syncButtonVisible = !selectMode && !(item.isSyncTaskError() || disableSyncButton),
+                syncHint = String.format(labels.syncHintFormat, item.getSyncTaskName()),
+            )
+        }
+}

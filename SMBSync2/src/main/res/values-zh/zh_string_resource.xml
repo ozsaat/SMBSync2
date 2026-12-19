@@ -237,7 +237,6 @@
         <string name="msgs_main_sync_list_array_mtype_mirr">镜像</string>
         <string name="msgs_main_sync_list_array_mtype_move">移动</string>
         <string name="msgs_main_sync_list_array_mtype_sync">同步</string>
-        <string name="msgs_main_sync_list_array_no_last_sync_time">同步任务未执行。</string>
         <string name="msgs_main_sync_prof_name_list">已启动同步任务：</string>
         <string name="msgs_main_sync_profile">开始同步任务（%s）</string>
         <string name="msgs_main_sync_profile_dlg_archive">存档</string>

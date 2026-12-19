@@ -289,8 +289,17 @@ update the AGENTS.md text in the same commit.
   `ScheduleUiStateMapperTest`); `ActivityMain` remains the owner of the
   list and the `AdapterScheduleList` mutation seam, publishing snapshots
   via the adapter's `setStateChangedCallback`. `syncScheduleListView` /
-  `syncScheduleMessage` retired from `MainUiHolder`. The Tasks tab,
-  editor, dialogs and the Compose-floor demo deletion/decision remain.
+  `syncScheduleMessage` retired from `MainUiHolder`. The Tasks tab is now
+  Compose too (phase38b): `TasksTabHost`/`TasksTabScreen` in
+  `main_sync_task_compose_container`, driven by `TasksViewModel` +
+  `TasksUiStateMapper` (oracle `TasksUiStateMapperTest`), with
+  `AdapterSyncTask` as the same mutation-seam pattern; scroll
+  save/restore and jump-to-running ride
+  `MainUiHolder.tasksScrollController` (`TasksListScrollController`);
+  `syncTaskListView` / `syncTaskEmptyMessage` and
+  `sync_task_item_view.xml` retired; dead string
+  `msgs_main_sync_list_array_no_last_sync_time` swept from all 6 locales.
+  The editor, dialogs and the Compose-floor demo deletion/decision remain.
 
 ## Contracts that regenerate (never hand-edit)
 

@@ -638,6 +638,66 @@ you touch a surface whose history matters.
   - Deferred in phase38: Tasks tab, SyncTaskEditor, common dialogs,
     Compose-floor demo deletion decision (@Preview wrappers still in
     src/debug), UX refresh items and the Compose literal-string gate.
+- Sub-step 38b — Tasks tab in Compose (second real Compose screen):
+  - `com.sentaroh.smbsync2.ui.main.TasksUiState.kt`:
+    `TasksLabels`, `TaskFolderRoots`, `TaskFolderDisplay` (internal/
+    sdcard/usb/smb/(zip target) path+icon resolution; unknown
+    sdcard/usb roots map to block icon + disabled), `TaskRowState`,
+    `TasksUiState`, `TasksViewModel` (StateFlow), `TasksScrollRequest`,
+    `TasksListScrollController` (monotonic request id; negative position
+    ignored; visible-index feedback), `TaskRowTextProvider` (name-error
+    seam), pure `TasksUiStateMapper` (`buildMessage`, active label,
+    sync type incl. unknown `ERR`, status, master/target display,
+    `buildRows` with name-error > wifi-error > lastSync - result >
+    empty precedence, error > testMode > running colours, select mode /
+    disabled master-or-target hiding the sync button). Oracle:
+    `TasksUiStateMapperTest` (17 tests covering all branches + ViewModel
+    publish + scroll controller).
+  - `com.sentaroh.android.SMBSync2.compose.TasksTabScreen.kt`:
+    `TasksTabHost.createView` (ComposeView + phase35 theme bridge +
+    collectAsState), `TasksTabScreen` (LazyColumn, empty message, row
+    with seq/name/active label/status/sync type/time, master+target
+    path+icon rows, Checkbox or sync icon, TooltipBox long-press hint,
+    running/testMode/error row backgrounds, LaunchedEffect consuming
+    one-shot scroll requests and reporting visible index), Java-facing
+    `TasksTabListener`.
+  - `AdapterSyncTask`: rewritten as the mutation seam — dead
+    `getView`/ViewHolder/`NotifyEvent` handlers and
+    `sync_task_item_view.xml` removed; new constructor
+    `(Context, ArrayList<SyncTaskItem>)`;
+    `setStateChangedCallback(Runnable)` called from overridden
+    `notifyDataSetChanged()`.
+  - `ActivityMain`: `TasksViewModel`/`TasksLabels`/`TasksTabListener`
+    fields; `createSyncTaskAdapter()`, `publishTasksTab()`,
+    `createTasksTabListener()`; Compose host attached into
+    `main_sync_task_compose_container`; legacy ListView click/long-click
+    wiring removed; empty-message updates publish the Compose state;
+    save/restore and move actions use `mGp.ui.tasksScrollController`.
+    `MainUiHolder`: `syncTaskListView`/`syncTaskEmptyMessage` retired,
+    `tasksScrollController` added. `SyncTaskUtil` temp-adapter ctor +
+    scroll calls; `SyncTaskEditor` two `setSelection(count-1)` and
+    `SyncThread` `setSelection(run_task)` switched to `requestScrollTo`.
+  - Dead string `msgs_main_sync_list_array_no_last_sync_time` swept from
+    all 6 locale files (strings gate 1132 names / 97 orphans green).
+  - Docs: tasks-tab bullet added to EN+JA changelogs under 3.4.0.
+  - Review fix-set (4-lens):
+    - Legacy 1s debounce restored at the listener seam: `mTasksTabClickLocked`
+      (editor open path) and `mTasksTabSyncLocked` (sync start) flags in
+      `ActivityMain`, cleared via `mUiHandler.postDelayed(…, 1000)` —
+      behaviour parity with the retired ListView click/button handlers.
+    - Test oracle strengthened: target SMB hostname fallback (addr empty),
+      target SDCARD/USB unknown-root disable (master+target, sdcard+usb),
+      row-level master/target path+icon wiring, checked preserved in select
+      mode, `smoothScrollTo(-1)` guard.
+    - Build-lens note: four stale lint-baseline pins reference the deleted
+      `sync_task_item_view.xml` — prune at next baseline bootstrap (lint
+      ignores unmatched pins, gate holds).
+    - Security-lens note: `TasksListScrollController.nextRequestId` is
+      unsynchronised — callers are main-thread/uiHandler only (documented
+      contract, latent only).
+  - Deferred in phase38: SyncTaskEditor, common dialogs, Compose-floor
+    demo deletion decision (@Preview wrappers still in src/debug), UX
+    refresh items and the Compose literal-string gate.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (474 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).

@@ -237,7 +237,6 @@
         <string name="msgs_main_sync_list_array_mtype_mirr">MIRR</string>
         <string name="msgs_main_sync_list_array_mtype_move">SPOSTA</string>
         <string name="msgs_main_sync_list_array_mtype_sync">SYNC</string>
-        <string name="msgs_main_sync_list_array_no_last_sync_time">La sync task non è stata eseguita.</string>
         <string name="msgs_main_sync_prof_name_list">Sync task iniziate:</string>
         <string name="msgs_main_sync_profile">Inizia sync task (%s)</string>
         <string name="msgs_main_sync_profile_dlg_archive">Archivia</string>

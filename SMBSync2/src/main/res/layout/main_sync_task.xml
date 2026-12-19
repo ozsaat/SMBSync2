@@ -5,27 +5,15 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    tools:ignore="HardcodedText,DisableBaselineAlignment" >
+    tools:ignore="DisableBaselineAlignment" >
 
-<!--    <include layout="@layout/divider_line3" />-->
-
-    <TextView
-        android:id="@+id/main_sync_task_view_empty_message"
+    <!-- phase38b: the tasks tab is rendered by the Compose screen
+         (TasksTabScreen); the ComposeView is attached into this
+         container by ActivityMain.createTabView. -->
+    <FrameLayout
+        android:id="@+id/main_sync_task_compose_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginLeft="10dp"
-        android:visibility="gone"
-        android:text="@string/msgs_main_sync_task_press_add_button_to_create_new_sync_task"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        />
-
-    <ListView
-        android:id="@+id/main_sync_task_view_list"
-        android:layout_width="fill_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fadeScrollbars="false">
-    </ListView>
+        android:layout_weight="1" />
 
-    
 </LinearLayout>

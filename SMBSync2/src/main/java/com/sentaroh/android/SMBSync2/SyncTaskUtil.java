@@ -460,10 +460,10 @@ public class SyncTaskUtil {
                     public void run() {
                         AdapterSyncTask tfl_temp = null;
                         if (isSyncTaskListFileOldFormat(fpath)) {
-                            tfl_temp = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view, ImportOldProfileList.importOldProfileList(mGp, fpath), mGp);
+                            tfl_temp = new AdapterSyncTask(mActivity, ImportOldProfileList.importOldProfileList(mGp, fpath));
                         } else {
-                            tfl_temp = new AdapterSyncTask(mActivity, R.layout.sync_task_item_view,
-                                    createSyncTaskListFromFile(mContext, mGp, mUtil, true, fpath, importedSettingParmList, from_auto_save), mGp);
+                            tfl_temp = new AdapterSyncTask(mActivity,
+                                    createSyncTaskListFromFile(mContext, mGp, mUtil, true, fpath, importedSettingParmList, from_auto_save));
                         }
                         final AdapterSyncTask tfl = tfl_temp;
                         hndl.post(new Runnable(){//
@@ -1093,7 +1093,7 @@ public class SyncTaskUtil {
                 final String imp_list=imp_list_temp;
                 final String imp_smb=imp_error_temp;
                 mGp.ui.syncTaskAdapter.sort();
-                mGp.ui.syncTaskListView.setSelection(0);
+                mGp.ui.tasksScrollController.requestScrollTo(0, 0);
                 final Dialog pd=CommonDialog.showProgressSpinIndicator(mActivity);
                 pd.show();
                 final Handler hndl=new Handler();
@@ -1477,8 +1477,8 @@ public class SyncTaskUtil {
     public void setSyncTaskToManual() {
         SyncTaskItem item;
 
-        int pos = mGp.ui.syncTaskListView.getFirstVisiblePosition();
-        int posTop = mGp.ui.syncTaskListView.getChildAt(0).getTop();
+        int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
+        int posTop = mGp.ui.tasksScrollController.getFirstVisibleScrollOffset();
         for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
             item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
@@ -1489,7 +1489,7 @@ public class SyncTaskUtil {
         saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.ui.syncTaskAdapter.getArrayList(), false);
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         mGp.ui.syncTaskAdapter.setNotifyOnChange(true);
-        mGp.ui.syncTaskListView.setSelectionFromTop(pos, posTop);
+        mGp.ui.tasksScrollController.requestScrollTo(pos, posTop);
     }
 
     public void deleteSyncTask(final NotifyEvent p_ntfy) {
@@ -1509,7 +1509,7 @@ public class SyncTaskUtil {
             public void positiveResponse(Context c, Object[] o) {
                 ArrayList<SyncTaskItem> dpItemList = new ArrayList<SyncTaskItem>();
 //                ArrayList<ScheduleItem>sl=ScheduleUtil.loadScheduleData(c, mGp);
-                int pos = mGp.ui.syncTaskListView.getFirstVisiblePosition();
+                int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
                 for (int i = 0; i < dpnum.length; i++) {
                     if (dpnum[i] != -1)
                         dpItemList.add(mGp.ui.syncTaskAdapter.getItem(dpnum[i]));
@@ -1527,7 +1527,7 @@ public class SyncTaskUtil {
 
                 saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
 
-                mGp.ui.syncTaskListView.setSelection(pos);
+                mGp.ui.tasksScrollController.requestScrollTo(pos, 0);
 
                 if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) {
                     mGp.ui.syncTaskAdapter.setShowCheckBox(false);

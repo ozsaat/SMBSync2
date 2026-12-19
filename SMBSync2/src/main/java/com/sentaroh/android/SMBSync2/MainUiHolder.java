@@ -30,6 +30,8 @@ import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import com.sentaroh.smbsync2.ui.main.TasksListScrollController;
+
 /**
  * phase37: Activity-owned holder peeled out of GlobalParameters
  * (widget/adapter/listener fields). The holder is reached through
@@ -67,9 +69,7 @@ public class MainUiHolder {
 
     public AdapterSyncTask syncTaskAdapter = null;
 
-    public ListView syncTaskListView = null;
-
-    public TextView syncTaskEmptyMessage = null;
+    public final TasksListScrollController tasksScrollController = new TasksListScrollController();
 
     public TextView scheduleInfoView = null;
 
@@ -185,8 +185,6 @@ public class MainUiHolder {
         syncHistoryListView = null;
         syncScheduleAdapter = null;
         syncTaskAdapter = null;
-        syncTaskListView = null;
-        syncTaskEmptyMessage = null;
         scheduleInfoView = null;
         scheduleErrorView = null;
         confirmView = null;

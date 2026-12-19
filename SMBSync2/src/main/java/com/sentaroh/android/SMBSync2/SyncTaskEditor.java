@@ -5013,13 +5013,13 @@ public class SyncTaskEditor extends Fragment {
                             mGp.ui.syncTaskAdapter.add(new_stli);
                             mGp.ui.syncTaskAdapter.sort();
                             mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.ui.syncTaskListView.setSelection(mGp.ui.syncTaskAdapter.getCount() - 1);
+                            mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
                         } else if (type.equals("ADD")) {
                             new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
                             mGp.ui.syncTaskAdapter.add(new_stli);
                             mGp.ui.syncTaskAdapter.sort();
                             mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.ui.syncTaskListView.setSelection(mGp.ui.syncTaskAdapter.getCount() - 1);
+                            mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
                         }
                         if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
                         SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
