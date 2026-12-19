@@ -295,10 +295,19 @@ update the AGENTS.md text in the same commit.
   `TasksUiStateMapper` (oracle `TasksUiStateMapperTest`), with
   `AdapterSyncTask` as the same mutation-seam pattern; scroll
   save/restore and jump-to-running ride
-  `MainUiHolder.tasksScrollController` (`TasksListScrollController`);
+  `MainUiHolder.tasksScrollController` (`ListScrollController`, the
+  shared scroll seam renamed from TasksListScrollController in phase38c);
   `syncTaskListView` / `syncTaskEmptyMessage` and
   `sync_task_item_view.xml` retired; dead string
   `msgs_main_sync_list_array_no_last_sync_time` swept from all 6 locales.
+  The History tab is now Compose too (phase38c):
+  `HistoryTabHost`/`HistoryTabScreen` in
+  `main_history_compose_container` (the message console ListView stays
+  for phase39), driven by `HistoryViewModel` + `HistoryUiStateMapper`
+  (oracle `HistoryUiStateMapperTest`), with `AdapterSyncHistory` as the
+  same mutation-seam pattern; scroll save/restore rides
+  `MainUiHolder.historyScrollController` (same `ListScrollController`);
+  `syncHistoryListView` / `sync_history_list_item_view.xml` retired.
   The editor, dialogs and the Compose-floor demo deletion/decision remain.
 
 ## Contracts that regenerate (never hand-edit)

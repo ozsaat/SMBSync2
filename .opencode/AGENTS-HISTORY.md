@@ -698,6 +698,71 @@ you touch a surface whose history matters.
   - Deferred in phase38: SyncTaskEditor, common dialogs, Compose-floor
     demo deletion decision (@Preview wrappers still in src/debug), UX
     refresh items and the Compose literal-string gate.
+- Sub-step 38c — History tab in Compose (third real Compose screen):
+  - `com.sentaroh.smbsync2.ui.main.HistoryUiState.kt`:
+    `HistoryLabels` (11 existing 6-locale keys), `HistoryTone`
+    (`NORMAL`/`WARNING`/`ERROR`), `HistoryRowState`, `HistoryUiState`,
+    `HistoryViewModel` (StateFlow), pure `HistoryUiStateMapper`
+    (`formatStatusText`/`Tone`, `formatErrorTone`, `formatModeText`/
+    `Tone`, `buildRows` with placeholder rows for empty `sync_prof`,
+    safe null text handling, composed count/mode/elapsed/transfer
+    strings). Oracle: `HistoryUiStateMapperTest` (9 tests covering all
+    4 statuses + unknown, error-tone matrix, normal/test mode, full row
+    formatting, test-mode error row, cancel/warning + checked/select
+    propagation, placeholder/null fields, empty input, ViewModel).
+  - `com.sentaroh.android.SMBSync2.compose.HistoryTabScreen.kt`:
+    `HistoryTabHost.createView` (ComposeView + phase35 theme bridge +
+    collectAsState), `HistoryTabScreen` (LazyColumn, scroll-controller
+    request/visible feedback, placeholder filter), `historyRow` (seq,
+    date/time/status, profile/requestor, counts, mode/elapsed, transfer
+    speed, uncapped error text with warning/error tones, Checkbox in
+    select mode else 48dp spacer), Java-facing `HistoryTabListener`.
+  - Shared scroll seam rename: `TasksScrollRequest`/
+    `TasksListScrollController` → `ListScrollRequest`/`ListScrollController`
+    (TasksUiState.kt, TasksTabScreen.kt, MainUiHolder.java,
+    TasksUiStateMapperTest.java). `MainUiHolder.historyScrollController`
+    added alongside `tasksScrollController`.
+  - `AdapterSyncHistory`: rewritten as the mutation seam — dead
+    `getView`/ViewHolder/NotifyEvent checkbox handler removed; new
+    constructor `(Context, ArrayList<SyncHistoryItem>)`;
+    `setStateChangedCallback(Runnable)` called from overridden
+    `notifyDataSetChanged()`. `sync_history_list_item_view.xml` retired
+    from BOTH `layout/` and `layout-land/` (lint MissingDefaultResource
+    caught the land leftover).
+  - `ActivityMain`: `HistoryViewModel`/`HistoryLabels`/`HistoryTabListener`
+    fields; `createHistoryAdapter()`, `publishHistoryTab()`,
+    `createHistoryTabListener()` replacing the ListView item/long-click
+    listeners (click lock now ALSO gates long-press and checkbox toggle
+    for the 1s log-viewer window; log-viewer ACTION_VIEW path unchanged);
+    Compose host attached into `main_history_compose_container`
+    (`main_history.xml`; message console ListView remains for phase39);
+    save/restore uses `mGp.ui.historyScrollController`; `releaseImageResource()`
+    removed; `MainUiHolder.syncHistoryListView` retired.
+  - Docs: history-tab bullet added to EN+JA changelogs under 3.4.0;
+    AGENTS.md Compose-tab text updated. No new string keys (all 11
+    status/mode/count/elapsed/transfer keys reused; strings gate green).
+  - Review fix-set (4-lens; security + build CLEAN):
+    - Null-safe `sync_error_text`/date/time mapping via `safeText` plus
+      oracle coverage (legacy `getView` null-guarded error text).
+    - Placeholder rows keep `selectMode = false` (legacy hid checkbox).
+    - Error text no longer capped at 4 lines in Compose (legacy TextView
+      wrapped fully); comma separator normalised to ", ".
+  - DoD rows (phase38 screen DoD):
+    - Device walkthrough ×2 sizes: PASS (emulator-5554, 1080x2400 +
+      720x1280; History tab rendered Compose rows: succeeded row,
+      error row with wrapped SMB error text, counts/mode/elapsed/rate,
+      process alive 32591).
+    - 6-locale spot: N/A (no new strings; all reused keys green in S0).
+    - S4 help screenshots: N/A (no history-row chrome in help assets).
+    - S0 Compose-string check: still DEFERRED (demo deletion decision
+      pending; no new Kotlin literals except separators).
+    - UX refresh items: still DEFERRED (behaviour frozen this sub-step);
+      landscape compact-row variant retired with the ListView layout —
+      stacked row renders in both orientations (Compose structural
+      refresh, same pattern as 38a/38b).
+  - Deferred in phase38: SyncTaskEditor, common dialogs, Compose-floor
+    demo deletion decision (@Preview wrappers still in src/debug), UX
+    refresh items and the Compose literal-string gate.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (474 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).

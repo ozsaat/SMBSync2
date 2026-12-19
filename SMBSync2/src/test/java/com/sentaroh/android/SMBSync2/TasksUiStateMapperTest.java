@@ -34,8 +34,8 @@ import com.sentaroh.smbsync2.ui.main.TaskFolderRoots;
 import com.sentaroh.smbsync2.ui.main.TaskRowState;
 import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
-import com.sentaroh.smbsync2.ui.main.TasksListScrollController;
-import com.sentaroh.smbsync2.ui.main.TasksScrollRequest;
+import com.sentaroh.smbsync2.ui.main.ListScrollController;
+import com.sentaroh.smbsync2.ui.main.ListScrollRequest;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
@@ -419,20 +419,20 @@ public class TasksUiStateMapperTest {
 
     @Test
     public void scrollController_requestsAndVisibility() {
-        TasksListScrollController sc = new TasksListScrollController();
+        ListScrollController sc = new ListScrollController();
         assertEquals(0, sc.getFirstVisibleIndex());
         assertEquals(0, sc.getFirstVisibleScrollOffset());
         assertEquals(0, sc.getScrollRequest().getValue().getId());
 
         sc.requestScrollTo(3, 12);
-        TasksScrollRequest r1 = sc.getScrollRequest().getValue();
+        ListScrollRequest r1 = sc.getScrollRequest().getValue();
         assertEquals(1, r1.getId());
         assertEquals(3, r1.getPosition());
         assertEquals(12, r1.getOffset());
         assertFalse(r1.getSmooth());
 
         sc.smoothScrollTo(7);
-        TasksScrollRequest r2 = sc.getScrollRequest().getValue();
+        ListScrollRequest r2 = sc.getScrollRequest().getValue();
         assertEquals(2, r2.getId());
         assertEquals(7, r2.getPosition());
         assertEquals(0, r2.getOffset());

@@ -8,12 +8,14 @@
     tools:ignore="DisableBaselineAlignment" >
     <!-- phase30 (item 3): History + Messages merged into ONE tab. The two
          datasets keep separate codecs/persisters (.messages console and
-         history.txt records), so they stay two ListViews, stacked; the
-         old bottom context-button strips (19 buttons across the two
-         former tabs) are GONE — long-press now opens the standard
-         contextual ActionMode carrying the surviving actions (item 4).
-         Native fling/fastScroll replaces the scroll/page/move-top/
-         move-bottom strip buttons. -->
+         history.txt records), so they stay two panes, stacked; the old
+         bottom context-button strips (19 buttons across the two former
+         tabs) are GONE — long-press now opens the standard contextual
+         ActionMode carrying the surviving actions (item 4).
+         phase38c: the history pane is rendered by the Compose screen
+         (HistoryTabScreen); the ComposeView is attached into the
+         container below by ActivityMain.createTabView. The message
+         console ListView remains until phase39. -->
     <ListView
         android:id="@+id/main_message_list_view"
         android:layout_width="match_parent"
@@ -23,12 +25,9 @@
         android:fadeScrollbars="false" >
     </ListView>
     <include layout="@layout/divider_line1_turquoise" />
-    <ListView
-        android:id="@+id/main_history_list_view"
+    <FrameLayout
+        android:id="@+id/main_history_compose_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fastScrollEnabled="true"
-        android:fadeScrollbars="false" >
-    </ListView>
+        android:layout_weight="1" />
 </LinearLayout>

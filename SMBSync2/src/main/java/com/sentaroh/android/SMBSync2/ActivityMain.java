@@ -59,6 +59,11 @@ import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import com.sentaroh.smbsync2.ui.main.HistoryLabels;
+import com.sentaroh.smbsync2.ui.main.HistoryRowState;
+import com.sentaroh.smbsync2.ui.main.HistoryUiState;
+import com.sentaroh.smbsync2.ui.main.HistoryUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.HistoryViewModel;
 import com.sentaroh.smbsync2.ui.main.MainViewModel;
 import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
@@ -73,6 +78,8 @@ import com.sentaroh.smbsync2.ui.main.TasksLabels;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
+import com.sentaroh.android.SMBSync2.compose.HistoryTabHost;
+import com.sentaroh.android.SMBSync2.compose.HistoryTabListener;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabHost;
 import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
 import com.sentaroh.android.SMBSync2.compose.TasksTabHost;
@@ -176,6 +183,10 @@ public class ActivityMain extends AppCompatActivity {
     private TasksTabListener mTasksTabListener = null;
     private boolean mTasksTabClickLocked = false;
     private boolean mTasksTabSyncLocked = false;
+    private HistoryViewModel mHistoryTabViewModel = null;
+    private HistoryLabels mHistoryLabels = null;
+    private HistoryTabListener mHistoryTabListener = null;
+    private boolean mHistoryTabClickLocked = false;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -283,7 +294,7 @@ public class ActivityMain extends AppCompatActivity {
 
         if (mGp.syncHistoryList == null) mGp.syncHistoryList = mUtil.loadHistoryList();
 
-        mGp.ui.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, mGp.syncHistoryList);
+        mGp.ui.syncHistoryAdapter = createHistoryAdapter(mGp.syncHistoryList);
 
         mTabNameTask=getString(R.string.msgs_tab_name_prof);
         mTabNameSchedule=getString(R.string.msgs_tab_name_schedule);
@@ -545,8 +556,6 @@ public class ActivityMain extends AppCompatActivity {
         setSyncTaskContextButtonNormalMode();
 
         setHistoryCabListener();
-        setHistoryViewItemClickListener();
-        setHistoryViewLongClickListener();
 
         setScheduleContextButtonNormalMode();
 
@@ -922,11 +931,8 @@ public class ActivityMain extends AppCompatActivity {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " Entered, orientation="+mActivity.getResources().getConfiguration().orientation);
         ViewSaveArea vsa = null;
         vsa = saveViewContent();
-        releaseImageResource();
         setContentView(R.layout.main_screen);
         mActionBar = getSupportActionBar();
-
-        mGp.ui.syncHistoryListView.setAdapter(null);
 
         ArrayList<SyncTaskItem> pfl = mGp.ui.syncTaskAdapter.getArrayList();
 
@@ -945,7 +951,7 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.ui.syncMessageListAdapter = new AdapterSyncMessage(mActivity, R.layout.msg_list_item_view, mfl, mGp);
 
-        mGp.ui.syncHistoryAdapter = new AdapterSyncHistory(mActivity, R.layout.sync_history_list_item_view, vsa.sync_hist_list);
+        mGp.ui.syncHistoryAdapter = createHistoryAdapter(vsa.sync_hist_list);
         mGp.ui.syncHistoryAdapter.setShowCheckBox(vsa.sync_adapter_show_cb);
         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
 
@@ -960,8 +966,6 @@ public class ActivityMain extends AppCompatActivity {
         setMessageConsoleCabListener();
 
         setHistoryCabListener();
-        setHistoryViewItemClickListener();
-        setHistoryViewLongClickListener();
 
         setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
 
@@ -998,9 +1002,8 @@ public class ActivityMain extends AppCompatActivity {
         vsa.msg_list_view_pos_x = mGp.ui.syncMessageListView.getFirstVisiblePosition();
         if (mGp.ui.syncMessageListView.getChildAt(0) != null)
             vsa.msg_list_view_pos_y = mGp.ui.syncMessageListView.getChildAt(0).getTop();
-        vsa.sync_list_view_pos_x = mGp.ui.syncHistoryListView.getFirstVisiblePosition();
-        if (mGp.ui.syncHistoryListView.getChildAt(0) != null)
-            vsa.sync_list_view_pos_y = mGp.ui.syncHistoryListView.getChildAt(0).getTop();
+        vsa.sync_list_view_pos_x = mGp.ui.historyScrollController.getFirstVisibleIndex();
+        vsa.sync_list_view_pos_y = mGp.ui.historyScrollController.getFirstVisibleScrollOffset();
         vsa.sync_adapter_show_cb = mGp.ui.syncHistoryAdapter.isShowCheckBox();
 
         vsa.prog_prof = mGp.ui.progressSpinSyncprof.getText().toString();
@@ -1038,7 +1041,7 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.ui.tasksScrollController.requestScrollTo(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
         mGp.ui.syncMessageListView.setSelectionFromTop(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
-        mGp.ui.syncHistoryListView.setSelectionFromTop(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
+        mGp.ui.historyScrollController.requestScrollTo(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
 
         mGp.ui.confirmMsg.setText(vsa.confirm_msg);
 
@@ -1091,7 +1094,7 @@ public class ActivityMain extends AppCompatActivity {
 
         publishTasksTab();
 
-        mGp.ui.syncHistoryListView.setAdapter(mGp.ui.syncHistoryAdapter);
+        publishHistoryTab();
         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
     }
 
@@ -1129,6 +1132,27 @@ public class ActivityMain extends AppCompatActivity {
         mTasksTabViewModel.publish(new TasksUiState(rows, message));
     }
 
+    private AdapterSyncHistory createHistoryAdapter(ArrayList<SyncHistoryItem> history_list) {
+        AdapterSyncHistory adapter = new AdapterSyncHistory(mActivity, history_list);
+        adapter.setStateChangedCallback(new Runnable() {
+            @Override
+            public void run() {
+                publishHistoryTab();
+            }
+        });
+        return adapter;
+    }
+
+    private void publishHistoryTab() {
+        if (mHistoryTabViewModel == null || mHistoryLabels == null || mGp.ui.syncHistoryAdapter == null) return;
+        final HistoryLabels labels = mHistoryLabels;
+        List<HistoryRowState> rows = HistoryUiStateMapper.buildRows(
+                mGp.ui.syncHistoryAdapter.getSyncHistoryList(),
+                mGp.ui.syncHistoryAdapter.isShowCheckBox(),
+                labels);
+        mHistoryTabViewModel.publish(new HistoryUiState(rows));
+    }
+
     private LinearLayout mSyncTaskView;
     private LinearLayout mScheduleView;
     private LinearLayout mHistoryView;
@@ -1149,7 +1173,15 @@ public class ActivityMain extends AppCompatActivity {
 
         mGp.ui.syncMessageListView = (ListView) mHistoryView.findViewById(R.id.main_message_list_view);
         mGp.ui.syncMessageListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        mGp.ui.syncHistoryListView = (ListView) mHistoryView.findViewById(R.id.main_history_list_view);
+        mHistoryTabViewModel = new ViewModelProvider(this).get(HistoryViewModel.class);
+        mHistoryLabels = HistoryLabels.fromContext(mContext);
+        mHistoryTabListener = createHistoryTabListener();
+        FrameLayout history_container = (FrameLayout) mHistoryView.findViewById(R.id.main_history_compose_container);
+        history_container.addView(HistoryTabHost.createView(mActivity,
+                mGp.settingScreenTheme, mGp.settingUseDynamicColor,
+                mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_error,
+                mGp.ui.historyScrollController, mHistoryTabViewModel, mHistoryTabListener));
+        publishHistoryTab();
 
         mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);
         mTasksLabels = TasksLabels.fromContext(mContext);
@@ -3307,116 +3339,109 @@ public class ActivityMain extends AppCompatActivity {
 
     }
 
-    private void setHistoryViewItemClickListener() {
-        mGp.ui.syncHistoryListView.setEnabled(true);
-        mGp.ui.syncHistoryListView
-                .setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                    @Override
-                    public void onItemClick(AdapterView<?> parent, View view,
-                                            int position, long id) {
-                        mGp.ui.syncHistoryListView.setEnabled(false);
-                        SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
-                        if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
-                            item.isChecked = !item.isChecked;
-                            refreshHistoryCabTitle();
-                            mGp.ui.syncHistoryListView.setEnabled(true);
-                        } else {
-                            if (item.sync_result_file_path!=null && !item.sync_result_file_path.equals("")) {
-                                File lf=new File(item.sync_result_file_path);
-                                if (lf.exists()) {
-                                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                                    if (Build.VERSION.SDK_INT>=24) {
-                                        Uri uri= FileProvider.getUriForFile(mContext, BuildConfig.APPLICATION_ID + ".provider", new File(item.sync_result_file_path));
-                                        intent.setDataAndType(uri, "text/plain");
-                                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    private HistoryTabListener createHistoryTabListener() {
+        return new HistoryTabListener() {
+            @Override
+            public void onRowClick(int position) {
+                if (position < 0 || position >= mGp.ui.syncHistoryAdapter.getCount()) return;
+                if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
+                    SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
+                    item.isChecked = !item.isChecked;
+                    refreshHistoryCabTitle();
+                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+                } else {
+                    if (mHistoryTabClickLocked) return;
+                    mHistoryTabClickLocked = true;
+                    SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
+                    if (item.sync_result_file_path != null && !item.sync_result_file_path.equals("")) {
+                        File lf = new File(item.sync_result_file_path);
+                        if (lf.exists()) {
+                            Intent intent = new Intent(Intent.ACTION_VIEW);
+                            if (Build.VERSION.SDK_INT >= 24) {
+                                Uri uri = FileProvider.getUriForFile(mContext, BuildConfig.APPLICATION_ID + ".provider", new File(item.sync_result_file_path));
+                                intent.setDataAndType(uri, "text/plain");
+                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            } else {
+                                intent.setDataAndType(Uri.parse("file://" + item.sync_result_file_path), "text/plain");
+                            }
+                            try {
+                                mActivity.startActivity(intent);
+                            } catch (ActivityNotFoundException e) {
+                                mUtil.showCommonDialog(false, "E",
+                                        mContext.getString(R.string.msgs_main_sync_history_result_activity_not_found_for_log_display), "", null);
+                            }
+                        }
+                    }
+                    mUiHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            mHistoryTabClickLocked = false;
+                        }
+                    }, 1000);
+                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+                }
+            }
 
-                                    } else {
-                                        intent.setDataAndType(Uri.parse("file://"+item.sync_result_file_path),"text/plain");
-                                    }
-                                    try {
-                                        mActivity.startActivity(intent);
-                                    } catch(ActivityNotFoundException e) {
-                                        mUtil.showCommonDialog(false, "E",
-                                                mContext.getString(R.string.msgs_main_sync_history_result_activity_not_found_for_log_display), "", null);
-                                    }
+            @Override
+            public void onRowLongClick(int pos) {
+                if (mHistoryTabClickLocked) return;
+                if (mGp.ui.syncHistoryAdapter.isEmptyAdapter()) return;
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncHistoryAdapter.getCount()) return;
+
+                if (!mGp.ui.syncHistoryAdapter.getItem(pos).isChecked) {
+                    if (mGp.ui.syncHistoryAdapter.isAnyItemSelected()) {
+                        int down_sel_pos = -1, up_sel_pos = -1;
+                        int tot_cnt = mGp.ui.syncHistoryAdapter.getCount();
+                        if (pos + 1 <= tot_cnt) {
+                            for (int i = pos + 1; i < tot_cnt; i++) {
+                                if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
+                                    up_sel_pos = i;
+                                    break;
                                 }
                             }
-                            mUiHandler.postDelayed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    mGp.ui.syncHistoryListView.setEnabled(true);
+                        }
+                        if (pos > 0) {
+                            for (int i = pos; i >= 0; i--) {
+                                if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
+                                    down_sel_pos = i;
+                                    break;
                                 }
-                            }, 1000);
+                            }
+                        }
+                        if (up_sel_pos != -1 && down_sel_pos == -1) {
+                            for (int i = pos; i < up_sel_pos; i++)
+                                mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
+                        } else if (up_sel_pos != -1 && down_sel_pos != -1) {
+                            for (int i = down_sel_pos + 1; i < up_sel_pos; i++)
+                                mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
+                        } else if (up_sel_pos == -1 && down_sel_pos != -1) {
+                            for (int i = down_sel_pos + 1; i <= pos; i++)
+                                mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
                         }
                         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+                    } else {
+                        mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
+                        mGp.ui.syncHistoryAdapter.getItem(pos).isChecked = true;
+                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                     }
-                });
-
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
-                refreshHistoryCabTitle();
+                    startHistoryCab();
+                }
             }
 
             @Override
-            public void negativeResponse(Context c, Object[] o) {
+            public void onToggleChecked(int pos, boolean checked) {
+                if (mHistoryTabClickLocked) return;
+                if (pos < 0 || pos >= mGp.ui.syncHistoryAdapter.getCount()) return;
+                SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(pos);
+                if (item.sync_prof.equals("")) return;
+                if (item.isChecked != checked) {
+                    item.isChecked = checked;
+                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+                }
+                if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) refreshHistoryCabTitle();
             }
-        });
-        mGp.ui.syncHistoryAdapter.setNotifyCheckBoxEventHandler(ntfy);
-    }
-
-    private void setHistoryViewLongClickListener() {
-        mGp.ui.syncHistoryListView
-                .setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-                    @Override
-                    public boolean onItemLongClick(AdapterView<?> arg0, View arg1,
-                                                   int pos, long arg3) {
-                        if (mGp.ui.syncHistoryAdapter.isEmptyAdapter()) return true;
-                        if (!isUiEnabled()) return true;
-
-                        if (!mGp.ui.syncHistoryAdapter.getItem(pos).isChecked) {
-                            if (mGp.ui.syncHistoryAdapter.isAnyItemSelected()) {
-                                int down_sel_pos = -1, up_sel_pos = -1;
-                                int tot_cnt = mGp.ui.syncHistoryAdapter.getCount();
-                                if (pos + 1 <= tot_cnt) {
-                                    for (int i = pos + 1; i < tot_cnt; i++) {
-                                        if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
-                                            up_sel_pos = i;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (pos > 0) {
-                                    for (int i = pos; i >= 0; i--) {
-                                        if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
-                                            down_sel_pos = i;
-                                            break;
-                                        }
-                                    }
-                                }
-//						Log.v("","up="+up_sel_pos+", down="+down_sel_pos);
-                                if (up_sel_pos != -1 && down_sel_pos == -1) {
-                                    for (int i = pos; i < up_sel_pos; i++)
-                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
-                                } else if (up_sel_pos != -1 && down_sel_pos != -1) {
-                                    for (int i = down_sel_pos + 1; i < up_sel_pos; i++)
-                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
-                                } else if (up_sel_pos == -1 && down_sel_pos != -1) {
-                                    for (int i = down_sel_pos + 1; i <= pos; i++)
-                                        mGp.ui.syncHistoryAdapter.getItem(i).isChecked = true;
-                                }
-                                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                            } else {
-                                mGp.ui.syncHistoryAdapter.setShowCheckBox(true);
-                                mGp.ui.syncHistoryAdapter.getItem(pos).isChecked = true;
-                                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                            }
-                            startHistoryCab();
-                        }
-                        return true;
-                    }
-                });
+        };
     }
 
     private void sendHistoryFile() {
@@ -4527,10 +4552,6 @@ public class ActivityMain extends AppCompatActivity {
     // phase30 (items 3+4): the History + Messages context-strip button
     // fields are GONE — long-press ActionMode CABs (cab_history.xml /
     // cab_message.xml) carry the surviving actions.
-
-    private void releaseImageResource() {
-        mGp.ui.syncHistoryListView.setAdapter(null);
-    }
 
     private void createContextView() {
     }

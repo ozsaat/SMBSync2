@@ -10,6 +10,7 @@
 - Internal maintenance: the app's internal settings access and main-screen state handling were reorganised (settings repository and view-model seams). No user-visible change.
 - Internal maintenance: the schedule tab is now drawn with the modern Compose UI toolkit. No changes to scheduling behaviour.
 - Internal maintenance: the tasks tab is now drawn with the modern Compose UI toolkit as well. No changes to sync-task behaviour.
+- Internal maintenance: the history tab is now drawn with the modern Compose UI toolkit as well. No changes to history behaviour.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

@@ -67,8 +67,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.smbsync2.ui.main.ListScrollController
 import com.sentaroh.smbsync2.ui.main.TaskRowState
-import com.sentaroh.smbsync2.ui.main.TasksListScrollController
 import com.sentaroh.smbsync2.ui.main.TasksUiState
 import com.sentaroh.smbsync2.ui.main.TasksViewModel
 import kotlinx.coroutines.delay
@@ -102,7 +102,7 @@ object TasksTabHost {
         runningColor: Int,
         testModeColor: Int,
         errorColor: Int,
-        scrollController: TasksListScrollController,
+        scrollController: ListScrollController,
         viewModel: TasksViewModel,
         listener: TasksTabListener,
     ): ComposeView {
@@ -140,7 +140,7 @@ fun tasksTabScreen(
     runningColor: Color,
     testModeColor: Color,
     errorColor: Color,
-    scrollController: TasksListScrollController,
+    scrollController: ListScrollController,
     listener: TasksTabListener,
 ) {
     val listState = rememberLazyListState()

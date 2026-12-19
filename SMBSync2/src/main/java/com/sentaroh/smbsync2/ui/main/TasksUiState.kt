@@ -126,7 +126,7 @@ class TasksViewModel : ViewModel() {
     }
 }
 
-data class TasksScrollRequest(
+data class ListScrollRequest(
     val id: Int,
     val position: Int,
     val offset: Int,
@@ -135,11 +135,11 @@ data class TasksScrollRequest(
 
 /**
  * phase38b scroll seam replacing the legacy ListView scroll calls from
- * Java (SyncTaskUtil/SyncTaskEditor/SyncThread/ActivityMain). The
- * Compose LazyColumn feeds back its visible item and consumes one-shot
- * scroll requests.
+ * Java (SyncTaskUtil/SyncTaskEditor/SyncThread/ActivityMain); shared
+ * by the history tab since phase38c. The Compose LazyColumn feeds back
+ * its visible item and consumes one-shot scroll requests.
  */
-class TasksListScrollController {
+class ListScrollController {
     @Volatile
     var firstVisibleIndex: Int = 0
         private set
@@ -148,8 +148,8 @@ class TasksListScrollController {
     var firstVisibleScrollOffset: Int = 0
         private set
 
-    private val _scrollRequest = MutableStateFlow(TasksScrollRequest(0, 0, 0, false))
-    val scrollRequest: StateFlow<TasksScrollRequest> = _scrollRequest.asStateFlow()
+    private val _scrollRequest = MutableStateFlow(ListScrollRequest(0, 0, 0, false))
+    val scrollRequest: StateFlow<ListScrollRequest> = _scrollRequest.asStateFlow()
 
     private var nextRequestId = 1
 
@@ -158,12 +158,12 @@ class TasksListScrollController {
         offset: Int,
     ) {
         if (position < 0) return
-        _scrollRequest.value = TasksScrollRequest(nextRequestId++, position, offset, false)
+        _scrollRequest.value = ListScrollRequest(nextRequestId++, position, offset, false)
     }
 
     fun smoothScrollTo(position: Int) {
         if (position < 0) return
-        _scrollRequest.value = TasksScrollRequest(nextRequestId++, position, 0, true)
+        _scrollRequest.value = ListScrollRequest(nextRequestId++, position, 0, true)
     }
 
     fun updateVisible(
