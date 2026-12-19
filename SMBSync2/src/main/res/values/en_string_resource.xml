@@ -309,7 +309,6 @@
         <string name="msgs_prof_cont_to_inactivate_profile">Set the following tasks to start on-demand ?</string>
         <string name="msgs_prof_cont_to_activate_inactivate_profile_error">One of the selected sync tasks is invalid. You cannot toggle its Auto-Start mode until it is fixed. Task name=%s</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any">If source or destination are located on SMB server: set Start sync only in specified Wifi condition to \"Conn any AP\"?</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private">If source or destination are located on SMB server: set Start sync only in specified Wifi condition to \"Has private address\"?</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">When target folder is set to ZIP, the master folder must be internal storage. Master folder was reverted to internal storage.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">You can\'t use ZIP as a target unless the master folder is on internal storage. Target folder was reverted back.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Directory</string>
@@ -411,7 +410,6 @@
         <string name="msgs_profile_sync_task_dlg_wifi_ap_edit_title">Edit AP name (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_hint">Access point name (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_not_connected">Wireless LAN is not connected to the specified access point.</string>
-        <string name="msgs_profile_sync_task_dlg_wifi_ap_not_specified">Specify wireless LAN access point (SSID).</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_title">Edit Access Points (SSID\'s)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_addr_specified">%s already exists.</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_ap_specified">%s already exists.</string>

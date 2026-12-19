@@ -309,7 +309,6 @@
         <string name="msgs_prof_cont_to_inactivate_profile">设置以下任务为按需启动 ?</string>
         <string name="msgs_prof_cont_to_activate_inactivate_profile_error">所选同步任务之一无效。在修复之前，您无法切换其自动启动模式。任务名称=%s</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any">源或目标位于SMB服务器上，是否要将"仅在指定的Wifi条件下开始同步"设置为"连接到任何WIfi热点时"？</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private">如果源或目标位于SMB服务器上：将"仅在指定的Wifi条件下开始同步"设置为"拥有局域网地址"吗？</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">当目标文件夹设置为ZIP时，主文件夹必须是内部存储。主文件夹已改为内部存储。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">除非主文件夹位于内部存储中，否则您不能将ZIP用作目标。目标文件夹已还原。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">目录</string>
@@ -411,7 +410,6 @@
         <string name="msgs_profile_sync_task_dlg_wifi_ap_edit_title">编辑AP名称（SSID）</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_hint">接入点名称（SSID）</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_not_connected">无线局域网未连接到指定的接入点。</string>
-        <string name="msgs_profile_sync_task_dlg_wifi_ap_not_specified">指定无线局域网访问点（SSID）。</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_title">编辑访问点（SSID）</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_addr_specified">%s已存在。</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_ap_specified">%s已存在。</string>

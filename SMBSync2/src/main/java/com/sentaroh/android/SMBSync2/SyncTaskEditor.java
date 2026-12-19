@@ -39,6 +39,7 @@ import android.os.storage.StorageVolume;
 import android.preference.PreferenceManager;
 import com.google.android.material.textfield.TextInputLayout;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import android.text.Editable;
@@ -75,6 +76,14 @@ import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.Widget.CustomSpinnerAdapter;
+import com.sentaroh.android.SMBSync2.compose.SyncTaskEditorHost;
+import com.sentaroh.android.SMBSync2.compose.SyncTaskEditorListener;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFormState;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFolderRoots;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorLabels;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiStateMapper;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorViewModel;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -163,18 +172,32 @@ public class SyncTaskEditor extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        // phase31: dialog promoted to a full-screen editor — inflate the
-        // screen layout directly instead of hosting it in a Dialog window.
+        // phase38d: editor hosted by Compose in the host overlay container.
         if (mTerminateRequired) {
             // Restored with no edit state (process death) — self-remove;
             // mirrors the dialog-era early-dismiss guard.
             mEditorView = new View(getActivity());
             return mEditorView;
         }
-        mEditorView = inflater.inflate(R.layout.edit_sync_task_dlg, container, false);
         setHasOptionsMenu(true);//force refresh options menu state (needed to update Top Sync button Toast info message when changing task from Manual to Auto)
-        initViewWidget();
-        editSyncTask(mOpType, mCurrentSyncTaskItem);
+        mEditorViewModel = new ViewModelProvider(this).get(SyncTaskEditorViewModel.class);
+        mEditorLabels = SyncTaskEditorLabels.fromContext(mContext);
+        mEditorListener = createEditorListener();
+        mEditorView = SyncTaskEditorHost.createView(
+                getActivity(),
+                mGp.settingScreenTheme,
+                mGp.settingUseDynamicColor,
+                mGp.themeColorList.title_background_color,
+                mGp.themeColorList.title_text_color,
+                mGp.themeColorList.text_color_error,
+                mEditorLabels,
+                mEditorViewModel,
+                mEditorListener);
+        if (mEditSessionActive) {
+            publishEditorState();
+        } else {
+            editSyncTask(mOpType, mCurrentSyncTaskItem);
+        }
         return mEditorView;
     }
 
@@ -263,435 +286,988 @@ public class SyncTaskEditor extends Fragment {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
     }
 
-    class SavedViewContents {
-        CharSequence prof_name_et;
-        int prof_name_et_spos;
-        int prof_name_et_epos;
-        boolean cb_active;
+    private SyncTaskEditorViewModel mEditorViewModel = null;
+    private SyncTaskEditorLabels mEditorLabels = null;
+    private SyncTaskEditorListener mEditorListener = null;
+    private SyncTaskItem mDraftTask = null;
+    private SyncTaskEditorFormState mForm = null;
+    private String mEditorMessage = "";
+    private boolean mEditorOkEnabled = false;
+    private boolean mEditSessionActive = false;
 
-        boolean sync_task_edit_ok_button_enabled =false;
-        boolean sync_task_swap_mater_target_button_enabled =false;
-
-        public int sync_opt = -1;
-        public boolean sync_process_root_dir_file, sync_conf_required, sync_use_smbsync_last_mod, sync_do_not_reset_remote_file,
-                sync_retry, sync_empty_dir, sync_hidden_dir, sync_hidden_file, sync_sub_dir, sync_use_ext_dir_fileter, sync_delete_first, sync_exact_mirror;
-        public boolean sync_UseRemoteSmallIoArea;
-        public int sync_master_pos = -1, sync_target_pos = -1;
-
-        public String sync_master_foder_info = "";
-        public Drawable sync_master_foder_icon=null;
-        public String sync_target_foder_info = "";
-        public Drawable sync_target_foder_icon=null;
-
-        public String sync_file_filter_info = "";
-        public String sync_dir_filter_info = "";
-
-        public boolean sync_process_override;
-        public boolean sync_copy_by_rename;
-
-        public int sync_wifi_option = -1;
-
-        public boolean sync_test_mode;
-        public boolean sync_diff_use_file_size;
-        public boolean sync_diff_use_last_mod;
-
-        public boolean sync_show_special_option;
-
-        public int sync_diff_last_mod_value = -1;
-
-        public boolean sync_diff_file_size_gt_target=false;
-
-        public boolean sync_when_cahrging=false;
-        public boolean skip_if_ssid_invalid=false;
-        public boolean allow_global_ip_addr=false;
-        public boolean do_not_use_rename_when_smb_file_write=false;
-        public boolean never_overwrite_target_file_newer_than_the_master_file=false;
-        public boolean ignore_dst_difference=false;
-        public int dst_offset_value=-1;
-        // phase34e: conflict-policy spinner position (-1 = not-yet-bound)
-        public int sync_conflict_policy_value=-1;
-        public boolean ignore_unusable_character_used_directory_file_name=false;
-        public boolean sync_remove_master_if_empty=false;
-//        public boolean keep_conflict_file=false;
-        public boolean specific_file_type=false;
-        public boolean specific_file_type_audio=false;
-        public boolean specific_file_type_image=false;
-        public boolean specific_file_type_video=false;
-        public boolean specific_diretory=false;
-
-        public boolean ignore_0_byte_file=false;
-        public int file_filter_file_size_type=0;
-        public String file_filter_file_size_value="";
-        public int file_filter_file_size_unit=0;
-        public int file_filter_file_date_typ=0;
-        public String file_filter_file_date_value="";
-
-    }
-
-    private SavedViewContents saveViewContents() {
-        SavedViewContents sv = new SavedViewContents();
-
-        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
-        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
-        final Spinner spinnerSyncOption = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
-
-        final Button swap_master_target = (Button)mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-//  final Button master_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_master_btn);
-        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-//  final Button target_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_target_btn);
-        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
-
-        final Button sync_task_edit_btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
-
-        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
-
-        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
-
-        final CheckedTextView ct_specific_file_type = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
-//        final LinearLayout ll_specific_file_type_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
-        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
-
-        final CheckedTextView ct_specific_directory = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
-//        final LinearLayout ll_specific_directory_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
-
-        final CheckedTextView ctv_task_sync_when_cahrging =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
-        final CheckedTextView ctv_task_skip_if_ssid_invalid =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
-        final CheckedTextView ctv_sync_allow_global_ip_addr =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
-        final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
-        final CheckedTextView ctv_ignore_dst_difference =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-        final Spinner spinnerSyncDstOffsetValue =
-                (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
-        final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
-        final CheckedTextView ctv_sync_remove_master_if_empty =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-
-        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
-
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-
-        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
-
-        sv.sync_task_edit_ok_button_enabled =sync_task_edit_btn_ok.isEnabled();
-        sv.sync_task_swap_mater_target_button_enabled=swap_master_target.isEnabled();
-
-        sv.prof_name_et = et_sync_main_task_name.getText();
-        sv.prof_name_et_spos = et_sync_main_task_name.getSelectionStart();
-        sv.prof_name_et_epos = et_sync_main_task_name.getSelectionEnd();
-        sv.cb_active = ctv_auto.isChecked();
-        sv.sync_opt = spinnerSyncOption.getSelectedItemPosition();
-
-        sv.sync_master_foder_info = master_folder_info.getText().toString();
-        sv.sync_master_foder_icon=master_folder_info.getCompoundDrawables()[0];
-        sv.sync_target_foder_info = target_folder_info.getText().toString();
-        sv.sync_target_foder_icon=target_folder_info.getCompoundDrawables()[0];
-
-        sv.sync_file_filter_info = file_filter_btn.getText().toString();
-        sv.sync_dir_filter_info = dir_filter_btn.getText().toString();
-
-        sv.sync_process_root_dir_file = ctvProcessRootDirFile.isChecked();
-        sv.sync_sub_dir = ctvSyncSubDir.isChecked();
-        sv.sync_empty_dir = ctvSyncEmptyDir.isChecked();
-        sv.sync_hidden_dir = ctvSyncHiddenDir.isChecked();
-        sv.sync_hidden_file = ctvSyncHiddenFile.isChecked();
-        sv.sync_process_override=ctvProcessOverride.isChecked();
-        sv.sync_conf_required = ctvConfirmOverride.isChecked();
-        sv.sync_delete_first = ctvDeleteFirst.isChecked();
-        sv.sync_exact_mirror = ctvEnsureTargetExactMirror.isChecked();
-
-        sv.sync_wifi_option = spinnerSyncWifiStatus.getSelectedItemPosition();
-
-        sv.sync_show_special_option = ctvShowSpecialOption.isChecked();
-
-        sv.sync_do_not_reset_remote_file = ctvDoNotResetRemoteFile.isChecked();
-        sv.sync_use_smbsync_last_mod = ctvUseSmbsyncLastMod.isChecked();
-        sv.sync_retry = ctvRetry.isChecked();
-        sv.sync_UseRemoteSmallIoArea = ctvSyncUseRemoteSmallIoArea.isChecked();
-
-        sv.sync_test_mode = ctvTestMode.isChecked();
-        sv.sync_diff_use_file_size = ctvDiffUseFileSize.isChecked();
-        sv.sync_diff_file_size_gt_target=ctvDeterminChangedFileSizeGtTarget.isChecked();
-        sv.sync_diff_use_last_mod = ctDeterminChangedFileByTime.isChecked();
-
-        sv.sync_diff_last_mod_value = spinnerSyncDiffTimeValue.getSelectedItemPosition();
-
-        sv.sync_use_ext_dir_fileter = ctUseExtendedDirectoryFilter1.isChecked();
-
-        sv.sync_when_cahrging=ctv_task_sync_when_cahrging.isChecked();
-        sv.skip_if_ssid_invalid=ctv_task_skip_if_ssid_invalid.isChecked();
-        sv.allow_global_ip_addr=ctv_sync_allow_global_ip_addr.isChecked();
-        sv.do_not_use_rename_when_smb_file_write=ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write.isChecked();
-        sv.never_overwrite_target_file_newer_than_the_master_file=ctv_never_overwrite_target_file_newer_than_the_master_file.isChecked();
-        sv.ignore_dst_difference=ctv_ignore_dst_difference.isChecked();
-        sv.dst_offset_value=spinnerSyncDstOffsetValue.getSelectedItemPosition();
-        // phase34e: preserve the conflict-policy selection across a
-        // config-driven rebind
-        Spinner spConflictPolicySave=(Spinner)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
-        if (spConflictPolicySave!=null) sv.sync_conflict_policy_value=spConflictPolicySave.getSelectedItemPosition();
-        sv.ignore_unusable_character_used_directory_file_name=ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.isChecked();
-        sv.sync_remove_master_if_empty=ctv_sync_remove_master_if_empty.isChecked();
-
-        sv.specific_file_type=ct_specific_file_type.isChecked();
-        sv.specific_file_type_audio=ct_specific_file_type_audio.isChecked();
-        sv.specific_file_type_image=ct_specific_file_type_image.isChecked();
-        sv.specific_file_type_video=ct_specific_file_type_video.isChecked();
-        sv.specific_diretory=ct_specific_directory.isChecked();
-
-        sv.ignore_0_byte_file=ctvIgnore_0_byte_file.isChecked();
-        sv.file_filter_file_size_type=sp_file_size_type.getSelectedItemPosition();
-        sv.file_filter_file_size_value=et_file_size_value.getText().toString();
-        sv.file_filter_file_size_unit=sp_file_size_unit.getSelectedItemPosition();
-        sv.file_filter_file_date_typ=sp_file_date_type.getSelectedItemPosition();
-        sv.file_filter_file_date_value=et_file_date_value.getText().toString();
-
-        return sv;
-    }
-
-    private void performClickNoSound(View v) {
-        v.setSoundEffectsEnabled(false);
-        v.performClick();
-        v.setSoundEffectsEnabled(true);
-    }
-
-    private void restoreViewContents(final SavedViewContents sv) {
-        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
-        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
-        final Spinner spinnerSyncOption = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
-
-        final Button swap_master_target = (Button)mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-//  final Button master_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_master_btn);
-        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-//  final Button target_folder_edit_btn=(Button) mEditorView.findViewById(R.id.edit_sync_task_edit_target_btn);
-        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
-
-        final Button btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
-
-        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
-
-        final LinearLayout ll_special_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_special_option_view);
-
-        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
-
-        final CheckedTextView ct_specific_file_type = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
-        final LinearLayout ll_specific_file_type_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
-        final CheckedTextView ct_specific_file_type_audio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ct_specific_file_type_image = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ct_specific_file_type_video = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
-
-        final CheckedTextView ct_specific_directory = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
-        final LinearLayout ll_specific_directory_view = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
-
-        final CheckedTextView ctv_task_sync_when_cahrging =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
-        final CheckedTextView ctv_task_skip_if_ssid_invalid =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
-        final CheckedTextView ctv_sync_allow_global_ip_addr =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
-        final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
-        final CheckedTextView ctv_ignore_dst_difference =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-        final Spinner spinnerSyncDstOffsetValue =
-                (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
-        final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
-        final CheckedTextView ctv_sync_remove_master_if_empty =
-                (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-
-        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
-
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-
-        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
-
-        Handler hndl1 = new Handler();
-        hndl1.postDelayed(new Runnable() {
+    private SyncTaskEditorListener createEditorListener() {
+        return new SyncTaskEditorListener() {
             @Override
-            public void run() {
-                et_sync_main_task_name.setText(sv.prof_name_et);
-                ctvTestMode.setChecked(sv.sync_test_mode);
-                if (sv.sync_test_mode) CommonDialog.setViewEnabled(getActivity(), ctv_auto, false);
-                ctv_auto.setChecked(sv.cb_active);
-                CommonDialog.setViewEnabled(getActivity(), spinnerSyncOption, false);
-                spinnerSyncOption.setSelection(sv.sync_opt);
-
-                CommonDialog.setViewEnabled(getActivity(), swap_master_target, sv.sync_task_swap_mater_target_button_enabled);
-
-                master_folder_info.setText(sv.sync_master_foder_info);
-                master_folder_info.setCompoundDrawablePadding(32);
-                master_folder_info.setCompoundDrawablesWithIntrinsicBounds(sv.sync_master_foder_icon, null, null, null);
-
-                target_folder_info.setText(sv.sync_target_foder_info);
-                target_folder_info.setCompoundDrawablePadding(32);
-                target_folder_info.setCompoundDrawablesWithIntrinsicBounds(sv.sync_target_foder_icon, null, null, null);
-
-                file_filter_btn.setText(sv.sync_file_filter_info);
-                dir_filter_btn.setText(sv.sync_dir_filter_info);
-
-                ctvProcessRootDirFile.setChecked(sv.sync_process_root_dir_file);
-                ctvSyncSubDir.setChecked(sv.sync_sub_dir);
-                if (sv.sync_process_root_dir_file) ctvSyncSubDir.setEnabled(true);
-                else ctvSyncSubDir.setEnabled(false);
-
-                ctvSyncEmptyDir.setChecked(sv.sync_empty_dir);
-                ctvSyncHiddenDir.setChecked(sv.sync_hidden_dir);
-                ctvSyncHiddenFile.setChecked(sv.sync_hidden_file);
-                ctvProcessOverride.setChecked(sv.sync_process_override);
-                ctvConfirmOverride.setChecked(sv.sync_conf_required);
-                ctvDeleteFirst.setChecked(sv.sync_delete_first);
-                ctvEnsureTargetExactMirror.setChecked(sv.sync_exact_mirror);
-
-                CommonDialog.setViewEnabled(getActivity(), spinnerSyncWifiStatus, false);
-                spinnerSyncWifiStatus.setSelection(sv.sync_wifi_option);
-
-                ctvShowSpecialOption.setChecked(false);
-                if (sv.sync_show_special_option) {
-                    performClickNoSound(ctvShowSpecialOption);
-                }
-
-                ctvDoNotResetRemoteFile.setChecked(sv.sync_do_not_reset_remote_file);
-                ctvUseSmbsyncLastMod.setChecked(sv.sync_use_smbsync_last_mod);
-                ctvRetry.setChecked(sv.sync_retry);
-                ctvSyncUseRemoteSmallIoArea.setChecked(sv.sync_UseRemoteSmallIoArea);
-
-                ctvDiffUseFileSize.setChecked(sv.sync_diff_use_file_size);
-                ctvDeterminChangedFileSizeGtTarget.setChecked(sv.sync_diff_file_size_gt_target);
-                CommonDialog.setViewEnabled(getActivity(), ctvDeterminChangedFileSizeGtTarget, sv.sync_diff_use_file_size);
-
-                ctDeterminChangedFileByTime.setChecked(sv.sync_diff_use_last_mod);
-
-                CommonDialog.setViewEnabled(getActivity(), spinnerSyncDiffTimeValue, false);
-                spinnerSyncDiffTimeValue.setSelection(sv.sync_diff_last_mod_value);
-
-                ctUseExtendedDirectoryFilter1.setChecked(sv.sync_use_ext_dir_fileter);
-
-                ctv_task_sync_when_cahrging.setChecked(sv.sync_when_cahrging);
-                ctv_task_skip_if_ssid_invalid.setChecked(sv.skip_if_ssid_invalid);
-                ctv_sync_allow_global_ip_addr.setChecked(sv.allow_global_ip_addr);
-                ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write.setChecked(sv.do_not_use_rename_when_smb_file_write);
-                ctv_never_overwrite_target_file_newer_than_the_master_file.setChecked(sv.never_overwrite_target_file_newer_than_the_master_file);
-                ctv_ignore_dst_difference.setChecked(false);
-                if (sv.ignore_dst_difference) {
-                    performClickNoSound(ctv_ignore_dst_difference);
-                }
-                spinnerSyncDstOffsetValue.setSelection(sv.dst_offset_value);
-                // phase34e: restore the conflict-policy selection (the
-                // rebind re-initialises the spinner from the task item)
-                if (sv.sync_conflict_policy_value >= 0) {
-                    Spinner spConflictPolicyRestore=(Spinner)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
-                    if (spConflictPolicyRestore!=null) spConflictPolicyRestore.setSelection(sv.sync_conflict_policy_value);
-                }
-                ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.setChecked(sv.ignore_unusable_character_used_directory_file_name);
-                ctv_sync_remove_master_if_empty.setChecked(sv.sync_remove_master_if_empty);
-
-                ct_specific_file_type.setChecked(false);
-                ct_specific_file_type_audio.setChecked(sv.specific_file_type_audio);
-                ct_specific_file_type_image.setChecked(sv.specific_file_type_image);
-                ct_specific_file_type_video.setChecked(sv.specific_file_type_video);
-                if (sv.specific_file_type || sv.specific_file_type_audio || sv.specific_file_type_image || sv.specific_file_type_video ||
-                        (!sv.sync_file_filter_info.equals("") && !sv.sync_file_filter_info.equals(mContext.getString(R.string.msgs_profile_sync_task_dlg_file_filter_not_specified)))) {
-                    performClickNoSound(ct_specific_file_type);
-                }
-
-                ct_specific_directory.setChecked(false);
-                if (sv.specific_diretory ||
-                        (!sv.sync_dir_filter_info.equals("") && !sv.sync_dir_filter_info.equals(mContext.getString(R.string.msgs_profile_sync_task_dlg_dir_filter_not_specified)))) {
-                    performClickNoSound(ct_specific_directory);
-                }
-
-                ctvIgnore_0_byte_file.setChecked(sv.ignore_0_byte_file);
-
-                sp_file_size_type.setSelection(sv.file_filter_file_size_type);
-                et_file_size_value.setText(sv.file_filter_file_size_value);
-                sp_file_size_unit.setSelection(sv.file_filter_file_size_unit);
-                sp_file_date_type.setSelection(sv.file_filter_file_date_typ);
-                et_file_date_value.setText(sv.file_filter_file_date_value);
-
-                Handler hndl2 = new Handler();
-                hndl2.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        CommonDialog.setViewEnabled(getActivity(), btn_ok, sv.sync_task_edit_ok_button_enabled);
-                        CommonDialog.setViewEnabled(getActivity(), spinnerSyncOption, true);
-                        CommonDialog.setViewEnabled(getActivity(), spinnerSyncWifiStatus, true);
-                        CommonDialog.setViewEnabled(getActivity(), spinnerSyncDiffTimeValue, true);
-                    }
-                }, 500);
+            public void onFormChanged(SyncTaskEditorFormState form) {
+                handleEditorFormChanged(form);
             }
-        }, 50);
+
+            @Override
+            public void onMasterFolderClick() {
+                openMasterFolderDialog();
+            }
+
+            @Override
+            public void onTargetFolderClick() {
+                openTargetFolderDialog();
+            }
+
+            @Override
+            public void onSwapClick() {
+                openSwapDialog();
+            }
+
+            @Override
+            public void onEditWifiAddressList() {
+                editWifiAddressList();
+            }
+
+            @Override
+            public void onEditFileFilter() {
+                editFileFilter();
+            }
+
+            @Override
+            public void onEditDirFilter() {
+                editDirFilter();
+            }
+
+            @Override
+            public void onConflictPolicyHelpClick() {
+                showFieldHelp(getActivity(), mGp,
+                        mContext.getString(R.string.msgs_help_sync_conflict_policy_title),
+                        mContext.getString(R.string.msgs_help_sync_conflict_policy_file));
+            }
+
+            @Override
+            public void onHelpClick() {
+                showFieldHelp(getActivity(), mGp,
+                        mContext.getString(R.string.msgs_help_sync_task_title),
+                        mContext.getString(R.string.msgs_help_sync_task_file));
+            }
+
+            @Override
+            public void onOkClick() {
+                handleOk();
+            }
+
+            @Override
+            public void onCancelClick() {
+                handleCancel();
+            }
+        };
+    }
+
+    private SyncTaskEditorFolderRoots editorFolderRoots() {
+        return new SyncTaskEditorFolderRoots(
+                mGp.safMgr.getSdcardRootPath(),
+                mGp.safMgr.getUsbRootPath(),
+                mGp.internalRootDirectory);
+    }
+
+    private void publishEditorState() {
+        if (mForm == null || mDraftTask == null || mEditorViewModel == null ||
+                mEditorLabels == null || getActivity() == null) return;
+        mForm = SyncTaskEditorUiStateMapper.normalizeForm(mForm, mDraftTask);
+        SyncTaskEditorUiState state = SyncTaskEditorUiStateMapper.buildUiState(
+                mForm, mDraftTask, mEditorLabels, mOpType,
+                mEditorMessage, mEditorOkEnabled, editorFolderRoots(), mGp.debuggable);
+        mEditorViewModel.publish(state);
+    }
+
+    private void handleEditorFormChanged(final SyncTaskEditorFormState newForm) {
+        if (mForm == null || mDraftTask == null) return;
+        final SyncTaskEditorFormState oldForm = mForm;
+        if (!oldForm.getDoNotResetFileLastMod() && newForm.getDoNotResetFileLastMod()) {
+            NotifyEvent ntfy = new NotifyEvent(mContext);
+            ntfy.setListener(new NotifyEventListener() {
+                @Override
+                public void positiveResponse(Context context, Object[] objects) {
+                    applyEditorForm(newForm);
+                }
+
+                @Override
+                public void negativeResponse(Context context, Object[] objects) {
+                    checkSyncTaskOkButtonEnabled();
+                }
+            });
+            mUtil.showCommonDialog(true, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_not_set_file_last_modified),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_not_set_file_last_modified_warning),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    ntfy);
+            return;
+        }
+        if (oldForm.getUseDirectoryFilterV2() != newForm.getUseDirectoryFilterV2()) {
+            NotifyEvent ntfy = new NotifyEvent(mContext);
+            ntfy.setListener(new NotifyEventListener() {
+                @Override
+                public void positiveResponse(Context context, Object[] objects) {
+                    applyEditorForm(newForm);
+                }
+
+                @Override
+                public void negativeResponse(Context context, Object[] objects) {
+                    checkSyncTaskOkButtonEnabled();
+                }
+            });
+            mUtil.showCommonDialog(true, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_v2_title),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_v2_warning),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    ntfy);
+            return;
+        }
+        if (!oldForm.getEnsureTargetExactMirror() && newForm.getEnsureTargetExactMirror()) {
+            NotifyEvent ntfy = new NotifyEvent(mContext);
+            ntfy.setListener(new NotifyEventListener() {
+                @Override
+                public void positiveResponse(Context context, Object[] objects) {
+                    applyEditorForm(newForm);
+                }
+
+                @Override
+                public void negativeResponse(Context context, Object[] objects) {
+                    checkSyncTaskOkButtonEnabled();
+                }
+            });
+            mUtil.showCommonDialog(true, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_ensure_target_is_exact_mirror_warn_dialog_title),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_ensure_target_is_exact_mirror_warn_dialog),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    ntfy);
+            return;
+        }
+        if (!oldForm.getNeverOverwriteTargetNewer() && newForm.getNeverOverwriteTargetNewer()) {
+            mUtil.showCommonDialog(false, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file_warning),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    null);
+            applyEditorForm(newForm);
+            return;
+        }
+        if (!oldForm.getFileTypeAudio() && newForm.getFileTypeAudio()) {
+            showFileTypeExtensionInfo(SYNC_FILE_TYPE_AUDIO);
+            applyEditorForm(newForm);
+            return;
+        }
+        if (!oldForm.getFileTypeImage() && newForm.getFileTypeImage()) {
+            showFileTypeExtensionInfo(SYNC_FILE_TYPE_IMAGE);
+            applyEditorForm(newForm);
+            return;
+        }
+        if (!oldForm.getFileTypeVideo() && newForm.getFileTypeVideo()) {
+            showFileTypeExtensionInfo(SYNC_FILE_TYPE_VIDEO);
+            applyEditorForm(newForm);
+            return;
+        }
+        if (oldForm.getDiffUseFileSize() && !newForm.getDiffUseFileSize() && !newForm.getDiffUseLastModTime()) {
+            mUtil.showCommonDialog(false, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_title),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_warning),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    null);
+            applyEditorForm(newForm);
+            return;
+        }
+        if (oldForm.getDiffUseLastModTime() && !newForm.getDiffUseLastModTime() && !newForm.getDiffUseFileSize()) {
+            mUtil.showCommonDialog(false, "D",
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_title),
+                    mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_warning),
+                    mContext.getString(R.string.msgs_common_dialog_confirm),
+                    mContext.getString(R.string.msgs_common_dialog_cancel),
+                    null);
+            applyEditorForm(newForm);
+            return;
+        }
+        applyEditorForm(newForm);
+    }
+
+    private void showFileTypeExtensionInfo(String[] extensions) {
+        String ext = "";
+        String sep = "";
+        for (String item : extensions) {
+            ext += sep + item;
+            sep = ", ";
+        }
+        mUtil.showCommonDialog(false, "I",
+                mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title), ext, null);
+    }
+
+    private void applyEditorForm(final SyncTaskEditorFormState newForm) {
+        if (mForm == null || mDraftTask == null) return;
+        boolean typeChanged = newForm.getSyncTypeIndex() != mForm.getSyncTypeIndex();
+        mForm = newForm;
+        mDraftTask.setSyncTaskName(newForm.getTaskName());
+        String newType = SyncTaskEditorUiStateMapper.syncTaskTypeForIndex(newForm.getSyncTypeIndex());
+        mDraftTask.setSyncTaskType(newType);
+        if (typeChanged && SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE.equals(newType) &&
+                SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(mDraftTask.getTargetFolderType())) {
+            mDraftTask.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
+            mUtil.showCommonDialog(false, "W",
+                    mContext.getString(R.string.msgs_sync_folder_archive_zip_folder_not_supported), "", null);
+        }
+        checkSyncTaskOkButtonEnabled();
+    }
+
+    private void editWifiAddressList() {
+        if (mDraftTask == null) return;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                checkSyncTaskOkButtonEnabled();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+                checkSyncTaskOkButtonEnabled();
+            }
+        });
+        mTaskUtil.editWifiIPAddressListDlg(mDraftTask.getSyncOptionWifiConnectedAddressWhiteList(), ntfy);
+    }
+
+    private void editFileFilter() {
+        if (mDraftTask == null || mForm == null) return;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                checkSyncTaskOkButtonEnabled();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        mTaskUtil.editFileFilterDlg(mDraftTask, ntfy,
+                mForm.getUseDirectoryFilterV2(), mForm.getEnsureTargetExactMirror());
+    }
+
+    private void editDirFilter() {
+        if (mDraftTask == null || mForm == null) return;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                checkSyncTaskOkButtonEnabled();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        mTaskUtil.editDirFilterDlg(mDraftTask, ntfy,
+                mForm.getUseDirectoryFilterV2(), mForm.getEnsureTargetExactMirror());
+    }
+
+    private void handleFolderWifiAfterChange(final SyncTaskItem n_sti, boolean folderTypeChanged, final String dir) {
+        if (folderTypeChanged) {
+            boolean masterSmb = n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB);
+            boolean targetSmb = n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB);
+            if ((masterSmb || targetSmb) &&
+                    n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF)) {
+                final String option = SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
+                String msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
+                NotifyEvent ntfy = new NotifyEvent(mContext);
+                ntfy.setListener(new NotifyEventListener() {
+                    @Override
+                    public void positiveResponse(Context context, Object[] objects) {
+                        n_sti.setSyncOptionWifiStatusOption(option);
+                        mForm = SyncTaskEditorUiStateMapper.withWifiOptionIndex(mForm, 1);
+                        checkSyncTaskOkButtonEnabled();
+                        confirmUseAppSpecificDir(n_sti, dir, null);
+                    }
+
+                    @Override
+                    public void negativeResponse(Context context, Object[] objects) {
+                        confirmUseAppSpecificDir(n_sti, dir, null);
+                    }
+                });
+                mUtil.showCommonDialog(true, "W", msg, "", ntfy);
+            }
+        } else {
+            confirmUseAppSpecificDir(n_sti, dir, null);
+        }
+    }
+
+    private void openMasterFolderDialog() {
+        final SyncTaskItem n_sti = mDraftTask;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                SyncFolderEditValue nsfev = (SyncFolderEditValue) o[0];
+                nsfev.folder_master = true;
+                String prev_master_folder_type = n_sti.getMasterFolderType();
+                n_sti.setMasterDirectoryName(nsfev.folder_directory);
+                n_sti.setMasterLocalMountPoint(nsfev.folder_mountpoint);
+                n_sti.setMasterSmbAddr(nsfev.folder_remote_addr);
+                n_sti.setMasterSmbDomain(nsfev.folder_remote_domain);
+                n_sti.setMasterSmbHostName(nsfev.folder_remote_host);
+                n_sti.setMasterSmbPort(nsfev.folder_remote_port);
+                n_sti.setMasterSmbPassword(nsfev.folder_remote_pswd);
+                n_sti.setMasterSmbShareName(nsfev.folder_remote_share);
+                n_sti.setMasterSmbUserName(nsfev.folder_remote_user);
+                n_sti.setMasterFolderType(nsfev.folder_type);
+                n_sti.setMasterSmbProtocol(nsfev.folder_smb_protocol);
+                n_sti.setMasterSmbIpcSigningEnforced(nsfev.folder_smb_ipc_enforced);
+                n_sti.setMasterSmbUseSmb2Negotiation(nsfev.folder_smb_use_smb2_negotiation);
+                n_sti.setMasterRemovableStorageID(nsfev.folder_removable_uuid);
+                n_sti.setMasterFolderError(nsfev.folder_error_code);
+                checkSyncTaskOkButtonEnabled();
+                handleFolderWifiAfterChange(n_sti,
+                        !prev_master_folder_type.equals(n_sti.getMasterFolderType()),
+                        n_sti.getMasterDirectoryName());
+            }
+
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+                mGp.safMgr.loadSafFile();
+                publishEditorState();
+            }
+        });
+        SyncFolderEditValue sfev = new SyncFolderEditValue();
+        sfev.folder_master = true;
+        sfev.folder_title = mContext.getString(R.string.msgs_main_sync_profile_dlg_title_master);
+        sfev.folder_directory = n_sti.getMasterDirectoryName();
+        sfev.folder_mountpoint = n_sti.getMasterLocalMountPoint();
+        sfev.folder_remote_addr = n_sti.getMasterSmbAddr();
+        sfev.folder_remote_domain = n_sti.getMasterSmbDomain();
+        sfev.folder_remote_host = n_sti.getMasterSmbHostName();
+        sfev.folder_remote_port = n_sti.getMasterSmbPort();
+        sfev.folder_remote_pswd = n_sti.getMasterSmbPassword();
+        sfev.folder_remote_share = n_sti.getMasterSmbShareName();
+        sfev.folder_remote_user = n_sti.getMasterSmbUserName();
+        sfev.folder_smb_protocol = n_sti.getMasterSmbProtocol();
+        sfev.folder_smb_ipc_enforced = n_sti.isMasterSmbIpcSigningEnforced();
+        sfev.folder_smb_use_smb2_negotiation = n_sti.isMasterSmbUseSmb2Negotiation();
+        sfev.folder_removable_uuid = n_sti.getMasterRemovableStorageID();
+        sfev.folder_type = n_sti.getMasterFolderType();
+        if (!sfev.folder_remote_user.equals("") || !sfev.folder_remote_pswd.equals("")) {
+            sfev.folder_remote_use_pswd = true;
+        } else {
+            sfev.folder_remote_use_pswd = false;
+        }
+        sfev.folder_error_code = n_sti.getMasterFolderError();
+        editSyncFolder(false, n_sti, sfev, ntfy);
+    }
+
+    private void openTargetFolderDialog() {
+        final SyncTaskItem n_sti = mDraftTask;
+        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ntfy.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                String prev_target_folder_type = n_sti.getTargetFolderType();
+                SyncFolderEditValue nsfev = (SyncFolderEditValue) o[0];
+                nsfev.folder_master = false;
+                n_sti.setTargetUseTakenDateTimeToDirectoryNameKeyword(nsfev.folder_use_taken_date_time_for_directory_keyword);
+                n_sti.setTargetDirectoryName(nsfev.folder_directory);
+                n_sti.setTargetLocalMountPoint(nsfev.folder_mountpoint);
+                n_sti.setTargetSmbAddr(nsfev.folder_remote_addr);
+                n_sti.setTargetSmbDomain(nsfev.folder_remote_domain);
+                n_sti.setTargetSmbHostname(nsfev.folder_remote_host);
+                n_sti.setTargetSmbPort(nsfev.folder_remote_port);
+                n_sti.setTargetSmbPassword(nsfev.folder_remote_pswd);
+                n_sti.setTargetSmbShareName(nsfev.folder_remote_share);
+                n_sti.setTargetSmbUserName(nsfev.folder_remote_user);
+                n_sti.setTargetFolderType(nsfev.folder_type);
+                n_sti.setTargetSmbProtocol(nsfev.folder_smb_protocol);
+                n_sti.setTargetSmbIpcSigningEnforced(nsfev.folder_smb_ipc_enforced);
+                n_sti.setTargetSmbUseSmb2Negotiation(nsfev.folder_smb_use_smb2_negotiation);
+                n_sti.setTargetRemovableStorageID(nsfev.folder_removable_uuid);
+                n_sti.setArchiveCreateDirectory(nsfev.archive_create_directory);
+                n_sti.setArchiveUseRename(nsfev.archive_rename_when_archive);
+                n_sti.setSyncOptionConfirmNotExistsExifDate(nsfev.archive_confirm_exif_date);
+                n_sti.setArchiveCreateDirectoryTemplate(nsfev.archive_directory_name_template);
+                n_sti.setArchiveSuffixOption(nsfev.archive_append_seq_number);
+                n_sti.setArchiveRenameFileTemplate(nsfev.archive_file_name_template);
+                n_sti.setArchiveRetentionPeriod(nsfev.archive_retention_period);
+                n_sti.setTargetZipUseExternalSdcard(nsfev.zip_file_use_sdcard);
+                n_sti.setTargetZipCompressionLevel(nsfev.zip_comp_level);
+                n_sti.setTargetZipEncryptMethod(nsfev.zip_enc_method);
+                n_sti.setTargetZipOutputFileName(nsfev.zip_file_name);
+                n_sti.setTargetZipPassword(nsfev.zip_file_password);
+                n_sti.setTargetFolderError(nsfev.folder_error_code);
+                checkSyncTaskOkButtonEnabled();
+                handleFolderWifiAfterChange(n_sti,
+                        !prev_target_folder_type.equals(n_sti.getTargetFolderType()),
+                        n_sti.getTargetDirectoryName());
+            }
+
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+                mGp.safMgr.loadSafFile();
+                publishEditorState();
+                confirmUseAppSpecificDir(n_sti, n_sti.getTargetDirectoryName(), null);
+            }
+        });
+        SyncFolderEditValue sfev = new SyncFolderEditValue();
+        sfev.folder_master = false;
+        sfev.folder_title = mContext.getString(R.string.msgs_main_sync_profile_dlg_title_target);
+        sfev.folder_use_taken_date_time_for_directory_keyword = n_sti.isTargetUseTakenDateTimeToDirectoryNameKeyword();
+        sfev.folder_directory = n_sti.getTargetDirectoryName();
+        sfev.folder_mountpoint = n_sti.getTargetLocalMountPoint();
+        sfev.folder_remote_addr = n_sti.getTargetSmbAddr();
+        sfev.folder_remote_domain = n_sti.getTargetSmbDomain();
+        sfev.folder_remote_host = n_sti.getTargetSmbHostName();
+        sfev.folder_remote_port = n_sti.getTargetSmbPort();
+        sfev.folder_remote_pswd = n_sti.getTargetSmbPassword();
+        sfev.folder_remote_share = n_sti.getTargetSmbShareName();
+        sfev.folder_remote_user = n_sti.getTargetSmbUserName();
+        sfev.folder_type = n_sti.getTargetFolderType();
+        sfev.folder_smb_protocol = n_sti.getTargetSmbProtocol();
+        sfev.folder_smb_ipc_enforced = n_sti.isTargetSmbIpcSigningEnforced();
+        sfev.folder_smb_use_smb2_negotiation = n_sti.isTargetSmbUseSmb2Negotiation();
+        sfev.folder_removable_uuid = n_sti.getTargetRemovableStorageID();
+        if (!sfev.folder_remote_user.equals("") || !sfev.folder_remote_pswd.equals("")) {
+            sfev.folder_remote_use_pswd = true;
+        } else {
+            sfev.folder_remote_use_pswd = false;
+        }
+        sfev.zip_file_use_sdcard = n_sti.isTargetZipUseExternalSdcard();
+        sfev.zip_comp_level = n_sti.getTargetZipCompressionLevel();
+        sfev.zip_enc_method = n_sti.getTargetZipEncryptMethod();
+        sfev.zip_file_name = n_sti.getTargetZipOutputFileName();
+        sfev.zip_file_password = n_sti.getTargetZipPassword();
+        sfev.zip_file_confirm_password = n_sti.getTargetZipPassword();
+        sfev.archive_create_directory = n_sti.isArchiveCreateDirectory();
+        sfev.archive_rename_when_archive = n_sti.isArchiveUseRename();
+        sfev.archive_confirm_exif_date = n_sti.isSyncOptionConfirmNotExistsExifDate();
+        sfev.archive_directory_name_template = n_sti.getArchiveCreateDirectoryTemplate();
+        sfev.archive_append_seq_number = n_sti.getArchiveSuffixOption();
+        sfev.archive_file_name_template = n_sti.getArchiveRenameFileTemplate();
+        sfev.archive_retention_period = n_sti.getArchiveRetentionPeriod();
+        sfev.folder_error_code = n_sti.getTargetFolderError();
+        editSyncFolder(false, n_sti, sfev, ntfy);
+    }
+
+    private void openSwapDialog() {
+        final SyncTaskItem n_sti = mDraftTask;
+        NotifyEvent ntfy_swap = new NotifyEvent(mContext);
+        ntfy_swap.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context context, Object[] objects) {
+                SyncTaskItem t_sti = n_sti.clone();
+                n_sti.setTargetUseTakenDateTimeToDirectoryNameKeyword(t_sti.isTargetUseTakenDateTimeToDirectoryNameKeyword());
+                n_sti.setMasterDirectoryName(t_sti.getTargetDirectoryName());
+                n_sti.setMasterLocalMountPoint(t_sti.getTargetLocalMountPoint());
+                n_sti.setMasterFolderType(t_sti.getTargetFolderType());
+                n_sti.setMasterSmbAddr(t_sti.getTargetSmbAddr());
+                n_sti.setMasterSmbDomain(t_sti.getTargetSmbDomain());
+                n_sti.setMasterSmbHostName(t_sti.getTargetSmbHostName());
+                n_sti.setMasterSmbPassword(t_sti.getTargetSmbPassword());
+                n_sti.setMasterSmbPort(t_sti.getTargetSmbPort());
+                n_sti.setMasterSmbShareName(t_sti.getTargetSmbShareName());
+                n_sti.setMasterSmbUserName(t_sti.getTargetSmbUserName());
+                n_sti.setMasterSmbProtocol(t_sti.getTargetSmbProtocol());
+                n_sti.setMasterSmbIpcSigningEnforced(t_sti.isTargetSmbIpcSigningEnforced());
+                n_sti.setMasterRemovableStorageID(t_sti.getTargetRemovableStorageID());
+                n_sti.setMasterFolderError(t_sti.getTargetFolderError());
+                n_sti.setTargetDirectoryName(t_sti.getMasterDirectoryName());
+                n_sti.setTargetLocalMountPoint(t_sti.getMasterLocalMountPoint());
+                n_sti.setTargetFolderType(t_sti.getMasterFolderType());
+                n_sti.setTargetSmbAddr(t_sti.getMasterSmbAddr());
+                n_sti.setTargetSmbDomain(t_sti.getMasterSmbDomain());
+                n_sti.setTargetSmbHostname(t_sti.getMasterSmbHostName());
+                n_sti.setTargetSmbPassword(t_sti.getMasterSmbPassword());
+                n_sti.setTargetSmbPort(t_sti.getMasterSmbPort());
+                n_sti.setTargetSmbShareName(t_sti.getMasterSmbShareName());
+                n_sti.setTargetSmbUserName(t_sti.getMasterSmbUserName());
+                n_sti.setTargetSmbProtocol(t_sti.getMasterSmbProtocol());
+                n_sti.setTargetSmbIpcSigningEnforced(t_sti.isMasterSmbIpcSigningEnforced());
+                n_sti.setTargetSmbUseSmb2Negotiation(t_sti.isMasterSmbUseSmb2Negotiation());
+                n_sti.setTargetRemovableStorageID(t_sti.getMasterRemovableStorageID());
+                n_sti.setTargetFolderError(t_sti.getMasterFolderError());
+                checkSyncTaskOkButtonEnabled();
+            }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+            }
+        });
+        mUtil.showCommonDialog(true, "D",
+                mContext.getString(R.string.msgs_profile_sync_task_dlg_swap_warning_title),
+                mContext.getString(R.string.msgs_profile_sync_task_dlg_swap_warning_message),
+                mContext.getString(R.string.msgs_common_dialog_confirm),
+                mContext.getString(R.string.msgs_common_dialog_cancel),
+                ntfy_swap);
+    }
+
+    private void handleCancel() {
+        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        if (mEditorOkEnabled) {
+            NotifyEvent ntfy = new NotifyEvent(mContext);
+            ntfy.setListener(new NotifyEventListener() {
+                @Override
+                public void positiveResponse(Context context, Object[] objects) {
+                    mUtil.addDebugMsg(1, "I", "editSyncTask edit cancelled, type=" + mOpType + ", task=" + mCurrentSyncTaskItem.getSyncTaskName());
+                    closeEditorScreen();
+                    if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
+                }
+
+                @Override
+                public void negativeResponse(Context context, Object[] objects) {
+                }
+            });
+            mUtil.showCommonDialog(true, "W",
+                    mContext.getString(R.string.msgs_schedule_confirm_title_nosave),
+                    mContext.getString(R.string.msgs_profile_sync_folder_dlg_confirm_msg_nosave), ntfy);
+        } else {
+            mUtil.addDebugMsg(1, "I", "editSyncTask edit cancelled");
+            closeEditorScreen();
+            if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
+        }
+    }
+
+    private void handleOk() {
+        final SyncTaskItem new_stli = SyncTaskEditorUiStateMapper.buildTaskItem(mDraftTask, mForm);
+        if (new_stli.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR)) {
+            new_stli.setTargetUseTakenDateTimeToDirectoryNameKeyword(false);
+        }
+        NotifyEvent ntfy_target_dir_not_specified = new NotifyEvent(mContext);
+        ntfy_target_dir_not_specified.setListener(new NotifyEventListener() {
+            @Override
+            public void positiveResponse(Context c, Object[] o) {
+                if (mOpType.equals("EDIT")) {
+                    mGp.ui.syncTaskAdapter.remove(mCurrentSyncTaskItem);
+                    mGp.ui.syncTaskAdapter.add(new_stli);
+                    mGp.ui.syncTaskAdapter.sort();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                } else if (mOpType.equals("COPY")) {
+                    mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+                    new_stli.setChecked(true);
+                    new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
+                    mGp.ui.syncTaskAdapter.add(new_stli);
+                    mGp.ui.syncTaskAdapter.sort();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
+                } else if (mOpType.equals("ADD")) {
+                    new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
+                    mGp.ui.syncTaskAdapter.add(new_stli);
+                    mGp.ui.syncTaskAdapter.sort();
+                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                    mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
+                }
+                if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
+                SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
+                SyncTaskUtil.autosaveSyncTaskList(mGp, getActivity(), mUtil, mCommonDlg, mGp.syncTaskList);
+                closeEditorScreen();
+                mUtil.addDebugMsg(1, "I", "editSyncTask edit saved, type=" + mOpType + ", task=" + new_stli.getSyncTaskName());
+                ((ActivityMain) getActivity()).refreshOptionMenu();
+            }
+
+            @Override
+            public void negativeResponse(Context c, Object[] o) {
+            }
+        });
+        if (!new_stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP) &&
+                new_stli.getTargetDirectoryName().equals("")) {
+            mUtil.showCommonDialog(true, "W",
+                    mContext.getString(R.string.msgs_main_sync_profile_dlg_target_directory_not_specified), "",
+                    ntfy_target_dir_not_specified);
+        } else {
+            ntfy_target_dir_not_specified.notifyToListener(true, null);
+        }
+    }
+
+    public void editSyncTask(final String type, final SyncTaskItem pfli) {
+        mUtil.addDebugMsg(1, "I", "editSyncTask entered");
+        mGp.safMgr.loadSafFile();
+        SyncTaskItem n_sti = pfli.clone();
+        mDraftTask = n_sti;
+        mEditorMessage = "";
+        mEditorOkEnabled = false;
+        if (type.equals("COPY")) {
+            n_sti.setSyncTaskNameError(false);
+        } else if (type.equals("ADD")) {
+            n_sti.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);
+        }
+        mForm = SyncTaskEditorUiStateMapper.formFromTaskItem(n_sti, mGp.debuggable);
+        mEditSessionActive = true;
+        if ((n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) ||
+                n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) &&
+                n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_SPECIFIC_AP)) {
+            mUtil.showCommonDialog(false, "W",
+                    mContext.getString(R.string.msgs_main_permission_ap_list_no_longer_available_dialog_title),
+                    mContext.getString(R.string.msgs_main_permission_ap_list_no_longer_available_dialog_msg), null);
+        }
+        checkSyncTaskOkButtonEnabled();
+    }
+
+    private void checkSyncTaskOkButtonEnabled() {
+        if (mForm == null || mDraftTask == null) return;
+        mForm = SyncTaskEditorUiStateMapper.normalizeForm(mForm, mDraftTask);
+        SyncTaskItem n_sti = SyncTaskEditorUiStateMapper.buildTaskItem(mDraftTask, mForm);
+        boolean error_detected = false;
+        String dlg_msg = "";
+        boolean ok = false;
+        String type = mOpType;
+        String t_name_msg;
+        if (type.equals("EDIT")) {
+            t_name_msg = mTaskUtil.isValidSyncTaskName(mContext, mGp.syncTaskList, n_sti.getSyncTaskName(), true, false);
+        } else {
+            t_name_msg = mTaskUtil.isValidSyncTaskName(mContext, mGp.syncTaskList, n_sti.getSyncTaskName(), false, false);
+        }
+        if (!t_name_msg.equals("")) {
+            dlg_msg = t_name_msg;
+            ok = false;
+        } else {
+            String e_msg = checkMasterTargetCombination(n_sti);
+            if (!e_msg.equals("")) {
+                dlg_msg = e_msg;
+                ok = false;
+            } else {
+                if (mForm.getWifiOptionIndex() == 3) {
+                    if (n_sti.getSyncOptionWifiConnectedAddressWhiteList().size() == 0) {
+                        dlg_msg = mContext.getString(R.string.msgs_profile_sync_task_dlg_wifi_address_not_specified);
+                        ok = false;
+                        error_detected = true;
+                    }
+                } else {
+                    n_sti.setSyncTaskWifiOptionError(false);
+                }
+                if (!error_detected) {
+                    String filter_msg = checkFilter(type, n_sti);
+                    if (filter_msg.equals("")) {
+                        String s_msg = checkStorageStatus(type, n_sti);
+                        if (s_msg.equals("")) {
+                            if (n_sti.isSyncTaskError()) {
+                                if (n_sti.getMasterFolderError() != SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
+                                    dlg_msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_master_folder);
+                                } else if (n_sti.getTargetFolderError() != SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
+                                    dlg_msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_target_folder);
+                                }
+                                ok = mEditorOkEnabled;
+                            } else {
+                                String ev = mForm.getMaxFileNameLengthText();
+                                String len_msg = "";
+                                if (ev.length() > 0) {
+                                    try {
+                                        int val = Integer.parseInt(ev);
+                                        if (val == 0) {
+                                            len_msg = mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0);
+                                        } else if (val > 255) {
+                                            len_msg = mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255);
+                                        }
+                                    } catch (NumberFormatException e) {
+                                        len_msg = mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified);
+                                    }
+                                } else {
+                                    len_msg = mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified);
+                                }
+                                if (len_msg.equals("")) {
+                                    dlg_msg = "";
+                                    ok = isSyncTaskChanged(n_sti, mCurrentSyncTaskItem);
+                                } else {
+                                    dlg_msg = len_msg;
+                                    ok = false;
+                                }
+                            }
+                        } else {
+                            dlg_msg = s_msg;
+                            ok = isSyncTaskChanged(n_sti, mCurrentSyncTaskItem);
+                        }
+                    } else {
+                        dlg_msg = filter_msg;
+                        ok = false;
+                    }
+                }
+            }
+        }
+        mEditorMessage = dlg_msg;
+        mEditorOkEnabled = ok;
+        publishEditorState();
+    }
+
+    private boolean isSyncTaskChanged(SyncTaskItem curr_stli, SyncTaskItem org_stli) {
+        return !curr_stli.isSame(org_stli);
+    }
+
+    private String checkFilter(String type, SyncTaskItem n_sti) {
+        String result = "";
+        boolean error_detected = false;
+
+        if (mForm.getFileTypeSpecific()) {
+            String sel_size_type = SyncTaskItem.getSyncFilterFileSizeTypeByIndex(mForm.getFileSizeTypeIndex());
+            String sel_date_type = SyncTaskItem.getSyncFilterFileDateTypeByIndex(mForm.getFileDateTypeIndex());
+            if (mForm.getFileTypeAudio() || mForm.getFileTypeImage() || mForm.getFileTypeVideo() ||
+                    !sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_NONE) ||
+                    !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE)) {
+                if (!sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_NONE)) {
+                    String size_value = mForm.getFileSizeValue();
+                    if (size_value.length() == 0) {
+                        result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_not_specified);
+                        error_detected = true;
+                    } else if (size_value.length() > 5) {
+                        result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_can_not_be_more_than_5_digits);
+                        error_detected = true;
+                    } else if (sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_LESS_THAN) ||
+                            sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_GREATER_THAN)) {
+                        if (Integer.parseInt(size_value) == 0) {
+                            result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_must_be_greater_than_0);
+                            error_detected = true;
+                        }
+                    }
+                }
+                if (!error_detected && !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE) &&
+                        !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_AFTER_SYNC_BEGIN_DAY)) {
+                    String date_value = mForm.getFileDateValue();
+                    if (date_value.length() == 0) {
+                        result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified);
+                        error_detected = true;
+                    } else if (date_value.length() > 3) {
+                        result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit);
+                        error_detected = true;
+                    } else if ((sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_OLDER_THAN) ||
+                            sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NEWER_THAN)) &&
+                            Integer.parseInt(date_value) == 0) {
+                        result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0);
+                        error_detected = true;
+                    }
+                }
+            } else {
+                if (n_sti.getFileFilter().size() == 0) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_detail_not_specified);
+                    error_detected = true;
+                }
+            }
+        }
+
+        if (!error_detected) {
+            if (mForm.getDirFilterSpecific()) {
+                if (n_sti.getDirFilter().size() == 0) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_sub_directory_dir_filter_not_specified);
+                    error_detected = true;
+                }
+            }
+        }
+
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getDirFilter().size() > 0) {
+                String error_filter = "";
+                String invalid_chars = "";
+                String sep = "";
+                for (String item : n_sti.getDirFilter()) {
+                    String filter_entry = item.substring(1);
+                    String is_invalid_char = mTaskUtil.checkFilterInvalidCharacter(filter_entry, SMBSYNC2_PROF_FILTER_DIR);
+                    if (!is_invalid_char.equals("")) {
+                        error_filter += sep + "[" + filter_entry + "]";
+                        invalid_chars += is_invalid_char + ", ";
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getFileFilter().size() > 0) {
+                String error_filter = "";
+                String invalid_chars = "";
+                String sep = "";
+                for (String item : n_sti.getFileFilter()) {
+                    String filter_entry = item.substring(1);
+                    String is_invalid_char = mTaskUtil.checkFilterInvalidCharacter(filter_entry, SMBSYNC2_PROF_FILTER_FILE);
+                    if (!is_invalid_char.equals("")) {
+                        error_filter += sep + "[" + filter_entry + "]";
+                        invalid_chars += is_invalid_char + ", ";
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getDirFilter().size() > 0) {
+                String error_filter = "";
+                String invalid_chars = "";
+                String sep = "";
+                for (String item : n_sti.getDirFilter()) {
+                    String filter_entry = item.substring(1);
+                    String is_invalid_char = mTaskUtil.checkFilterInvalidAsteriskOnlyPath(filter_entry);
+                    if (!is_invalid_char.equals("")) {
+                        error_filter += sep + "[" + filter_entry + "]";
+                        invalid_chars += is_invalid_char + ", ";
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getFileFilter().size() > 0) {
+                String error_filter = "";
+                String invalid_chars = "";
+                String sep = "";
+                for (String item : n_sti.getFileFilter()) {
+                    String filter_entry = item.substring(1);
+                    String is_invalid_char = mTaskUtil.checkFilterInvalidAsteriskOnlyPath(filter_entry);
+                    if (!is_invalid_char.equals("")) {
+                        error_filter += sep + "[" + filter_entry + "]";
+                        invalid_chars += is_invalid_char + ", ";
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getFileFilter().size() > 0) {
+                String error_filter = "";
+                String sep = "";
+                for (String item : n_sti.getFileFilter()) {
+                    String filter_entry = item.substring(1);
+                    String error_filter_item = mTaskUtil.checkFileFilterHasAsteriskInPathToFile(filter_entry);
+                    if (!error_filter_item.equals("")) {
+                        error_filter += sep + error_filter_item;
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_file_filter_path_has_invalid_asterisk_error, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getDirFilter().size() > 0) {
+                String error_filter = "";
+                String sep = "";
+                String[] dup_filters = mTaskUtil.getDuplicateFilterList(n_sti.getDirFilter());
+                for (String filter : dup_filters) {
+                    if (!filter.equals("")) {
+                        error_filter += sep + filter;
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getFileFilter().size() > 0) {
+                String error_filter = "";
+                String sep = "";
+                String[] dup_filters = mTaskUtil.getDuplicateFilterList(n_sti.getFileFilter());
+                for (String filter : dup_filters) {
+                    if (!filter.equals("")) {
+                        error_filter += sep + filter;
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getDirFilter().size() > 0) {
+                String error_filter = "";
+                String error_filter_item = "";
+                String sep = "";
+                for (String item : n_sti.getDirFilter()) {
+                    String filter_entry = item.substring(1);
+                    error_filter_item = mTaskUtil.hasWholeDirectoryFilterItemV1(filter_entry);
+                    if (!error_filter_item.equals("")) {
+                        error_filter += sep + error_filter_item;
+                        sep = "; ";
+                        error_detected = true;
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_old_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V1, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+            }
+        }
+        if (!error_detected) {
+            if (mForm.getUseDirectoryFilterV2() && n_sti.getDirFilter().size() > 0) {
+                String error_filter = "";
+                String error_filter_item = "";
+                String sep = "";
+                for (String item : n_sti.getDirFilter()) {
+                    String filter_inc_exc = item.substring(0, 1);
+                    String filter_entry = item.substring(1);
+                    if (filter_inc_exc.equals("I")) {
+                        error_filter_item = mTaskUtil.hasWholeDirectoryFilterItemV2(filter_entry);
+                        if (!error_filter_item.equals("")) {
+                            error_filter += sep + error_filter_item;
+                            sep = "; ";
+                            error_detected = true;
+                        }
+                    }
+                }
+                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+            }
+        }
+        return result;
+    }
+
+    private String checkStorageStatus(String type, SyncTaskItem n_sti) {
+        String emsg = "";
+        if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
+            if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted);
+                } else {
+                    emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_please_edit_master);
+                }
+            }
+        }
+        if (emsg.equals("")) {
+            if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
+                if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted);
+                    } else {
+                        emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_please_edit_target);
+                    }
+                }
+            }
+        }
+        return emsg;
+    }
+
+    private String checkMasterTargetCombination(SyncTaskItem sti) {
+        String result = "";
+        boolean specificDir = mForm.getDirFilterSpecific();
+        if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
+            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
+                result = isSameDirectoryAccess(mContext, sti, specificDir);
+            }
+            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
+                if (!sti.isTargetZipUseExternalSdcard()) result = isSameDirectoryAccess(mContext, sti, specificDir);
+            }
+        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
+            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
+                result = isSameDirectoryAccess(mContext, sti, specificDir);
+            }
+        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
+            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
+                result = isSameDirectoryAccess(mContext, sti, specificDir);
+            }
+        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
+            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
+                if (sti.getMasterSmbAddr().equalsIgnoreCase(sti.getTargetSmbAddr()) &&
+                        sti.getMasterSmbDomain().equalsIgnoreCase(sti.getTargetSmbDomain()) &&
+                        sti.getMasterSmbHostName().equalsIgnoreCase(sti.getTargetSmbHostName()) &&
+                        sti.getMasterSmbShareName().equalsIgnoreCase(sti.getTargetSmbShareName())) {
+                    result = isSameDirectoryAccess(mContext, sti, specificDir);
+                }
+            }
+        }
+        return result;
     }
 
     public void reInitViewWidget() {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        if (!mTerminateRequired) {
-            SavedViewContents sv = null;
-            sv = saveViewContents();
-            initViewWidget();
-            restoreViewContents(sv);
-            restoreEditSyncFolderContents();
+        if (!mTerminateRequired && mEditSessionActive) {
+            publishEditorState();
         }
     }
 
@@ -774,8 +1350,7 @@ public class SyncTaskEditor extends Fragment {
     // the same Cancel-button logic (nosave-confirm when edits exist).
     public void onBackPressedByHost() {
         if (mEditorView == null || mTerminateRequired) return;
-        final Button btnCancel = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
-        btnCancel.performClick();
+        handleCancel();
     }
 
     private void setDialogMsg(final TextView tv, final String msg) {
@@ -2142,7 +2717,6 @@ public class SyncTaskEditor extends Fragment {
 
         final TextView dlg_msg = (TextView) dialog.findViewById(R.id.edit_sync_folder_dlg_msg);
 
-        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
 
         final Spinner sp_sync_folder_type = (Spinner) dialog.findViewById(R.id.edit_sync_folder_dlg_folder_type);
  //       setSpinnerSyncFolderType(sti, sp_sync_folder_type, sfev.folder_type, sfev.folder_master);
@@ -3091,51 +3665,6 @@ public class SyncTaskEditor extends Fragment {
 //        dialog.show();
 //    }
 
-    private void invokeEditDirFilterDlg(final View dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final TextView dlg_dir_filter = (TextView) dialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        //Listen setRemoteShare response
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
-                dlg_dir_filter.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void negativeResponse(Context arg0, Object[] arg1) {
-            }
-
-        });
-        mTaskUtil.editDirFilterDlg(n_sti, ntfy, ctUseDirectoryFilterV2.isChecked(), ctvEnsureTargetExactMirror.isChecked());
-
-    }
-
-    private void invokeEditFileFilterDlg(View dialog, final SyncTaskItem n_sti, final String type, final TextView dlg_msg) {
-        final TextView dlg_file_filter = (TextView) dialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        //Listen setRemoteShare response
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context arg0, Object[] arg1) {
-                dlg_file_filter.setText(buildFileFilterInfo(n_sti.getFileFilter()));
-//				Log.v("","siz="+n_sti.getFileFilter().size());
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void negativeResponse(Context arg0, Object[] arg1) {
-            }
-
-        });
-        mTaskUtil.editFileFilterDlg(n_sti, ntfy, ctUseDirectoryFilterV2.isChecked(), ctvEnsureTargetExactMirror.isChecked());
-
-    }
-
     private String buildMasterSyncFolderInfo(SyncTaskItem sti, Button info_btn, ImageView info_icon) {
         String info = "";
         if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
@@ -3390,7 +3919,6 @@ public class SyncTaskEditor extends Fragment {
     }
 
     private void setSpinnerSyncFolderType(SyncTaskItem sti, Spinner spinner, String cv, boolean master) {
-        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
         CommonUtilities.setSpinnerBackground(mContext, spinner, mGp.isScreenThemeIsLight());
         final CustomSpinnerAdapter adapter =
                 new CustomSpinnerAdapter(mContext, android.R.layout.simple_spinner_item);
@@ -3454,7 +3982,6 @@ public class SyncTaskEditor extends Fragment {
     }
 
     private void setSpinnerSyncFolderTypeWithUsb(SyncTaskItem sti, Spinner spinner, String cv, boolean master) {
-        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
         CommonUtilities.setSpinnerBackground(mContext, spinner, mGp.isScreenThemeIsLight());
         final CustomSpinnerAdapter adapter =
                 new CustomSpinnerAdapter(mContext, android.R.layout.simple_spinner_item);
@@ -3543,7 +4070,6 @@ public class SyncTaskEditor extends Fragment {
         spinnerSyncOption.setPrompt(mContext.getString(R.string.msgs_main_sync_profile_dlg_syncopt_prompt));
         spinnerSyncOption.setAdapter(adapterSyncOption);
 
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
 //        if (ctvEnsureTargetExactMirror.isChecked()) adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror_image));
 //        else adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror));
         adapterSyncOption.add(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror));
@@ -3748,1314 +4274,6 @@ public class SyncTaskEditor extends Fragment {
         return info;
     }
 
-    public void editSyncTask(final String type, final SyncTaskItem pfli) {
-        final SyncTaskItem n_sti = pfli.clone();
-        mUtil.addDebugMsg(1,"I","editSyncTask entered, type="+type+", task="+pfli.getSyncTaskName());
-
-        mGp.safMgr.loadSafFile();
-
-        // カスタムダイアログの生成
-        // phase31: the screen layout was already inflated in
-        // onCreateView; editSyncTask only binds values/listeners to it.
-
-        LinearLayout ll_dlg_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_dlg_view);
-//        ll_dlg_view.setBackgroundColor(mGp.themeColorList.title_background_color);
-
-        final LinearLayout title_view = (LinearLayout) mEditorView.findViewById(R.id.edit_profile_sync_title_view);
-        title_view.setBackgroundColor(mGp.themeColorList.title_background_color);
-        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
-        dlg_title.setTextColor(mGp.themeColorList.title_text_color);
-//        dlg_title.setBackgroundColor(mGp.themeColorList.title_background_color);
-
-        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
-        dlg_title_sub.setTextColor(mGp.themeColorList.title_text_color);
-//        dlg_title_sub.setBackgroundColor(mGp.themeColorList.title_background_color);
-
-        final TextView dlg_msg = (TextView) mEditorView.findViewById(R.id.edit_sync_task_msg);
-        dlg_msg.setTextColor(mGp.themeColorList.text_color_error);
-        dlg_msg.setVisibility(TextView.GONE);
-
-        final Button btn_ok = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
-        CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-
-        final Button swap_master_target = (Button) mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-        final Button master_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-        final ImageView master_folder_icon = (ImageView) mEditorView.findViewById(R.id.edit_sync_task_master_folder_info_icon);
-//        master_folder_icon.bringToFront();
-        final Button target_folder_info = (Button) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_btn);
-        final ImageView target_folder_icon = (ImageView) mEditorView.findViewById(R.id.edit_sync_task_target_folder_info_icon);
-//        target_folder_icon.bringToFront();
-
-        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
-        if (type.equals("EDIT")) {
-            et_sync_main_task_name.setTextColor(Color.LTGRAY);
-            et_sync_main_task_name.setText(n_sti.getSyncTaskName());
-            et_sync_main_task_name.setEnabled(false);
-            et_sync_main_task_name.setVisibility(EditText.GONE);
-            dlg_title.setText(mContext.getString(R.string.msgs_edit_sync_profile));
-            dlg_title_sub.setText(" (" + n_sti.getSyncTaskName() + ")");
-        } else if (type.equals("COPY")) {
-            et_sync_main_task_name.setText(n_sti.getSyncTaskName());
-            dlg_title.setText(mContext.getString(R.string.msgs_copy_sync_profile));
-            dlg_title_sub.setText(" (" + n_sti.getSyncTaskName() + ")");
-            n_sti.setSyncTaskNameError(false);//allow copy of existing sync task that have an invalid name if renamed during copy
-        } else if (type.equals("ADD")) {
-            dlg_title.setText(mContext.getString(R.string.msgs_add_sync_profile));
-            dlg_title_sub.setVisibility(TextView.GONE);
-            n_sti.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);
-        }
-        final CheckedTextView ctv_auto = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_ctv_auto);
-        CommonUtilities.setCheckedTextView(ctv_auto);
-        ctv_auto.setChecked(n_sti.isSyncTaskAuto());
-        setCtvListenerForEditSyncTask(ctv_auto, type, n_sti, dlg_msg);
-
-        final Spinner spinnerSyncType = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_sync_type);
-        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-        spinnerSyncType.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                setSyncTaskTypeFromSpinnere(spinnerSyncType, n_sti);
-                if (spinnerSyncType.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_archive))) {
-                    if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
-                        n_sti.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
-                        mUtil.showCommonDialog(false, "W",
-                                mContext.getString(R.string.msgs_sync_folder_archive_zip_folder_not_supported), "", null);
-                        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-                        target_folder_info.requestLayout();
-                    }
-
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        final LinearLayout ll_wifi_condition_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_wifi_condition_view);
-        final LinearLayout ll_wifi_wl_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_wl_view);
-//        final LinearLayout ll_wifi_wl_ap_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_view);
-        final LinearLayout ll_wifi_wl_address_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_address_list_view);
-//        final Button edit_wifi_ap_list = (Button) mEditorView.findViewById(R.id.edit_sync_task_option_btn_edit_ap_white_list);
-        final Button edit_wifi_addr_list = (Button) mEditorView.findViewById(R.id.edit_sync_task_option_btn_edit_address_white_list);
-//        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAccessPointWhiteList(), edit_wifi_ap_list);
-        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAddressWhiteList(), edit_wifi_addr_list);
-        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-        ctv_sync_allow_global_ip_addr.setChecked(n_sti.isSyncOptionSyncAllowGlobalIpAddress());
-        setCtvListenerForEditSyncTask(ctv_sync_allow_global_ip_addr, type, n_sti, dlg_msg);
-        final CheckedTextView ctv_task_skip_if_ssid_invalid = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
-        ctv_task_skip_if_ssid_invalid.setChecked(n_sti.isSyncOptionTaskSkipIfConnectAnotherWifiSsid());
-        setCtvListenerForEditSyncTask(ctv_task_skip_if_ssid_invalid, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctv_task_sync_when_cahrging = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-//        CommonUtilities.setCheckedTextView(ctv_task_sync_when_cahrging);
-        ctv_task_sync_when_cahrging.setChecked(n_sti.isSyncOptionSyncWhenCharging());
-        setCtvListenerForEditSyncTask(ctv_task_sync_when_cahrging, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
-        ctv_never_overwrite_target_file_newer_than_the_master_file.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctv_never_overwrite_target_file_newer_than_the_master_file.isChecked();
-                ctv_never_overwrite_target_file_newer_than_the_master_file.setChecked(isChecked);
-                if (isChecked) {
-                    mUtil.showCommonDialog(false, "D",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file),
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file_warning),
-                            mContext.getString(R.string.msgs_common_dialog_confirm),
-                            mContext.getString(R.string.msgs_common_dialog_cancel),
-                            null );
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctv_never_overwrite_target_file_newer_than_the_master_file.setChecked(n_sti.isSyncOptionNeverOverwriteTargetFileIfItIsNewerThanTheMasterFile());
-        //setCtvListenerForEditSyncTask(ctv_never_overwrite_target_file_newer_than_the_master_file, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-        ctv_ignore_dst_difference.setChecked(n_sti.isSyncOptionIgnoreDstDifference());
-
-        final CheckedTextView ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
-        ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name.setChecked(n_sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters());
-        setCtvListenerForEditSyncTask(ctv_edit_sync_task_option_ignore_unusable_character_used_directory_file_name, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-        ctv_sync_remove_master_if_empty.setChecked(n_sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty());
-        setCtvListenerForEditSyncTask(ctv_sync_remove_master_if_empty, type, n_sti, dlg_msg);
-
-        final LinearLayout ll_advanced_network_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_advanced_network_option_view);
-        final CheckedTextView ctvRetry = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        CommonUtilities.setCheckedTextView(ctvRetry);
-        if (n_sti.getSyncOptionRetryCount().equals("0")) ctvRetry.setChecked(false);
-        else ctvRetry.setChecked(true);
-        setCtvListenerForEditSyncTask(ctvRetry, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
-        CommonUtilities.setCheckedTextView(ctvSyncUseRemoteSmallIoArea);
-        ctvSyncUseRemoteSmallIoArea.setChecked(n_sti.isSyncOptionUseSmallIoBuffer());
-        setCtvListenerForEditSyncTask(ctvSyncUseRemoteSmallIoArea, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-        ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write.setChecked(n_sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite());
-        setCtvListenerForEditSyncTask(ctv_edit_sync_tak_option_do_not_use_rename_when_smb_file_write, type, n_sti, dlg_msg);
-
-        final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
-        setSpinnerSyncTaskWifiOption(spinnerSyncWifiStatus, n_sti.getSyncOptionWifiStatusOption());
-
-        if ((n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) || n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) &&
-                n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_SPECIFIC_AP)) {
-            mUtil.showCommonDialog(false, "W", mContext.getString(R.string.msgs_main_permission_ap_list_no_longer_available_dialog_title),
-                    mContext.getString(R.string.msgs_main_permission_ap_list_no_longer_available_dialog_msg), null);
-        }
-
-        if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) || n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-            ll_wifi_condition_view.setVisibility(LinearLayout.VISIBLE);
-            ll_advanced_network_option_view.setVisibility(LinearLayout.VISIBLE);
-            ll_wifi_wl_view.setVisibility(Button.GONE);
-//            if (n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_SPECIFIC_AP)) {
-//                ll_wifi_wl_view.setVisibility(Button.VISIBLE);
-//                ll_wifi_wl_ap_view.setVisibility(Button.VISIBLE);
-//            } else {
-//                ll_wifi_wl_view.setVisibility(Button.GONE);
-//                ll_wifi_wl_ap_view.setVisibility(Button.GONE);
-//            }
-        } else {
-            ll_wifi_condition_view.setVisibility(LinearLayout.GONE);
-            ll_advanced_network_option_view.setVisibility(LinearLayout.GONE);
-        }
-
-        spinnerSyncWifiStatus.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                ll_wifi_wl_view.setVisibility(Button.GONE);
-//                ll_wifi_wl_ap_view.setVisibility(Button.GONE);
-                ll_wifi_wl_address_view.setVisibility(Button.GONE);
-                ctv_sync_allow_global_ip_addr.setVisibility(CheckedTextView.VISIBLE);
-//                if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_specific_ap))) {
-//                    ll_wifi_wl_view.setVisibility(Button.VISIBLE);
-//                    ll_wifi_wl_ap_view.setVisibility(Button.VISIBLE);
-//                    ll_wifi_wl_address_view.setVisibility(Button.GONE);
-//                } else
-                if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_private_address))) {
-                    ctv_sync_allow_global_ip_addr.setVisibility(CheckedTextView.GONE);
-                } else if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_specific_address))) {
-                    ll_wifi_wl_view.setVisibility(Button.VISIBLE);
-//                    ll_wifi_wl_ap_view.setVisibility(Button.GONE);
-                    ll_wifi_wl_address_view.setVisibility(Button.VISIBLE);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-
-        setSyncTaskFieldHelpListener(mEditorView, n_sti);
-
-        master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
-        master_folder_info.requestLayout();
-        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-        target_folder_info.requestLayout();
-
-        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
-        final TextInputLayout et_file_size_value_view=(TextInputLayout)mEditorView.findViewById(R.id.sync_filter_file_size_value_view);
-        et_file_size_value.setText(n_sti.getSyncFilterFileSizeValue());
-        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
-        setSpinnerSyncTaskFileSizeTypeFilter(sp_file_size_type, n_sti.getSyncFilterFileSizeType());
-        setSpinnerSyncTaskFileSizeUnitFilter(sp_file_size_unit, n_sti.getSyncFilterFileSizeUnit());
-        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
-        final TextInputLayout et_file_date_value_view=(TextInputLayout)mEditorView.findViewById(R.id.sync_filter_file_date_value_view);
-        et_file_date_value.setText(n_sti.getSyncFilterFileDateValue());
-        setSpinnerSyncTaskFileDateTypeFilter(sp_file_date_type, n_sti.getSyncFilterFileDateType());
-
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-        et_ignore_file_name_length_value.setText(String.valueOf(n_sti.getSyncOptionMaxFileNameLength()));
-        et_ignore_file_name_length_value.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        boolean is_all_file_type = true;
-        if (n_sti.isSyncFileTypeAudio() || n_sti.isSyncFileTypeImage() || n_sti.isSyncFileTypeVideo() || n_sti.getFileFilter().size() != 0 ||
-                !n_sti.getSyncFilterFileSizeType().equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_NONE) ||
-                !n_sti.getSyncFilterFileDateType().equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE)) {
-            is_all_file_type = false;
-        }
-
-        boolean is_all_sub_dir = false;
-        if (n_sti.getDirFilter().size() == 0) is_all_sub_dir = true;
-
-        final Button dir_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) mEditorView.findViewById(R.id.sync_filter_edit_file_filter_btn);
-//  final TextView dlg_file_filter=(TextView) mEditorView.findViewById(R.id.sync_filter_summary_file_filter);
-        file_filter_btn.setText(buildFileFilterInfo(n_sti.getFileFilter()));
-//  final TextView dlg_dir_filter=(TextView) mEditorView.findViewById(R.id.sync_filter_summary_dir_filter);
-        dir_filter_btn.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
-
-        final LinearLayout ll_file_filter_detail = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_type_detail_view);
-        final LinearLayout ll_dir_filter_detail = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_sub_directory_detail_view);
-
-        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
-        ctvSyncFileTypeSpecific.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvSyncFileTypeSpecific.isChecked();
-                ctvSyncFileTypeSpecific.setChecked(isChecked);
-                if (isChecked) ll_file_filter_detail.setVisibility(Button.VISIBLE);
-                else {
-                    ll_file_filter_detail.setVisibility(Button.GONE);
-                    n_sti.getFileFilter().clear();
-                    file_filter_btn.setText(buildFileFilterInfo(n_sti.getFileFilter()));
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvSyncFileTypeSpecific.setChecked(!is_all_file_type);
-        if (!is_all_file_type) ll_file_filter_detail.setVisibility(Button.VISIBLE);
-        else ll_file_filter_detail.setVisibility(Button.GONE);
-
-        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
-        ctvSyncFileTypeAudio.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvSyncFileTypeAudio.isChecked();
-                ctvSyncFileTypeAudio.setChecked(isChecked);
-                if (isChecked) {
-                    String f_ext="", sep="";
-                    for(String item:SYNC_FILE_TYPE_AUDIO) {
-                        f_ext+=sep+item;
-                        sep=", ";
-                    }
-                    mUtil.showCommonDialog(false, "I",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvSyncFileTypeAudio.setChecked(n_sti.isSyncFileTypeAudio());
-
-        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
-        ctvSyncFileTypeImage.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvSyncFileTypeImage.isChecked();
-                ctvSyncFileTypeImage.setChecked(isChecked);
-                if (isChecked) {
-                    String f_ext="", sep="";
-                    for(String item:SYNC_FILE_TYPE_IMAGE) {
-                        f_ext+=sep+item;
-                        sep=", ";
-                    }
-                    mUtil.showCommonDialog(false, "I",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvSyncFileTypeImage.setChecked(n_sti.isSyncFileTypeImage());
-
-        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
-        ctvSyncFileTypeVideo.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvSyncFileTypeVideo.isChecked();
-                ctvSyncFileTypeVideo.setChecked(isChecked);
-                if (isChecked) {
-                    String f_ext="", sep="";
-                    for(String item:SYNC_FILE_TYPE_VIDEO) {
-                        f_ext+=sep+item;
-                        sep=", ";
-                    }
-                    mUtil.showCommonDialog(false, "I",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_add_filter_title),f_ext,null );
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvSyncFileTypeVideo.setChecked(n_sti.isSyncFileTypeVideo());
-
-        sp_file_size_type.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        ctvIgnore_0_byte_file.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvIgnore_0_byte_file.isChecked();
-                ctvIgnore_0_byte_file.setChecked(isChecked);
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvIgnore_0_byte_file.setChecked(n_sti.isSyncOptionIgnoreFileSize0ByteFile());
-
-        sp_file_size_type.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (sp_file_size_type.getSelectedItemPosition()==0) {
-                    et_file_size_value_view.setVisibility(EditText.GONE);
-                    sp_file_size_unit.setVisibility(EditText.GONE);
-                } else {
-                    et_file_size_value_view.setVisibility(EditText.VISIBLE);
-                    sp_file_size_unit.setVisibility(EditText.VISIBLE);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        et_file_size_value.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        sp_file_date_type.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String sel=SyncTaskItem.getSyncFilterFileDateTypeByIndex(sp_file_date_type.getSelectedItemPosition());
-                if (sel.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE) || sel.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_AFTER_SYNC_BEGIN_DAY)) {
-                    et_file_date_value_view.setVisibility(EditText.GONE);
-                } else {
-                    et_file_date_value_view.setVisibility(EditText.VISIBLE);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        et_file_date_value.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
-        ctvSyncSpecificSubDir.setChecked(!is_all_sub_dir);
-        ctvSyncSpecificSubDir.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvSyncSpecificSubDir.isChecked();
-                ctvSyncSpecificSubDir.setChecked(isChecked);
-                if (isChecked) ll_dir_filter_detail.setVisibility(Button.VISIBLE);
-                else {
-                    ll_dir_filter_detail.setVisibility(Button.GONE);
-                    n_sti.getDirFilter().clear();
-                    dir_filter_btn.setText(buildDirectoryFilterInfo(n_sti.getDirFilter()));
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        if (!is_all_sub_dir) ll_dir_filter_detail.setVisibility(Button.VISIBLE);
-        else ll_dir_filter_detail.setVisibility(Button.GONE);
-
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        CommonUtilities.setCheckedTextView(ctvProcessRootDirFile);
-        ctvProcessRootDirFile.setChecked(n_sti.isSyncProcessRootDirFile());
-
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        CommonUtilities.setCheckedTextView(ctvSyncSubDir);
-        ctvSyncSubDir.setChecked(n_sti.isSyncOptionSyncSubDirectory());
-
-        if (n_sti.isSyncProcessRootDirFile()) {
-            ctvProcessRootDirFile.setChecked(true);
-            ctvSyncSubDir.setChecked(n_sti.isSyncOptionSyncSubDirectory());
-        } else {
-            ctvProcessRootDirFile.setChecked(false);
-            ctvSyncSubDir.setChecked(true);
-            ctvSyncSubDir.setEnabled(false);
-        }
-
-        ctvProcessRootDirFile.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                ctvProcessRootDirFile.toggle();
-                boolean isChecked = ctvProcessRootDirFile.isChecked();
-                if (!isChecked) {
-                    ctvSyncSubDir.setEnabled(false);
-                    ctvSyncSubDir.setChecked(true);
-                } else {
-                    ctvSyncSubDir.setEnabled(true);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        setCtvListenerForEditSyncTask(ctvSyncSubDir, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        CommonUtilities.setCheckedTextView(ctvSyncEmptyDir);
-        ctvSyncEmptyDir.setChecked(n_sti.isSyncOptionSyncEmptyDirectory());
-        setCtvListenerForEditSyncTask(ctvSyncEmptyDir, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        CommonUtilities.setCheckedTextView(ctvSyncHiddenDir);
-        ctvSyncHiddenDir.setChecked(n_sti.isSyncOptionSyncHiddenDirectory());
-        setCtvListenerForEditSyncTask(ctvSyncHiddenDir, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        CommonUtilities.setCheckedTextView(ctvSyncHiddenFile);
-        ctvSyncHiddenFile.setChecked(n_sti.isSyncOptionSyncHiddenFile());
-        setCtvListenerForEditSyncTask(ctvSyncHiddenFile, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        ctvProcessOverride.setChecked(n_sti.isSyncOverrideCopyMoveFile());
-        setCtvListenerForEditSyncTask(ctvProcessOverride, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        CommonUtilities.setCheckedTextView(ctvConfirmOverride);
-        ctvConfirmOverride.setChecked(n_sti.isSyncConfirmOverrideOrDelete());
-        setCtvListenerForEditSyncTask(ctvConfirmOverride, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        CommonUtilities.setCheckedTextView(ctvDeleteFirst);
-        ctvDeleteFirst.setChecked(n_sti.isSyncOptionDeleteFirstWhenMirror());
-        setCtvListenerForEditSyncTask(ctvDeleteFirst, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        CommonUtilities.setCheckedTextView(ctvEnsureTargetExactMirror);
-        ctvEnsureTargetExactMirror.setChecked(n_sti.isSyncOptionEnsureTargetIsExactMirror());
-//        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-        ctvEnsureTargetExactMirror.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvEnsureTargetExactMirror.isChecked();
-                NotifyEvent ntfy=new NotifyEvent(mContext);
-                if (isChecked) {//if checked, display warning that also files not matching the filters will be removed from the target
-                    mUtil.showCommonDialog(true, "D",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_ensure_target_is_exact_mirror_warn_dialog_title),
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_ensure_target_is_exact_mirror_warn_dialog),
-                            mContext.getString(R.string.msgs_common_dialog_confirm),
-                            mContext.getString(R.string.msgs_common_dialog_cancel),
-                            ntfy);
-                } else {//if unchecked, no unexpected deletes will ever be done on the target (delete only files/dir included by filters AND removed from master), do not display warning
-                    ctvEnsureTargetExactMirror.setChecked(isChecked);
-//                    setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                    checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                }
-
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ctvEnsureTargetExactMirror.setChecked(isChecked);//true
-//                        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-                });
-            }
-        });
-
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final LinearLayout ll_ctUseExtendedDirectoryFilter1 = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_use_extended_filter1);
-        CommonUtilities.setCheckedTextView(ctUseExtendedDirectoryFilter1);
-        ctUseExtendedDirectoryFilter1.setChecked(n_sti.isSyncOptionUseExtendedDirectoryFilter1());
-        if (n_sti.isSyncOptionUseDirectoryFilterV2()) ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.GONE);
-        else ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.VISIBLE);
-        setCtvListenerForEditSyncTask(ctUseExtendedDirectoryFilter1, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        CommonUtilities.setCheckedTextView(ctUseDirectoryFilterV2);
-        ctUseDirectoryFilterV2.setChecked(n_sti.isSyncOptionUseDirectoryFilterV2());
-        ctUseDirectoryFilterV2.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctUseDirectoryFilterV2.isChecked();
-                NotifyEvent ntfy=new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ctUseDirectoryFilterV2.setChecked(isChecked);
-                        if (isChecked) ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.GONE);
-                        else ll_ctUseExtendedDirectoryFilter1.setVisibility(LinearLayout.VISIBLE);
-
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-                });
-                mUtil.showCommonDialog(true, "D",
-                        mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_v2_title),
-                        mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_v2_warning),
-                        mContext.getString(R.string.msgs_common_dialog_confirm),
-                        mContext.getString(R.string.msgs_common_dialog_cancel),
-                        ntfy);
-            }
-        });
-        //Disable option for release APK
-//        if (!mGp.debuggable) {
-//            CommonDialog.setViewEnabled(getActivity(), ctUseDirectoryFilterV2, false);
-//            ctUseDirectoryFilterV2.setChecked(false);
-//            CommonDialog.setViewEnabled(getActivity(), ctvEnsureTargetExactMirror, false);
-//            ctvEnsureTargetExactMirror.setChecked(false);
-//        }
-
-        final LinearLayout ll_special_option_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_special_option_view);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        ll_special_option_view.setVisibility(LinearLayout.GONE);
-        ctvShowSpecialOption.setChecked(false);
-        ctvShowSpecialOption.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvShowSpecialOption.isChecked();
-                ctvShowSpecialOption.setChecked(isChecked);
-                if (isChecked) ll_special_option_view.setVisibility(LinearLayout.VISIBLE);
-                else ll_special_option_view.setVisibility(LinearLayout.GONE);
-            }
-        });
-
-        final CheckedTextView ctvDoNotResetFileLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        CommonUtilities.setCheckedTextView(ctvDoNotResetFileLastMod);
-        ctvDoNotResetFileLastMod.setChecked(n_sti.isSyncDoNotResetFileLastModified());
-//        setCtvListenerForEditSyncTask(ctvDoNotResetFileLastMod, type, n_sti, dlg_msg);
-        ctvDoNotResetFileLastMod.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvDoNotResetFileLastMod.isChecked();
-                NotifyEvent ntfy=new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ctvDoNotResetFileLastMod.setChecked(true);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-                });
-                if (isChecked) {
-                    mUtil.showCommonDialog(true, "D",
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_not_set_file_last_modified),
-                            mContext.getString(R.string.msgs_profile_sync_task_sync_option_not_set_file_last_modified_warning),
-                            mContext.getString(R.string.msgs_common_dialog_confirm),
-                            mContext.getString(R.string.msgs_common_dialog_cancel),
-                            ntfy);
-                } else {
-                    ctvDoNotResetFileLastMod.setChecked(false);
-                    checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                }
-            }
-        });
-
-
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        CommonUtilities.setCheckedTextView(ctvUseSmbsyncLastMod);
-        ctvUseSmbsyncLastMod.setChecked(n_sti.isSyncDetectLastModifiedBySmbsync());
-        setCtvListenerForEditSyncTask(ctvUseSmbsyncLastMod, type, n_sti, dlg_msg);
-
-        final CheckedTextView ctvTestMode = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
-        ctvTestMode.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !ctvTestMode.isChecked();
-                ctvTestMode.setChecked(isChecked);
-                if (isChecked) {
-                    ctv_auto.setEnabled(false);
-                } else {
-                    ctv_auto.setEnabled(true);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        ctvTestMode.setChecked(n_sti.isSyncTestMode());
-        if (ctvTestMode.isChecked()) {
-            ctv_auto.setEnabled(false);
-        } else {
-            ctv_auto.setEnabled(true);
-        }
-
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        ctDeterminChangedFileByTime.setChecked(n_sti.isSyncOptionDifferentFileByTime());
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        ctvDeterminChangedFileSizeGtTarget.setChecked(n_sti.isSyncDifferentFileSizeGreaterThanTagetFile());
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        CommonUtilities.setCheckedTextView(ctvDiffUseFileSize);
-        ctvDiffUseFileSize.setChecked(n_sti.isSyncOptionDifferentFileBySize());
-        ctvDiffUseFileSize.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !((CheckedTextView) v).isChecked();
-                ((CheckedTextView) v).setChecked(isChecked);
-                if (isChecked) {
-                    ctvDeterminChangedFileSizeGtTarget.setEnabled(true);
-                } else {
-                    ctvDeterminChangedFileSizeGtTarget.setEnabled(false);
-                    if (!ctDeterminChangedFileByTime.isChecked()) {
-                        mUtil.showCommonDialog(false, "D",
-                                mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_title),
-                                mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_warning),
-                                mContext.getString(R.string.msgs_common_dialog_confirm),
-                                mContext.getString(R.string.msgs_common_dialog_cancel),
-                                null );
-                    }
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        setCtvListenerForEditSyncTask(ctvDeterminChangedFileSizeGtTarget, type, n_sti, dlg_msg);
-
-        if (ctvDiffUseFileSize.isChecked()) ctvDeterminChangedFileSizeGtTarget.setEnabled(true);
-        else ctvDeterminChangedFileSizeGtTarget.setEnabled(false);
-
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
-        setSpinnerSyncTaskDiffTimeValue(spinnerSyncDiffTimeValue, n_sti.getSyncOptionDifferentFileAllowableTime());
-
-        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
-
-        final Spinner spinnerSyncDstOffsetValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
-        setSpinnerSyncTaskDstOffsetValue(spinnerSyncDstOffsetValue, n_sti.getSyncOptionOffsetOfDst());
-        final LinearLayout ll_offset_dst_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value_view);
-        if (n_sti.isSyncOptionIgnoreDstDifference()) {
-            ll_offset_dst_view.setVisibility(LinearLayout.VISIBLE);
-        } else {
-            ll_offset_dst_view.setVisibility(LinearLayout.GONE);
-        }
-
-        if (n_sti.isSyncOptionDifferentFileByTime()) {
-            ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.VISIBLE);
-            if (n_sti.isSyncOptionIgnoreDstDifference()) {
-                ll_offset_dst_view.setVisibility(LinearLayout.VISIBLE);
-            } else {
-                ll_offset_dst_view.setVisibility(LinearLayout.GONE);
-            }
-        } else {
-            ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.GONE);
-            ll_offset_dst_view.setVisibility(LinearLayout.GONE);
-        }
-
-        ctDeterminChangedFileByTime.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !((CheckedTextView) v).isChecked();
-                ((CheckedTextView) v).setChecked(isChecked);
-                if (isChecked) {
-                    ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.VISIBLE);
-                    if (ctv_ignore_dst_difference.isChecked()) {
-                        ll_offset_dst_view.setVisibility(LinearLayout.VISIBLE);
-                    } else {
-                        ll_offset_dst_view.setVisibility(LinearLayout.GONE);
-                    }
-                } else {
-                    ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.GONE);
-                    if (!ctvDiffUseFileSize.isChecked()) {
-                        mUtil.showCommonDialog(false, "D",
-                                mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_title),
-                                mContext.getString(R.string.msgs_profile_sync_task_sync_option_copy_no_compare_warning),
-                                mContext.getString(R.string.msgs_common_dialog_confirm),
-                                mContext.getString(R.string.msgs_common_dialog_cancel),
-                                null );
-                    }
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        ctv_ignore_dst_difference.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !((CheckedTextView) v).isChecked();
-                ((CheckedTextView) v).setChecked(isChecked);
-                if (isChecked) {
-                    ll_offset_dst_view.setVisibility(LinearLayout.VISIBLE);
-                } else {
-                    ll_offset_dst_view.setVisibility(LinearLayout.GONE);
-                }
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-
-        spinnerSyncDstOffsetValue.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        // phase34e: conflict-policy row (init + per-field help)
-        final Spinner spinnerConflictPolicy = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
-        final LinearLayout llConflictPolicyView = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_view);
-        // phase34-review (security-lens N4): the policy is unwired for
-        // ARCHIVE tasks — hide the row for them (visibility is also
-        // enforced in checkSyncTaskOkButtonEnabled on every re-check)
-        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE)) llConflictPolicyView.setVisibility(LinearLayout.GONE);
-        setSpinnerSyncTaskConflictPolicy(spinnerConflictPolicy, n_sti.getSyncOptionConflictPolicy());
-        spinnerConflictPolicy.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        final ImageButton helpConflictPolicy = (ImageButton) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_help);
-        helpConflictPolicy.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showFieldHelp(getActivity(), mGp, mContext.getString(R.string.msgs_help_sync_conflict_policy_title),
-                        mContext.getString(R.string.msgs_help_sync_conflict_policy_file));
-            }
-        });
-
-        spinnerSyncDiffTimeValue.setOnItemSelectedListener(new OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        et_sync_main_task_name.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                n_sti.setSyncTaskName(s.toString());
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-        if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) CommonDialog.setViewEnabled(getActivity(), swap_master_target,false);
-        else CommonDialog.setViewEnabled(getActivity(), swap_master_target, true);
-
-        master_folder_info.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View arg0) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context c, Object[] o) {
-                        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
-                        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
-                        dlg_title.requestLayout();
-                        dlg_title_sub.requestLayout();
-                        SyncFolderEditValue nsfev = (SyncFolderEditValue) o[0];
-                        nsfev.folder_master = true;
-                        String prev_master_folder_type = n_sti.getMasterFolderType();
-                        n_sti.setMasterDirectoryName(nsfev.folder_directory);
-                        n_sti.setMasterLocalMountPoint(nsfev.folder_mountpoint);
-                        n_sti.setMasterSmbAddr(nsfev.folder_remote_addr);
-                        n_sti.setMasterSmbDomain(nsfev.folder_remote_domain);
-                        n_sti.setMasterSmbHostName(nsfev.folder_remote_host);
-                        n_sti.setMasterSmbPort(nsfev.folder_remote_port);
-                        n_sti.setMasterSmbPassword(nsfev.folder_remote_pswd);
-                        n_sti.setMasterSmbShareName(nsfev.folder_remote_share);
-                        n_sti.setMasterSmbUserName(nsfev.folder_remote_user);
-                        n_sti.setMasterFolderType(nsfev.folder_type);
-                        n_sti.setMasterSmbProtocol(nsfev.folder_smb_protocol);
-                        n_sti.setMasterSmbIpcSigningEnforced(nsfev.folder_smb_ipc_enforced);
-                        n_sti.setMasterSmbUseSmb2Negotiation(nsfev.folder_smb_use_smb2_negotiation);
-                        n_sti.setMasterRemovableStorageID(nsfev.folder_removable_uuid);
-//						n_sti.setMasterFolderUseInternalUsbFolder(nsfev.folder_use_usb_folder);
-//						Log.v("","mdi="+n_sti.getMasterDirectoryName());
-                        n_sti.setMasterFolderError(nsfev.folder_error_code);
-                        master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
-                        master_folder_info.requestLayout();
-                        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-                        target_folder_info.requestLayout();
-
-                        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                        if (!prev_master_folder_type.equals(n_sti.getMasterFolderType())) {
-                            ll_wifi_condition_view.setVisibility(LinearLayout.VISIBLE);
-                            ll_advanced_network_option_view.setVisibility(LinearLayout.VISIBLE);
-                            if ((!n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) &&
-                                    !n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB))) {
-                                ll_wifi_condition_view.setVisibility(LinearLayout.GONE);
-                                ll_advanced_network_option_view.setVisibility(LinearLayout.GONE);
-                            } else if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) ||
-                                    n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-                                if (n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF)) {
-                                    String msg="", opt_temp="";
-                                    opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
-                                    msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
-//                                    if ((Build.VERSION.SDK_INT>=27 && CommonUtilities.isLocationServiceEnabled(mContext, mGp)) || Build.VERSION.SDK_INT<=26) {
-//                                        opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
-//                                        msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
-//                                    } else {
-//                                        opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_PRIVATE_ADDR;
-//                                        msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private);
-//                                    }
-                                    final String option=opt_temp;
-                                    NotifyEvent ntfy = new NotifyEvent(mContext);
-                                    ntfy.setListener(new NotifyEventListener() {
-                                        @Override
-                                        public void positiveResponse(Context context, Object[] objects) {
-                                            n_sti.setSyncOptionWifiStatusOption(option);
-                                            spinnerSyncWifiStatus.setSelection(Integer.valueOf(option));
-                                            confirmUseAppSpecificDir(n_sti, n_sti.getMasterDirectoryName(), null);
-                                        }
-
-                                        @Override
-                                        public void negativeResponse(Context context, Object[] objects) {
-                                            confirmUseAppSpecificDir(n_sti, n_sti.getMasterDirectoryName(), null);
-                                        }
-                                    });
-                                    mUtil.showCommonDialog(true, "W", msg, "", ntfy);
-                                }
-                            }
-                        } else {
-                            confirmUseAppSpecificDir(n_sti, n_sti.getMasterDirectoryName(), null);
-                        }
-                    }
-
-                    @Override
-                    public void negativeResponse(Context c, Object[] o) {
-                        mGp.safMgr.loadSafFile();
-                        master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
-                        master_folder_info.requestLayout();
-                    }
-
-                });
-                SyncFolderEditValue sfev = new SyncFolderEditValue();
-                sfev.folder_master = true;
-                sfev.folder_title = mContext.getString(R.string.msgs_main_sync_profile_dlg_title_master);
-                sfev.folder_directory = n_sti.getMasterDirectoryName();
-                sfev.folder_mountpoint = n_sti.getMasterLocalMountPoint();
-                sfev.folder_remote_addr = n_sti.getMasterSmbAddr();
-                sfev.folder_remote_domain = n_sti.getMasterSmbDomain();
-                sfev.folder_remote_host = n_sti.getMasterSmbHostName();
-                sfev.folder_remote_port = n_sti.getMasterSmbPort();
-                sfev.folder_remote_pswd = n_sti.getMasterSmbPassword();
-                sfev.folder_remote_share = n_sti.getMasterSmbShareName();
-                sfev.folder_remote_user = n_sti.getMasterSmbUserName();
-                sfev.folder_smb_protocol=n_sti.getMasterSmbProtocol();
-                sfev.folder_smb_ipc_enforced=n_sti.isMasterSmbIpcSigningEnforced();
-                sfev.folder_smb_use_smb2_negotiation=n_sti.isMasterSmbUseSmb2Negotiation();
-                sfev.folder_removable_uuid = n_sti.getMasterRemovableStorageID();
-                sfev.folder_type = n_sti.getMasterFolderType();
-                if (!sfev.folder_remote_user.equals("") || !sfev.folder_remote_pswd.equals("")) {
-                    sfev.folder_remote_use_pswd=true;
-                } else {
-                    sfev.folder_remote_use_pswd=false;
-                }
-                sfev.folder_error_code=n_sti.getMasterFolderError();
-                editSyncFolder(false, n_sti, sfev, ntfy);
-            }
-        });
-
-        swap_master_target.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View arg0) {
-                NotifyEvent ntfy_swap=new NotifyEvent(mContext);
-                ntfy_swap.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        SyncTaskItem t_sti = n_sti.clone();
-                        n_sti.setTargetUseTakenDateTimeToDirectoryNameKeyword(t_sti.isTargetUseTakenDateTimeToDirectoryNameKeyword());
-                        n_sti.setMasterDirectoryName(t_sti.getTargetDirectoryName());
-                        n_sti.setMasterLocalMountPoint(t_sti.getTargetLocalMountPoint());
-                        n_sti.setMasterFolderType(t_sti.getTargetFolderType());
-                        n_sti.setMasterSmbAddr(t_sti.getTargetSmbAddr());
-                        n_sti.setMasterSmbDomain(t_sti.getTargetSmbDomain());
-                        n_sti.setMasterSmbHostName(t_sti.getTargetSmbHostName());
-                        n_sti.setMasterSmbPassword(t_sti.getTargetSmbPassword());
-                        n_sti.setMasterSmbPort(t_sti.getTargetSmbPort());
-                        n_sti.setMasterSmbShareName(t_sti.getTargetSmbShareName());
-                        n_sti.setMasterSmbUserName(t_sti.getTargetSmbUserName());
-                        n_sti.setMasterSmbProtocol(t_sti.getTargetSmbProtocol());
-                        n_sti.setMasterSmbIpcSigningEnforced(t_sti.isTargetSmbIpcSigningEnforced());
-                        n_sti.setMasterRemovableStorageID(t_sti.getTargetRemovableStorageID());
-                        n_sti.setMasterFolderError(t_sti.getTargetFolderError());
-
-                        n_sti.setTargetDirectoryName(t_sti.getMasterDirectoryName());
-                        n_sti.setTargetLocalMountPoint(t_sti.getMasterLocalMountPoint());
-                        n_sti.setTargetFolderType(t_sti.getMasterFolderType());
-                        n_sti.setTargetSmbAddr(t_sti.getMasterSmbAddr());
-                        n_sti.setTargetSmbDomain(t_sti.getMasterSmbDomain());
-                        n_sti.setTargetSmbHostname(t_sti.getMasterSmbHostName());
-                        n_sti.setTargetSmbPassword(t_sti.getMasterSmbPassword());
-                        n_sti.setTargetSmbPort(t_sti.getMasterSmbPort());
-                        n_sti.setTargetSmbShareName(t_sti.getMasterSmbShareName());
-                        n_sti.setTargetSmbUserName(t_sti.getMasterSmbUserName());
-                        n_sti.setTargetSmbProtocol(t_sti.getMasterSmbProtocol());
-                        n_sti.setTargetSmbIpcSigningEnforced(t_sti.isMasterSmbIpcSigningEnforced());
-                        n_sti.setTargetSmbUseSmb2Negotiation(t_sti.isMasterSmbUseSmb2Negotiation());
-                        n_sti.setTargetRemovableStorageID(t_sti.getMasterRemovableStorageID());
-                        n_sti.setTargetFolderError(t_sti.getMasterFolderError());
-
-                        master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
-                        master_folder_info.requestLayout();
-                        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-                        target_folder_info.requestLayout();
-
-                        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {}
-                });
-                mUtil.showCommonDialog(true, "D",
-                        mContext.getString(R.string.msgs_profile_sync_task_dlg_swap_warning_title),
-                        mContext.getString(R.string.msgs_profile_sync_task_dlg_swap_warning_message),
-                        mContext.getString(R.string.msgs_common_dialog_confirm),
-                        mContext.getString(R.string.msgs_common_dialog_cancel),
-                        ntfy_swap);
-            }
-        });
-
-        target_folder_info.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View arg0) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context c, Object[] o) {
-                        final TextView dlg_title = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title);
-                        final TextView dlg_title_sub = (TextView) mEditorView.findViewById(R.id.edit_profile_sync_title_sub);
-                        dlg_title.requestLayout();
-                        dlg_title_sub.requestLayout();
-                        String prev_target_folder_type = n_sti.getTargetFolderType();
-                        SyncFolderEditValue nsfev = (SyncFolderEditValue) o[0];
-                        nsfev.folder_master = false;
-                        n_sti.setTargetUseTakenDateTimeToDirectoryNameKeyword(nsfev.folder_use_taken_date_time_for_directory_keyword);
-                        n_sti.setTargetDirectoryName(nsfev.folder_directory);
-                        n_sti.setTargetLocalMountPoint(nsfev.folder_mountpoint);
-                        n_sti.setTargetSmbAddr(nsfev.folder_remote_addr);
-                        n_sti.setTargetSmbDomain(nsfev.folder_remote_domain);
-                        n_sti.setTargetSmbHostname(nsfev.folder_remote_host);
-                        n_sti.setTargetSmbPort(nsfev.folder_remote_port);
-                        n_sti.setTargetSmbPassword(nsfev.folder_remote_pswd);
-                        n_sti.setTargetSmbShareName(nsfev.folder_remote_share);
-                        n_sti.setTargetSmbUserName(nsfev.folder_remote_user);
-                        n_sti.setTargetFolderType(nsfev.folder_type);
-                        n_sti.setTargetSmbProtocol(nsfev.folder_smb_protocol);
-                        n_sti.setTargetSmbIpcSigningEnforced(nsfev.folder_smb_ipc_enforced);
-                        n_sti.setTargetSmbUseSmb2Negotiation(nsfev.folder_smb_use_smb2_negotiation);
-                        n_sti.setTargetRemovableStorageID(nsfev.folder_removable_uuid);
-
-                        n_sti.setArchiveCreateDirectory(nsfev.archive_create_directory);
-                        n_sti.setArchiveUseRename(nsfev.archive_rename_when_archive);
-                        n_sti.setSyncOptionConfirmNotExistsExifDate(nsfev.archive_confirm_exif_date);
-                        n_sti.setArchiveCreateDirectoryTemplate(nsfev.archive_directory_name_template);
-                        n_sti.setArchiveSuffixOption(nsfev.archive_append_seq_number);
-                        n_sti.setArchiveRenameFileTemplate(nsfev.archive_file_name_template);
-                        n_sti.setArchiveRetentionPeriod(nsfev.archive_retention_period);
-
-                        n_sti.setTargetZipUseExternalSdcard(nsfev.zip_file_use_sdcard);
-                        n_sti.setTargetZipCompressionLevel(nsfev.zip_comp_level);
-                        n_sti.setTargetZipEncryptMethod(nsfev.zip_enc_method);
-                        n_sti.setTargetZipOutputFileName(nsfev.zip_file_name);
-                        n_sti.setTargetZipPassword(nsfev.zip_file_password);
-                        n_sti.setTargetFolderError(nsfev.folder_error_code);
-
-                        master_folder_info.setText(buildMasterSyncFolderInfo(n_sti, master_folder_info, master_folder_icon));
-                        master_folder_info.requestLayout();
-                        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-                        target_folder_info.requestLayout();
-
-                        if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) CommonDialog.setViewEnabled(getActivity(), swap_master_target, false);
-                        else CommonDialog.setViewEnabled(getActivity(), swap_master_target, true);
-
-                        setSpinnerSyncTaskType(spinnerSyncType, n_sti);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-
-                        if (!prev_target_folder_type.equals(n_sti.getTargetFolderType())) {
-                            ll_wifi_condition_view.setVisibility(LinearLayout.VISIBLE);
-                            ll_advanced_network_option_view.setVisibility(LinearLayout.VISIBLE);
-                            if (!n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) &&
-                                    !n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-                                ll_wifi_condition_view.setVisibility(LinearLayout.GONE);
-                                ll_advanced_network_option_view.setVisibility(LinearLayout.GONE);
-                            } else if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) ||
-                                    n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-                                if (n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF)) {
-                                    String msg="", opt_temp="";
-                                    opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
-                                    msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
-//                                    if ((Build.VERSION.SDK_INT>=27 && CommonUtilities.isLocationServiceEnabled(mContext, mGp)) || Build.VERSION.SDK_INT<=26) {
-//                                        opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
-//                                        msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
-//                                    } else {
-//                                        opt_temp=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_PRIVATE_ADDR;
-//                                        msg=mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private);
-//                                    }
-                                    final String option=opt_temp;
-                                    NotifyEvent ntfy = new NotifyEvent(mContext);
-                                    ntfy.setListener(new NotifyEventListener() {
-                                        @Override
-                                        public void positiveResponse(Context context, Object[] objects) {
-                                            n_sti.setSyncOptionWifiStatusOption(option);
-                                            spinnerSyncWifiStatus.setSelection(Integer.valueOf(option));
-                                            confirmUseAppSpecificDir(n_sti, n_sti.getTargetDirectoryName(), null);
-                                        }
-
-                                        @Override
-                                        public void negativeResponse(Context context, Object[] objects) {
-                                            confirmUseAppSpecificDir(n_sti, n_sti.getTargetDirectoryName(), null);
-                                        }
-                                    });
-                                    mUtil.showCommonDialog(true, "W", msg, "", ntfy);
-                                }
-                            }
-                        } else {
-                            confirmUseAppSpecificDir(n_sti, n_sti.getTargetDirectoryName(), null);
-                        }
-                    }
-
-                    @Override
-                    public void negativeResponse(Context c, Object[] o) {
-                        mGp.safMgr.loadSafFile();
-                        target_folder_info.setText(buildTargetSyncFolderInfo(n_sti, target_folder_info, target_folder_icon));
-                        target_folder_info.requestLayout();
-                        confirmUseAppSpecificDir(n_sti, n_sti.getTargetDirectoryName(), null);
-                    }
-
-                });
-                SyncFolderEditValue sfev = new SyncFolderEditValue();
-                sfev.folder_master = false;
-                sfev.folder_title = mContext.getString(R.string.msgs_main_sync_profile_dlg_title_target);
-                sfev.folder_use_taken_date_time_for_directory_keyword=n_sti.isTargetUseTakenDateTimeToDirectoryNameKeyword();
-                sfev.folder_directory = n_sti.getTargetDirectoryName();
-                sfev.folder_mountpoint = n_sti.getTargetLocalMountPoint();
-                sfev.folder_remote_addr = n_sti.getTargetSmbAddr();
-                sfev.folder_remote_domain = n_sti.getTargetSmbDomain();
-                sfev.folder_remote_host = n_sti.getTargetSmbHostName();
-                sfev.folder_remote_port = n_sti.getTargetSmbPort();
-                sfev.folder_remote_pswd = n_sti.getTargetSmbPassword();
-                sfev.folder_remote_share = n_sti.getTargetSmbShareName();
-                sfev.folder_remote_user = n_sti.getTargetSmbUserName();
-                sfev.folder_type = n_sti.getTargetFolderType();
-                sfev.folder_smb_protocol = n_sti.getTargetSmbProtocol();
-                sfev.folder_smb_ipc_enforced=n_sti.isTargetSmbIpcSigningEnforced();
-                sfev.folder_smb_use_smb2_negotiation=n_sti.isTargetSmbUseSmb2Negotiation();
-                sfev.folder_removable_uuid = n_sti.getTargetRemovableStorageID();
-
-                if (!sfev.folder_remote_user.equals("") || !sfev.folder_remote_pswd.equals("")) {
-                    sfev.folder_remote_use_pswd=true;
-                } else {
-                    sfev.folder_remote_use_pswd=false;
-                }
-
-                sfev.zip_file_use_sdcard = n_sti.isTargetZipUseExternalSdcard();
-                sfev.zip_comp_level = n_sti.getTargetZipCompressionLevel();
-                sfev.zip_enc_method = n_sti.getTargetZipEncryptMethod();
-                sfev.zip_file_name = n_sti.getTargetZipOutputFileName();
-                sfev.zip_file_password = n_sti.getTargetZipPassword();
-                sfev.zip_file_confirm_password = n_sti.getTargetZipPassword();
-
-                sfev.archive_create_directory=n_sti.isArchiveCreateDirectory();
-                sfev.archive_rename_when_archive=n_sti.isArchiveUseRename();
-                sfev.archive_confirm_exif_date=n_sti.isSyncOptionConfirmNotExistsExifDate();
-                sfev.archive_directory_name_template=n_sti.getArchiveCreateDirectoryTemplate();
-                sfev.archive_append_seq_number=n_sti.getArchiveSuffixOption();
-                sfev.archive_file_name_template=n_sti.getArchiveRenameFileTemplate();
-                sfev.archive_retention_period = n_sti.getArchiveRetentionPeriod();
-
-                sfev.folder_error_code=n_sti.getTargetFolderError();
-
-                editSyncFolder(false, n_sti, sfev, ntfy);
-            }
-        });
-        // wifi ap listボタンの指定
-//        edit_wifi_ap_list.setOnClickListener(new OnClickListener() {
-//            public void onClick(View v) {
-//                NotifyEvent ntfy = new NotifyEvent(mContext);
-//                //Listen setRemoteShare response
-//                ntfy.setListener(new NotifyEventListener() {
-//                    @Override
-//                    public void positiveResponse(Context arg0, Object[] arg1) {
-//                        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAccessPointWhiteList(), edit_wifi_ap_list);
-//                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-//                    }
-//
-//                    @Override
-//                    public void negativeResponse(Context arg0, Object[] arg1) {
-//                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-//                    }
-//
-//                });
-//                mTaskUtil.editWifiAccessPointListDlg(n_sti.getSyncOptionWifiConnectedAccessPointWhiteList(), ntfy);
-//            }
-//        });
-
-        // wifi address listボタンの指定
-        edit_wifi_addr_list.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                //Listen setRemoteShare response
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context arg0, Object[] arg1) {
-                        setWifiApWhileListInfo(n_sti.getSyncOptionWifiConnectedAddressWhiteList(), edit_wifi_addr_list);
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-
-                    @Override
-                    public void negativeResponse(Context arg0, Object[] arg1) {
-                        checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-                    }
-
-                });
-                mTaskUtil.editWifiIPAddressListDlg(n_sti.getSyncOptionWifiConnectedAddressWhiteList(), ntfy);
-            }
-        });
-
-        // file filterボタンの指定
-        file_filter_btn.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                invokeEditFileFilterDlg(mEditorView, n_sti, type, dlg_msg);
-            }
-        });
-        // directory filterボタンの指定
-        dir_filter_btn.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                invokeEditDirFilterDlg(mEditorView, n_sti, type, dlg_msg);
-            }
-        });
-
-        final Button btn_cancel = (Button) mEditorView.findViewById(R.id.edit_profile_sync_dlg_btn_cancel);
-        btn_cancel.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                if (btn_ok.isEnabled()) {
-                    NotifyEvent ntfy = new NotifyEvent(mContext);
-                    ntfy.setListener(new NotifyEventListener() {
-                        @Override
-                        public void positiveResponse(Context context, Object[] objects) {
-                            mUtil.addDebugMsg(1,"I","editSyncTask edit cancelled, type="+type+", task="+pfli.getSyncTaskName());
-                            closeEditorScreen();
-                            if (mNotifyComplete != null)
-                                mNotifyComplete.notifyToListener(false, null);
-                        }
-
-                        @Override
-                        public void negativeResponse(Context context, Object[] objects) {
-                        }
-                    });
-                    mUtil.showCommonDialog(true, "W",
-                            mContext.getString(R.string.msgs_schedule_confirm_title_nosave),
-                            mContext.getString(R.string.msgs_profile_sync_folder_dlg_confirm_msg_nosave), ntfy);
-                } else {
-                    mUtil.addDebugMsg(1,"I","editSyncTask edit cancelled");
-                    closeEditorScreen();
-                    if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
-                }
-            }
-        });
-        // Cancelリスナーの指定
-        // phase31: the dialog window (and its back-key interceptor) died
-        // with the promotion — back presses are routed here from
-        // ActivityMain.onKeyDown via onBackPressedByHost().
-        // OKボタンの指定
-        btn_ok.setOnClickListener(new OnClickListener() {
-            public void onClick(View v) {
-                final SyncTaskItem new_stli = buildSyncTaskListItem(mEditorView, n_sti);
-                if (new_stli.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR))
-                    new_stli.setTargetUseTakenDateTimeToDirectoryNameKeyword(false);
-                NotifyEvent ntfy_target_dir_not_specified = new NotifyEvent(mContext);
-                ntfy_target_dir_not_specified.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context c, Object[] o) {
-                        if (type.equals("EDIT")) {
-                            mGp.ui.syncTaskAdapter.remove(pfli);
-                            mGp.ui.syncTaskAdapter.add(new_stli);
-                            mGp.ui.syncTaskAdapter.sort();
-                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                        } else if (type.equals("COPY")) {
-                            mGp.ui.syncTaskAdapter.setAllItemChecked(false);
-                            new_stli.setChecked(true);
-                            new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
-                            mGp.ui.syncTaskAdapter.add(new_stli);
-                            mGp.ui.syncTaskAdapter.sort();
-                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
-                        } else if (type.equals("ADD")) {
-                            new_stli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
-                            mGp.ui.syncTaskAdapter.add(new_stli);
-                            mGp.ui.syncTaskAdapter.sort();
-                            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                            mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
-                        }
-                        if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
-                        SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                        SyncTaskUtil.autosaveSyncTaskList(mGp, getActivity(), mUtil, mCommonDlg, mGp.syncTaskList);
-                        closeEditorScreen();
-                        mUtil.addDebugMsg(1,"I","editSyncTask edit saved, type="+type+", task="+new_stli.getSyncTaskName());
-                        ((ActivityMain)getActivity()).refreshOptionMenu();
-
-//                        checkLocationServiceWarning(getActivity(), mGp, mUtil);
-
-                    }
-                    @Override
-                    public void negativeResponse(Context c, Object[] o) {}
-                });
-                if (!new_stli.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP) && new_stli.getTargetDirectoryName().equals("")) {
-                    mUtil.showCommonDialog(true, "W",
-                            mContext.getString(R.string.msgs_main_sync_profile_dlg_target_directory_not_specified), "",
-                            ntfy_target_dir_not_specified);
-                } else {
-                    ntfy_target_dir_not_specified.notifyToListener(true, null);
-                }
-            }
-        });
-    }
-
-    private void setCtvListenerForEditSyncTask(CheckedTextView ctv, String type, SyncTaskItem n_sti, TextView dlg_msg) {
-        ctv.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean isChecked = !((CheckedTextView) v).isChecked();
-                ((CheckedTextView) v).setChecked(isChecked);
-                checkSyncTaskOkButtonEnabled(mEditorView, type, n_sti, dlg_msg);
-            }
-        });
-    }
-
     private void checkArchiveOkButtonEnabled(SyncTaskItem n_sti, Dialog dialog) {
         final Button btn_sync_folder_ok = (Button) dialog.findViewById(R.id.edit_profile_remote_btn_ok);
         final Spinner sp_sync_retain_period = (Spinner) dialog.findViewById(R.id.edit_sync_folder_dlg_archive_retention_period);
@@ -5192,183 +4410,6 @@ public class SyncTaskEditor extends Fragment {
         spinner.setSelection(cv);
     }
 
-    private SyncTaskItem buildSyncTaskListItem(View dialog, SyncTaskItem base_stli) {
-        final EditText et_sync_main_task_name = (EditText) dialog.findViewById(R.id.edit_sync_task_task_name);
-        final CheckedTextView ctv_auto = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_ctv_auto);
-
-        final Spinner spinnerSyncType = (Spinner) dialog.findViewById(R.id.edit_sync_task_sync_type);
-        final Spinner spinnerSyncWifiStatus = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
-//        final Button edit_wifi_ap_list = (Button) dialog.findViewById(R.id.edit_sync_task_option_btn_edit_ap_white_list);
-        final CheckedTextView ctv_task_skip_if_ssid_invalid = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ap_list_task_skip_if_ssid_invalid);
-
-        final CheckedTextView ctv_task_sync_when_cahrging = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_start_when_charging);
-        final CheckedTextView ctv_never_overwrite_target_file_newer_than_the_master_file = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_never_overwrite_target_file_if_it_is_newer_than_the_master_file);
-        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-        final Spinner spinnerSyncDstOffsetValue = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_offset_daylight_saving_time_value);
-
-        final CheckedTextView ctv_ignore_unusable_character_used_directory_file_name = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ignore_unusable_character_used_directory_file_name);
-        final CheckedTextView ctv_do_not_use_rename_when_smb_file_write = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_do_mot_use_rename_when_smb_file_write);
-
-        final Button swap_master_target = (Button) dialog.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-        final Button master_folder_info = (Button) dialog.findViewById(R.id.edit_sync_task_master_folder_info_btn);
-        final Button target_folder_info = (Button) dialog.findViewById(R.id.edit_sync_task_target_folder_info_btn);
-
-        final Button dir_filter_btn = (Button) dialog.findViewById(R.id.sync_filter_edit_dir_filter_btn);
-        final Button file_filter_btn = (Button) dialog.findViewById(R.id.sync_filter_edit_file_filter_btn);
-
-        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) dialog.findViewById(R.id.sync_filter_file_type_specific);
-
-        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) dialog.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) dialog.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) dialog.findViewById(R.id.sync_filter_file_type_video);
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) dialog.findViewById(R.id.sync_filter_sub_directory_specific);
-        final CheckedTextView ctvProcessRootDirFile = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_master_root_dir_file);
-        final CheckedTextView ctvSyncSubDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_sub_dir);
-        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-        final CheckedTextView ctvProcessOverride = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_process_override_delete_file);
-        final CheckedTextView ctvConfirmOverride = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_confirm_override_delete_file);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final CheckedTextView ctvDoNotResetFileLasyMod = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctvRetry = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
-        final CheckedTextView ctvTestMode = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-
-        final CheckedTextView ctv_sync_allow_global_ip_addr = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_sync_allow_global_ip_address);
-
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-
-        final Spinner spinnerSyncDiffTimeValue = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_diff_file_determin_time_value);
-        final Button btn_ok = (Button) dialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
-
-        // phase34e: the conflict-policy spinner (persist below)
-        final Spinner spinnerConflictPolicy = (Spinner) dialog.findViewById(R.id.edit_sync_task_option_spinner_conflict_policy);
-
-        final Spinner sp_file_size_type=(Spinner)dialog.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)dialog.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)dialog.findViewById(R.id.sync_filter_file_size_unit_spinner);
-
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)dialog.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-
-        final Spinner sp_file_date_type=(Spinner)dialog.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)dialog.findViewById(R.id.sync_filter_file_date_value);
-
-        SyncTaskItem nstli = base_stli.clone();
-
-        nstli.setSyncTaskAuto(ctv_auto.isChecked());
-        nstli.setSyncTaskName(et_sync_main_task_name.getText().toString());
-
-        setSyncTaskTypeFromSpinnere(spinnerSyncType, nstli);
-
-        nstli.setSyncProcessRootDirFile(ctvProcessRootDirFile.isChecked());
-        nstli.setSyncOptionSyncSubDirectory(ctvSyncSubDir.isChecked());
-        nstli.setSyncOptionSyncEmptyDirectory(ctvSyncEmptyDir.isChecked());
-        nstli.setSyncOptionSyncHiddenDirectory(ctvSyncHiddenDir.isChecked());
-        nstli.setSyncOptionSyncHiddenFile(ctvSyncHiddenFile.isChecked());
-
-        nstli.setSyncOverrideCopyMoveFile(ctvProcessOverride.isChecked());
-
-        nstli.setSyncConfirmOverrideOrDelete(ctvConfirmOverride.isChecked());
-
-        nstli.setSyncOptionDeleteFirstWhenMirror(ctvDeleteFirst.isChecked());
-        nstli.setSyncOptionEnsureTargetIsExactMirror(ctvEnsureTargetExactMirror.isChecked());
-
-        nstli.setSyncOptionUseExtendedDirectoryFilter1(ctUseExtendedDirectoryFilter1.isChecked());
-        nstli.setsyncOptionUseDirectoryFilterV2(ctUseDirectoryFilterV2.isChecked());
-
-        String wifi_sel = Integer.toString(spinnerSyncWifiStatus.getSelectedItemPosition());
-
-        // If "Specific AP" is set from previous versions, set to new default end remove status error
-        if (wifi_sel.equals("2")) wifi_sel=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_PRIVATE_ADDR;
-        else if (wifi_sel.equals("3")) wifi_sel=SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_SPECIFIC_ADDR;
-
-        nstli.setSyncOptionWifiStatusOption(wifi_sel);
-        nstli.setSyncOptionTaskSkipIfConnectAnotherWifiSsid(ctv_task_skip_if_ssid_invalid.isChecked());
-        nstli.setSyncOptionSyncAllowGlobalIpAddress(ctv_sync_allow_global_ip_addr.isChecked());
-
-        nstli.setSyncOptionSyncWhenCharging(ctv_task_sync_when_cahrging.isChecked());
-
-        nstli.setSyncDoNotResetFileLastModified(ctvDoNotResetFileLasyMod.isChecked());
-        nstli.setSyncDetectLastModidiedBySmbsync(ctvUseSmbsyncLastMod.isChecked());
-        if (ctvRetry.isChecked()) nstli.setSyncOptionRetryCount("3");
-        else nstli.setSyncOptionRetryCount("0");
-        nstli.setSyncOptionUseSmallIoBuffer(ctvSyncUseRemoteSmallIoArea.isChecked());
-        nstli.setSyncTestMode(ctvTestMode.isChecked());
-        nstli.setSyncOptionDifferentFileBySize(ctvDiffUseFileSize.isChecked());
-        nstli.setSyncDifferentFileSizeGreaterThanTagetFile(ctvDeterminChangedFileSizeGtTarget.isChecked());
-        nstli.setSyncOptionDifferentFileByTime(ctDeterminChangedFileByTime.isChecked());
-
-        nstli.setSyncOptionIgnoreDstDifference(ctv_ignore_dst_difference.isChecked());
-        try {
-            String dst_offset=(String)spinnerSyncDstOffsetValue.getSelectedItem();
-            nstli.setSyncOptionOffsetOfDst(Integer.valueOf(dst_offset));
-        } catch(Exception e) {}
-
-        nstli.setSyncOptionNeverOverwriteTargetFileIfItIsNewerThanTheMasterFile(ctv_never_overwrite_target_file_newer_than_the_master_file.isChecked());
-
-        nstli.setSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters(ctv_ignore_unusable_character_used_directory_file_name.isChecked());
-
-        nstli.setSyncOptionDoNotUseRenameWhenSmbFileWrite(ctv_do_not_use_rename_when_smb_file_write.isChecked());
-
-        String diff_val = spinnerSyncDiffTimeValue.getSelectedItem().toString();
-        nstli.setSyncOptionDifferentFileAllowableTime(Integer.valueOf(diff_val));
-        if (!ctvSyncFileTypeSpecific.isChecked()) {
-            nstli.getFileFilter().clear();
-            nstli.setSyncFileTypeAudio(false);
-            nstli.setSyncFileTypeImage(false);
-            nstli.setSyncFileTypeVideo(false);
-            nstli.setSyncFilterFileSizeType(SyncTaskItem.FILTER_FILE_SIZE_TYPE_DEFAULT);
-            nstli.setSyncFilterFileDateType(SyncTaskItem.FILTER_FILE_DATE_TYPE_DEFAULT);
-        } else {
-            nstli.setSyncFileTypeAudio(ctvSyncFileTypeAudio.isChecked());
-            nstli.setSyncFileTypeImage(ctvSyncFileTypeImage.isChecked());
-            nstli.setSyncFileTypeVideo(ctvSyncFileTypeVideo.isChecked());
-
-            String size_type=nstli.getSyncFilterFileSizeTypeByIndex(sp_file_size_type.getSelectedItemPosition());
-            nstli.setSyncFilterFileSizeType(size_type);
-            String size_unit=nstli.getSyncFilterFileSizeUnitByIndex(sp_file_size_unit.getSelectedItemPosition());
-            nstli.setSyncFilterFileSizeUnit(size_unit);
-
-            nstli.setSyncFilterFileSizeValue(et_file_size_value.getText().toString());
-
-            String date_type=nstli.getSyncFilterFileDateTypeByIndex(sp_file_date_type.getSelectedItemPosition());
-            nstli.setSyncFilterFileDateType(date_type);
-
-            nstli.setSyncFilterFileDateValue(et_file_date_value.getText().toString());
-        }
-
-        if (!ctvSyncSpecificSubDir.isChecked()) {
-            nstli.getDirFilter().clear();
-        }
-
-        nstli.setSyncOptionMaxFileNameLength(Integer.parseInt(et_ignore_file_name_length_value.getText().toString()));
-
-        // phase34e: persist the spinner selection through the pinned
-        // value array (position -> policy code); unknown/absent rows
-        // default to OVERWRITE (array index 0).
-        try {
-            nstli.setSyncOptionConflictPolicy(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_LIST[spinnerConflictPolicy.getSelectedItemPosition()]);
-        } catch (Exception e) {
-            nstli.setSyncOptionConflictPolicy(SyncTaskItem.SYNC_OPTION_CONFLICT_POLICY_OVERWRITE);
-        }
-
-        nstli.setSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty(ctv_sync_remove_master_if_empty.isChecked());
-
-        nstli.setSyncOptionIgnoreFileSize0ByteFile(ctvIgnore_0_byte_file.isChecked());
-
-        return nstli;
-    }
-
     static public void showFieldHelp(Activity a, GlobalParameters gp, String title, String help_msg) {
         Dialog dialog = new Dialog(a, gp.applicationTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -5422,42 +4463,6 @@ public class SyncTaskEditor extends Fragment {
         dialog.show();
     }
 
-    private void setSyncTaskTypeFromSpinnere(Spinner spinner, SyncTaskItem n_stli) {
-        String so = null;
-
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-//        if (ctvEnsureTargetExactMirror.isChecked()) so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror_image);
-//        else so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror);
-        so = mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror);
-
-        if (spinner.getSelectedItemPosition()<spinner.getAdapter().getCount()) so=spinner.getSelectedItem().toString();//Mirror adapter.getCount() = 0 (Spinner position 0)
-        if (so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror)))// || so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_mirror_image)))
-            n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_MIRROR);
-        else if (so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_copy)))
-            n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_COPY);
-        else if (so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_move)))
-            n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_MOVE);
-        else if (so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_sync)))
-            n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_SYNC);
-        else if (so.equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_archive)))
-            n_stli.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE);
-    }
-
-    private void setSyncTaskFieldHelpListener(View dialog, SyncTaskItem sti) {
-        final ImageButton help_sync_option = (ImageButton) dialog.findViewById(R.id.edit_profile_sync_help);
-//        help_sync_option.setBackgroundColor(mGp.themeColorList.dialog_title_background_color);
-//		final ImageButton help_folder_dir = (ImageButton)dialog.findViewById(R.id.edit_sync_folder_dlg_directory_help);
-//		final ImageButton help_folder_share = (ImageButton)dialog.findViewById(R.id.edit_sync_folder_dlg_share_help);
-//		final ImageButton help_folder_logon = (ImageButton)dialog.findViewById(R.id.edit_sync_folder_dlg_logon_help);
-        help_sync_option.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showFieldHelp(getActivity(), mGp, mContext.getString(R.string.msgs_help_sync_task_title),
-                        mContext.getString(R.string.msgs_help_sync_task_file));
-            }
-        });
-    }
-
     private void setSyncFolderFieldHelpListener(Dialog dialog, final String f_type) {
         final ImageButton help_sync_folder = (ImageButton) dialog.findViewById(R.id.edit_sync_folder_dlg_help);
 //        help_sync_folder.setBackgroundColor(mGp.themeColorList.dialog_title_background_color);
@@ -5483,497 +4488,6 @@ public class SyncTaskEditor extends Fragment {
                 }
             }
         });
-    }
-
-    private void checkSyncTaskOkButtonEnabled(View dialog, String type, SyncTaskItem n_sti, TextView dlg_msg) {
-//        Thread.dumpStack();
-        final LinearLayout ll_file_filter = (LinearLayout) mEditorView.findViewById(R.id.sync_filter_file_detail_view);
-
-//        final CheckedTextView ctvSyncEmptyDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_empty_directory);
-//        final CheckedTextView ctvSyncHiddenDir = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_directory);
-//        final CheckedTextView ctvSyncHiddenFile = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_hidden_file);
-
-        final LinearLayout ll_ctvProcessOverride = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_process_override_delete_file);
-//        final LinearLayout ll_ctvConfirmOverride = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_confirm_override_delete_file);
-
-//        final CheckedTextView ctUseExtendedDirectoryFilter1 = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_extended_filter1);
-//        final CheckedTextView ctvShowSpecialOption = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_show_special_option);
-        final LinearLayout ll_ctvDoNotResetFileLastMod = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_do_mot_reset_file_last_mod_time);
-//        final CheckedTextView ctvDoNotResetRemoteFile = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_do_mot_reset_file_last_mod_time);
-
-        final LinearLayout ll_ctvUseSmbsyncLastMod = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_use_smbsync_last_mod_time_view);
-        final CheckedTextView ctvUseSmbsyncLastMod = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_use_smbsync_last_mod_time);
-//        final CheckedTextView ctv_ignore_dst_difference = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_ignore_dst_difference);
-//        final CheckedTextView ctvRetry = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_retry_if_error_occured);
-//        final CheckedTextView ctvSyncUseRemoteSmallIoArea = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_use_remote_small_io_area);
-//        final CheckedTextView ctvTestMode = (CheckedTextView) dialog.findViewById(R.id.edit_sync_task_option_ctv_sync_test_mode);
-
-        final LinearLayout ll_ctvDiffUseFileSize = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_diff_use_file_size);
-        final LinearLayout ll_ctDeterminChangedFileByTime = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_view);
-        final CheckedTextView ctDeterminChangedFileByTime = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_last_mod_time);
-        final LinearLayout ll_DeterminChangedFileByTime_dependant_view=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_sync_diff_use_last_mod_time_dependant_view);
-        final LinearLayout ll_conflict_policy_view = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_conflict_policy_view);
-
-        final LinearLayout ll_sync_remove_master_if_empty = (LinearLayout) mEditorView.findViewById(R.id.edit_sync_task_option_ll_remove_directory_if_empty_when_move_view);
-
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-
-        final CheckedTextView ctvDeterminChangedFileSizeGtTarget = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_file_size_greater_than_target);
-        final CheckedTextView ctvDiffUseFileSize = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_diff_use_file_size);
-
-        final CheckedTextView ctv_sync_remove_master_if_empty = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_remove_directory_if_empty_when_move);
-        final CheckedTextView ctvDeleteFirst = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_delete_first_when_mirror);
-        final LinearLayout ll_sync_delete_first_when_mirror=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_delete_first_when_mirror);
-
-        final CheckedTextView ctvEnsureTargetExactMirror = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_ensure_target_is_exact_mirror);
-        final LinearLayout ll_sync_ensure_target_is_exact_mirror=(LinearLayout)mEditorView.findViewById(R.id.edit_sync_task_option_ll_sync_ensure_target_is_exact_mirror);
-
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-
-        final EditText et_sync_main_task_name = (EditText) mEditorView.findViewById(R.id.edit_sync_task_task_name);
-
-        final Button swap_master_target = (Button) mEditorView.findViewById(R.id.edit_sync_task_change_master_and_target_btn);
-
-        final Button btn_ok = (Button) dialog.findViewById(R.id.edit_profile_sync_dlg_btn_ok);
-
-        boolean error_detected = false;
-        swap_master_target.setVisibility(Button.VISIBLE);
-
-        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MOVE)) {
-            ll_sync_remove_master_if_empty.setVisibility(CheckedTextView.VISIBLE);
-        } else {
-            ll_sync_remove_master_if_empty.setVisibility(CheckedTextView.GONE);
-            ctv_sync_remove_master_if_empty.setChecked(false);
-        }
-
-        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR)) ll_sync_delete_first_when_mirror.setVisibility(CheckedTextView.VISIBLE);
-        else ll_sync_delete_first_when_mirror.setVisibility(CheckedTextView.GONE);
-
-        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR)) ll_sync_ensure_target_is_exact_mirror.setVisibility(CheckedTextView.VISIBLE);
-        else ll_sync_ensure_target_is_exact_mirror.setVisibility(CheckedTextView.GONE);
-
-        if (!n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
-            ll_ctvUseSmbsyncLastMod.setVisibility(LinearLayout.GONE);
-            ctvUseSmbsyncLastMod.setChecked(false);
-        } else ll_ctvUseSmbsyncLastMod.setVisibility(LinearLayout.VISIBLE);
-
-        if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) ll_ctvDoNotResetFileLastMod.setVisibility(CheckedTextView.GONE);
-
-        if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE)) {
-            ll_file_filter.setVisibility(LinearLayout.GONE);
-
-            ll_ctvProcessOverride.setVisibility(CheckedTextView.GONE);
-//            ll_ctvConfirmOverride.setVisibility(CheckedTextView.GONE);
-
-            ll_ctvDoNotResetFileLastMod.setVisibility(CheckedTextView.GONE);
-            ll_ctvDiffUseFileSize.setVisibility(CheckedTextView.GONE);
-
-            ll_ctvUseSmbsyncLastMod.setVisibility(CheckedTextView.GONE);
-
-            ll_ctDeterminChangedFileByTime.setVisibility(CheckedTextView.GONE);
-            ll_DeterminChangedFileByTime_dependant_view.setVisibility(CheckedTextView.GONE);
-
-            // phase34-review (security-lens N4): the conflict policy is
-            // unwired for ARCHIVE tasks (SyncThreadArchiveFile has no gate
-            // call site) — hide the row instead of offering an inert option
-            ll_conflict_policy_view.setVisibility(LinearLayout.GONE);
-        } else {
-            ll_file_filter.setVisibility(LinearLayout.VISIBLE);
-
-            ll_ctvProcessOverride.setVisibility(CheckedTextView.VISIBLE);
-//            ll_ctvConfirmOverride.setVisibility(CheckedTextView.VISIBLE);
-
-            if (!n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) ll_ctvDoNotResetFileLastMod.setVisibility(CheckedTextView.VISIBLE);
-
-            ll_ctvDiffUseFileSize.setVisibility(CheckedTextView.VISIBLE);
-
-            // phase34-review (N4): conflict policy is a SYNC/COPY/MOVE/MIRROR
-            // option (the archive legs are unwired)
-            ll_conflict_policy_view.setVisibility(LinearLayout.VISIBLE);
-
-            if (ctvDiffUseFileSize.isChecked() && ctvDeterminChangedFileSizeGtTarget.isChecked()) {
-                ll_ctvUseSmbsyncLastMod.setVisibility(LinearLayout.GONE);
-                ll_ctDeterminChangedFileByTime.setVisibility(LinearLayout.GONE);
-                ctDeterminChangedFileByTime.setChecked(false); // mandatory if we want that this option forces a compare by size only mode, no checks inside code to bypass time diff if sizes are the same
-                ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.GONE);
-            } else {
-                ll_ctDeterminChangedFileByTime.setVisibility(LinearLayout.VISIBLE);
-                if (ctDeterminChangedFileByTime.isChecked()) ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.VISIBLE);
-                else ll_DeterminChangedFileByTime_dependant_view.setVisibility(LinearLayout.GONE);
-            }
-
-            if (n_sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_SYNC)) {
-                swap_master_target.setVisibility(Button.GONE);
-            }
-        }
-
-        //type=="EDIT": we cannot modify the task name -> check duplicates in the adapter (error if at least 2 entries with same name are present)
-        //type=="COPY" or "ADD": we can edit the task name, check duplicate in the adapter (error if the entered text "et_sync_main_task_name" has at least one occurence)
-        String t_name_msg = "";
-        if (type.equals("EDIT")) t_name_msg= mTaskUtil.isValidSyncTaskName(mContext, mGp.syncTaskList, n_sti.getSyncTaskName(), true, false);
-        else t_name_msg= mTaskUtil.isValidSyncTaskName(mContext, mGp.syncTaskList, n_sti.getSyncTaskName(), false, false);
-        if (t_name_msg.equals("")) {
-            String e_msg = checkMasterTargetCombination(dialog, n_sti);
-            if (!e_msg.equals("")) {
-                CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                setDialogMsg(dlg_msg, e_msg);
-            } else {
-                final Spinner spinnerSyncWifiStatus = (Spinner) mEditorView.findViewById(R.id.edit_sync_task_option_spinner_wifi_status);
-//                if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_specific_ap))) {
-//                    if (n_sti.getSyncOptionWifiConnectedAccessPointWhiteList().size() == 0) {
-//                        CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-//                        setDialogMsg(dlg_msg, mContext.getString(R.string.msgs_profile_sync_task_dlg_wifi_ap_not_specified));
-//                        error_detected = true;
-//                    }
-//                } else
-                if (spinnerSyncWifiStatus.getSelectedItem().toString().equals(mContext.getString(R.string.msgs_main_sync_profile_dlg_wifi_option_wifi_connect_specific_address))) {
-                    if (n_sti.getSyncOptionWifiConnectedAddressWhiteList().size() == 0) {
-                        CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                        setDialogMsg(dlg_msg, mContext.getString(R.string.msgs_profile_sync_task_dlg_wifi_address_not_specified));
-                        error_detected = true;
-                    }
-                } else {
-                    n_sti.setSyncTaskWifiOptionError(false);//remove wifi option status error
-                }
-
-                if (!error_detected) {
-                    String filter_msg = "";
-                    filter_msg = checkFilter(dialog, type, n_sti);
-                    if (filter_msg.equals("")) {
-                        String s_msg = checkStorageStatus(dialog, type, n_sti);
-                        if (s_msg.equals("")) {
-                            if (n_sti.isSyncTaskError()) {
-                                if (n_sti.getMasterFolderError()!=SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
-                                    setDialogMsg(dlg_msg, mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_master_folder));
-                                } else if (n_sti.getTargetFolderError()!=SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
-                                    setDialogMsg(dlg_msg, mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_target_folder));
-                                }
-                            } else {
-                                String ev=et_ignore_file_name_length_value.getText().toString();
-                                if (ev.length()>0) {
-                                    int val=Integer.parseInt(ev.toString());
-                                    if (val==0) {
-                                        s_msg=mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_gt_0);
-                                    } else if (val>255) {
-                                        s_msg=mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_le_255);
-                                    }
-                                } else {
-                                    s_msg=mContext.getString(R.string.msgs_task_sync_task_sync_ignore_file_name_length_gt_specified_value_not_specified);
-                                }
-                                if (s_msg.equals("")) {
-                                    setDialogMsg(dlg_msg, s_msg);
-                                    if (isSyncTaskChanged(n_sti, mCurrentSyncTaskItem)) CommonDialog.setViewEnabled(getActivity(), btn_ok, true);
-                                    else CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                                } else {
-                                    setDialogMsg(dlg_msg, s_msg);
-                                    CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                                }
-                            }
-                        } else {
-                            setDialogMsg(dlg_msg, s_msg);
-                            if (isSyncTaskChanged(n_sti, mCurrentSyncTaskItem)) CommonDialog.setViewEnabled(getActivity(), btn_ok, true);
-                            else CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                        }
-                    } else {
-                        setDialogMsg(dlg_msg, filter_msg);
-                        CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-                    }
-                }
-//				Log.v("","fm="+filter_msg);
-            }
-        } else {
-            setDialogMsg(dlg_msg, t_name_msg);
-            CommonDialog.setViewEnabled(getActivity(), btn_ok, false);
-        }
-    }
-
-    private boolean isSyncTaskChanged(SyncTaskItem curr_stli, SyncTaskItem org_stli) {
-        SyncTaskItem new_stli = buildSyncTaskListItem(mEditorView, curr_stli);
-        String n_type = new_stli.getSyncTaskType();
-        String c_type = mCurrentSyncTaskItem.getSyncTaskType();
-
-        boolean result = !new_stli.isSame(org_stli);
-        return result;
-    }
-
-    //EditSyncTask: display erronous file and folder filters
-    //filter_entry: filter line entered by user, can be multiple filter items separated by ";": filter_item1;filter_item2;filter_item3...
-    //error_filter_item: the filter_item with error
-    private String checkFilter(View dialog, String type, SyncTaskItem n_sti) {
-        String result = "";
-        final CheckedTextView ctvSyncFileTypeSpecific = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_specific);
-        final CheckedTextView ctvSyncFileTypeAudio = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_audio);
-        final CheckedTextView ctvSyncFileTypeImage = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_image);
-        final CheckedTextView ctvSyncFileTypeVideo = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_file_type_video);
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
-
-        final CheckedTextView ctUseDirectoryFilterV2 = (CheckedTextView) mEditorView.findViewById(R.id.edit_sync_task_option_ctv_sync_use_directory_filter_v2);
-
-        final Spinner sp_file_size_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_type_spinner);
-        final EditText et_file_size_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_size_value);
-        final Spinner sp_file_size_unit=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_size_unit_spinner);
-
-        final CheckedTextView ctvIgnore_0_byte_file=(CheckedTextView)mEditorView.findViewById(R.id.edit_sync_task_option_ignore_file_size_0_bytes_file);
-        final EditText et_ignore_file_name_length_value=(EditText)mEditorView.findViewById(R.id.edit_sync_task_option_max_file_name_length);
-
-        final Spinner sp_file_date_type=(Spinner)mEditorView.findViewById(R.id.sync_filter_file_date_type_spinner);
-        final EditText et_file_date_value=(EditText)mEditorView.findViewById(R.id.sync_filter_file_date_value);
-
-        boolean error_detected = false;
-
-        if (ctvSyncFileTypeSpecific.isChecked()) {
-            String sel_size_type=SyncTaskItem.getSyncFilterFileSizeTypeByIndex(sp_file_size_type.getSelectedItemPosition());
-            String sel_date_type=SyncTaskItem.getSyncFilterFileDateTypeByIndex(sp_file_date_type.getSelectedItemPosition());
-            if (ctvSyncFileTypeAudio.isChecked() || ctvSyncFileTypeImage.isChecked() || ctvSyncFileTypeVideo.isChecked() ||
-                    !sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_NONE) || !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE)) {
-                if (!sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_NONE)) {
-                    if (et_file_size_value.getText().length()==0) {
-                        result=mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_not_specified);
-                        error_detected = true;
-                    } else if (et_file_size_value.getText().length()>5) {
-                        result=mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_can_not_be_more_than_5_digits);
-                        error_detected = true;
-                    } else if (sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_LESS_THAN)) {
-                        if (Integer.parseInt(et_file_size_value.getText().toString())==0) {
-                            result=mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_must_be_greater_than_0);
-                            error_detected = true;
-                        }
-                    } else if (sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_GREATER_THAN)) {
-                        if (Integer.parseInt(et_file_size_value.getText().toString())==0) {
-                            result=mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_must_be_greater_than_0);
-                            error_detected = true;
-                        }
-                    }
-                }
-                if (!error_detected && !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NONE) && !sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_AFTER_SYNC_BEGIN_DAY)) {
-                    if (et_file_date_value.getText().length()==0) {
-                        result=mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified);
-                        error_detected = true;
-                    } else if (et_file_date_value.getText().length()>3) {
-                        result=mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit);
-                        error_detected = true;
-                    } else if ((sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_OLDER_THAN) || sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NEWER_THAN))
-                            && Integer.parseInt(et_file_date_value.getText().toString())==0) {
-                        result=mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0);
-                        error_detected = true;
-                    }
-                }
-            } else {
-                if (n_sti.getFileFilter().size() == 0) {
-                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_detail_not_specified);
-                    error_detected = true;
-                }
-            }
-        }
-
-        if (!error_detected) {
-            if (ctvSyncSpecificSubDir.isChecked()) {
-                if (n_sti.getDirFilter().size() == 0) {
-                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_sub_directory_dir_filter_not_specified);
-                    error_detected = true;
-                }
-            }
-        }
-
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getDirFilter().size() > 0) {
-                String error_filter="";
-                String invalid_chars="";
-                String sep="";
-                for(String item:n_sti.getDirFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    String is_invalid_char= mTaskUtil.checkFilterInvalidCharacter(filter_entry, SMBSYNC2_PROF_FILTER_DIR);
-                    if (!is_invalid_char.equals("")) {
-                        error_filter+=sep + "[" + filter_entry + "]";
-                        invalid_chars+=is_invalid_char + ", ";
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
-            }
-        }
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getFileFilter().size() > 0) {
-                String error_filter="";
-                String invalid_chars="";
-                String sep="";
-                for(String item:n_sti.getFileFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    String is_invalid_char= mTaskUtil.checkFilterInvalidCharacter(filter_entry, SMBSYNC2_PROF_FILTER_FILE);
-                    if (!is_invalid_char.equals("")) {
-                        error_filter+= sep+ "["+ filter_entry+ "]";
-                        invalid_chars+= is_invalid_char+ ", ";
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
-            }
-        }
-
-        //check dir and file filters for generic wild card only path parts (* and *.* only paths)
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getDirFilter().size() > 0) {
-                String error_filter="";
-                String invalid_chars="";
-                String sep="";
-                for(String item:n_sti.getDirFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    String is_invalid_char= mTaskUtil.checkFilterInvalidAsteriskOnlyPath(filter_entry);
-                    if (!is_invalid_char.equals("")) {
-                        error_filter+= sep + "[" + filter_entry + "]";
-                        invalid_chars+= is_invalid_char+ ", ";
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
-            }
-        }
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getFileFilter().size() > 0) {
-                String error_filter="";
-                String invalid_chars="";
-                String sep="";
-                for(String item:n_sti.getFileFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    String is_invalid_char= mTaskUtil.checkFilterInvalidAsteriskOnlyPath(filter_entry);
-                    if (!is_invalid_char.equals("")) {
-                        error_filter+= sep+ "[" +filter_entry+ "]";
-                        invalid_chars+= is_invalid_char+ ", ";
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
-            }
-        }
-        //file filter only: check for invalid asterisk in the path to file (* char allowed only in file name)
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getFileFilter().size() > 0) {
-                String error_filter="";
-                String sep="";
-                for(String item:n_sti.getFileFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    String error_filter_item= mTaskUtil.checkFileFilterHasAsteriskInPathToFile(filter_entry);
-                    if (!error_filter_item.equals("")) {
-                        error_filter+= sep + error_filter_item;
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_file_filter_path_has_invalid_asterisk_error, error_filter);
-            }
-        }
-
-        //check dir and file filters for duplicate entries
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getDirFilter().size() > 0) {
-                String error_filter="";
-                String sep="";
-                String[] dup_filters= mTaskUtil.getDuplicateFilterList(n_sti.getDirFilter());
-                for (String filter : dup_filters) {
-                    if (!filter.equals("")) {
-                        error_filter+= sep + filter;
-                        sep= "; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
-            }
-        }
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getFileFilter().size() > 0) {
-                String error_filter="";
-                String sep="";
-                String[] dup_filters= mTaskUtil.getDuplicateFilterList(n_sti.getFileFilter());
-                for (String filter : dup_filters) {
-                    if (!filter.equals("")) {
-                        error_filter+= sep + filter;
-                        sep= "; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
-            }
-        }
-
-        //check dir filter for old whole dir prefix v1
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getDirFilter().size() > 0) {
-                String error_filter="";
-                String error_filter_item="";
-                String sep="";
-                for(String item:n_sti.getDirFilter()) {
-                    //String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    error_filter_item=mTaskUtil.hasWholeDirectoryFilterItemV1(filter_entry);
-                    if (!error_filter_item.equals("")) {
-                        error_filter+= sep + error_filter_item;
-                        sep="; ";
-                        error_detected = true;
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_old_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V1, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
-            }
-        }
-
-        //check dir filters for valid leading whole dir prefix v2: allowed only if filter is exclude
-        if (!error_detected) {
-            if (ctUseDirectoryFilterV2.isChecked() && n_sti.getDirFilter().size() > 0) {
-                String error_filter="";
-                String error_filter_item="";
-                String sep="";
-                for(String item:n_sti.getDirFilter()) {
-                    String filter_inc_exc=item.substring(0,1);
-                    String filter_entry=item.substring(1);
-                    if (filter_inc_exc.equals("I")) {
-                        error_filter_item=mTaskUtil.hasWholeDirectoryFilterItemV2(filter_entry);
-                        if (!error_filter_item.equals("")) {
-                            error_filter+= sep+ error_filter_item;
-                            sep="; ";
-                            error_detected = true;
-                        }
-                    }
-                }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
-            }
-        }
-
-        //check file filters for whole dir prefix v1 and v2: not needed because whole dir prefix is always an invalid char, not allowed in file filters
-
-        return result;
-    }
-
-    private String checkStorageStatus(View dialog, String type, SyncTaskItem n_sti) {
-        String emsg = "";
-        if (n_sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
-            if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                if (Build.VERSION.SDK_INT>=30) {
-                    emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted);
-                } else {
-                    emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_please_edit_master);
-                }
-            }
-        }
-        if (emsg.equals("")) {
-            if (n_sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
-                if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
-                    if (Build.VERSION.SDK_INT>=30) {
-                        emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted);
-                    } else {
-                        emsg = mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_auth_please_edit_target);
-                    }
-                }
-            }
-        }
-        return emsg;
     }
 
     private void setWifiApWhileListInfo(ArrayList<String> wpal, Button edit_wifi_ap_list) {
@@ -6060,36 +4574,6 @@ public class SyncTaskEditor extends Fragment {
             }
         }
         return msg;
-    }
-
-    private String checkMasterTargetCombination(View dialog, SyncTaskItem sti) {
-        String result = "";
-        final CheckedTextView ctvSyncSpecificSubDir = (CheckedTextView) mEditorView.findViewById(R.id.sync_filter_sub_directory_specific);
-        if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
-            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
-                result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());
-            } if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
-                if (!sti.isTargetZipUseExternalSdcard()) result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());
-            }
-        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
-            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SDCARD)) {
-                result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());
-            }
-        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
-            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_USB)) {
-                result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());
-            }
-        } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-            if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-                if (sti.getMasterSmbAddr().equalsIgnoreCase(sti.getTargetSmbAddr()) &&
-                        sti.getMasterSmbDomain().equalsIgnoreCase(sti.getTargetSmbDomain()) &&
-                        sti.getMasterSmbHostName().equalsIgnoreCase(sti.getTargetSmbHostName()) &&
-                        sti.getMasterSmbShareName().equalsIgnoreCase(sti.getTargetSmbShareName())) {
-                    result= isSameDirectoryAccess(mContext, sti, ctvSyncSpecificSubDir.isChecked());
-                }
-            }
-        }
-        return result;
     }
 
     static class SyncFolderEditValue implements Externalizable, Serializable, Cloneable {

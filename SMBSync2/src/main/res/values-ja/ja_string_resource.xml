@@ -309,7 +309,6 @@
         <string name="msgs_prof_cont_to_inactivate_profile">下記プロフィルを手動にします ?</string>
         <string name="msgs_prof_cont_to_activate_inactivate_profile_error">選択した同期タスクの一つが無効です。修正されるまで自動同期に切り替えることはできません。タスク名=%s</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any">ターゲットとマスターのいずれかがSMBのため無線LANの条件を「APに接続されている時」に変更しますか？</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private">ターゲットとマスターのいずれかがSMBのため無線LANの条件を「プライベートアドレス」に変更しますか？</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">対象フォルダがZIPに設定されている場合、マスターフォルダは内部ストレージである必要があります。マスターフォルダを内部ストレージに変更しました。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">マスターフォルダーが内部ストレージ以外ではターゲットフォルダーはZIPを使用できません。ターゲットフォルダーを内部ストレージに変更しました。</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">ディレクトリ</string>
@@ -411,7 +410,6 @@
         <string name="msgs_profile_sync_task_dlg_wifi_ap_edit_title">アクセスポイント名の編集</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_hint">アクセスポイント名</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_not_connected">無線LANがアクセスポイントに接続されていません</string>
-        <string name="msgs_profile_sync_task_dlg_wifi_ap_not_specified">無線LANアクセスポイント名が何も指定されていません。</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_title">無線LANアクセスポイントの編集</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_addr_specified">IPアドレスが重複しています。名前=%s</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_ap_specified">アクセスポイント名が重複しています。名前=%s</string>

@@ -308,7 +308,23 @@ update the AGENTS.md text in the same commit.
   same mutation-seam pattern; scroll save/restore rides
   `MainUiHolder.historyScrollController` (same `ListScrollController`);
   `syncHistoryListView` / `sync_history_list_item_view.xml` retired.
-  The editor, dialogs and the Compose-floor demo deletion/decision remain.
+  The task editor is now Compose too (phase38d):
+  `com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState.kt` carries
+  `SyncTaskEditorLabels`/`SyncTaskEditorFormState`/folder DTOs,
+  `SyncTaskEditorUiState`, `SyncTaskEditorViewModel` and the pure
+  `SyncTaskEditorUiStateMapper` (type/WiFi mappings, form/task-item
+  round trip, normalized option visibility, folder/format helpers;
+  oracle `SyncTaskEditorUiStateMapperTest`), and
+  `com.sentaroh.android.SMBSync2.compose.SyncTaskEditorScreen.kt`
+  (`SyncTaskEditorHost` / `syncTaskEditorScreen`) renders the form in a
+  ComposeView inside the existing `SyncTaskEditor` Fragment; the
+  Fragment keeps the draft/validation seam and legacy folder-picker
+  dialogs, while `ActivityMain` keeps the host/FLAG_SECURE/back dispatch.
+  The `edit_sync_task_dlg*.xml` layouts retired; two obsolete
+  pre-layout-switch strings were swept from all 6 locales. Deferred:
+  SMB/ZIP folder/credential pickers as Compose bottom sheets (legacy
+  dialogs retained), common dialogs, and the Compose-floor demo
+  deletion/decision.
 
 ## Contracts that regenerate (never hand-edit)
 
@@ -376,6 +392,12 @@ update the AGENTS.md text in the same commit.
 - Full-screen editor host seams (phase31 promotion invariants — do not
   refactor casually): `SyncTaskEditor` is a plain `Fragment` hosted in
   `main_screen.xml`'s `sync_task_editor_container` FrameLayout overlay.
+  Since phase38d its form is a ComposeView (`SyncTaskEditorHost` /
+  `SyncTaskEditorScreen.kt` / `syncTaskEditorScreen`) driven by
+  `SyncTaskEditorViewModel`; the
+  Fragment still owns the draft/validation seam and the host still owns
+  container/FLAG_SECURE/back dispatch, with the retained-instance and
+  reloadScreen guards unchanged.
   Registration is REFERENCE-GUARDED on the host (`syncTaskEditorOpened`
   no-ops when the slot is held by the same fragment; `syncTaskEditorHidden`
   clears container/FLAG_SECURE/action-bar only for the CURRENT editor —

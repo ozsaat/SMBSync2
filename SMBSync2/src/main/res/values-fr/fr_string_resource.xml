@@ -309,7 +309,6 @@
         <string name="msgs_prof_cont_to_inactivate_profile">Mettre les tâches suivantes sur mode manuel ?</string>
         <string name="msgs_prof_cont_to_activate_inactivate_profile_error">Une des tâches sélectionnées est invalide. Vous ne pouvez pas modifier son mode de synchronisation. Merci de la désélectionner avant de réessayer. Tache=%s</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any">Si la source ou la destination sont sur un serveur SMB: activer Démarrer la synchro selon la connexion Wifi \"Tous les réseaux\"?</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private">Si la source ou la destination sont sur un serveur SMB: activer Démarrer la synchro selon la connexion Wifi \"Wifi avec IP privée\"?</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">Lorsque ZIP est sélectionné comme destination, la source doit être située sur le stockage interne. La sélection de la source a donc été changée en stockage interne.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">La destination ZIP ne peut être spécifiée que pour synchroniser des fichiers situés sur le stockage interne. Votre sélection de la destination a été annulée.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Dossier</string>
@@ -411,7 +410,6 @@
         <string name="msgs_profile_sync_task_dlg_wifi_ap_edit_title">Modifier le nom du point d\'accès (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_hint">Nom du point d\'accès (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_not_connected">La connexion wifi en cours ne correspond pas au point d\'accès spécifié.</string>
-        <string name="msgs_profile_sync_task_dlg_wifi_ap_not_specified">Spécifier le point d\'accès sans fil (SSID).</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_title">Modifier les points d\'accès (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_addr_specified">%s existe déjà.</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_ap_specified">%s existe déjà.</string>

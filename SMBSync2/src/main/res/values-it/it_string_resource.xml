@@ -309,7 +309,6 @@
         <string name="msgs_prof_cont_to_inactivate_profile">Imposta le seguenti task per iniziare su richiesta ?</string>
         <string name="msgs_prof_cont_to_activate_inactivate_profile_error">Una delle task sync selezionate non è valida. Non puoi settarla in modalità Auto-Avvio finchè non verrà sistemata. Nome task=%s</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any">Se sorgente o destinazione sono nel server SMB: Impostare Inizio sync solo in determinate condizioni del Wifi su \"Conn qualunque AP\"?</string>
-        <string name="msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private">Se sorgente o destinazione sono nel server SMB: Impostare Inizio sync solo in determinate condizioni del Wifi su \"Ha indirizzo privato\"?</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">Quando la cartella destinazione è settata su ZIP, la cartella sorgente deve essere la Memoria Interna. Cartella sorgente è stata reimpostata su Memoria Interna.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">Non puoi usare ZIP come destinazione tranne che la cartella sorgente è nella Memoria Interna. La cartella destinazione è stata ripristinata.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Cartelle</string>
@@ -411,7 +410,6 @@
         <string name="msgs_profile_sync_task_dlg_wifi_ap_edit_title">Modifica nome AP (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_hint">Nome Access point (SSID)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_not_connected">Wireless LAN non è connesso sullo specifico access point.</string>
-        <string name="msgs_profile_sync_task_dlg_wifi_ap_not_specified">Specifica wireless LAN access point (SSID).</string>
         <string name="msgs_profile_sync_task_dlg_wifi_ap_title">Modifica Access Points (SSID\'s)</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_addr_specified">%s esiste già.</string>
         <string name="msgs_profile_sync_task_dlg_wifi_duplicate_ap_specified">%s esiste già.</string>

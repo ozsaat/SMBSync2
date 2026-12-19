@@ -766,3 +766,77 @@ you touch a surface whose history matters.
 - Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
   (474 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
   SKIP no signing env, recorded downgrade).
+- Sub-step 38d — Sync task editor form in Compose (fourth real Compose
+  screen):
+  - `com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState.kt`:
+    `SyncTaskEditorLabels` (existing 6-locale keys), `SyncTaskEditorFormState`,
+    `SyncTaskEditorFolderRoots`/`Display`, `SyncTaskEditorUiState`,
+    `SyncTaskEditorViewModel` (StateFlow), and pure
+    `SyncTaskEditorUiStateMapper` (sync-type/WiFi mappings including
+    legacy SPECIFIC_AP -> private address and debug-gated SYNC; form <->
+    task-item round trip; legacy normalization constraints; option
+    visibility matrix; folder display/icon resolution; filter/WiFi
+    formatting). Oracle: `SyncTaskEditorUiStateMapperTest` in the lower-
+    case test package `com.sentaroh.smbsync2.ui.editor` (13 tests:
+    mappings, round trip, normalization, invalid legacy fallbacks,
+    visibility matrices, folder displays, formatting, ViewModel).
+  - `com.sentaroh.android.SMBSync2.compose.SyncTaskEditorScreen.kt`:
+    `SyncTaskEditorHost.createView` (ComposeView + phase35 theme bridge
+    + collectAsState), `syncTaskEditorScreen`, Java-facing
+    `SyncTaskEditorListener`, form/filter/options sections, folder rows,
+    dropdowns and check rows.
+  - `SyncTaskEditor.java`: rewritten editor controller around
+    `mDraftTask`/`mForm`/`SyncTaskEditorViewModel`; `onCreateView` hosts
+    the ComposeView via `SyncTaskEditorHost`; `onBackPressedByHost`
+    routes Cancel; `handleEditorFormChanged`/`applyEditorForm` preserve
+    legacy confirmation/info dialogs and sync `mDraftTask` type before
+    normalization; validation (`checkSyncTaskOkButtonEnabled`,
+    `checkFilter`, `checkStorageStatus`, `checkMasterTargetCombination`)
+    and folder-swap/filter/WiFi listeners retained; old editor view-ID
+    methods removed; legacy folder-picker dialogs + helpers retained.
+  - Resources: all four `edit_sync_task_dlg*.xml` layouts retired; two
+    obsolete pre-layout-switch strings
+    (`msgs_profile_edit_sync_folder_dlg_change_wifi_confition_has_private`,
+    `msgs_profile_sync_task_dlg_wifi_ap_not_specified`) swept from all
+    6 locale files (strings gate 1130 names / 97 orphans green). No new
+    string keys.
+  - Docs: task-editor Compose bullet added to EN+JA changelogs under
+    3.4.0; AGENTS.md Compose-tab + phase31 editor-seam text updated with
+    explicit deferral of Compose bottom-sheet folder/credential pickers.
+  - Review fix-set (4-lens; security CLEAN; build low notes only):
+    - Build notes: stale lint-baseline pins for retired editor layouts
+      and deleted strings left for the Phase-4 baseline-drain ratchet
+      (lint gate green; no unmatched-pin failure); retry count `"3"`
+      confirmed legacy parity (`SyncTaskEditor.java` old save path).
+    - Test oracle strengthened after review: full item -> form -> item ->
+      form identity, previously unasserted read-side flags, invalid/
+      out-of-range legacy fallbacks, detail/ZIP visibility branches,
+      folder displays for known SDCARD/USB/internal/SMB/ZIP roots,
+      option-label assertions, cleared-filter/base isolation, ViewModel
+      initial/replacement state.
+    - Docs review: AGENTS.md symbol name corrected to
+      `syncTaskEditorScreen` and bottom-sheet picker deferral recorded;
+      changelog wording narrowed to the edit form (pickers remain
+      legacy). Icon-only Help contentDescription parity deferred with UX
+      refresh (legacy layout had tools:ignore ContentDescription).
+  - DoD rows (phase38 screen DoD):
+    - Device walkthrough ×2 sizes: PASS (emulator-5554, 1080x2400 +
+      720x1280; Add Sync task opened the Compose form, scrolled,
+      expanded advanced options, opened/cancelled master folder picker;
+      process alive 2502).
+    - 6-locale spot: PASS (no new strings; two dead strings swept from
+      all 6; S0 parity green).
+    - S4 help screenshots: N/A (no editor chrome screenshots in help
+      assets; help content describes options, unchanged).
+    - S0 Compose-string check: still DEFERRED (demo deletion decision
+      pending; no new Kotlin literals beyond separators).
+    - UX refresh items: still DEFERRED (behaviour frozen this sub-step);
+      legacy folder/credential pickers retained for the bottom-sheet
+      follow-up.
+  - Deferred in phase38: common dialogs, SMB/ZIP folder/credential
+    pickers as Compose bottom sheets, Compose-floor demo deletion
+    decision (@Preview wrappers still in src/debug), UX refresh items
+    and the Compose literal-string gate.
+- Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
+  (513 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
+  SKIP no signing env, recorded downgrade).
