@@ -282,6 +282,15 @@ update the AGENTS.md text in the same commit.
   `MainViewModel` (StateFlow; no UI change — the flow is one-way
   publishing until the Compose waves) and the message feed callback is
   `mGp.ui.messageListChangedCallback`.
+- **Compose main tabs (phase38, in progress)**: the Schedule tab is the
+  first screen rendered in Compose — `ScheduleTabHost`/`ScheduleTabScreen`
+  (ComposeView in `main_schedule_compose_container`) driven by
+  `ScheduleViewModel` + `ScheduleUiStateMapper` (pure formatting oracle
+  `ScheduleUiStateMapperTest`); `ActivityMain` remains the owner of the
+  list and the `AdapterScheduleList` mutation seam, publishing snapshots
+  via the adapter's `setStateChangedCallback`. `syncScheduleListView` /
+  `syncScheduleMessage` retired from `MainUiHolder`. The Tasks tab,
+  editor, dialogs and the Compose-floor demo deletion/decision remain.
 
 ## Contracts that regenerate (never hand-edit)
 

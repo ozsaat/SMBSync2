@@ -560,3 +560,84 @@ you touch a surface whose history matters.
 - Verify: `VERIFY_BASE=phase36-kotlin make verify --layer full` ALL
   GREEN (457 tests, 2 skipped, 0 failures; emulator-5554 needed ~300MB
   freed by uninstalling stale side-loaded apps before install -r).
+
+## phase38-compose-main (Main + editor + dialogs, in progress)
+
+- Sub-step 38a — Schedule tab in Compose (first real Compose screen):
+  - `SMBSync2/build.gradle`: no dependency change (Compose BOM 2025.11.00
+    + material3/foundation/runtime already present; `collectAsState` rides
+    the existing runtime — lifecycle-runtime-compose stays transitive)
+  - `com.sentaroh.smbsync2.ui.main.ScheduleUiState.kt`:
+    `ScheduleLabels` (6-locale strings from Context), `ScheduleRowState`,
+    `ScheduleUiState`, `ScheduleViewModel` (StateFlow), pure
+    `ScheduleUiStateMapper` (time-info/sync-profile formatting + row
+    builder). Oracle: `ScheduleUiStateMapperTest` (all 5 schedule types,
+    month-day 99, DOW mask, auto/selected profile, error/select-mode
+    sync-button visibility).
+  - `com.sentaroh.android.SMBSync2.compose.ScheduleTabScreen.kt`:
+    `ScheduleTabHost.createView` (ComposeView + phase35 theme bridge +
+    collectAsState), `ScheduleTabScreen` (LazyColumn, empty/disabled
+    message, row with next-info/time-info/error, Switch/Checkbox,
+    sync icon, long-press via combinedClickable), Java-facing
+    `ScheduleTabListener` interface (row click/long-click, toggle
+    enabled/checked, sync click/long-click).
+  - `ActivityMain`: `ScheduleViewModel` + `ScheduleLabels` +
+    `ScheduleTabListener` fields; `createTabView` attaches the ComposeView
+    into `main_schedule_compose_container`; `publishScheduleTab()` builds
+    rows from the live `mGp.syncScheduleList` and publishes via the
+    adapter's new `setStateChangedCallback` (every `notifyDataSetChanged`
+    refreshes the Compose state — the AdapterScheduleList mutation seam
+    stays untouched for ScheduleUtil/SyncTaskUtil); the legacy ListView
+    click/long-click listeners removed; `setScheduleTabMessage()` now
+    just publishes; `syncScheduleListView` / `syncScheduleMessage`
+    removed from `MainUiHolder`; `main_schedule.xml` is now a FrameLayout
+    container only.
+  - Device witness (emulator-5554): Schedule tab renders the Compose
+    empty message ("Use the menu at the top right to create a new
+    schedule.") and the disabled-schedule message; process stays alive
+    across rotation 0/1 and across size 1080x2400 + 720x1280; empty-state
+    text enlarges with system font scale (font scale 1.0 -> 1.3 witness).
+  - Review fix-set (4-lens):
+    - Select-mode checkbox uses `setScheduleContextButtonMode` (not
+      NormalMode) — the legacy `setScheduleContextButtonNormalMode` in
+      the checkbox listener would tear down the CAB on every checkbox
+      tap; Compose makes the checkbox directly reachable.
+    - Sync icon long-press hint is now a Compose TooltipBox anchored to
+      the icon itself (legacy anchored to the ImageButton), not a popup
+      anchored to the whole container.
+    - Message precedence (`itemCount == 0` beats scheduler-disabled) moved
+      into pure `ScheduleUiStateMapper.buildMessage` — pinned by test all
+      three branches.
+    - AdapterScheduleList dead `getView`/ViewHolder/NotifyEvent setters
+      and the obsolete `schedule_sync_list_item.xml` layout removed
+      (Compose is the only renderer); constructor no longer takes a layout
+      id; new `setStateChangedCallback(Runnable)` is the only seam.
+    - Test oracle strengthened: `getIndex` identity, `nextInfo`, composed
+      `timeInfo`, select-mode `isChecked` true/false, empty input,
+      scheduler-disabled flag, all weekday mask positions + all-zero +
+      truncated mask, unknown schedule type, `buildMessage`, ViewModel
+      publish.
+    - ktlint file-suppress narrowed to `package-name` only (functions
+      renamed camelCase per ktlint 1.8.0 `function-naming`).
+  - DoD rows (phase38 screen DoD):
+    - Device walkthrough ×2 sizes: PASS (1080x2400 + 720x1280, rotation
+      0/1, process alive; empty + disabled messages rendered).
+    - 6-locale spot: N/A at this sub-step (no new user-visible strings;
+      all 17 reused keys verified present + placeholder-equal in all 6
+      locales by the S0 gate and review).
+    - S4 help screenshots: N/A (no schedule-tab row chrome in help
+      assets; existing PNGs are permission chrome).
+    - S0 Compose-string check: DEFERRED — gate scans `.kt` for R.string
+      references (orphan parity) but not Compose literal strings; the
+      only literals in Kotlin are the phase35 debug demo (to be deleted
+      at the demo decision point), so the literal check lands with that
+      deletion rather than exempting the demo now.
+    - UX refresh items (CAB -> Compose top-app-bar, pull-to-refresh,
+      undo-snackbar for task delete): DEFERRED to the later phase38
+      sub-steps per screen-by-screen gating; behaviour frozen this step.
+  - Deferred in phase38: Tasks tab, SyncTaskEditor, common dialogs,
+    Compose-floor demo deletion decision (@Preview wrappers still in
+    src/debug), UX refresh items and the Compose literal-string gate.
+- Verify: `VERIFY_BASE=phase37-mvvm make verify --layer full` ALL GREEN
+  (474 tests, 2 skipped, 0 failures; emulator-5554 device smoke; release
+  SKIP no signing env, recorded downgrade).

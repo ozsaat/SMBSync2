@@ -60,6 +60,14 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.sentaroh.smbsync2.ui.main.MainViewModel;
+import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
+import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
+import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
+import com.sentaroh.smbsync2.ui.main.ScheduleUiState;
+import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.ScheduleViewModel;
+import com.sentaroh.android.SMBSync2.compose.ScheduleTabHost;
+import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -82,6 +90,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -115,6 +124,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static com.sentaroh.android.SMBSync2.Constants.ACTIVITY_REQUEST_CODE_SDCARD_STORAGE_ACCESS;
@@ -148,6 +158,9 @@ public class ActivityMain extends AppCompatActivity {
 
     private GlobalParameters mGp = null;
     private MainViewModel mMainViewModel = null;
+    private ScheduleViewModel mScheduleTabViewModel = null;
+    private ScheduleLabels mScheduleLabels = null;
+    private ScheduleTabListener mScheduleTabListener = null;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -525,8 +538,6 @@ public class ActivityMain extends AppCompatActivity {
         setHistoryViewItemClickListener();
         setHistoryViewLongClickListener();
 
-        setScheduleViewItemClickListener();
-        setScheduleViewLongClickListener();
         setScheduleContextButtonNormalMode();
 
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
@@ -948,8 +959,6 @@ public class ActivityMain extends AppCompatActivity {
         setHistoryViewLongClickListener();
 
         setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
-        setScheduleViewItemClickListener();
-        setScheduleViewLongClickListener();
 
         if (mCurrentTab.equals(mTabNameTask)) {
             if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) exitHistoryCab();
@@ -1106,13 +1115,23 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.syncTaskListView = (ListView) mSyncTaskView.findViewById(R.id.main_sync_task_view_list);
         mGp.ui.syncTaskEmptyMessage=(TextView)mSyncTaskView.findViewById(R.id.main_sync_task_view_empty_message);
         mGp.ui.syncTaskEmptyMessage.setTextColor(mGp.themeColorList.text_color_warning);
-        mGp.ui.syncScheduleListView = (ListView) mScheduleView.findViewById(R.id.main_schedule_list_view);
         mGp.ui.syncHistoryListView = (ListView) mHistoryView.findViewById(R.id.main_history_list_view);
 
-        mGp.ui.syncScheduleAdapter = new AdapterScheduleList(mActivity, R.layout.schedule_sync_list_item, mGp.syncScheduleList);
-        mGp.ui.syncScheduleListView.setAdapter(mGp.ui.syncScheduleAdapter);
-        mGp.ui.syncScheduleMessage =(TextView)mScheduleView.findViewById(R.id.main_schedule_list_message);
-        mGp.ui.syncScheduleMessage.setTextColor(mGp.themeColorList.text_color_warning);
+        mGp.ui.syncScheduleAdapter = new AdapterScheduleList(mActivity, mGp.syncScheduleList);
+        mScheduleTabViewModel = new ViewModelProvider(this).get(ScheduleViewModel.class);
+        mScheduleLabels = ScheduleLabels.fromContext(mContext);
+        mScheduleTabListener = createScheduleTabListener();
+        mGp.ui.syncScheduleAdapter.setStateChangedCallback(new Runnable() {
+            @Override
+            public void run() {
+                publishScheduleTab();
+            }
+        });
+        FrameLayout schedule_container = (FrameLayout) mScheduleView.findViewById(R.id.main_schedule_compose_container);
+        schedule_container.addView(ScheduleTabHost.createView(mActivity,
+                mGp.settingScreenTheme, mGp.settingUseDynamicColor,
+                mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_disabled,
+                mScheduleTabViewModel, mScheduleTabListener));
         setScheduleTabMessage();
 
         mGp.ui.scheduleInfoView = (TextView) findViewById(R.id.main_schedule_view_info);
@@ -3442,20 +3461,120 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void setScheduleTabMessage() {
-        if (mGp.ui.syncScheduleAdapter.getCount() == 0) {
-            mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
-            mGp.ui.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_no_schedule));
-        } else {
-            if (mGp.settingScheduleSyncEnabled) {
-                if (mGp.ui.syncScheduleAdapter.getCount()!=0) {
-                    mGp.ui.syncScheduleMessage.setVisibility(TextView.GONE);
-                }
-            } else {
-                mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
-                mGp.ui.syncScheduleMessage.setText(mContext.getString(R.string.msgs_schedule_list_edit_scheduler_disabled));
+        publishScheduleTab();
+    }
+
+    private void publishScheduleTab() {
+        if (mScheduleTabViewModel == null || mScheduleLabels == null || mGp.ui.syncScheduleAdapter == null) return;
+        final ScheduleLabels labels = mScheduleLabels;
+        ScheduleRowTextProvider textProvider =
+                new ScheduleRowTextProvider() {
+            @Override
+            public String nextInfo(ScheduleItem item) {
+                return ScheduleUtil.buildSchedulerNextInfo(mContext, item);
             }
-        }
-        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+
+            @Override
+            public String error(ScheduleItem item) {
+                return ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, item, true, true);
+            }
+        };
+        List<ScheduleRowState> rows = ScheduleUiStateMapper.buildRows(
+                mGp.syncScheduleList,
+                mGp.settingScheduleSyncEnabled,
+                mGp.ui.syncScheduleAdapter.isSelectMode(),
+                labels,
+                textProvider);
+        String message =
+                ScheduleUiStateMapper.buildMessage(
+                        mGp.ui.syncScheduleAdapter.getCount(),
+                        mGp.settingScheduleSyncEnabled,
+                        labels);
+        mScheduleTabViewModel.publish(new ScheduleUiState(rows, message, mGp.settingScheduleSyncEnabled));
+    }
+
+    private ScheduleTabListener createScheduleTabListener() {
+        return new ScheduleTabListener() {
+            @Override
+            public void onRowClick(int i) {
+                if (!isUiEnabled()) return;
+                if (i < 0 || i >= mGp.ui.syncScheduleAdapter.getCount()) return;
+                if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                    ScheduleItem item = mGp.ui.syncScheduleAdapter.getItem(i);
+                    item.isChecked = !item.isChecked;
+                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                    setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
+                } else {
+                    NotifyEvent ntfy = new NotifyEvent(mContext);
+                    ntfy.setListener(new NotifyEventListener() {
+                        @Override
+                        public void positiveResponse(Context context, Object[] objects) {
+                            saveScheduleList();
+                            mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                        }
+
+                        @Override
+                        public void negativeResponse(Context context, Object[] objects) {
+                        }
+                    });
+                    new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
+                            true, mGp.syncScheduleList, mGp.syncScheduleList.get(i), ntfy);
+                }
+            }
+
+            @Override
+            public void onRowLongClick(int i) {
+                if (!isUiEnabled()) return;
+                if (i < 0 || i >= mGp.ui.syncScheduleAdapter.getCount()) return;
+                mGp.ui.syncScheduleAdapter.setSelectMode(true);
+                ScheduleItem item = mGp.ui.syncScheduleAdapter.getItem(i);
+                item.isChecked = !item.isChecked;
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                startScheduleCab();
+            }
+
+            @Override
+            public void onToggleEnabled(int pos, boolean checked) {
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncScheduleAdapter.getCount()) return;
+                ScheduleItem item = mGp.ui.syncScheduleAdapter.getItem(pos);
+                if (item.scheduleEnabled == checked) return;
+                item.scheduleEnabled = checked;
+                if (item.scheduleEnabled) item.scheduleLastExecTime = System.currentTimeMillis();
+                saveScheduleList();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                refreshOptionMenu();
+            }
+
+            @Override
+            public void onToggleChecked(int pos, boolean checked) {
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncScheduleAdapter.getCount()) return;
+                ScheduleItem item = mGp.ui.syncScheduleAdapter.getItem(pos);
+                if (item.isChecked != checked) {
+                    item.isChecked = checked;
+                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                }
+                setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
+            }
+
+            @Override
+            public void onSyncClick(int pos) {
+                if (!isUiEnabled()) return;
+                if (pos < 0 || pos >= mGp.ui.syncScheduleAdapter.getCount()) return;
+                ScheduleItem sched_item = mGp.ui.syncScheduleAdapter.getItem(pos);
+                String e_msg = checkExecuteScheduleConditions(sched_item);
+                if (e_msg.equals("")) {
+                    try {
+                        mSvcClient.aidlStartSchedule(new String[]{sched_item.scheduleName});
+                    } catch (RemoteException e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_schedule_sync_task_dialog_title), e_msg, null);
+                }
+            }
+        };
     }
 
     //action when bottom buttons are pressed in schedule view when a schedule task is selected
@@ -3625,9 +3744,6 @@ public class ActivityMain extends AppCompatActivity {
                     if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
                         mGp.ui.syncScheduleAdapter.remove(mGp.ui.syncScheduleAdapter.getItem(i));
                     }
-                }
-                if (mGp.ui.syncScheduleAdapter.getCount() == 0) {
-                    mGp.ui.syncScheduleMessage.setVisibility(TextView.VISIBLE);
                 }
                 mGp.ui.syncScheduleAdapter.setSelectMode(false);
                 mGp.ui.syncScheduleAdapter.sort();
@@ -3840,97 +3956,6 @@ public class ActivityMain extends AppCompatActivity {
 
     }
 
-    private void setScheduleViewItemClickListener() {
-        mGp.ui.syncScheduleListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-//                Log.v("","before="+adapter.getItem(i).scheduleName);
-                if (isUiEnabled()) {
-                    if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
-                        if (mGp.ui.syncScheduleAdapter.getItem(i).isChecked) {
-                            mGp.ui.syncScheduleAdapter.getItem(i).isChecked = false;
-                        } else {
-                            mGp.ui.syncScheduleAdapter.getItem(i).isChecked = true;
-                        }
-                        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                        setScheduleContextButtonMode(mGp.ui.syncScheduleAdapter);
-                    } else {
-                        NotifyEvent ntfy = new NotifyEvent(mContext);
-                        ntfy.setListener(new NotifyEventListener() {
-                            @Override
-                            public void positiveResponse(Context context, Object[] objects) {
-                                saveScheduleList();
-                                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                            }
-
-                            @Override
-                            public void negativeResponse(Context context, Object[] objects) {
-                            }
-                        });
-                        ScheduleItemEditor sm = new ScheduleItemEditor(mUtil, mActivity, mContext, mCommonDlg, ccMenu, mGp,
-                                true, mGp.syncScheduleList, mGp.syncScheduleList.get(i), ntfy);
-                    }
-                }
-            }
-        });
-
-        //toggle switch to enable/disable schedule item in Schedule TAB
-        NotifyEvent ntfy_sw = new NotifyEvent(mContext);
-        ntfy_sw.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context context, Object[] objects) {
-                int pos=(int)objects[0];
-                if (mGp.ui.syncScheduleAdapter.getItem(pos).scheduleEnabled) {
-                    mGp.ui.syncScheduleAdapter.getItem(pos).scheduleLastExecTime = System.currentTimeMillis();
-                }
-                saveScheduleList();
-                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                refreshOptionMenu();
-            }
-
-            @Override
-            public void negativeResponse(Context context, Object[] objects) {
-            }
-        });
-        mGp.ui.syncScheduleAdapter.setSwNotify(ntfy_sw);
-
-        //start schedule button in front of each schedule item
-        NotifyEvent ntfy_sync=new NotifyEvent(mContext);
-        ntfy_sync.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context context, Object[] objects) {
-                ScheduleItem sched_item=(ScheduleItem)objects[0];
-                String e_msg= checkExecuteScheduleConditions(sched_item);
-                if (e_msg.equals("")) {
-                    try {
-                        mSvcClient.aidlStartSchedule(new String[]{sched_item.scheduleName});
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_schedule_sync_task_dialog_title), e_msg, null);
-                }
-            }
-
-            @Override
-            public void negativeResponse(Context context, Object[] objects) {}
-        });
-        mGp.ui.syncScheduleAdapter.setSyncButtonNotify(ntfy_sync);
-
-        NotifyEvent ntfy_check=new NotifyEvent(mContext);
-        ntfy_check.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context context, Object[] objects) {
-                refreshOptionMenu();
-                setScheduleContextButtonNormalMode();
-            }
-
-            @Override
-            public void negativeResponse(Context context, Object[] objects) {}
-        });
-        mGp.ui.syncScheduleAdapter.setCbNotify(ntfy_check);
-    }
-
     private void executeSelectedSchedule() {
         ArrayList<String>sched_list=new ArrayList<String>();
         String e_msg="";
@@ -4016,21 +4041,6 @@ public class ActivityMain extends AppCompatActivity {
         return e_msg;
     }
 
-
-    private void setScheduleViewLongClickListener() {
-        mGp.ui.syncScheduleListView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-            @Override
-            public boolean onItemLongClick(AdapterView<?> adapterView, View view, int i, long l) {
-                if (isUiEnabled()) {
-                    mGp.ui.syncScheduleAdapter.setSelectMode(true);
-                    mGp.ui.syncScheduleAdapter.getItem(i).isChecked = !mGp.ui.syncScheduleAdapter.getItem(i).isChecked;
-                    mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                    startScheduleCab();
-                }
-                return true;
-            }
-        });
-    }
 
     private void saveScheduleList() {
         mGp.ui.syncScheduleAdapter.sort();

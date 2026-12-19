@@ -65,10 +65,6 @@ public class MainUiHolder {
 
     public AdapterScheduleList syncScheduleAdapter = null;
 
-    public ListView syncScheduleListView = null;
-
-    public TextView syncScheduleMessage = null;
-
     public AdapterSyncTask syncTaskAdapter = null;
 
     public ListView syncTaskListView = null;
@@ -188,8 +184,6 @@ public class MainUiHolder {
         syncHistoryAdapter = null;
         syncHistoryListView = null;
         syncScheduleAdapter = null;
-        syncScheduleListView = null;
-        syncScheduleMessage = null;
         syncTaskAdapter = null;
         syncTaskListView = null;
         syncTaskEmptyMessage = null;
