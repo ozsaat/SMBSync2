@@ -187,10 +187,15 @@ class SyncFolderEditorUiStateMapperTest {
             )
         val orig = data(SyncTaskItem.SYNC_FOLDER_TYPE_SMB).copy(folderRemoteHost = "nas")
         assertTrue(state(baseForm, orig, env().copy(master = false)).okEnabled)
+        assertEquals(
+            SyncFolderEditorMessageKind.NONE,
+            state(baseForm, orig, env().copy(master = false)).messageKind,
+        )
 
         var ui = state(baseForm.copy(smbServer = ""), orig, env().copy(master = false))
         assertFalse(ui.okEnabled)
         assertEquals(lab.specifyHostAddressOrName, ui.message)
+        assertEquals(SyncFolderEditorMessageKind.VALIDATION, ui.messageKind)
 
         ui = state(baseForm.copy(smbUsePort = true, smbPort = ""), orig, env().copy(master = false))
         assertFalse(ui.okEnabled)
@@ -260,6 +265,19 @@ class SyncFolderEditorUiStateMapperTest {
                 e,
             )
         assertEquals(lab.zipImportFailedZipPassword, ui.message)
+
+        val runtimeEnv =
+            e.copy(
+                isApiAtMost29 = true,
+                sdcardRootKnown = false,
+            )
+        val runtimeUi = state(baseForm.copy(zipUseSdcard = true), orig, runtimeEnv)
+        assertEquals(lab.sdcardNotAuthPressSelect, runtimeUi.message)
+        assertEquals(SyncFolderEditorMessageKind.RUNTIME, runtimeUi.messageKind)
+
+        val precedenceUi = state(baseForm.copy(zipUseSdcard = true, zipFileName = ""), orig, runtimeEnv)
+        assertEquals(lab.zipSpecifyFileName, precedenceUi.message)
+        assertEquals(SyncFolderEditorMessageKind.VALIDATION, precedenceUi.messageKind)
     }
 
     @Test
@@ -301,11 +319,17 @@ class SyncFolderEditorUiStateMapperTest {
             )
         val changed = state(internalForm, internalOriginal, targetInternalEnv)
         assertTrue(changed.showArchiveOptions)
+        assertTrue(changed.showArchivePreview)
         assertTrue(changed.dirty)
         assertTrue(changed.okEnabled)
         assertEquals("preview", changed.archivePreview)
+        assertEquals(SyncFolderEditorMessageKind.NONE, changed.messageKind)
         assertTrue(changed.showTakenDateTime)
         assertTrue(changed.showInternal)
+
+        val emptyPreview = state(internalForm, internalOriginal, targetInternalEnv.copy(archivePreview = ""))
+        assertTrue(emptyPreview.showArchiveOptions)
+        assertFalse(emptyPreview.showArchivePreview)
 
         val rename =
             state(
@@ -319,6 +343,7 @@ class SyncFolderEditorUiStateMapperTest {
         val masterUi = state(internalForm, internalOriginal, targetInternalEnv.copy(master = true))
         assertFalse(masterUi.showTakenDateTime)
         assertFalse(masterUi.showArchiveOptions)
+        assertFalse(masterUi.showArchivePreview)
 
         val sdcardUi =
             state(
@@ -328,6 +353,7 @@ class SyncFolderEditorUiStateMapperTest {
             )
         assertFalse(sdcardUi.sdcardListDirEnabled)
         assertEquals(lab.sdcardNotMounted, sdcardUi.message)
+        assertEquals(SyncFolderEditorMessageKind.RUNTIME, sdcardUi.messageKind)
 
         val usbUi =
             state(
@@ -337,6 +363,7 @@ class SyncFolderEditorUiStateMapperTest {
             )
         assertFalse(usbUi.usbListDirEnabled)
         assertEquals(lab.usbDriveNotFound, usbUi.message)
+        assertEquals(SyncFolderEditorMessageKind.RUNTIME, usbUi.messageKind)
     }
 
     @Test

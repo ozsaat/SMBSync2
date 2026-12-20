@@ -36,6 +36,7 @@ import java.util.Locale
 data class SyncFolderEditorLabels(
     val help: String,
     val folderTypeLabel: String,
+    val folderTypeHint: String,
     val folderTypeInternal: String,
     val folderTypeSmb: String,
     val folderTypeSdcard: String,
@@ -67,6 +68,7 @@ data class SyncFolderEditorLabels(
     val useTakenDateTimeKeyword: String,
     val dirListButton: String,
     val directoryHint: String,
+    val folderPathHint: String,
     val localMountPointLabel: String,
     val selectSdcardButton: String,
     val selectUsbButton: String,
@@ -139,6 +141,7 @@ data class SyncFolderEditorLabels(
             SyncFolderEditorLabels(
                 help = c.getString(R.string.msgs_help),
                 folderTypeLabel = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_folder_type),
+                folderTypeHint = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_type_hint),
                 folderTypeInternal = c.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_type_internal),
                 folderTypeSmb = c.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_type_smb),
                 folderTypeSdcard = c.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_type_sdcard),
@@ -179,6 +182,7 @@ data class SyncFolderEditorLabels(
                     c.getString(R.string.msgs_profile_sync_task_sync_option_use_taken_date_time_for_directory_keyword),
                 dirListButton = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_dirlist),
                 directoryHint = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_directory),
+                folderPathHint = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_path_hint),
                 localMountPointLabel = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_local_mount_point),
                 selectSdcardButton = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_select_sdcard),
                 selectUsbButton = c.getString(R.string.msgs_profile_edit_sync_folder_dlg_select_usb),
@@ -386,9 +390,11 @@ data class SyncFolderEditorUiState(
     val folderTypeIndex: Int = 0,
     val mountPointOptions: List<String> = emptyList(),
     val message: String = "",
+    val messageKind: SyncFolderEditorMessageKind = SyncFolderEditorMessageKind.NONE,
     val okEnabled: Boolean = false,
     val dirty: Boolean = false,
     val archivePreview: String = "",
+    val showArchivePreview: Boolean = false,
     val showTakenDateTime: Boolean = false,
     val showSmb: Boolean = false,
     val showInternal: Boolean = false,
@@ -416,6 +422,12 @@ data class SyncFolderSanitizeResult(
     val value: String,
     val warning: String?,
 )
+
+enum class SyncFolderEditorMessageKind {
+    NONE,
+    VALIDATION,
+    RUNTIME,
+}
 
 object SyncFolderEditorUiStateMapper {
     const val WARNING_DIR_INVALID_CHAR = "dir_invalid_char"
@@ -995,7 +1007,14 @@ object SyncFolderEditorUiStateMapper {
             } else {
                 ""
             }
-        val message = validation.message.ifEmpty { runtimeMessage.ifEmpty { zipRuntimeMessage } }
+        val runtimeMessageFinal = runtimeMessage.ifEmpty { zipRuntimeMessage }
+        val message = validation.message.ifEmpty { runtimeMessageFinal }
+        val messageKind =
+            when {
+                validation.message.isNotEmpty() -> SyncFolderEditorMessageKind.VALIDATION
+                runtimeMessageFinal.isNotEmpty() -> SyncFolderEditorMessageKind.RUNTIME
+                else -> SyncFolderEditorMessageKind.NONE
+            }
         val okEnabled = validation.valid && dirty
         val showZipPasswordView = zipEncCode(effectiveForm.zipEncMethodIndex) != SyncTaskItem.ZIP_OPTION_ENCRYPT_NONE
 
@@ -1007,9 +1026,11 @@ object SyncFolderEditorUiStateMapper {
             folderTypeIndex = selectedIndex,
             mountPointOptions = mountPoints,
             message = message,
+            messageKind = messageKind,
             okEnabled = okEnabled,
             dirty = dirty,
             archivePreview = if (showArchiveOptions) env.archivePreview else "",
+            showArchivePreview = showArchiveOptions && env.archivePreview.isNotEmpty(),
             showTakenDateTime = showTakenDateTime,
             showSmb = showSmb,
             showInternal = showInternal,

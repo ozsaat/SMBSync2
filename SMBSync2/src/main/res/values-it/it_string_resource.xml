@@ -329,8 +329,10 @@
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">Quando la cartella destinazione è settata su ZIP, la cartella sorgente deve essere la Memoria Interna. Cartella sorgente è stata reimpostata su Memoria Interna.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">Non puoi usare ZIP come destinazione tranne che la cartella sorgente è nella Memoria Interna. La cartella destinazione è stata ripristinata.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Cartelle</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_path_hint">Usa il pulsante elenco per scegliere una cartella o digitarla direttamente. Le parole chiave data vengono sostituite durante la sincronizzazione.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_dirlist">Lista cartelle</string>
         <string name="msgs_profile_edit_sync_folder_dlg_folder_type">Tipo di memoria</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_type_hint">Scegli dove viene memorizzata questa cartella. I tipi di archiviazione disponibili dipendono dall\'attività di sincronizzazione.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_local_mount_point">Punto di montaggio</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_cancel">Annulla processo logon</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_error">Errore durante logon</string>

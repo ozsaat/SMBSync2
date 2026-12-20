@@ -329,8 +329,10 @@
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">Когда целевая папка установлена на ZIP, главная папка должна быть внутренним хранилищем. Главная папка была возвращена во внутреннее хранилище.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">Нельзя использовать ZIP для целевой папки, если главная папка не является внутренним хранилищем. Изменил целевую папку на внутреннее хранилище.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Каталог</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_path_hint">Используйте кнопку списка, чтобы выбрать папку, или введите её вручную. Ключевые слова даты заменяются при запуске синхронизации.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_dirlist">Список каталогов</string>
         <string name="msgs_profile_edit_sync_folder_dlg_folder_type">Тип папки</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_type_hint">Выберите, где хранится эта папка. Доступные типы хранилищ зависят от задачи синхронизации.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_local_mount_point">Точка монтирования</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_cancel">Процесс входа в систему отменен</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_error">Ошибка во время входа в систему</string>

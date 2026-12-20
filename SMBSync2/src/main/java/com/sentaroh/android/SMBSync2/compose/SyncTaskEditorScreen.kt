@@ -73,9 +73,11 @@ import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
 import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
 import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.statusPill
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorFormState
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorLabels
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFormState
@@ -419,27 +421,13 @@ private fun foldersCard(
     smbsync2Card(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
             sectionHeader(title = labels.sectionFolders)
-            Text(
-                text = labels.masterLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            folderRow(
+            folderCard(
+                roleLabel = labels.masterLabel,
                 path = state.masterFolder.path,
                 iconRes = state.masterFolder.iconRes,
                 disabled = state.masterFolder.disabled,
+                errorDescription = state.foldersError,
                 onClick = { listener.onMasterFolderClick() },
-            )
-            Text(
-                text = labels.targetLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            folderRow(
-                path = state.targetFolder.path,
-                iconRes = state.targetFolder.iconRes,
-                disabled = state.targetFolder.disabled,
-                onClick = { listener.onTargetFolderClick() },
             )
             if (state.swapVisible) {
                 OutlinedButton(
@@ -447,18 +435,28 @@ private fun foldersCard(
                     enabled = state.swapEnabled,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Smbsync2Spacing.touchTarget),
                     shape = MaterialTheme.shapes.small,
-                    contentPadding =
-                        PaddingValues(
-                            horizontal = Smbsync2Spacing.lg,
-                            vertical = Smbsync2Spacing.sm,
-                        ),
+                    contentPadding = PaddingValues(horizontal = Smbsync2Spacing.lg, vertical = Smbsync2Spacing.sm),
                 ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ms_rotate_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                     Text(
                         text = labels.changeMasterTarget,
                         style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = Smbsync2Spacing.sm),
                     )
                 }
             }
+            folderCard(
+                roleLabel = labels.targetLabel,
+                path = state.targetFolder.path,
+                iconRes = state.targetFolder.iconRes,
+                disabled = state.targetFolder.disabled,
+                errorDescription = state.foldersError,
+                onClick = { listener.onTargetFolderClick() },
+            )
             inlineError(state.foldersError)
         }
     }
@@ -1086,46 +1084,58 @@ private fun dropdownField(
 }
 
 @Composable
-private fun folderRow(
+private fun folderCard(
+    roleLabel: String,
     path: String,
     iconRes: Int,
     disabled: Boolean,
+    errorDescription: String,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics {
+                    if (disabled && errorDescription.isNotEmpty()) {
+                        stateDescription = errorDescription
+                    }
+                },
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Smbsync2Spacing.md, vertical = Smbsync2Spacing.md),
+            modifier = Modifier.fillMaxWidth().padding(Smbsync2Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(26.dp),
                 tint =
                     if (disabled) {
                         MaterialTheme.colorScheme.error
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.primary
                     },
             )
-            Text(
-                text = path,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (disabled) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = Smbsync2Spacing.sm),
-            )
+            Column(modifier = Modifier.weight(1f).padding(start = Smbsync2Spacing.md)) {
+                statusPill(label = roleLabel, tone = Smbsync2StatusTone.NEUTRAL)
+                Text(
+                    text = path,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (disabled) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = Smbsync2Spacing.xs),
+                )
+            }
             Icon(
                 painter = painterResource(R.drawable.ms_arrow_right),
                 contentDescription = null,

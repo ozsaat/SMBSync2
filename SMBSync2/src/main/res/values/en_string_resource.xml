@@ -329,8 +329,10 @@
         <string name="msgs_profile_edit_sync_folder_dlg_change_master_folder_to_internal">When target folder is set to ZIP, the master folder must be internal storage. Master folder was reverted to internal storage.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_change_target_folder_to_internal">You can\'t use ZIP as a target unless the master folder is on internal storage. Target folder was reverted back.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_directory">Directory</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_path_hint">Use the list button to choose a folder, or type it directly. Date keywords are replaced when the sync runs.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_dirlist">List Directories</string>
         <string name="msgs_profile_edit_sync_folder_dlg_folder_type">Storage type</string>
+        <string name="msgs_profile_edit_sync_folder_dlg_type_hint">Choose where this folder is stored. Available storage types depend on the sync task.</string>
         <string name="msgs_profile_edit_sync_folder_dlg_local_mount_point">Mount point</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_cancel">Cancel logon process</string>
         <string name="msgs_profile_edit_sync_folder_dlg_logon_error">Error detected during logon</string>
