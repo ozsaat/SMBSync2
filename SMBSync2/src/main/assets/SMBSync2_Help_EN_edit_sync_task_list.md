@@ -6,7 +6,7 @@ You cannot change the order if it is selected. Please deselect them before reord
 Tap the checkbox or task list name to select it, then tap the Delete icon in the toolbar at the top of the screen.  
 
 ### Add to list  
-Open the menu at the top right of the screen, then tap "Create sync task".  
+Tap the add (+) button at the bottom right of the Tasks screen.  
 
 ### Manuals  
 [FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  

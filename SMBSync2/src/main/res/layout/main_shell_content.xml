@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main_shell_content_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground"
+    android:orientation="vertical"
+    tools:ignore="Overdraw" >
+
+    <include layout="@layout/main_dialog" />
+
+    <com.sentaroh.android.Utilities.Widget.CustomViewPager
+        android:id="@+id/main_screen_pager"
+        android:layout_width="fill_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <include layout="@layout/main_schedule_info" />
+
+</LinearLayout>

@@ -53,12 +53,20 @@ import android.os.StrictMode;
 import android.os.storage.StorageVolume;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
-import com.google.android.material.tabs.TabLayout;
 import androidx.core.content.FileProvider;
 import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import com.sentaroh.smbsync2.ui.main.MainShellAvailability;
+import com.sentaroh.smbsync2.ui.main.MainShellViewModel;
+import com.sentaroh.smbsync2.ui.main.MainShellUiStateMapper;
+import com.sentaroh.smbsync2.ui.main.ShellAction;
+import com.sentaroh.smbsync2.ui.main.ShellDestination;
+import com.sentaroh.smbsync2.ui.main.ShellLabels;
+import com.sentaroh.smbsync2.ui.main.ShellUiState;
+import com.sentaroh.android.SMBSync2.compose.MainShellHost;
+import com.sentaroh.android.SMBSync2.compose.MainShellListener;
 import com.sentaroh.smbsync2.ui.main.HistoryLabels;
 import com.sentaroh.smbsync2.ui.main.HistoryRowState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiState;
@@ -107,9 +115,6 @@ import android.text.TextWatcher;
 import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -205,6 +210,10 @@ public class ActivityMain extends AppCompatActivity {
     private MessageConsoleLabels mMessageConsoleLabels = null;
     private MessageConsoleListener mMessageConsoleListener = null;
     private boolean mMessageActionBarVisible = false;
+    private MainShellViewModel mShellViewModel = null;
+    private ShellLabels mShellLabels = null;
+    private MainShellListener mShellListener = null;
+    private View mMainShellContentView = null;
     private SyncTaskUtil mTaskUtil = null;
 
     private CommonUtilities mUtil = null;
@@ -231,8 +240,9 @@ public class ActivityMain extends AppCompatActivity {
 
     private boolean mSyncTaskListCreateRequired=false;
 
-    // phase30 (item 3): mTabNameMessage retired with the Messages tab.
-    private String mTabNameTask="Task", mTabNameSchedule="Schedule", mTabNameHistory="History";
+    // phase42: Messages is a first-class bottom-navigation destination
+    // again (History keeps the history pane only).
+    private String mTabNameTask="Task", mTabNameSchedule="Schedule", mTabNameHistory="History", mTabNameMessages="Messages";
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
@@ -291,6 +301,11 @@ public class ActivityMain extends AppCompatActivity {
         mActionBar = getSupportActionBar();
         mActionBar.setDisplayShowHomeEnabled(false);
         mActionBar.setHomeButtonEnabled(false);
+        // phase42: the Compose Scaffold top app bar replaces the legacy
+        // decor ActionBar chrome. The ActionBar object stays available
+        // (hidden) for the editor-host hide/show invariants and the
+        // legacy title-reset call sites.
+        mActionBar.hide();
         if (mGp.settingFixDeviceOrientationToPortrait)
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         else setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
@@ -317,10 +332,12 @@ public class ActivityMain extends AppCompatActivity {
         mTabNameTask=getString(R.string.msgs_tab_name_prof);
         mTabNameSchedule=getString(R.string.msgs_tab_name_schedule);
         mTabNameHistory=getString(R.string.msgs_tab_name_history);
-        // phase30 (item 3): the Messages TAB is gone (merged into
-        // History); its title string still feeds the help texts.
+        mTabNameMessages=getString(R.string.msgs_tab_name_messages);
         mCurrentTab = mTabNameTask;
         if (mMainViewModel != null) mMainViewModel.selectTab(mCurrentTab);
+        mShellViewModel = new ViewModelProvider(this).get(MainShellViewModel.class);
+        mShellLabels = ShellLabels.fromContext(mContext);
+        mShellListener = createMainShellListener();
 
         createTabView();
         initAdapterAndView();
@@ -483,10 +500,9 @@ public class ActivityMain extends AppCompatActivity {
                                             public void positiveResponse(Context c, Object[] o) {
                                                 publishTasksTab();
                                                 if (mGp.syncThreadActive) {
-                                                    // phase30 (item 3): the Messages TAB
-                                                    // merged into History — a running sync
-                                                    // now focuses the merged tab.
-                                                    mMainTabLayout.setCurrentTabByName(mTabNameHistory);
+                                                    // phase42: a running sync focuses the
+                                                    // Messages destination (live console).
+                                                    selectMainDestinationByName(mTabNameMessages);
                                                 }
                                                 pd.dismiss();
                                             }
@@ -556,13 +572,13 @@ public class ActivityMain extends AppCompatActivity {
         if (mRestoreType == RESTART_BY_KILLED) {
             restoreTaskData();
             mUtil.addLogMsg("W", mContext.getString(R.string.msgs_smbsync_main_restart_by_killed));
-            mMainTabLayout.setCurrentTabByName(mTabNameHistory);
+            selectMainDestinationByName(mTabNameHistory);
         } else if (mRestoreType == RESTART_BY_DESTROYED) {
             restoreTaskData();
             mUtil.addLogMsg("W", mContext.getString(R.string.msgs_smbsync_main_restart_by_destroyed));
-            mMainTabLayout.setCurrentTabByName(mTabNameHistory);
+            selectMainDestinationByName(mTabNameHistory);
         } else {
-            if (mGp.syncThreadActive) mMainTabLayout.setCurrentTabByName(mTabNameHistory);
+            if (mGp.syncThreadActive) selectMainDestinationByName(mTabNameMessages);
         }
         checkStorageStatus();
         // phase30 (items 3+4): the History/Messages bottom strips are
@@ -909,6 +925,7 @@ public class ActivityMain extends AppCompatActivity {
         vsa = saveViewContent();
         setContentView(R.layout.main_screen);
         mActionBar = getSupportActionBar();
+        if (mActionBar != null) mActionBar.hide();
 
         ArrayList<SyncTaskItem> pfl = mGp.ui.syncTaskAdapter.getArrayList();
 
@@ -960,7 +977,7 @@ public class ActivityMain extends AppCompatActivity {
 
     private ViewSaveArea saveViewContent() {
         ViewSaveArea vsa = new ViewSaveArea();
-        vsa.current_tab_pos = mMainTabLayout.getSelectedTabPosition();
+        vsa.current_tab_pos = mMainViewPager.getCurrentItem();
         vsa.current_pager_pos = mMainViewPager.getCurrentItem();
 
         vsa.prof_list_view_pos_x = mGp.ui.tasksScrollController.getFirstVisibleIndex();
@@ -1001,8 +1018,8 @@ public class ActivityMain extends AppCompatActivity {
 
     private void restoreViewContent(final ViewSaveArea vsa) {
         mWhileRestoreViewProcess=true;
-        mMainTabLayout.setCurrentTabByPosition(vsa.current_tab_pos);
         mMainViewPager.setCurrentItem(vsa.current_pager_pos);
+        onMainDestinationSelected(vsa.current_pager_pos);
         mWhileRestoreViewProcess=false;
 
         mGp.ui.tasksScrollController.requestScrollTo(vsa.prof_list_view_pos_x, vsa.prof_list_view_pos_y);
@@ -1149,6 +1166,7 @@ public class ActivityMain extends AppCompatActivity {
                 if (mMessageActionBarVisible) return;
                 mMessageActionBarVisible = true;
                 publishMessageConsole();
+                publishShellState();
             }
 
             @Override
@@ -1171,6 +1189,7 @@ public class ActivityMain extends AppCompatActivity {
         if (!mMessageActionBarVisible) return;
         mMessageActionBarVisible = false;
         publishMessageConsole();
+        publishShellState();
     }
 
     private void publishMessageConsole() {
@@ -1194,25 +1213,23 @@ public class ActivityMain extends AppCompatActivity {
     private LinearLayout mSyncTaskView;
     private LinearLayout mScheduleView;
     private LinearLayout mHistoryView;
-    // phase30 (item 3): mMessageView merged INTO mHistoryView — the
-    // message ListView now lives in main_history.xml; the Messages TAB
-    // is gone (tab count 4 → 3).
+    private LinearLayout mMessageView;
 
     private CustomViewPager mMainViewPager;
-    private CustomTabLayout mMainTabLayout;
     private boolean mWhileRestoreViewProcess=false;
 
     private void createTabView() {
-        LinearLayout ll_main = (LinearLayout) findViewById(R.id.main_screen_view);
+        mMainShellContentView = getLayoutInflater().inflate(R.layout.main_shell_content, null);
         LayoutInflater vi = (LayoutInflater) getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mSyncTaskView = (LinearLayout) vi.inflate(R.layout.main_sync_task, null);
         mScheduleView = (LinearLayout) vi.inflate(R.layout.main_schedule, null);
         mHistoryView = (LinearLayout) vi.inflate(R.layout.main_history, null);
+        mMessageView = (LinearLayout) vi.inflate(R.layout.main_message, null);
 
         mMessageConsoleViewModel = new ViewModelProvider(this).get(MessageConsoleViewModel.class);
         mMessageConsoleLabels = MessageConsoleLabels.fromContext(mContext);
         mMessageConsoleListener = createMessageConsoleListener();
-        FrameLayout message_container = (FrameLayout) mHistoryView.findViewById(R.id.main_message_compose_container);
+        FrameLayout message_container = (FrameLayout) mMessageView.findViewById(R.id.main_message_compose_container);
         message_container.addView(MessageConsoleHost.createView(mActivity,
                 mGp.settingScreenTheme, mGp.settingUseDynamicColor,
                 mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_error,
@@ -1264,7 +1281,7 @@ public class ActivityMain extends AppCompatActivity {
                 mScheduleTabViewModel, mScheduleTabListener));
         setScheduleTabMessage();
 
-        mGp.ui.scheduleInfoView = (TextView) findViewById(R.id.main_schedule_view_info);
+        mGp.ui.scheduleInfoView = (TextView) mMainShellContentView.findViewById(R.id.main_schedule_view_info);
 //        mGp.ui.scheduleInfoView.setTextColor(mGp.themeColorList.text_color_primary);
         mGp.ui.scheduleInfoView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -1274,101 +1291,96 @@ public class ActivityMain extends AppCompatActivity {
                 return true;
             }
         });
-        mGp.ui.scheduleErrorView = (TextView) findViewById(R.id.main_schedule_view_error);
+        mGp.ui.scheduleErrorView = (TextView) mMainShellContentView.findViewById(R.id.main_schedule_view_error);
         mGp.ui.scheduleErrorView.setText(mGp.ui.scheduleErrorText);
         mGp.ui.scheduleErrorView.setTextColor(mGp.themeColorList.text_color_warning);
         if (mGp.ui.scheduleErrorText.equals("")) mGp.ui.scheduleErrorView.setVisibility(TextView.GONE);
         else mGp.ui.scheduleErrorView.setVisibility(TextView.VISIBLE);
 
 
-        mGp.ui.confirmView = (LinearLayout) findViewById(R.id.main_dialog_confirm_view);
+        mGp.ui.confirmView = (LinearLayout) mMainShellContentView.findViewById(R.id.main_dialog_confirm_view);
 //        mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
         mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-        mGp.ui.confirmOverrideView=(LinearLayout) findViewById(R.id.main_dialog_confirm_override_view);
-        mGp.ui.confirmConflictView=(LinearLayout) findViewById(R.id.main_dialog_confirm_conflict_view);
-        mGp.ui.confirmMsg = (TextView) findViewById(R.id.main_dialog_confirm_msg);
+        mGp.ui.confirmOverrideView=(LinearLayout) mMainShellContentView.findViewById(R.id.main_dialog_confirm_override_view);
+        mGp.ui.confirmConflictView=(LinearLayout) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_view);
+        mGp.ui.confirmMsg = (TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_msg);
 //        mGp.ui.confirmMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.confirmCancel = (Button) findViewById(R.id.main_dialog_confirm_sync_cancel);
+        mGp.ui.confirmCancel = (Button) mMainShellContentView.findViewById(R.id.main_dialog_confirm_sync_cancel);
         setButtonColor(mGp.ui.confirmCancel);
 //        if (mGp.themeColorList.theme_is_light)
 //            mGp.ui.confirmCancel.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.confirmYes = (Button) findViewById(R.id.copy_delete_confirm_yes);
+        mGp.ui.confirmYes = (Button) mMainShellContentView.findViewById(R.id.copy_delete_confirm_yes);
         setButtonColor(mGp.ui.confirmYes);
 //        mGp.ui.confirmYes.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.confirmNo = (Button) findViewById(R.id.copy_delete_confirm_no);
+        mGp.ui.confirmNo = (Button) mMainShellContentView.findViewById(R.id.copy_delete_confirm_no);
         setButtonColor(mGp.ui.confirmNo);
 //        mGp.ui.confirmNo.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.confirmYesAll = (Button) findViewById(R.id.copy_delete_confirm_yesall);
+        mGp.ui.confirmYesAll = (Button) mMainShellContentView.findViewById(R.id.copy_delete_confirm_yesall);
         setButtonColor(mGp.ui.confirmYesAll);
 //        mGp.ui.confirmYesAll.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.confirmNoAll = (Button) findViewById(R.id.copy_delete_confirm_noall);
+        mGp.ui.confirmNoAll = (Button) mMainShellContentView.findViewById(R.id.copy_delete_confirm_noall);
         setButtonColor(mGp.ui.confirmNoAll);
 //        mGp.ui.confirmNoAll.setTextColor(mGp.themeColorList.text_color_primary);
 
-        mGp.ui.confirmDialogConflictFilePathA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_path);
-        mGp.ui.confirmDialogConflictFileLengthA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_length);
-        mGp.ui.confirmDialogConflictFileLastModA=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_a_last_mod);
-        mGp.ui.confirmDialogConflictFilePathB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_path);
-        mGp.ui.confirmDialogConflictFileLengthB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_length);
-        mGp.ui.confirmDialogConflictFileLastModB=(TextView) findViewById(R.id.main_dialog_confirm_conflict_pair_b_last_mod);
-        mGp.ui.confirmDialogConflictButtonSelectA=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_a_btn);
+        mGp.ui.confirmDialogConflictFilePathA=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_a_path);
+        mGp.ui.confirmDialogConflictFileLengthA=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_a_length);
+        mGp.ui.confirmDialogConflictFileLastModA=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_a_last_mod);
+        mGp.ui.confirmDialogConflictFilePathB=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_b_path);
+        mGp.ui.confirmDialogConflictFileLengthB=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_b_length);
+        mGp.ui.confirmDialogConflictFileLastModB=(TextView) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_pair_b_last_mod);
+        mGp.ui.confirmDialogConflictButtonSelectA=(Button) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_select_pair_a_btn);
         setButtonColor(mGp.ui.confirmDialogConflictButtonSelectA);
-        mGp.ui.confirmDialogConflictButtonSelectB=(Button) findViewById(R.id.main_dialog_confirm_conflict_select_pair_b_btn);
+        mGp.ui.confirmDialogConflictButtonSelectB=(Button) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_select_pair_b_btn);
         setButtonColor(mGp.ui.confirmDialogConflictButtonSelectB);
-        mGp.ui.confirmDialogConflictButtonSyncIgnoreFile=(Button) findViewById(R.id.main_dialog_confirm_conflict_ignore_file_btn);
+        mGp.ui.confirmDialogConflictButtonSyncIgnoreFile=(Button) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_ignore_file_btn);
         setButtonColor(mGp.ui.confirmDialogConflictButtonSyncIgnoreFile);
-        mGp.ui.confirmDialogConflictButtonCancelSyncTask=(Button) findViewById(R.id.main_dialog_confirm_conflict_cancel_sync_task_btn);
+        mGp.ui.confirmDialogConflictButtonCancelSyncTask=(Button) mMainShellContentView.findViewById(R.id.main_dialog_confirm_conflict_cancel_sync_task_btn);
         setButtonColor(mGp.ui.confirmDialogConflictButtonCancelSyncTask);
 
-        mGp.ui.progressBarView = (LinearLayout) findViewById(R.id.main_dialog_progress_bar_view);
+        mGp.ui.progressBarView = (LinearLayout) mMainShellContentView.findViewById(R.id.main_dialog_progress_bar_view);
 //        mGp.ui.progressBarView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
         mGp.ui.progressBarView.setVisibility(LinearLayout.GONE);
-        mGp.ui.progressBarMsg = (TextView) findViewById(R.id.main_dialog_progress_bar_msg);
+        mGp.ui.progressBarMsg = (TextView) mMainShellContentView.findViewById(R.id.main_dialog_progress_bar_msg);
 //        mGp.ui.progressBarMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.progressBarPb = (ProgressBar) findViewById(R.id.main_dialog_progress_bar_progress);
+        mGp.ui.progressBarPb = (ProgressBar) mMainShellContentView.findViewById(R.id.main_dialog_progress_bar_progress);
 
-        mGp.ui.progressBarCancel = (Button) findViewById(R.id.main_dialog_progress_bar_btn_cancel);
+        mGp.ui.progressBarCancel = (Button) mMainShellContentView.findViewById(R.id.main_dialog_progress_bar_btn_cancel);
         setButtonColor(mGp.ui.progressBarCancel);
 //        if (mGp.themeColorList.theme_is_light)
 //            mGp.ui.progressBarCancel.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.progressBarImmed = (Button) findViewById(R.id.main_dialog_progress_bar_btn_immediate);
+        mGp.ui.progressBarImmed = (Button) mMainShellContentView.findViewById(R.id.main_dialog_progress_bar_btn_immediate);
         setButtonColor(mGp.ui.progressBarImmed);
 //        if (mGp.themeColorList.theme_is_light)
 //            mGp.ui.progressBarImmed.setTextColor(mGp.themeColorList.text_color_primary);
 
 
-        mGp.ui.progressSpinView = (LinearLayout) findViewById(R.id.main_dialog_progress_spin_view);
+        mGp.ui.progressSpinView = (LinearLayout) mMainShellContentView.findViewById(R.id.main_dialog_progress_spin_view);
 //        mGp.ui.progressSpinView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
         mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
-        mGp.ui.progressSpinSyncprof = (TextView) findViewById(R.id.main_dialog_progress_spin_syncprof);
+        mGp.ui.progressSpinSyncprof = (TextView) mMainShellContentView.findViewById(R.id.main_dialog_progress_spin_syncprof);
 //        mGp.ui.progressSpinSyncprof.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.progressSpinMsg = (TextView) findViewById(R.id.main_dialog_progress_spin_syncmsg);
+        mGp.ui.progressSpinMsg = (TextView) mMainShellContentView.findViewById(R.id.main_dialog_progress_spin_syncmsg);
 //        mGp.ui.progressSpinMsg.setTextColor(mGp.themeColorList.text_color_primary);
-        mGp.ui.progressSpinCancel = (Button) findViewById(R.id.main_dialog_progress_spin_btn_cancel);
+        mGp.ui.progressSpinCancel = (Button) mMainShellContentView.findViewById(R.id.main_dialog_progress_spin_btn_cancel);
         setButtonColor(mGp.ui.progressSpinCancel);
 //        if (mGp.themeColorList.theme_is_light)
 //            mGp.ui.progressSpinCancel.setTextColor(mGp.themeColorList.text_color_primary);
 
         createContextView();
 
-        mMainTabLayout = (CustomTabLayout) findViewById(R.id.main_tab_layout);
-        mMainTabLayout.addTab(mTabNameTask);
-        mMainTabLayout.addTab(mTabNameSchedule);
-        mMainTabLayout.addTab(mTabNameHistory);
-        mMainTabLayout.setTabMode(TabLayout.MODE_SCROLLABLE);
-        mMainTabLayout.adjustTabWidth();
-
-        // phase30 (item 3): 4 tabs → 3 — Messages merged into History.
-        View[] tab_view=new View[]{mSyncTaskView, mScheduleView, mHistoryView};
+        // phase42: 4 destinations — Tasks/Schedule/History/Messages —
+        // driven by the Compose Scaffold shell (bottom navigation)
+        // around the existing ViewPager/adapter mutation seams.
+        View[] tab_view=new View[]{mSyncTaskView, mScheduleView, mHistoryView, mMessageView};
         CustomViewPagerAdapter adapter = new CustomViewPagerAdapter(mActivity, tab_view);
-        mMainViewPager = (CustomViewPager) findViewById(R.id.main_screen_pager);
+        mMainViewPager = (CustomViewPager) mMainShellContentView.findViewById(R.id.main_screen_pager);
         mMainViewPager.setAdapter(adapter);
         mMainViewPager.setOffscreenPageLimit(tab_view.length);
         mMainViewPager.setOnPageChangeListener(new ViewPager.OnPageChangeListener() {
             @Override
             public void onPageSelected(int position) {
                 mUtil.addDebugMsg(2,"I","onPageSelected entered, pos="+position);
-                mMainTabLayout.setCurrentTabByPosition(position);
+                onMainDestinationSelected(position);
                 if (isUiEnabled()) setUiEnabled();
             }
 
@@ -1383,312 +1395,146 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
 
-        mMainTabLayout.setCurrentTabByName(mTabNameTask);
+        boolean restoring_selection = mWhileRestoreViewProcess;
+        mWhileRestoreViewProcess = true;
         mMainViewPager.setCurrentItem(0);
+        onMainDestinationSelected(0);
+        mWhileRestoreViewProcess = restoring_selection;
 
-        mMainTabLayout.setOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                String tabId=(String)tab.getTag();
-                mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered. tab=" + tabId + ",v=" + mCurrentTab);
-
-                mActionBar.setIcon(R.drawable.smbsync);
-                mActionBar.setHomeButtonEnabled(false);
-                mActionBar.setTitle(R.string.app_name);
-
-                mMainViewPager.setCurrentItem(mMainTabLayout.getSelectedTabPosition());
-
-                if (!mWhileRestoreViewProcess) {
-                    closeMessageActionBar();
-                    if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
-                        mGp.ui.syncTaskAdapter.setShowCheckBox(false);
-                        mGp.ui.syncTaskAdapter.setAllItemChecked(false);
-                        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                        setSyncTaskContextButtonNormalMode();
-                    }
-
-                    if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
-                        mGp.ui.syncScheduleAdapter.setSelectMode(false);
-                        mGp.ui.syncScheduleAdapter.unselectAll();
-                        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-                        setScheduleContextButtonNormalMode();
-                    }
-
-                    if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
-                        mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
-                        mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
-                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                        exitHistoryCab();
-                    } else {
-                        mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
-                    }
-                }
-
-                mCurrentTab = tabId;
-                if (mMainViewModel != null) mMainViewModel.selectTab(tabId);
-                refreshOptionMenu();
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-            }
-        });
-
-    }
-
-    private void setButtonColor(Button btn) {
-//		if (Build.VERSION.SDK_INT<11) {
-//			btn.setBackgroundColor(Color.DKGRAY);
-//		}
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered");
-        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.menu_top, menu);
-
-        new Handler().post(new Runnable() {
-            @Override
-            public void run() {
-                //display toast info message for top action sync button
-                View v_top_sync_btn = findViewById(R.id.menu_top_sync);
-                if (v_top_sync_btn != null) {
-                    v_top_sync_btn.setOnLongClickListener(new View.OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View v) {
-                            if (v.getId()== R.id.menu_top_sync) {
-                                if (mGp.ui.syncTaskAdapter.isShowCheckBox())  {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_main_sync_selected_profiles_toast), 2);
-                                } else {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_main_sync_auto_profiles_toast), 2);
-                                }
-                                return true;// notify long touch event is consumed
-                            }
-                            return false;
-                        }
-                    });
-                }
-
-                //display toast info message for top action schedule service button
-                View v_top_schedule_btn = findViewById(R.id.menu_top_scheduler);
-                if (v_top_schedule_btn != null) {
-                    v_top_schedule_btn.setOnLongClickListener(new View.OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View v) {
-                            if (v.getId()== R.id.menu_top_scheduler) {
-                                if (mGp.settingScheduleSyncEnabled)  {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_scheduler_service_toggle_disable), 2);
-                                } else {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_scheduler_service_toggle_enable), 2);
-                                }
-                                return true;// notify long touch event is consumed
-                            }
-                            return false;
-                        }
-                    });
-                }
-
-                //start schedules top button
-                //display toast info message for top action execute button
-                View v_top_execute_btn = findViewById(R.id.menu_top_exec_schedule);
-                if (v_top_execute_btn != null) {
-                    v_top_execute_btn.setOnLongClickListener(new View.OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View v) {
-                            if (v.getId()== R.id.menu_top_exec_schedule) {
-                                if (mGp.ui.syncScheduleAdapter.isSelectMode())  {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_execute_selected_schedule), 2);
-                                } else {
-                                    CommonDialog.showPopupMessageAsDownAnchorView(mActivity, v, mContext.getString(R.string.msgs_schedule_list_edit_execute_all_enabled_schedule), 2);
-                                }
-                                return true;// notify long touch event is consumed
-                            }
-                            return false;
-                        }
-                    });
-                }
-            }
-        });
-        return super.onCreateOptionsMenu(menu);
-
-        //return true;//super.onCreateOptionsMenu(menu);
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, isUiEnabled()="+isUiEnabled());
-        boolean pm_bo = false;
-//        if (Build.VERSION.SDK_INT >= 23) {
-//            menu.findItem(R.id.menu_top_show_battery_optimization).setVisible(true);
-//            String packageName = mContext.getPackageName();
-//            PowerManager pm = (PowerManager) mContext.getSystemService(Context.POWER_SERVICE);
-//            pm_bo = pm.isIgnoringBatteryOptimizations(packageName);
-//            String bo_title = "";
-//            if (pm_bo)
-//                bo_title = mContext.getString(R.string.msgs_menu_battery_optimization_disabled);
-//            else bo_title = mContext.getString(R.string.msgs_menu_battery_optimization_enabled);
-//            menu.findItem(R.id.menu_top_show_battery_optimization).setTitle(bo_title);
-//        } else {
-//            menu.findItem(R.id.menu_top_show_battery_optimization).setVisible(false);
-//        }
-//        LogCatUtil.prepareOptionMenu(mGp, mUtil, menu);
-
-//        if (Build.VERSION.SDK_INT >= 27) {
-//            if (Build.VERSION.SDK_INT>=29) {
-//                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED &&
-//                        checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)==PackageManager.PERMISSION_GRANTED) {
-//                    menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(false);
-//                } else {
-//                    menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(true);
-//                }
-//            } else {
-//                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) {
-//                    menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(false);
-//                } else {
-//                    menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(true);
-//                }
-//            }
-//        } else {
-//            menu.findItem(R.id.menu_top_request_grant_coarse_location).setVisible(false);
-//        }
-
-        // phase33c: schedule-toggle keeps a distinct disabled affordance
-        // (ms_event_busy) — the legacy pair (enabled/disabled schedule
-        // glyphs) is preserved through the Material Symbols swap.
-        if (mGp.settingScheduleSyncEnabled) menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ms_schedule);
-        else menu.findItem(R.id.menu_top_scheduler).setIcon(R.drawable.ms_event_busy);
-
-        // phase30 (item 4): the strips' Add actions live in the
-        // overflow, shown only on their own tab and only while the UI
-        // is enabled (the strip era hid Add whenever !isUiEnabled()).
-        boolean ui_enabled = isUiEnabled();
-        menu.findItem(R.id.menu_top_add_sync_task).setVisible(ui_enabled && mCurrentTab.equals(mTabNameTask));
-        menu.findItem(R.id.menu_top_add_schedule).setVisible(ui_enabled && mCurrentTab.equals(mTabNameSchedule));
-
-        if (ui_enabled) {
-
-            //only show top sync button if there is at least one auto and valid sync task
-            //in sync task select mode: always show the top sync button if there is at least one valid sync task
-            //if we select non valid sync tasks, on start, a proper message is shown to help user understand the way button works
-            if (mCurrentTab.equals(mTabNameTask) && mGp.syncTaskList!=null && mGp.syncTaskList.size()>0) {
-                menu.findItem(R.id.menu_top_sync).setVisible(false);
-                for(SyncTaskItem sti:mGp.syncTaskList) {
-                    if ((sti.isSyncTaskAuto() && !sti.isSyncTestMode()) ||
-                            mGp.ui.syncTaskAdapter.isShowCheckBox()) {
-                        if (!sti.isSyncTaskError()) {//check for invalid sync task with error in master/target name, etc...
-                            menu.findItem(R.id.menu_top_sync).setVisible(true);
-                            break;
-                        }
-                    }
-                }
-            } else {
-                menu.findItem(R.id.menu_top_sync).setVisible(false);
-            }
-
-            //only show top start schedule button if there is at least one enabled and valid schedule
-            //in schedule select mode: always show the start schedule button if there is at least one valid schedule
-            //if we select non valid schedules, on start, a proper message is shown to help user understand the way button works
-            if (mCurrentTab.equals(mTabNameSchedule) && mGp.syncScheduleList!=null && mGp.syncScheduleList.size()>0) {
-                menu.findItem(R.id.menu_top_scheduler).setVisible(true);
-                menu.findItem(R.id.menu_top_exec_schedule).setVisible(false);
-                for(ScheduleItem si:mGp.syncScheduleList) {
-                    if (si.scheduleEnabled || mGp.ui.syncScheduleAdapter.isSelectMode()) {
-                        if (ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, si, true, false).equals("")) {//check for invalid schedule (name, sync list)
-                            menu.findItem(R.id.menu_top_exec_schedule).setVisible(true);
-                            break;
-                        }
-                    }
-                }
-            } else {
-                menu.findItem(R.id.menu_top_scheduler).setVisible(false);
-                menu.findItem(R.id.menu_top_exec_schedule).setVisible(false);
-            }
-/*
-            //issue: toast message state not updated on start
-            MenuItem top_sync_btn = menu.findItem(R.id.menu_top_sync);
-            View v = top_sync_btn.getActionView();
-            //View v = findViewById(R.id.menu_top_sync);
-            if (v != null) {
-                v.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override
-                    public boolean onLongClick(View v) {
-                        if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter) > 0)  {
-                            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_selected_profiles_toast));
-                        } else {
-                            CommonUtilities.showToastMessageShort(mActivity, mContext.getString(R.string.msgs_main_sync_auto_profiles_toast));
-                        }
-                        return true;// notify long touch event is consumed
-                    }
-                });
-            }
-*/
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_settings), true);
-            if (!mGp.externalStorageIsMounted) {
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_browse_log), false);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_export), false);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_import), false);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_log_management), false);
-            } else {
-                if (!mGp.settingLogOption)
-                    menu.findItem(R.id.menu_top_browse_log).setVisible(false);
-                else menu.findItem(R.id.menu_top_browse_log).setVisible(true);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_export), true);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_import), true);
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_log_management), true);
-            }
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_about), true);
-        } else {
-            menu.findItem(R.id.menu_top_sync).setVisible(false);
-            if (!mGp.settingLogOption) menu.findItem(R.id.menu_top_browse_log).setVisible(false);
-            else menu.findItem(R.id.menu_top_browse_log).setVisible(true);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_browse_log), true);
-            if (!mGp.externalStorageIsMounted) {
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_browse_log), false);
-            }
-            if (!mGp.settingLogOption) {
-                setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_browse_log), false);
-            }
-
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_export), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_import), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_settings), false);
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_log_management), false);
-
-            setMenuItemEnabled(menu, menu.findItem(R.id.menu_top_about), false);
-            menu.findItem(R.id.menu_top_scheduler).setVisible(false);
-            menu.findItem(R.id.menu_top_exec_schedule).setVisible(false);
+        publishShellState();
+        FrameLayout shell_container = (FrameLayout) findViewById(R.id.main_shell_container);
+        if (shell_container != null) {
+            shell_container.removeAllViews();
+            shell_container.addView(MainShellHost.createView(mActivity,
+                    mGp.settingScreenTheme, mGp.settingUseDynamicColor,
+                    mShellViewModel, mShellListener, mMainShellContentView));
         }
 
-        return super.onPrepareOptionsMenu(menu);
     }
 
-    private void setMenuItemEnabled(Menu menu, MenuItem menu_item, boolean enabled) {
-        CommonDialog.setMenuItemEnabled(mActivity, menu, menu_item, enabled);
+    private MainShellListener createMainShellListener() {
+        return new MainShellListener() {
+            @Override
+            public void onDestinationSelected(ShellDestination destination) {
+                selectMainDestination(destination);
+            }
+
+            @Override
+            public void onAction(ShellAction action) {
+                performShellAction(action);
+            }
+        };
     }
 
+    private void selectMainDestination(ShellDestination destination) {
+        if (mMainViewPager == null) return;
+        int pos = shellDestinationPosition(destination);
+        if (mMainViewPager.getCurrentItem() != pos) {
+            mMainViewPager.setCurrentItem(pos);
+        } else {
+            onMainDestinationSelected(pos);
+        }
+    }
 
-    private boolean mScheduleEditorAvailable = true;
+    private void selectMainDestinationByName(String tab_name) {
+        selectMainDestination(shellDestinationForTabName(tab_name));
+    }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                processHomeButtonPress();
-                return true;
-            case R.id.menu_top_sync:
+    private ShellDestination shellDestinationForPosition(int position) {
+        if (position == 1) return ShellDestination.SCHEDULE;
+        if (position == 2) return ShellDestination.HISTORY;
+        if (position == 3) return ShellDestination.MESSAGES;
+        return ShellDestination.TASKS;
+    }
+
+    private int shellDestinationPosition(ShellDestination destination) {
+        if (destination == ShellDestination.SCHEDULE) return 1;
+        if (destination == ShellDestination.HISTORY) return 2;
+        if (destination == ShellDestination.MESSAGES) return 3;
+        return 0;
+    }
+
+    private ShellDestination shellDestinationForTabName(String tab_name) {
+        if (mTabNameSchedule.equals(tab_name)) return ShellDestination.SCHEDULE;
+        if (mTabNameHistory.equals(tab_name)) return ShellDestination.HISTORY;
+        if (mTabNameMessages.equals(tab_name)) return ShellDestination.MESSAGES;
+        return ShellDestination.TASKS;
+    }
+
+    private String shellTabNameForDestination(ShellDestination destination) {
+        if (destination == ShellDestination.SCHEDULE) return mTabNameSchedule;
+        if (destination == ShellDestination.HISTORY) return mTabNameHistory;
+        if (destination == ShellDestination.MESSAGES) return mTabNameMessages;
+        return mTabNameTask;
+    }
+
+    private void onMainDestinationSelected(int position) {
+        ShellDestination destination = shellDestinationForPosition(position);
+        String tabId = shellTabNameForDestination(destination);
+        mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered. tab=" + tabId + ",v=" + mCurrentTab);
+
+        if (!mWhileRestoreViewProcess) {
+            closeMessageActionBar();
+            if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
+                mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+                mGp.ui.syncTaskAdapter.setAllItemChecked(false);
+                mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                setSyncTaskContextButtonNormalMode();
+            }
+
+            if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
+                mGp.ui.syncScheduleAdapter.setSelectMode(false);
+                mGp.ui.syncScheduleAdapter.unselectAll();
+                mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
+                setScheduleContextButtonNormalMode();
+            }
+
+            if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
+                mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
+                mGp.ui.syncHistoryAdapter.setAllItemChecked(false);
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+                exitHistoryCab();
+            } else {
+                mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
+            }
+        }
+
+        mCurrentTab = tabId;
+        if (mMainViewModel != null) mMainViewModel.selectTab(tabId);
+        publishShellState();
+    }
+
+    private void publishShellState() {
+        if (mShellViewModel == null || mShellLabels == null) return;
+        ShellDestination destination = shellDestinationForTabName(mCurrentTab);
+        boolean ui_enabled = isUiEnabled();
+        boolean task_selection = mGp.ui.syncTaskAdapter != null && mGp.ui.syncTaskAdapter.isShowCheckBox();
+        boolean schedule_selection = mGp.ui.syncScheduleAdapter != null && mGp.ui.syncScheduleAdapter.isSelectMode();
+        boolean history_selection = mGp.ui.syncHistoryAdapter != null && mGp.ui.syncHistoryAdapter.isShowCheckBox();
+        boolean task_sync_available =
+                MainShellAvailability.hasSyncableTask(mGp.syncTaskList, task_selection);
+        boolean schedule_has_items = mGp.syncScheduleList != null && mGp.syncScheduleList.size() > 0;
+        boolean schedule_exec_available =
+                MainShellAvailability.hasExecutableSchedule(mGp.syncScheduleList, schedule_selection,
+                        si -> ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, si, true, false).equals(""));
+        ShellUiState state = MainShellUiStateMapper.buildState(
+                destination, mShellLabels, ui_enabled,
+                task_sync_available, schedule_has_items, schedule_exec_available,
+                mGp.settingScheduleSyncEnabled, mGp.externalStorageIsMounted, mGp.settingLogOption,
+                task_selection, schedule_selection, history_selection, mMessageActionBarVisible);
+        mShellViewModel.publish(state);
+    }
+
+    private void performShellAction(ShellAction action) {
+        switch (action) {
+            case SYNC:
                 if (isUiEnabled()) {
                     if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
                         if (SyncTaskUtil.getSyncTaskSelectedItemCount(mGp.ui.syncTaskAdapter) > 0) {
                             syncSelectedSyncTask();
                         } else {
-                            //no sync task is selected
                             mUtil.showCommonDialog(false, "W", mContext.getString(R.string.msgs_main_sync_select_prof_no_active_profile), "", null);
-                            return true;//do not reset to normal view to let user select a task
+                            return;
                         }
                     } else {
                         syncAutoSyncTask();
@@ -1696,16 +1542,15 @@ public class ActivityMain extends AppCompatActivity {
                     SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     setSyncTaskContextButtonNormalMode();
                 }
-                return true;
-            case R.id.menu_top_exec_schedule:
+                break;
+            case EXEC_SCHEDULE:
                 if (isUiEnabled()) {
                     if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
                         if (mGp.ui.syncScheduleAdapter.getSelectedItemCount() > 0) {
                             executeSelectedSchedule();
                         } else {
-                            //no schedule is selected
                             mUtil.showCommonDialog(false, "W", mContext.getString(R.string.msgs_schedule_sync_selected_schedule_not_found), "", null);
-                            return true;//do not reset to normal view to let user select a schedule
+                            return;
                         }
                     } else {
                         executeAllEnabledSchedule();
@@ -1713,20 +1558,18 @@ public class ActivityMain extends AppCompatActivity {
                     SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     setScheduleContextButtonNormalMode();
                 }
-                return true;
-            case R.id.menu_top_add_sync_task:
-                // phase30 (item 4): the strip-era Add button re-homed here
+                break;
+            case ADD_TASK:
                 if (isUiEnabled()) taskActionAdd();
-                return true;
-            case R.id.menu_top_add_schedule:
-                // phase30 (item 4): the strip-era Add button re-homed here
+                break;
+            case ADD_SCHEDULE:
                 if (isUiEnabled()) scheduleActionAdd();
-                return true;
-            case R.id.menu_top_browse_log:
+                break;
+            case BROWSE_LOG:
                 invokeLogFileBrowser();
                 setContextButtonNormalMode();
-                return true;
-            case R.id.menu_top_export:
+                break;
+            case EXPORT:
                 NotifyEvent ntfy=new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
@@ -1739,46 +1582,33 @@ public class ActivityMain extends AppCompatActivity {
                 });
                 ApplicationPasswordUtil.applicationPasswordAuthentication(mGp, mActivity, getSupportFragmentManager(),
                         mUtil, false, ntfy, ApplicationPasswordUtil.APPLICATION_PASSWORD_RESOURCE_EXPORT_TASK_LIST);
-                return true;
-            case R.id.menu_top_import:
+                break;
+            case IMPORT:
                 importSyncTaskAndParms();
                 setContextButtonNormalMode();
-                return true;
-            case R.id.menu_top_log_management:
+                break;
+            case LOG_MANAGEMENT:
                 invokeLogManagement();
                 setContextButtonNormalMode();
-                return true;
-            case R.id.menu_top_scheduler:
+                break;
+            case SCHEDULER_TOGGLE:
                 toggleScheduleEnabled();
-                return true;
-            case R.id.menu_top_about:
+                break;
+            case ABOUT:
                 aboutSMBSync();
                 setContextButtonNormalMode();
-                return true;
-            case R.id.menu_top_settings:
+                break;
+            case SETTINGS:
                 invokeSettingsActivity();
                 setContextButtonNormalMode();
-                return true;
-            // phase30 (item 1): battery-optimization/system-info/USB-UUID/
-            // housekeep/select-storage moved to the About dialog;
-            // add-shortcut deleted (dead path). See aboutSMBSync().
-//            case R.id.menu_top_request_grant_coarse_location:
-//                mGp.setSettingGrantCoarseLocationRequired(mContext, true);
-//                checkLocationPermission(false);
-//                return true;
-//            case R.id.menu_top_start_logcat:
-//                LogCatUtil.startLogCat(mGp, mGp.getLogDirName(),"logcat.txt");
-//                return true;
-//            case R.id.menu_top_stop_logcat:
-//                LogCatUtil.stopLogCat(mGp, mUtil);
-//                return true;
-//            case R.id.menu_top_send_logcat:
-//                LogCatUtil.sendLogCat(mActivity, mGp, mUtil, mGp.getLogDirName(), "logcat.txt");
-//                return true;
+                break;
         }
-        if (isUiEnabled()) {
-        }
-        return false;
+    }
+
+    private void setButtonColor(Button btn) {
+//        if (Build.VERSION.SDK_INT<11) {
+//            btn.setBackgroundColor(Color.DKGRAY);
+//        }
     }
 
     private void toggleScheduleEnabled() {
@@ -1835,7 +1665,7 @@ public class ActivityMain extends AppCompatActivity {
             return;
         }
         mGp.setScheduleEnabled(mContext, !mGp.settingScheduleSyncEnabled);
-        invalidateOptionsMenu();
+        refreshOptionMenu();
         setScheduleTabMessage();
         ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
@@ -1896,7 +1726,7 @@ public class ActivityMain extends AppCompatActivity {
 
     private void enableSchedulerAfterExactAlarmCheck() {
         mGp.setScheduleEnabled(mContext, true);
-        invalidateOptionsMenu();
+        refreshOptionMenu();
         setScheduleTabMessage();
         ScheduleUtil.sendTimerRequest(mContext, SCHEDULER_INTENT_SET_TIMER);
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
@@ -2541,21 +2371,21 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void terminateApplication() {
-        if (mMainTabLayout.getSelectedTabName().equals(mTabNameTask)) {//
+        if (mTabNameTask.equals(mCurrentTab)) {//
             if (mGp.ui.syncTaskAdapter.isShowCheckBox()) {
                 mGp.ui.syncTaskAdapter.setShowCheckBox(false);
                 mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                 setSyncTaskContextButtonNormalMode();
                 return;
             }
-        } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameSchedule)) {
+        } else if (mTabNameSchedule.equals(mCurrentTab)) {
             if (mGp.ui.syncScheduleAdapter.isSelectMode()) {
                 mGp.ui.syncScheduleAdapter.setSelectMode(false);
                 mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                 setScheduleContextButtonNormalMode();
                 return;
             }
-        } else if (mMainTabLayout.getSelectedTabName().equals(mTabNameHistory)) {
+        } else if (mTabNameHistory.equals(mCurrentTab)) {
             if (mGp.ui.syncHistoryAdapter.isShowCheckBox()) {
                 mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
                 mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
@@ -4263,6 +4093,7 @@ public class ActivityMain extends AppCompatActivity {
         }
         setActionBarNormalMode();
         publishHistoryTab();
+        publishShellState();
     }
 
     // the strip-era copy handler body (verbatim semantics; called from
@@ -4913,6 +4744,7 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.syncTaskAdapter.setAllItemChecked(false);
         mGp.ui.syncTaskAdapter.setShowCheckBox(false);
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        publishShellState();
     }
 
     private void setActionBarNormalMode() {
@@ -4965,12 +4797,14 @@ public class ActivityMain extends AppCompatActivity {
                 mUtil.addLogMsg("W", getString(R.string.msgs_log_msg_cleared));
                 CommonUtilities.saveMsgList(mGp);
                 publishMessageConsole();
+                publishShellState();
             }
 
             @Override
             public void negativeResponse(Context c, Object[] o) {
                 mMessageActionBarVisible = false;
                 publishMessageConsole();
+                publishShellState();
             }
         });
         mUtil.showCommonDialog(true, "W",
@@ -5198,7 +5032,6 @@ public class ActivityMain extends AppCompatActivity {
             if (!isFinishing()) {
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             }
-            if (mActionBar != null && !isFinishing()) mActionBar.show();
             if (!isFinishing()) refreshOptionMenu();
             if (mReloadScreenDeferredByEditor && !isFinishing()) {
                 mReloadScreenDeferredByEditor = false;
@@ -5209,9 +5042,10 @@ public class ActivityMain extends AppCompatActivity {
 
     final public void refreshOptionMenu() {
         mUtil.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered");
-//		if (Build.VERSION.SDK_INT>=11)
-//			this.invalidateOptionsMenu();
-        supportInvalidateOptionsMenu();
+        // phase42: the legacy decor options menu is retired; this
+        // existing refresh point now republishes the Compose shell state
+        // (destination actions, overflow enablement, FAB visibility).
+        publishShellState();
     }
 
     private void startSyncTask(ArrayList<SyncTaskItem> alp) {

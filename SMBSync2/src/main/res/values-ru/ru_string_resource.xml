@@ -554,6 +554,7 @@
         <string name="msgs_tab_name_history">История</string>
         <string name="msgs_tab_name_schedule">Расписание</string>
         <string name="msgs_tab_name_prof">Задача</string>
+        <string name="msgs_tab_name_messages">Сообщения</string>
         <string name="msgs_terminate_application">Выход из SMBSync2</string>
     <!-- Maintenance -->
         <string name="msgs_progress_spin_dlg_housekeep_running">Выполнение управления файлами обслуживания.</string>
@@ -592,6 +593,7 @@
         <string name="msgs_menu_log_management">Управление файлами журналов</string>
         <string name="msgs_menu_about">О SMBSync2</string>
         <string name="msgs_menu_settings">Настройки</string>
+        <string name="msgs_menu_more_options">Другие параметры</string>
         <string name="msgs_menu_housekeep">Обслуживание файлов администратора</string>
         <string name="msgs_menu_list_storage_info">Системная информация</string>
         <string name="msgs_menu_show_battery_optimization_screen">Показать экран оптимизации батареи</string>

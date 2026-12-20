@@ -1,6 +1,6 @@
 ### Test mode  
 
-When checked, no file is deleted, copied or overwritten. No changes are done to your files on both target and master. Please use the Test mode to check the files that will be deleted/copied/replaced during the real synchronization task. Performed file operations will appear in the History tab (the message list moved there; the former Messages tab is gone).  
+When checked, no file is deleted, copied or overwritten. No changes are done to your files on both target and master. Please use the Test mode to check the files that will be deleted/copied/replaced during the real synchronization task. Performed file operations will appear in the History tab and sync messages will appear in the Messages tab.  
 
 ### Auto sync  
 

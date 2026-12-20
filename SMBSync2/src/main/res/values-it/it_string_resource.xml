@@ -554,6 +554,7 @@
         <string name="msgs_tab_name_history">Cronologia</string>
         <string name="msgs_tab_name_schedule">Piani</string>
         <string name="msgs_tab_name_prof">Task</string>
+        <string name="msgs_tab_name_messages">Messaggi</string>
         <string name="msgs_terminate_application">Chiudi SMBSync2</string>
     <!-- Maintenance -->
         <string name="msgs_progress_spin_dlg_housekeep_running">Esegui manutenzione dei dati dell\'app</string>
@@ -592,6 +593,7 @@
         <string name="msgs_menu_log_management">Gestire i file di registro</string>
         <string name="msgs_menu_about">A proposito di SMBSync2</string>
         <string name="msgs_menu_settings">Impostazioni</string>
+        <string name="msgs_menu_more_options">Altre opzioni</string>
         <string name="msgs_menu_housekeep">Database manutenzione</string>
         <string name="msgs_menu_list_storage_info">Info sistema</string>
         <string name="msgs_menu_show_battery_optimization_screen">Ottimizzazione Batteria</string>

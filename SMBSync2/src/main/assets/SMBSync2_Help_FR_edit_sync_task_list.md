@@ -6,7 +6,7 @@ Vous ne pouvez pas modifier la commande si elle est sélectionnée. Veuillez les
 Appuyez sur la case à cocher ou le nom de la liste de tâches pour le sélectionner, puis appuyez sur l'icône de suppression dans la barre d'outils en haut de l'écran.  
 
 ### Ajouter à la liste  
-Ouvrez le menu en haut à droite de l'écran, puis appuyez sur « Créer une tâche de synchronisation ».  
+Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches.  
 
 ### Manuels  
 [FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  

@@ -554,6 +554,7 @@
         <string name="msgs_tab_name_history">履歴</string>
         <string name="msgs_tab_name_schedule">スケジュール</string>
         <string name="msgs_tab_name_prof">タスク</string>
+        <string name="msgs_tab_name_messages">メッセージ</string>
         <string name="msgs_terminate_application">SMBSync2を終了します。</string>
     <!-- Maintenance -->
         <string name="msgs_progress_spin_dlg_housekeep_running">管理ファイルの保守実行中</string>
@@ -592,6 +593,7 @@
         <string name="msgs_menu_log_management">ログファイル管理</string>
         <string name="msgs_menu_about">SMBSync2について</string>
         <string name="msgs_menu_settings">設定</string>
+        <string name="msgs_menu_more_options">その他のオプション</string>
         <string name="msgs_menu_housekeep">管理ファイルの保守</string>
         <string name="msgs_menu_list_storage_info">システム情報</string>
         <string name="msgs_menu_show_battery_optimization_screen">バッテリー最適化の表示</string>

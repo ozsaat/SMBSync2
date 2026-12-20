@@ -6,23 +6,10 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     tools:ignore="DisableBaselineAlignment" >
-    <!-- phase30 (item 3): History + Messages merged into ONE tab. The two
-         datasets keep separate codecs/persisters (.messages console and
-         history.txt records), so they stay two panes, stacked; the old
-         bottom context-button strips (19 buttons across the two former
-         tabs) are GONE — long-press now opens the standard contextual
-         ActionMode carrying the surviving actions (item 4).
-         phase38c: the history pane is rendered by the Compose screen
-         (HistoryTabScreen); phase39a: the message console pane is
-         rendered by the Compose screen (MessageConsoleScreen). Both
-         ComposeViews are attached into the containers below by
+    <!-- phase42: Messages is its own bottom-navigation destination again
+         (main_message.xml), so the History tab hosts only the history
+         Compose pane. The ComposeView is attached into this container by
          ActivityMain.createTabView. -->
-    <FrameLayout
-        android:id="@+id/main_message_compose_container"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-    <include layout="@layout/divider_line1_turquoise" />
     <FrameLayout
         android:id="@+id/main_history_compose_container"
         android:layout_width="match_parent"

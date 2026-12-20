@@ -1,55 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:ignore="Overdraw" >
 
+    <!-- phase42: the Compose shell (top app bar, 4-destination bottom
+         navigation, context FAB) is attached into this container by
+         ActivityMain.createTabView. It hosts the legacy tab content
+         (main_shell_content.xml: inline progress/confirm panes, the
+         4-page CustomViewPager and the scheduler info strip) via a
+         Compose AndroidView so every existing findViewById seam and
+         adapter mutation path stays intact. The old CustomTabLayout
+         strip is retired from the layout; its class stays inert. -->
+    <FrameLayout
+        android:id="@+id/main_shell_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <!-- phase31: editor promotion — the promoted full-screen SyncTaskEditor
-         fragment lives in a FrameLayout overlay above the tab content, so
+         fragment lives in a FrameLayout overlay above the shell content, so
          orientation/font reloads (setContentView in reloadScreen) can
          destroy and re-inflate it without losing the main screen state.
          The overlay paints the theme windowBackground (opaque): intentional
          over the activity background so nothing bleeds through. -->
-    <LinearLayout
-        android:id="@+id/main_screen_view"
-        android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:orientation="vertical" >
-
-        <!-- phase33b: tab strip re-skinned to M3 semantics — the
-             hardcoded-ARGB pipe on this surface is killed (the
-             #0088CC 5dp indicator, tab_bg_selector drawables and the
-             #222222/#00ff00 text selector): MDC defaults now drive
-             indicator, background and text colors through the M3
-             theme (phase33a parents). tabIndicatorHeight keeps the
-             legacy 5dp emphasis; tabTextAppearance moves to the M3
-             label style. tabMaxWidth=0 + fill gravity preserve the
-             legacy equal-width three-tab distribution together with
-             CustomTabLayout.adjustTabWidth(). -->
-        <com.sentaroh.android.SMBSync2.CustomTabLayout
-            android:id="@+id/main_tab_layout"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            app:tabIndicatorHeight="5dp"
-            app:tabTextAppearance="?attr/textAppearanceTitleMedium"
-            app:tabMaxWidth="0dp"
-            app:tabGravity="fill"
-            app:tabMode="scrollable" />
-
-        <include layout="@layout/main_dialog" />
-
-        <com.sentaroh.android.Utilities.Widget.CustomViewPager
-            android:id="@+id/main_screen_pager"
-            android:layout_width="fill_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <include layout="@layout/main_schedule_info" />
-
-    </LinearLayout>
-
     <FrameLayout
         android:id="@+id/sync_task_editor_container"
         android:layout_width="match_parent"

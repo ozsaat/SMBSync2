@@ -554,6 +554,7 @@
         <string name="msgs_tab_name_history">Historique</string>
         <string name="msgs_tab_name_schedule">Planification</string>
         <string name="msgs_tab_name_prof">Tâches</string>
+        <string name="msgs_tab_name_messages">Messages</string>
         <string name="msgs_terminate_application">Quitter SMBSync2</string>
     <!-- Maintenance -->
         <string name="msgs_progress_spin_dlg_housekeep_running">Maintenance des fichiers de données internes en cours</string>
@@ -592,6 +593,7 @@
         <string name="msgs_menu_log_management">Journalisation</string>
         <string name="msgs_menu_about">A propos</string>
         <string name="msgs_menu_settings">Paramètres</string>
+        <string name="msgs_menu_more_options">Plus d\'options</string>
         <string name="msgs_menu_housekeep">Maintenance</string>
         <string name="msgs_menu_list_storage_info">Infos système</string>
         <string name="msgs_menu_show_battery_optimization_screen">Optimiser la batterie</string>

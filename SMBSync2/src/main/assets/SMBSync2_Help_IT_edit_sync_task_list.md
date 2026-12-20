@@ -6,7 +6,7 @@ Non puoi cambiare l'ordine se è selezionato. Si prega di deselezionarli prima d
 Tocca la casella di controllo o il nome dell'elenco delle attività per selezionarlo, quindi tocca l'icona di eliminazione nella barra degli strumenti nella parte superiore dello schermo.  
 
 ### Aggiungi alla lista  
-Apri il menu in alto a destra dello schermo, quindi tocca "Crea attività di sincronizzazione".  
+Tocca il pulsante di aggiunta (+) in basso a destra della schermata Attività.  
 
 ### Manuali  
 [FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  

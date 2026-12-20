@@ -15,4 +15,4 @@ Rien n’est jamais écrasé. Pour chaque collision :
 Si un même dossier produit plus de 25 conflits de ce genre (paramétrable dans les paramètres), les collisions restantes de ce dossier sont ignorées automatiquement et signalées dans les messages de synchronisation — la notification de fin de synchronisation affiche le nombre et où consulter la liste. Cela évite qu’une première synchronisation mal configurée crée des centaines de doublons.  
 
 ### Signalement des résultats  
-Chaque fichier ignoré ou renommé est listé dans les messages de synchronisation (Historique), le résumé de la tâche affiche les compteurs, et la notification de fin affiche le nombre lorsque des fichiers ont été ignorés — ouvrez l’application et consultez les messages de synchronisation (Historique).  
+Chaque fichier ignoré ou renommé est listé dans les messages de synchronisation (Messages), le résumé de la tâche affiche les compteurs, et la notification de fin affiche le nombre lorsque des fichiers ont été ignorés — ouvrez l’application et consultez les messages de synchronisation (Messages).  

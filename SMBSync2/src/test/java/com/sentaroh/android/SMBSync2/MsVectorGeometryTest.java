@@ -104,14 +104,15 @@ public class MsVectorGeometryTest {
 
     private static Path RES_DRAWABLE;
 
-    /** The 29 ms_* vectors vendored at phase33c (sorted). Growth rule:
-     *  extend this literal when the family grows. */
+    /** The ms_* vectors vendored at phase33c plus phase42's shell glyphs
+     *  (sorted). Growth rule: extend this literal when the family grows. */
     private static final String[] KNOWN_MS_VECTORS = {
             "ms_add", "ms_archive", "ms_arrow_right", "ms_arrow_upward",
             "ms_block", "ms_delete", "ms_deselect", "ms_dns",
             "ms_drag_indicator", "ms_error", "ms_event_busy",
             "ms_expand_less", "ms_expand_more", "ms_file_open",
             "ms_folder", "ms_help", "ms_history", "ms_info",
+            "ms_message", "ms_more_vert",
             "ms_rotate_right", "ms_schedule", "ms_sd_card",
             "ms_select_all", "ms_settings", "ms_share", "ms_smartphone",
             "ms_sync", "ms_usb", "ms_vertical_align_top", "ms_warning",

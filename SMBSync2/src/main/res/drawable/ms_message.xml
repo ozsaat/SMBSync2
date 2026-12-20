@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- phase42: Material Symbols Rounded "chat_bubble" style message glyph
+     (Apache-2.0 lineage, matching the ms_* family port convention).
+     The symbol path is authored in the y-down -960..0 window; the
+     group applies the canonical translateY=960 port (see
+     MsVectorGeometryTest). Fill is theme-neutral; callers tint it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group
+        android:translateY="960">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M180-800h600q50 0 85 35t35 85v320q0 50-35 85t-85 35H380l-140 110v-110h-60q-50 0-85-35t-35-85v-320q0-50 35-85t85-35Z" />
+    </group>
+</vector>

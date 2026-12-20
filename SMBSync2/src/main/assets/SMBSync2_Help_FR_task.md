@@ -1,6 +1,6 @@
 ### Mode Test  
 
-Lors de la vérification, aucun fichier n'est supprimé, copié ou écrasé. Aucune modification n'est apportée à vos fichiers, tant sur la cible que sur le maître. Veuillez utiliser le mode Test pour vérifier les fichiers qui seront supprimés/copiés/remplacés pendant la tâche de synchronisation réelle. Les opérations effectuées sur les fichiers apparaîtront dans l'onglet Historique (la liste des messages y a été intégrée; l'ancien onglet Messages a disparu).   
+Lors de la vérification, aucun fichier n'est supprimé, copié ou écrasé. Aucune modification n'est apportée à vos fichiers, tant sur la cible que sur le maître. Veuillez utiliser le mode Test pour vérifier les fichiers qui seront supprimés/copiés/remplacés pendant la tâche de synchronisation réelle. Les opérations effectuées sur les fichiers apparaîtront dans l'onglet Historique et les messages de synchronisation dans l'onglet Messages.   
 
 ### Synchronisation Auto  
 

@@ -554,6 +554,7 @@
         <string name="msgs_tab_name_history">历史</string>
         <string name="msgs_tab_name_schedule">计划</string>
         <string name="msgs_tab_name_prof">任务</string>
+        <string name="msgs_tab_name_messages">消息</string>
         <string name="msgs_terminate_application">退出SMBSync2</string>
     <!-- Maintenance -->
         <string name="msgs_progress_spin_dlg_housekeep_running">执行应用程序数据文件的维护</string>
@@ -592,6 +593,7 @@
         <string name="msgs_menu_log_management">管理日志文件</string>
         <string name="msgs_menu_about">关于SMBSync2</string>
         <string name="msgs_menu_settings">设置</string>
+        <string name="msgs_menu_more_options">更多选项</string>
         <string name="msgs_menu_housekeep">数据库维护</string>
         <string name="msgs_menu_list_storage_info">系统信息</string>
         <string name="msgs_menu_show_battery_optimization_screen">电池优化</string>

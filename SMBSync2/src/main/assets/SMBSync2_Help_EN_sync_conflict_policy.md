@@ -15,4 +15,4 @@ Nothing is ever overwritten. For each collision:
 If a single folder produces more than 25 such conflicts (configurable in Settings), the remaining collisions in that folder are skipped automatically and reported in the sync messages — the end-of-sync notification shows the number and where to review the list. This prevents a misconfigured first sync from creating hundreds of duplicates.  
 
 ### Result reporting  
-Every skipped or renamed file is listed in the sync messages (History), the task summary shows the counts, and the completion notification shows the number when files were skipped — open the app and check the sync messages (History).  
+Every skipped or renamed file is listed in the sync messages (Messages), the task summary shows the counts, and the completion notification shows the number when files were skipped — open the app and check the sync messages (Messages).  

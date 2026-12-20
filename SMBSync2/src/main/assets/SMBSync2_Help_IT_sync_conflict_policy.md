@@ -15,4 +15,4 @@ Nulla viene mai sovrascritto. Per ogni collisione:
 Se una singola cartella produce più di 25 conflitti di questo tipo (configurabile nelle impostazioni), le collisioni rimanenti in quella cartella vengono saltate automaticamente e segnalate nei messaggi di sincronizzazione — la notifica di fine sincronizzazione mostra il numero e dove consultarlo. Ciò impedisce che una prima sincronizzazione mal configurata crei centinaia di duplicati.  
 
 ### Segnalazione dei risultati  
-Ogni file saltato o rinominato è elencato nei messaggi di sincronizzazione (Cronologia), il riepilogo dell’attività mostra i conteggi e la notifica di completamento mostra il numero quando dei file sono stati saltati — aprire l’app e controllare i messaggi di sincronizzazione (Cronologia).  
+Ogni file saltato o rinominato è elencato nei messaggi di sincronizzazione (Messaggi), il riepilogo dell’attività mostra i conteggi e la notifica di completamento mostra il numero quando dei file sono stati saltati — aprire l’app e controllare i messaggi di sincronizzazione (Messaggi).  
