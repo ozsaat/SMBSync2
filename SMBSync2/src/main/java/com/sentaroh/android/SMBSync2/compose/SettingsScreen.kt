@@ -48,7 +48,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,10 +84,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.compose.components.emptyState
 import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2AlertDialog
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2ListItem
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2SettingsGroupCard
@@ -1012,35 +1011,28 @@ private fun editValueDialog(
     onConfirm: (String) -> Unit,
 ) {
     var value by remember(row.entry, row.currentValue) { mutableStateOf(row.currentValue) }
-    AlertDialog(
+    smbsync2AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(rowTitleRes(row.entry))) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(value) }) {
-                Text(text = stringResource(R.string.msgs_common_dialog_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
-            }
-        },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                singleLine = true,
-                shape = MaterialTheme.shapes.small,
-                keyboardOptions =
-                    if (numeric) {
-                        KeyboardOptions(keyboardType = KeyboardType.Number)
-                    } else {
-                        KeyboardOptions.Default
-                    },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-    )
+        title = stringResource(rowTitleRes(row.entry)),
+        confirmText = stringResource(R.string.msgs_common_dialog_ok),
+        onConfirm = { onConfirm(value) },
+        dismissText = stringResource(R.string.msgs_common_dialog_cancel),
+        onDismiss = onDismiss,
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            shape = MaterialTheme.shapes.small,
+            keyboardOptions =
+                if (numeric) {
+                    KeyboardOptions(keyboardType = KeyboardType.Number)
+                } else {
+                    KeyboardOptions.Default
+                },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 @Composable
@@ -1101,112 +1093,105 @@ private fun directoryPickerDialog(
                 ?.sortedBy { it.name }
                 ?: emptyList()
         }
-    AlertDialog(
+    smbsync2AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.settings_mgt_dir_title)) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selectedMount + pathText) }) {
-                Text(text = stringResource(R.string.msgs_common_dialog_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
-            }
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.msgs_file_select_edit_local_mount_point),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    TextButton(
-                        onClick = { mountMenuExpanded = true },
-                        enabled = mountEnabled,
-                    ) {
-                        Text(text = selectedMount)
-                    }
-                    DropdownMenu(
-                        expanded = mountMenuExpanded,
-                        onDismissRequest = { mountMenuExpanded = false },
-                    ) {
-                        for (mount in mountPoints) {
-                            DropdownMenuItem(
-                                text = { Text(text = mount) },
-                                onClick = {
-                                    mountMenuExpanded = false
-                                    selectedMount = mount
-                                    pathText = "/"
-                                },
-                            )
-                        }
+        title = stringResource(R.string.settings_mgt_dir_title),
+        confirmText = stringResource(R.string.msgs_common_dialog_ok),
+        onConfirm = { onConfirm(selectedMount + pathText) },
+        dismissText = stringResource(R.string.msgs_common_dialog_cancel),
+        onDismiss = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.msgs_file_select_edit_local_mount_point),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(
+                    onClick = { mountMenuExpanded = true },
+                    enabled = mountEnabled,
+                ) {
+                    Text(text = selectedMount)
+                }
+                DropdownMenu(
+                    expanded = mountMenuExpanded,
+                    onDismissRequest = { mountMenuExpanded = false },
+                ) {
+                    for (mount in mountPoints) {
+                        DropdownMenuItem(
+                            text = { Text(text = mount) },
+                            onClick = {
+                                mountMenuExpanded = false
+                                selectedMount = mount
+                                pathText = "/"
+                            },
+                        )
                     }
                 }
-                OutlinedTextField(
-                    value = pathText,
-                    onValueChange = { pathText = it },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (normalizedPath.isNotEmpty()) {
-                        val parentPath =
-                            normalizedPath.substringBeforeLast('/', missingDelimiterValue = "").ifEmpty { "" }
+            }
+            OutlinedTextField(
+                value = pathText,
+                onValueChange = { pathText = it },
+                singleLine = true,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (normalizedPath.isNotEmpty()) {
+                    val parentPath =
+                        normalizedPath.substringBeforeLast('/', missingDelimiterValue = "").ifEmpty { "" }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable { pathText = parentPath.ifEmpty { "/" } }
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.msgs_file_select_edit_parent_directory),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                if (dirs.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.msgs_file_select_edit_dir_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                } else {
+                    for (dir in dirs) {
+                        val childPath = normalizedPath + "/" + dir.name
                         Row(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.small)
-                                    .clickable { pathText = parentPath.ifEmpty { "/" } }
+                                    .clickable { pathText = childPath }
                                     .heightIn(min = 48.dp)
                                     .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(R.string.msgs_file_select_edit_parent_directory),
+                                text = dir.name,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
-                    if (dirs.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.msgs_file_select_edit_dir_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        )
-                    } else {
-                        for (dir in dirs) {
-                            val childPath = normalizedPath + "/" + dir.name
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.small)
-                                        .clickable { pathText = childPath }
-                                        .heightIn(min = 48.dp)
-                                        .padding(horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = dir.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
                 }
             }
-        },
-    )
+        }
+    }
 }

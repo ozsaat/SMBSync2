@@ -1,30 +1,31 @@
 package com.sentaroh.android.Utilities.Dialog;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
+import android.view.Window;
+import android.view.WindowManager;
 
+import androidx.activity.ComponentDialog;
+import androidx.compose.ui.platform.ComposeView;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
+import com.sentaroh.android.SMBSync2.GlobalParameters;
+import com.sentaroh.android.SMBSync2.GlobalWorkArea;
+import com.sentaroh.android.SMBSync2.compose.ProgressDialogHost;
+import com.sentaroh.android.SMBSync2.compose.ProgressDialogListener;
+import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
 import com.sentaroh.android.Utilities.NotifyEvent;
-import com.sentaroh.android.SMBSync2.R;
-import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
+import com.sentaroh.smbsync2.ui.dialog.ProgressDialogController;
 
 /**
  * Source port of the Utilities-1.0.19 aar's ProgressBarDialogFragment
@@ -37,23 +38,23 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  *
  * The updateMsgText(String)/updateProgress(int) descriptors are
  * invoked by SURVIVING aar bytecode (ZipUtil — 2 sites) — member-diff
- * verified. Resources (progress_bar_dlg_fragment layout) live in app
- * res since phase19 under the same name (com.sentaroh.android
- * .Utilities.R transitive table).
+ * verified.
+ *
+ * phase50: dialog content is now Compose (progressDialogScreen via the
+ * shared smbsync2DialogCard) hosted in this DialogFragment's own
+ * ComponentDialog window; the retired progress_bar_dlg_fragment.xml
+ * layout is gone. The fragment keeps the lifecycle / arguments /
+ * NotifyEvent / onCancel parity and the update descriptors above so
+ * ZipUtil and the DialogClusterConstantsTest pins stay intact.
  *
  * Upstream quirks FROZEN verbatim (census quirk 4):
  * - the Bundle keys are the UPSTREAM TYPOS "cacelTitleInit"/
  *   "cacelTitlePressed" (round-trip inside this class only; pinned
  *   by DialogClusterConstantsTest);
- * - reInitViewWidget's cancel-button re-enable branch assigns
- *   setEnabled(true) on BOTH arms (an upstream copy-paste bug,
- *   byte-frozen; fix belongs to phase30's progress-consolidation,
- *   not this port);
- * - reInitViewWidget nulls no getCurrentFocus() check (unlike the
- *   FileSelect twin) — a latent NPE-on-reconfig-without-focus that
- *   shipped upstream; kept verbatim (the method is never called: the
- *   overridden onConfigurationChanged is EMPTY, so this is dead code
- *   in the aar binary too — kept byte-faithful, not deleted).
+ * - the BUG-19917 workaround key is written on empty outState and
+ *   pinned by the same test;
+ * - terminateRequired defaults TRUE (self-cancel unless showDialog
+ *   was used).
  */
 public class ProgressBarDialogFragment extends DialogFragment {
     private static final boolean DEBUG_ENABLE = false;
@@ -64,13 +65,14 @@ public class ProgressBarDialogFragment extends DialogFragment {
     private boolean mDialogCancellable = true;
     private String mDialogTitle = "";
     private String mDialogMsgText = "";
-    private String mDialogCanTitleInit;
-    private String mDialogCanTitlePressed;
+    private String mDialogCanTitleInit = "";
+    private String mDialogCanTitlePressed = "";
     private int mDialogProgress = 0;
     private boolean mDialogCancelBtnEnabled = true;
+    private boolean mResultSent = false;
     private Handler mUiHandler = new Handler();
     private NotifyEvent mNotifyEvent = null;
-    private ThemeColorList mThemeColorList;
+    private ProgressDialogController mController = null;
 
     public static ProgressBarDialogFragment newInstance(String title, String msgtext,
             String cancelTitleInit, String cancelTitlePressed) {
@@ -99,13 +101,6 @@ public class ProgressBarDialogFragment extends DialogFragment {
         super.onConfigurationChanged(newConfig);
     }
 
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-            Bundle savedInstanceState) {
-        View view = super.onCreateView(inflater, container, savedInstanceState);
-        CommonDialog.setDlgBoxSizeCompact(this.mDialog);
-        return view;
-    }
-
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         this.mFragment = this;
@@ -116,11 +111,9 @@ public class ProgressBarDialogFragment extends DialogFragment {
             this.mDialogMsgText = bd.getString("msgtext");
             this.mDialogCanTitleInit = bd.getString("cacelTitleInit");
             this.mDialogCanTitlePressed = bd.getString("cacelTitlePressed");
+            this.mController = new ProgressDialogController(
+                    this.mDialogTitle, this.mDialogMsgText, this.mDialogCanTitleInit);
         }
-    }
-
-    public final void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
     }
 
     public final void onAttach(Activity activity) {
@@ -151,9 +144,7 @@ public class ProgressBarDialogFragment extends DialogFragment {
 
     public void onCancel(DialogInterface di) {
         if (!this.mTerminateRequired) {
-            Button btnCancel =
-                    (Button) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment_btn_cancel);
-            btnCancel.performClick();
+            handleCancel();
         }
         super.onCancel(di);
     }
@@ -163,78 +154,62 @@ public class ProgressBarDialogFragment extends DialogFragment {
     }
 
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        this.mDialog = new Dialog(this.getActivity(),
-                ThemeUtil.getAppTheme(this.getActivity()));
-        this.mDialog.requestWindowFeature(1);
-        this.mDialog.setCancelable(this.mDialogCancellable);
-        this.mDialog.setCanceledOnTouchOutside(false);
+        Activity activity = this.getActivity();
+        ComponentDialog dialog = new ComponentDialog(activity,
+                ThemeUtil.getAppTheme(activity));
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCancelable(this.mDialogCancellable);
+        dialog.setCanceledOnTouchOutside(false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        this.mDialog = dialog;
         if (!this.mTerminateRequired) {
             this.initViewWidget();
         }
         return this.mDialog;
     }
 
-    private void reInitViewWidget() {
-        if (!this.mTerminateRequired) {
-            Handler hndl = new Handler();
-            hndl.post(new Runnable() {
-                @Override
-                public void run() {
-                    ProgressBarDialogFragment.this.mDialog.hide();
-                    ProgressBarDialogFragment.this.mDialog.getWindow().getCurrentFocus().invalidate();
-                    ProgressBarDialogFragment.this.initViewWidget();
-                    Button btnCancel = (Button) ProgressBarDialogFragment.this.mDialog
-                            .findViewById(R.id.progress_bar_dlg_fragment_btn_cancel);
-                    if (ProgressBarDialogFragment.this.mDialogCancelBtnEnabled) {
-                        btnCancel.setEnabled(true);
-                    } else {
-                        btnCancel.setEnabled(true);
-                    }
-                    CommonDialog.setDlgBoxSizeCompact(ProgressBarDialogFragment.this.mDialog);
-                    ProgressBarDialogFragment.this.mDialog.show();
-                }
-            });
+    private void initViewWidget() {
+        Activity activity = this.getActivity();
+        if (activity == null || this.mDialog == null) {
+            return;
         }
+        GlobalParameters gp = GlobalWorkArea.getGlobalParameters(activity);
+        if (this.mController == null) {
+            this.mController = new ProgressDialogController(
+                    this.mDialogTitle, this.mDialogMsgText, this.mDialogCanTitleInit);
+        }
+        ComposeView composeView = ProgressDialogHost.createView(
+                activity,
+                this.mController,
+                Smbsync2ThemeSetting.discriminator(gp.settingScreenTheme),
+                gp.settingUseDynamicColor,
+                new ProgressDialogListener() {
+                    @Override
+                    public void onCancel() {
+                        handleCancel();
+                    }
+                });
+        this.mDialog.setContentView(composeView);
     }
 
-    // WrongConstant: raw visibility ints inside are the verbatim aar
-    // bytecode-literals (0=VISIBLE etc.), family-wide in this port —
-    // the phase18 raw-int fidelity precedent.
-    @SuppressLint("WrongConstant")
-    private void initViewWidget() {
-        this.mThemeColorList = ThemeUtil.getThemeColorList(this.getActivity());
-        this.mDialog.setContentView(R.layout.progress_bar_dlg_fragment);
-        LinearLayout title_view =
-                (LinearLayout) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment_ll_title);
-        title_view.setBackgroundColor(this.mThemeColorList.title_background_color);
-        LinearLayout dlg_view =
-                (LinearLayout) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment);
-        TextView tv_title =
-                (TextView) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment_title);
-        tv_title.setTextColor(this.mThemeColorList.title_text_color);
-        tv_title.setText(this.mDialogTitle);
-        TextView tv_msg =
-                (TextView) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment_msg);
-        if (this.mDialogMsgText.equals("")) {
-            tv_msg.setVisibility(8);
-        } else {
-            tv_msg.setVisibility(0);
-            tv_msg.setText(this.mDialogMsgText);
+    private void handleCancel() {
+        if (this.mResultSent) {
+            return;
         }
-        final Button btnCancel =
-                (Button) this.mDialog.findViewById(R.id.progress_bar_dlg_fragment_btn_cancel);
-        btnCancel.setText(this.mDialogCanTitleInit);
-        btnCancel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                ProgressBarDialogFragment.this.mDialogCancelBtnEnabled = false;
-                btnCancel.setEnabled(false);
-                btnCancel.setText(ProgressBarDialogFragment.this.mDialogCanTitlePressed);
-                if (ProgressBarDialogFragment.this.mNotifyEvent != null) {
-                    ProgressBarDialogFragment.this.mNotifyEvent.notifyToListener(false,
-                            new Object[]{ProgressBarDialogFragment.this.mFragment});
-                }
-            }
-        });
+        this.mResultSent = true;
+        this.mDialogCancelBtnEnabled = false;
+        if (this.mController != null) {
+            this.mController.cancelPressed(this.mDialogCanTitlePressed);
+        }
+        if (this.mNotifyEvent != null) {
+            this.mNotifyEvent.notifyToListener(false,
+                    new Object[]{this.mFragment});
+        }
     }
 
     public void showDialog(FragmentManager fm, Fragment frag, NotifyEvent ntfy,
@@ -242,43 +217,35 @@ public class ProgressBarDialogFragment extends DialogFragment {
         this.mTerminateRequired = false;
         this.mNotifyEvent = ntfy;
         this.mDialogCancellable = cancellable;
+        this.mResultSent = false;
         FragmentTransaction ft = fm.beginTransaction();
         ft.add(frag, null);
         ft.commitAllowingStateLoss();
     }
 
-    // WrongConstant: raw visibility int inside is the verbatim aar
-    // bytecode-literal (0=VISIBLE), family-wide in this port — the
-    // phase18 raw-int fidelity precedent.
-    @SuppressLint("WrongConstant")
     public void updateMsgText(final String msgtext) {
         if (this.mUiHandler != null) {
             this.mUiHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     ProgressBarDialogFragment.this.mDialogMsgText = msgtext;
-                    TextView tv_msg = (TextView) ProgressBarDialogFragment.this.mDialog
-                            .findViewById(R.id.progress_bar_dlg_fragment_msg);
-                    tv_msg.setVisibility(0);
-                    tv_msg.setText(ProgressBarDialogFragment.this.mDialogMsgText);
+                    if (ProgressBarDialogFragment.this.mController != null) {
+                        ProgressBarDialogFragment.this.mController.updateMessage(msgtext);
+                    }
                 }
             });
         }
     }
 
-    // WrongConstant: raw visibility int inside is the verbatim aar
-    // bytecode-literal (0=VISIBLE), family-wide in this port — the
-    // phase18 raw-int fidelity precedent.
-    @SuppressLint("WrongConstant")
     public void updateProgress(final int progress) {
         if (this.mUiHandler != null) {
             this.mUiHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     ProgressBarDialogFragment.this.mDialogProgress = progress;
-                    ProgressBar pb = (ProgressBar) ProgressBarDialogFragment.this.mDialog
-                            .findViewById(R.id.progress_bar_dlg_fragment_progress_bar);
-                    pb.setProgress(ProgressBarDialogFragment.this.mDialogProgress);
+                    if (ProgressBarDialogFragment.this.mController != null) {
+                        ProgressBarDialogFragment.this.mController.updateProgress(progress);
+                    }
                 }
             });
         }

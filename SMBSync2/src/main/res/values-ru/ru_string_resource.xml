@@ -199,6 +199,8 @@
         <string name="msgs_main_notification_permission_title">Уведомления</string>
         <string name="msgs_main_notification_permission_request_msg">SMBSync2 показывает уведомления о ходе и результатах синхронизации, а также предупреждает, когда запланированная синхронизация не смогла запуститься в фоновом режиме. Разрешите уведомления, чтобы их видеть. Если вы не разрешите их, синхронизации и расписания будут по-прежнему выполняться, но уведомления показываться не будут.</string>
         <string name="msgs_main_notification_permission_declined_silent_mode">Уведомления для SMBSync2 отключены. Синхронизации и расписания по-прежнему выполняются, но уведомления не показываются. (Вы можете снова разрешить уведомления в системных настройках SMBSync2.)</string>
+        <string name="msgs_main_notification_permission_allow">Разрешить</string>
+        <string name="msgs_main_notification_permission_not_now">Не сейчас</string>
         <string name="msgs_schedule_exact_alarm_title">Будильники и напоминания</string>
         <string name="msgs_schedule_exact_alarm_request_msg">Чтобы запускать синхронизацию по расписанию точно в указанное время, SMBSync2 требует специальное разрешение «Будильники и напоминания» на Android 12 и новее. Нажмите OK, чтобы открыть экран системы и включить «Разрешить настройку будильников и напоминаний» для SMBSync2. Если не предоставить его, синхронизация по расписанию всё равно будет выполняться, но время начала может быть задержано.</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">Экран системы для предоставления разрешения «Будильники и напоминания» не найден.</string>

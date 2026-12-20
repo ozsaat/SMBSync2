@@ -1804,9 +1804,14 @@ public class ActivityMain extends AppCompatActivity {
                 continueAfterRequest();
             }
         });
-        mUtil.showCommonDialog(false, "W",
+        // phase50: rationale is informational (I) with explicit
+        // Allow / Not now actions; the request still fires only on the
+        // positive response, at the same call sites/timing as phase29.
+        mUtil.showCommonDialog(true, "I",
                 mContext.getString(R.string.msgs_main_notification_permission_title),
-                mContext.getString(R.string.msgs_main_notification_permission_request_msg), ntfy);
+                mContext.getString(R.string.msgs_main_notification_permission_request_msg),
+                mContext.getString(R.string.msgs_main_notification_permission_allow),
+                mContext.getString(R.string.msgs_main_notification_permission_not_now), ntfy);
     }
 
     private NotifyEvent mNtfyPostNotificationsPermission = null;
@@ -1935,7 +1940,7 @@ public class ActivityMain extends AppCompatActivity {
                         }
                     }
                 });
-                mUtil.showCommonDialog(true, "W",
+                mUtil.showCommonDialog(true, "D",
                         mContext.getString(R.string.msgs_maintenance_result_log_list_del_title), del_msg, ntfy);
                 synchronized (mTcHousekeep) {
                     try {
@@ -3726,7 +3731,7 @@ public class ActivityMain extends AppCompatActivity {
                 del_list += "- "+mGp.ui.syncScheduleAdapter.getItem(i).scheduleName + "\n";
             }
         }
-        mUtil.showCommonDialog(true, "W",
+        mUtil.showCommonDialog(true, "D",
                 mContext.getString(R.string.msgs_schedule_confirm_title_delete),
                 mContext.getString(R.string.msgs_schedule_confirm_msg_delete) + "\n" + del_list, ntfy);
     }
@@ -4230,11 +4235,11 @@ public class ActivityMain extends AppCompatActivity {
 
         if (del_all_history) {
 //			subtitle=getString(R.string.msgs_main_sync_history_del_conf_subtitle);
-            mUtil.showCommonDialog(true, "W", getString(R.string.msgs_main_sync_history_del_conf_all_history),
+            mUtil.showCommonDialog(true, "D", getString(R.string.msgs_main_sync_history_del_conf_all_history),
                     "", ntfy);
         } else {
 //			subtitle=getString(R.string.msgs_main_sync_history_del_conf_subtitle);
-            mUtil.showCommonDialog(true, "W", getString(R.string.msgs_main_sync_history_del_conf_selected_history),
+            mUtil.showCommonDialog(true, "D", getString(R.string.msgs_main_sync_history_del_conf_selected_history),
                     conf_list, ntfy);
         }
     }
@@ -4830,7 +4835,7 @@ public class ActivityMain extends AppCompatActivity {
                 publishShellState();
             }
         });
-        mUtil.showCommonDialog(true, "W",
+        mUtil.showCommonDialog(true, "D",
                 mContext.getString(R.string.msgs_log_confirm_clear_all_msg), "", ntfy);
     }
 

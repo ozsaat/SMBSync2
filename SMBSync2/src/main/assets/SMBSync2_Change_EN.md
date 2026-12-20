@@ -24,6 +24,7 @@
 - The History and Messages tabs were refreshed: history entries are grouped by day with status pills and compact metadata, and the message console gained filter chips, a paused auto-scroll indicator and clearer empty states.
 - The sync task editor was restructured into clear sections (Basics, Folders, Sync options, and a collapsible Advanced section), with inline field validation messages, an error summary and a fixed Cancel/Save action bar.
 - The sync-folder editor sheet was refreshed with clearer storage-type chips, grouped cards, helpful hints, a fixed Cancel/Save bar and an improved archive filename preview. The source and destination folder cards in the task editor now sit around a clear swap action.
+- Common dialogs, progress dialogs and undo snackbars now share a consistent Material 3 style, and the notification permission prompt explains the choice with Allow / Not now buttons. Destructive confirmations (schedule, history, clear-all messages and result-log deletion) use the danger style; deleting a sync task remains undoable from the snackbar. No change to permission timing or sync behaviour.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

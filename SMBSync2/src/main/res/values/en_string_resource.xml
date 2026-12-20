@@ -199,6 +199,8 @@
         <string name="msgs_main_notification_permission_title">Notifications</string>
         <string name="msgs_main_notification_permission_request_msg">SMBSync2 shows notifications for sync progress and results, and warns you when a scheduled sync could not start in the background. Allow notifications so you can see them. If you do not allow them, syncs and schedules still run, but no notifications are shown.</string>
         <string name="msgs_main_notification_permission_declined_silent_mode">Notifications are disabled for SMBSync2. Syncs and schedules still run, but no notifications are shown. (You can allow notifications again in the system settings for SMBSync2.)</string>
+        <string name="msgs_main_notification_permission_allow">Allow</string>
+        <string name="msgs_main_notification_permission_not_now">Not now</string>
         <string name="msgs_schedule_exact_alarm_title">Alarms &amp; reminders</string>
         <string name="msgs_schedule_exact_alarm_request_msg">To start scheduled syncs at the exact specified time, SMBSync2 needs the "Alarms &amp; reminders" special permission on Android 12 and later. Tap OK to open the system screen and enable "Allow setting alarms and reminders" for SMBSync2. If you do not grant it, scheduled syncs still run, but their start time can be delayed.</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">The system screen for granting the "Alarms &amp; reminders" permission was not found.</string>

@@ -65,10 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,10 +77,12 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2BannerTone
 import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
 import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2IconButton
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2MessageBanner
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorFormState
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorLabels
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorMessageKind
@@ -246,46 +245,15 @@ private fun messageBanner(
     message: String,
     kind: SyncFolderEditorMessageKind,
 ) {
-    val validation = kind == SyncFolderEditorMessageKind.VALIDATION
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        shape = MaterialTheme.shapes.medium,
-        color =
-            if (validation) {
-                MaterialTheme.colorScheme.errorContainer
+    smbsync2MessageBanner(
+        message = message,
+        tone =
+            if (kind == SyncFolderEditorMessageKind.VALIDATION) {
+                Smbsync2BannerTone.ERROR
             } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+                Smbsync2BannerTone.INFO
             },
-    ) {
-        Row(
-            modifier = Modifier.padding(Smbsync2Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
-        ) {
-            Icon(
-                painter = painterResource(if (validation) R.drawable.ms_error else R.drawable.ms_info),
-                contentDescription = null,
-                tint =
-                    if (validation) {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color =
-                    if (validation) {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

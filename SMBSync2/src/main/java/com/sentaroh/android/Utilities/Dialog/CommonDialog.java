@@ -26,6 +26,7 @@ import android.widget.Toast;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
+import com.sentaroh.android.SMBSync2.compose.ProgressSpinDialogHost;
 import com.sentaroh.android.Utilities.NotifyEvent;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.Utilities.ThemeUtil;
@@ -40,12 +41,15 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  * phase20 standing rule (aar survivors' references are jetifier-
  * rewritten to match).
  *
- * Resources (custom_toast_view, progress_spin_indicator_dlg) live in
- * app res since phase19 under the same names — accessed through the
- * app R table since phase24 (the aar-namespace transitive table this
- * class read through phase23 died with the Utilities aar's deletion;
- * the app copy of progress_spin_indicator_dlg.xml wins the
- * merger overlay, phase19-census).
+ * Resources (custom_toast_view) live in app res since phase19 under
+ * the same name — accessed through the app R table since phase24 (the
+ * aar-namespace transitive table this class read through phase23 died
+ * with the Utilities aar's deletion, phase19-census).
+ *
+ * phase50: showProgressSpinIndicator now returns the Compose
+ * ProgressSpinDialogHost's ComponentDialog (the legacy
+ * progress_spin_indicator_dlg.xml layout is retired); the static
+ * descriptor returning Dialog is unchanged for every call site.
  *
  * Upstream quirks FROZEN verbatim (bytecode-verified, census quirks
  * 8/9/10):
@@ -56,13 +60,9 @@ import com.sentaroh.android.Utilities.ThemeUtil;
  *   false; setWindowLayoutMode(-2,-2) == WRAP_CONTENT raw ints.
  * - setDefaultDlgBoxSizeCompact's nested ternary yields width -1
  *   (MATCH_PARENT) whenever the window is not wide (portrait) — kept.
- * - showProgressSpinIndicator builds a theme-agnostic framework
- *   Dialog with the raw style int 16973839 (= android.R.style
- *   .Theme_DeviceDefault_Dialog_NoTitle, the bytecode-literal the aar
- *   shipped) — raw-int fidelity per the phase18
- *   AndroidResourceConstantEquivalenceTest precedent (resource-id
- *   equality is unverifiable on the JVM; the named constant is a
- *   documentation comment, not a substitution).
+ * - (phase50 retired the showProgressSpinIndicator raw style-int
+ *   16973839 quirk together with its legacy XML layout: the helper now
+ *   hosts a Compose spinner in a ComponentDialog.)
  * - the deprecated Display.getWidth/getHeight calls and the unused
  *   `include_root` locals in the fileSelector facade are shipped
  *   behaviour, kept byte-faithful (minimal-diff doctrine).
@@ -195,22 +195,10 @@ public class CommonDialog {
         custom_toast_view.setBackground(drawable2);
     }
 
-    // ResourceType: the 16973839 raw style int below is the verbatim
-    // javap-recovered aar constant (= android.R.style
-    // .Theme_DeviceDefault_Dialog_NoTitle, the bytecode-literal the aar
-    // shipped). NOT substituted with the android.R name — the phase18
-    // DirectorySelectPreference precedent: resource-id equality is
-    // unverifiable on the JVM (the unit-test framework jar reassigns
-    // resource ids sequentially), and a wrong id silently breaks the
-    // spin dialog's chrome. Suppressed with this rationale.
-    @SuppressLint("ResourceType")
+    // phase50: Compose indeterminate spinner in a ComponentDialog
+    // (ProgressSpinDialogHost); the legacy layout/raw style int is gone.
     public static Dialog showProgressSpinIndicator(Activity a) {
-        Dialog dialog = new Dialog(a, 16973839); // android.R.style.Theme_DeviceDefault_Dialog_NoTitle (bytecode-literal)
-        dialog.requestWindowFeature(1);
-        dialog.setContentView(R.layout.progress_spin_indicator_dlg);
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(false);
-        return dialog;
+        return ProgressSpinDialogHost.create(a);
     }
 
     // WrongConstant: the raw `1` below is the verbatim javap-recovered
@@ -266,9 +254,8 @@ public class CommonDialog {
     // aar constant (= Gravity.TOP — value-equal, provable from the
     // compile-time framework jar; the aar shipped the literal, and the
     // raw int keeps the bytecode-faithful shape per the phase18
-    // precedent: this whole family (gravity 48, applyDimension unit 1,
-    // Dialog style 16973839, setWindowLayoutMode -2/-2) is
-    // bytecode-literal fidelity).
+    // precedent: this family (gravity 48, applyDimension unit 1,
+    // setWindowLayoutMode -2/-2) is bytecode-literal fidelity).
     @SuppressLint("WrongConstant")
     private static void setDlgBoxPosition(Dialog dialog, int margin_pix) {
         WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();

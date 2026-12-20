@@ -8,8 +8,8 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights to use,
 copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
-and to permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or
 substantial portions of the Software.
@@ -25,33 +25,19 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2DialogCard
 import com.sentaroh.smbsync2.ui.dialog.MessageDialogTone
 import com.sentaroh.smbsync2.ui.dialog.MessageDialogUiState
 
@@ -73,6 +59,7 @@ interface MessageDialogListener {
  * a second dialog window, which would stack two windows on top of the
  * DialogFragment's own window and break the legacy onCancel parity.
  * One window, Material3 alert-dialog styling, preserved semantics.
+ * phase50: the shared smbsync2DialogCard renders the surface/actions.
  */
 object MessageDialogHost {
     @JvmStatic
@@ -123,61 +110,33 @@ fun messageDialogScreen(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center,
+    smbsync2DialogCard(
+        title = state.title,
+        iconRes = messageDialogIcon(state.tone),
+        message = if (state.showMessage) state.message else "",
+        containerColor = containerColor,
+        titleColor = titleColor,
+        messageColor = messageColor,
     ) {
-        Surface(
-            modifier = Modifier.widthIn(min = 280.dp, max = 560.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = containerColor,
-            tonalElevation = 6.dp,
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(messageDialogIcon(state.tone)),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = state.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = titleColor,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (state.showMessage) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = state.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = messageColor,
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                    )
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (state.showDismiss) {
-                        TextButton(onClick = { listener.onDismiss() }) {
-                            Text(text = state.dismissText)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    TextButton(onClick = { listener.onConfirm() }) {
-                        Text(text = state.confirmText)
-                    }
-                }
+        if (state.showDismiss) {
+            TextButton(onClick = { listener.onDismiss() }) {
+                Text(text = state.dismissText)
             }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        TextButton(
+            onClick = { listener.onConfirm() },
+            colors =
+                ButtonDefaults.textButtonColors(
+                    contentColor =
+                        if (state.dangerStyle) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                ),
+        ) {
+            Text(text = state.confirmText)
         }
     }
 }

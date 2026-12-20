@@ -199,6 +199,8 @@
         <string name="msgs_main_notification_permission_title">通知</string>
         <string name="msgs_main_notification_permission_request_msg">SMBSync2 会显示同步进度和结果的通知，并在计划同步无法在后台启动时发出提醒。请允许通知以便查看它们。即使不允许，同步和计划仍会运行，只是不会显示通知。</string>
         <string name="msgs_main_notification_permission_declined_silent_mode">SMBSync2 的通知已禁用。同步和计划仍会运行，但不会显示通知。（您可以在系统的 SMBSync2 设置中重新允许通知。）</string>
+        <string name="msgs_main_notification_permission_allow">允许</string>
+        <string name="msgs_main_notification_permission_not_now">暂不</string>
         <string name="msgs_schedule_exact_alarm_title">闹钟和提醒</string>
         <string name="msgs_schedule_exact_alarm_request_msg">为了在指定的准确时间开始计划同步，SMBSync2 在 Android 12 及更高版本上需要“闹钟和提醒”特殊权限。点击确定打开系统设置界面，为 SMBSync2 启用“允许设置闹钟和提醒”。如果不授予该权限，计划同步仍会运行，但开始时间可能会延迟。</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">未找到用于授予“闹钟和提醒”权限的系统界面。</string>

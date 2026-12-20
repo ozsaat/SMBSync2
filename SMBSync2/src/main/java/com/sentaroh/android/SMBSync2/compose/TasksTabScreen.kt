@@ -46,7 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -72,6 +71,7 @@ import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
 import com.sentaroh.android.SMBSync2.compose.components.emptyState
 import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2SnackbarHost
 import com.sentaroh.android.SMBSync2.compose.components.statusPill
 import com.sentaroh.smbsync2.ui.main.ListScrollController
 import com.sentaroh.smbsync2.ui.main.SelectionAction
@@ -236,7 +236,7 @@ fun tasksTabScreen(
                 }
             }
         }
-        SnackbarHost(
+        smbsync2SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(Smbsync2Spacing.sm),
         )

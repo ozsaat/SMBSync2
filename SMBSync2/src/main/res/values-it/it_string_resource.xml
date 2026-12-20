@@ -199,6 +199,8 @@
         <string name="msgs_main_notification_permission_title">Notifiche</string>
         <string name="msgs_main_notification_permission_request_msg">SMBSync2 mostra le notifiche per l\'avanzamento e i risultati delle sincronizzazioni e ti avvisa quando una sincronizzazione pianificata non può essere avviata in background. Consenti le notifiche per poterle vedere. Se non le consenti, sincronizzazioni e pianificazioni vengono comunque eseguite, ma non viene mostrata alcuna notifica.</string>
         <string name="msgs_main_notification_permission_declined_silent_mode">Le notifiche sono disattivate per SMBSync2. Sincronizzazioni e pianificazioni vengono comunque eseguite, ma non viene mostrata alcuna notifica. (Puoi riattivare le notifiche nelle impostazioni di sistema di SMBSync2.)</string>
+        <string name="msgs_main_notification_permission_allow">Consenti</string>
+        <string name="msgs_main_notification_permission_not_now">Non ora</string>
         <string name="msgs_schedule_exact_alarm_title">Sveglie e promemoria</string>
         <string name="msgs_schedule_exact_alarm_request_msg">Per avviare le sincronizzazioni pianificate all\'ora esatta specificata, SMBSync2 richiede l\'autorizzazione speciale « Sveglie e promemoria » su Android 12 e versioni successive. Tocca OK per aprire la schermata di sistema e attivare « Consenti impostazione di sveglie e promemoria » per SMBSync2. Se non la concedi, le sincronizzazioni pianificate vengono comunque eseguite, ma l\'ora di avvio può essere ritardata.</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">La schermata di sistema per concedere l\'autorizzazione « Sveglie e promemoria » non è stata trovata.</string>

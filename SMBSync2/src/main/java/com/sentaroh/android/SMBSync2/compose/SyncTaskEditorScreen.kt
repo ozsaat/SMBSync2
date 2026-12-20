@@ -62,9 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,10 +71,12 @@ import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2BannerTone
 import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
 import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
 import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2MessageBanner
 import com.sentaroh.android.SMBSync2.compose.components.statusPill
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorFormState
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorLabels
@@ -286,33 +286,16 @@ fun syncTaskEditorScreen(
 
 @Composable
 private fun validationSummary(message: String) {
-    Surface(
+    smbsync2MessageBanner(
+        message = message,
+        tone = Smbsync2BannerTone.ERROR,
         modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = Smbsync2Spacing.screenGutter, end = Smbsync2Spacing.screenGutter, bottom = Smbsync2Spacing.sm)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Smbsync2Spacing.md, vertical = Smbsync2Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ms_error),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f).padding(start = Smbsync2Spacing.sm),
-            )
-        }
-    }
+            Modifier.padding(
+                start = Smbsync2Spacing.screenGutter,
+                end = Smbsync2Spacing.screenGutter,
+                bottom = Smbsync2Spacing.sm,
+            ),
+    )
 }
 
 @Composable

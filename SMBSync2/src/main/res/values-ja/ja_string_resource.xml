@@ -199,6 +199,8 @@
         <string name="msgs_main_notification_permission_title">通知</string>
         <string name="msgs_main_notification_permission_request_msg">SMBSync2は、同期の進行状況や結果の通知、およびバックグラウンドでスケジュール同期を開始できなかった場合の警告を表示します。通知を許可すると、それらを確認できます。許可しなくても同期とスケジュールは実行されますが、通知は表示されません。</string>
         <string name="msgs_main_notification_permission_declined_silent_mode">SMBSync2の通知が無効になっています。同期とスケジュールは引き続き実行されますが、通知は表示されません。(SMBSync2のシステム設定で再度通知を許可できます。)</string>
+        <string name="msgs_main_notification_permission_allow">許可</string>
+        <string name="msgs_main_notification_permission_not_now">今はしない</string>
         <string name="msgs_schedule_exact_alarm_title">アラームとリマインダー</string>
         <string name="msgs_schedule_exact_alarm_request_msg">指定した時刻に正確にスケジュール同期を開始するために、SMBSync2はAndroid 12以降で「アラームとリマインダー」の特別な権限が必要です。OKをタップしてシステムの設定画面を開き、SMBSync2の「アラームとリマインダーの設定を許可」を有効にしてください。許可しない場合でもスケジュール同期は実行されますが、開始時刻が遅れることがあります。</string>
         <string name="msgs_schedule_exact_alarm_settings_not_available">「アラームとリマインダー」権限を許可するためのシステム画面が見つかりませんでした。</string>

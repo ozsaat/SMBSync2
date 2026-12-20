@@ -399,6 +399,21 @@ update the AGENTS.md text in the same commit.
   of phase39), UX refresh beyond the tail items (e.g. S4 screenshot
   regeneration).
 
+- **Feedback surfaces (phase50)**: shared `compose/components/Smbsync2Feedback.kt`
+  provides `smbsync2DialogCard`/`smbsync2AlertDialog` (single
+  ComponentDialog-backed window; `SecureFlagPolicy` supported),
+  `smbsync2MessageBanner` and `smbsync2SnackbarHost`. `MessageDialogScreen`
+  and the settings edit/directory dialogs render through the shared card;
+  `ProgressBarDialogFragment` and `CommonDialog.showProgressSpinIndicator`
+  are Compose inside ComponentDialog (`progress_bar_dlg_fragment.xml` /
+  `progress_spin_indicator_dlg.xml` retired) while keeping the Bundle-key/
+  NotifyEvent/BUG-19917/update descriptors intact. Irreversible confirms
+  (schedule/history deletes, clear-all messages, result-log deletion) use
+  the "D" danger confirmation; sync-task delete keeps the undo snackbar
+  (never both). The POST_NOTIFICATIONS rationale is
+  informational with Allow / Not now; the phase29 once-on-cold-start +
+  schedule-enable timing and channels are unchanged.
+
 ## Contracts that regenerate (never hand-edit)
 
 - `scripts/lib-fingerprints.txt` ← `scripts/update-lib-fingerprints.sh`
