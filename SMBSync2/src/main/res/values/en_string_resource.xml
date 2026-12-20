@@ -808,11 +808,19 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">One of the enabled schedules is invalid and cannot be executed. Please disable it and try again. Schedule=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">One of the enabled schedules cannot be executed because of its configured settings. Schedule=%1$s, Error=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Rename schedule</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Use the menu at the top right to create a new schedule.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Create a schedule to run sync tasks automatically.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">Scheduled tasks will not be executed because the scheduling service is disabled. To enable the scheduling service, tap the calendar icon in the top right corner of this window. You must  also enable the toggle switch in front of each sync plan to execute.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Execute the selected schedules</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Execute all enabled schedules</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name">Execute the schedule (%s)</string>
+        <string name="msgs_schedule_card_status_enabled">Enabled</string>
+        <string name="msgs_schedule_card_status_disabled">Disabled</string>
+        <string name="msgs_schedule_card_next_run">Next run</string>
+        <string name="msgs_schedule_card_run_now">Run now</string>
+        <string name="msgs_schedule_card_task_count">%1$d task(s)</string>
+        <string name="msgs_schedule_card_empty_title">No schedules</string>
+        <string name="msgs_schedule_card_edit">Edit schedule</string>
+        <string name="msgs_schedule_card_select">Select schedule</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_enabled">Do you want to enable the schedule?</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_disabled">Do you want to disable the schedule?</string>
         <string name="msgs_schedule_list_edit_scheduler_service_toggle_enable">Enable schedule service</string>

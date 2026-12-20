@@ -26,11 +26,11 @@ package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,37 +38,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
+import com.sentaroh.android.SMBSync2.compose.components.emptyState
+import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
+import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.statusPill
+import com.sentaroh.smbsync2.ui.main.ScheduleLabels
 import com.sentaroh.smbsync2.ui.main.ScheduleRowState
+import com.sentaroh.smbsync2.ui.main.ScheduleStatusTone
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel
 import com.sentaroh.smbsync2.ui.main.SelectionAction
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * phase38: Java-friendly listener the Compose schedule tab dispatches
@@ -96,6 +97,8 @@ interface ScheduleTabListener {
     fun onSelectionAction(action: SelectionAction)
 
     fun onSelectionClose()
+
+    fun onAddSchedule()
 }
 
 object ScheduleTabHost {
@@ -104,27 +107,20 @@ object ScheduleTabHost {
         activity: Activity,
         screenThemeValue: String,
         dynamicColor: Boolean,
-        warningColor: Int,
-        disabledBackground: Int,
         viewModel: ScheduleViewModel,
+        labels: ScheduleLabels,
         listener: ScheduleTabListener,
     ): ComposeView {
         val composeView = ComposeView(activity)
         composeView.setContent {
             val state by viewModel.uiState.collectAsState()
             smbsync2ComposeTheme(
-                usedTheme =
-                    when (screenThemeValue) {
-                        Constants.SMBSYNC2_SCREEN_THEME_LIGHT -> 1
-                        Constants.SMBSYNC2_SCREEN_THEME_BLACK -> 2
-                        else -> 0
-                    },
+                usedTheme = Smbsync2ThemeSetting.discriminator(screenThemeValue),
                 dynamicColor = dynamicColor,
             ) {
                 scheduleTabScreen(
                     state = state,
-                    warningColor = Color(warningColor),
-                    disabledBackground = Color(disabledBackground),
+                    labels = labels,
                     listener = listener,
                 )
             }
@@ -136,10 +132,10 @@ object ScheduleTabHost {
 @Composable
 fun scheduleTabScreen(
     state: ScheduleUiState,
-    warningColor: Color,
-    disabledBackground: Color,
+    labels: ScheduleLabels,
     listener: ScheduleTabListener,
 ) {
+    val listState = rememberLazyListState()
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent,
@@ -150,34 +146,81 @@ fun scheduleTabScreen(
                 onAction = { action -> listener.onSelectionAction(action) },
                 onClose = { listener.onSelectionClose() },
             )
-            if (state.rows.isEmpty() && state.message != null) {
+            if (state.rows.isEmpty()) {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = state.message,
-                        color = warningColor,
-                        style = MaterialTheme.typography.bodyLarge,
+                    emptyState(
+                        title = labels.emptyTitle,
+                        message = state.message ?: labels.noScheduleMessage,
+                        icon = painterResource(R.drawable.ms_schedule),
+                        action = {
+                            primaryActionButton(
+                                text = labels.actionAddSchedule,
+                                onClick = { listener.onAddSchedule() },
+                                iconRes = R.drawable.ms_add,
+                            )
+                        },
                     )
                 }
             } else {
                 state.message?.let { message ->
-                    Text(
-                        text = message,
-                        color = warningColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
-                    )
+                    scheduleWarningBanner(message)
                 }
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(state.rows, key = { it.index }) { row ->
-                        scheduleRow(
-                            row = row,
-                            warningColor = warningColor,
-                            disabledBackground = disabledBackground,
-                            listener = listener,
-                        )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding =
+                        PaddingValues(
+                            start = Smbsync2Spacing.screenGutter,
+                            end = Smbsync2Spacing.screenGutter,
+                            top = Smbsync2Spacing.xs,
+                            bottom = 96.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
+                ) {
+                    val enabledRows = state.rows.filter { it.enabled }
+                    val disabledRows = state.rows.filter { !it.enabled }
+                    if (enabledRows.isNotEmpty()) {
+                        item(key = "section_enabled") {
+                            sectionHeader(
+                                title = labels.statusEnabled,
+                                modifier =
+                                    Modifier.padding(
+                                        start = Smbsync2Spacing.xs,
+                                        end = Smbsync2Spacing.xs,
+                                        top = Smbsync2Spacing.sm,
+                                    ),
+                            )
+                        }
+                        items(enabledRows, key = { it.index }) { row ->
+                            scheduleCard(
+                                row = row,
+                                labels = labels,
+                                listener = listener,
+                            )
+                        }
+                    }
+                    if (disabledRows.isNotEmpty()) {
+                        item(key = "section_disabled") {
+                            sectionHeader(
+                                title = labels.statusDisabled,
+                                modifier =
+                                    Modifier.padding(
+                                        start = Smbsync2Spacing.xs,
+                                        end = Smbsync2Spacing.xs,
+                                        top = Smbsync2Spacing.sm,
+                                    ),
+                            )
+                        }
+                        items(disabledRows, key = { it.index }) { row ->
+                            scheduleCard(
+                                row = row,
+                                labels = labels,
+                                listener = listener,
+                            )
+                        }
                     }
                 }
             }
@@ -185,108 +228,253 @@ fun scheduleTabScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun scheduleRow(
-    row: ScheduleRowState,
-    warningColor: Color,
-    disabledBackground: Color,
-    listener: ScheduleTabListener,
-) {
-    val background = if (row.schedulerEnabled) Color.Transparent else disabledBackground
-    val tooltipState = rememberTooltipState()
-    val scope = rememberCoroutineScope()
-    Row(
+private fun scheduleWarningBanner(message: String) {
+    val statusColors = smbsync2StatusColors()
+    Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = 5.dp, bottom = 5.dp)
-                .background(background)
-                .combinedClickable(
-                    onClick = { listener.onRowClick(row.index) },
-                    onLongClick = { listener.onRowLongClick(row.index) },
-                ).padding(start = 5.dp, top = 5.dp, end = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(
+                    start = Smbsync2Spacing.screenGutter,
+                    end = Smbsync2Spacing.screenGutter,
+                    top = Smbsync2Spacing.sm,
+                ),
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        smbsync2Card(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = statusColors.warningContainer,
+            contentPadding = PaddingValues(Smbsync2Spacing.md),
         ) {
-            Text(
-                text = row.name,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = row.nextInfo,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 20.dp),
-            )
-            Text(
-                text = row.timeInfo,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 20.dp),
-            )
-            if (row.errorText.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ms_warning),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = statusColors.warning,
+                )
                 Text(
-                    text = row.errorText,
-                    color = warningColor,
+                    text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 20.dp),
+                    color = statusColors.warning,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
-        if (row.selectMode) {
-            Checkbox(
-                checked = row.checked,
-                onCheckedChange = { listener.onToggleChecked(row.index, it) },
-            )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun scheduleCard(
+    row: ScheduleRowState,
+    labels: ScheduleLabels,
+    listener: ScheduleTabListener,
+) {
+    val statusColors = smbsync2StatusColors()
+    val containerColor =
+        if (row.selectMode && row.checked) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-            Switch(
-                checked = row.enabled,
-                enabled = row.schedulerEnabled,
-                onCheckedChange = { listener.onToggleEnabled(row.index, it) },
-            )
+            MaterialTheme.colorScheme.surfaceContainerLow
         }
-        if (row.syncButtonVisible) {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(text = row.syncHint) } },
-                state = tooltipState,
+    smbsync2Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = { listener.onRowClick(row.index) },
+                    onLongClick = { listener.onRowLongClick(row.index) },
+                    onClickLabel =
+                        if (row.selectMode) {
+                            labels.selectSchedule
+                        } else {
+                            labels.editSchedule
+                        },
+                    onLongClickLabel =
+                        if (row.selectMode) {
+                            null
+                        } else {
+                            labels.selectSchedule
+                        },
+                ),
+        containerColor = containerColor,
+        contentPadding = PaddingValues(Smbsync2Spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.md),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(50.dp)
-                            .combinedClickable(
-                                onClick = { listener.onSyncClick(row.index) },
-                                onLongClick = {
-                                    scope.launch {
-                                        tooltipState.show()
-                                        delay(2000)
-                                        tooltipState.dismiss()
-                                    }
-                                },
-                            ),
-                    contentAlignment = Alignment.Center,
+                scheduleTypeIcon(row)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ms_schedule),
-                        contentDescription = row.syncHint,
-                        modifier = Modifier.size(32.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                    Text(
+                        text = row.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = row.recurrenceText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (row.selectMode) {
+                    Checkbox(
+                        checked = row.checked,
+                        onCheckedChange = { listener.onToggleChecked(row.index, it) },
+                        modifier =
+                            Modifier.semantics {
+                                contentDescription = row.name + " " + labels.selectSchedule
+                            },
+                    )
+                } else {
+                    Switch(
+                        checked = row.enabled,
+                        enabled = row.schedulerEnabled,
+                        onCheckedChange = { listener.onToggleEnabled(row.index, it) },
+                        modifier = Modifier.semantics { contentDescription = row.name },
                     )
                 }
             }
-        } else {
-            Box(modifier = Modifier.size(50.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+            ) {
+                statusPill(
+                    label = row.statusLabel,
+                    tone = statusPillTone(row.statusTone),
+                )
+                if (row.taskCountText.isNotEmpty()) {
+                    statusPill(
+                        label = row.taskCountText,
+                        tone = Smbsync2StatusTone.INFO,
+                    )
+                }
+            }
+            if (row.errorText.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    color = statusColors.errorContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(Smbsync2Spacing.md),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ms_error),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = statusColors.error,
+                        )
+                        Text(
+                            text = row.errorText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = statusColors.error,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text(
+                    text = row.nextInfo,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.xs)) {
+                    Text(
+                        text = labels.nextRunLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = row.nextInfo,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color =
+                            if (row.enabled) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Text(
+                text = row.taskSummaryText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (row.syncButtonVisible) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    primaryActionButton(
+                        text = labels.runNowLabel,
+                        onClick = { listener.onSyncClick(row.index) },
+                        modifier = Modifier.semantics { contentDescription = row.syncHint },
+                        iconRes = R.drawable.ms_schedule,
+                    )
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun scheduleTypeIcon(row: ScheduleRowState) {
+    val statusColors = smbsync2StatusColors()
+    val containerColor =
+        when {
+            row.errorText.isNotEmpty() -> statusColors.errorContainer
+            !row.enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> statusColors.infoContainer
+        }
+    val contentColor =
+        when {
+            row.errorText.isNotEmpty() -> statusColors.error
+            !row.enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+            else -> statusColors.info
+        }
+    Surface(
+        modifier = Modifier.size(44.dp),
+        shape = MaterialTheme.shapes.small,
+        color = containerColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ms_schedule),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = contentColor,
+            )
+        }
+    }
+}
+
+private fun statusPillTone(tone: ScheduleStatusTone): Smbsync2StatusTone =
+    when (tone) {
+        ScheduleStatusTone.ACTIVE -> Smbsync2StatusTone.SUCCESS
+        ScheduleStatusTone.PAUSED -> Smbsync2StatusTone.NEUTRAL
+        ScheduleStatusTone.ERROR -> Smbsync2StatusTone.ERROR
+    }

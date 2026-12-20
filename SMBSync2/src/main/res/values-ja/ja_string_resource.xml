@@ -808,11 +808,19 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">スケジュールにエラーがあるため実行できません、無効にしてください。 スケジュール=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">スケジュールにエラーがあるため実行できません。 スケジュール=%1$s, エラー=%2$s</string>
         <string name="msgs_schedule_rename_schedule">スケジュールの改名</string>
-        <string name="msgs_schedule_list_edit_no_schedule">右上のメニューからスケジュールを作成してください。</string>
+        <string name="msgs_schedule_list_edit_no_schedule">スケジュールを作成して同期タスクを自動実行してください。</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">スケジュールが無効になっているためスケジュール同期は実行されません。スケジュール同期を行うには画面上部のスケジュールアイコンをタップして有効にしてください。</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">選択されたスケジュールを実行する</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">全ての有効なスケジュールを実行する</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name">スケジュールを実行する(%s)</string>
+        <string name="msgs_schedule_card_status_enabled">有効</string>
+        <string name="msgs_schedule_card_status_disabled">無効</string>
+        <string name="msgs_schedule_card_next_run">次回実行</string>
+        <string name="msgs_schedule_card_run_now">今すぐ実行</string>
+        <string name="msgs_schedule_card_task_count">%1$d 件のタスク</string>
+        <string name="msgs_schedule_card_empty_title">スケジュールなし</string>
+        <string name="msgs_schedule_card_edit">スケジュールを編集</string>
+        <string name="msgs_schedule_card_select">スケジュールを選択</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_enabled">スケジュールを有効にしますか？</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_disabled">スケジュールを無効にしますか？</string>
         <string name="msgs_schedule_list_edit_scheduler_service_toggle_enable">スケジュールを有効にする</string>

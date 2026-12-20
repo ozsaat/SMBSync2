@@ -1271,8 +1271,7 @@ public class ActivityMain extends AppCompatActivity {
         FrameLayout schedule_container = (FrameLayout) mScheduleView.findViewById(R.id.main_schedule_compose_container);
         schedule_container.addView(ScheduleTabHost.createView(mActivity,
                 mGp.settingScreenTheme, mGp.settingUseDynamicColor,
-                mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_disabled,
-                mScheduleTabViewModel, mScheduleTabListener));
+                mScheduleTabViewModel, mScheduleLabels, mScheduleTabListener));
         setScheduleTabMessage();
 
         mGp.ui.scheduleInfoView = (TextView) mMainShellContentView.findViewById(R.id.main_schedule_view_info);
@@ -3566,6 +3565,11 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onSelectionClose() {
                 setScheduleContextButtonNormalMode();
+            }
+
+            @Override
+            public void onAddSchedule() {
+                if (isUiEnabled()) scheduleActionAdd();
             }
         };
     }

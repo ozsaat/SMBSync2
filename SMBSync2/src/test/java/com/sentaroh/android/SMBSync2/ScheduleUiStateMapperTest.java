@@ -31,6 +31,7 @@ import static org.junit.Assert.assertTrue;
 import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
+import com.sentaroh.smbsync2.ui.main.ScheduleStatusTone;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiState;
 import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel;
@@ -58,7 +59,9 @@ public class ScheduleUiStateMapperTest {
                 Arrays.asList("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"),
                 "Execute all auto sync tasks", "Sync task(s) %s", "Execute the schedule (%s)",
                 "No schedule", "Scheduler disabled",
-                "Enable", "Disable", "Copy", "Rename", "Delete", "Select all", "Deselect all", "Close");
+                "Enable", "Disable", "Copy", "Rename", "Delete", "Select all", "Deselect all", "Close",
+                "Enabled", "Disabled", "Error", "Next run", "Run now", "%1$d task(s)",
+                "No schedules", "Add schedule", "Edit schedule", "Select schedule");
     }
 
     private static ScheduleItem item(String name) {
@@ -213,6 +216,104 @@ public class ScheduleUiStateMapperTest {
         assertFalse(select.get(0).getSchedulerEnabled());
         assertFalse(select.get(0).getChecked());
         assertTrue(select.get(1).getChecked());
+    }
+
+    @Test
+    public void taskCount_formatAutoAndSelected() {
+        ScheduleItem auto = item("auto");
+        auto.syncAutoSyncTask = true;
+        assertEquals("", ScheduleUiStateMapper.formatTaskCount(auto, labels()));
+        ScheduleItem selected = item("selected");
+        selected.syncAutoSyncTask = false;
+        selected.syncTaskList = "t1,t2";
+        assertEquals("2 task(s)", ScheduleUiStateMapper.formatTaskCount(selected, labels()));
+        ScheduleItem empty = item("empty");
+        empty.syncAutoSyncTask = false;
+        empty.syncTaskList = "";
+        assertEquals("0 task(s)", ScheduleUiStateMapper.formatTaskCount(empty, labels()));
+        ScheduleItem blankSegments = item("blank");
+        blankSegments.syncAutoSyncTask = false;
+        blankSegments.syncTaskList = "t1, ,t2";
+        assertEquals("2 task(s)", ScheduleUiStateMapper.formatTaskCount(blankSegments, labels()));
+    }
+
+    @Test
+    public void rows_statusLabelTaskCountAndEnabledFirstOrdering() {
+        ScheduleItem paused = item("paused");
+        paused.scheduleEnabled = false;
+        paused.syncAutoSyncTask = false;
+        paused.syncTaskList = "t1,t2";
+        ScheduleItem active = item("active");
+        active.scheduleEnabled = true;
+        active.syncAutoSyncTask = true;
+        ScheduleItem broken = item("broken");
+        broken.scheduleEnabled = true;
+        broken.syncAutoSyncTask = false;
+        broken.syncTaskList = "t3";
+        ArrayList<ScheduleItem> list = new ArrayList<>(Arrays.asList(paused, active, broken));
+        ScheduleRowTextProvider provider = new ScheduleRowTextProvider() {
+            @Override
+            public String nextInfo(ScheduleItem item) {
+                return "next " + item.scheduleName;
+            }
+
+            @Override
+            public String error(ScheduleItem item) {
+                return item.scheduleName.equals("broken") ? "broken msg" : "";
+            }
+        };
+        List<ScheduleRowState> rows = ScheduleUiStateMapper.buildRows(list, true, false, labels(), provider);
+        assertEquals(3, rows.size());
+        assertEquals(1, rows.get(0).getIndex());
+        assertEquals("active", rows.get(0).getName());
+        assertEquals("Enabled", rows.get(0).getStatusLabel());
+        assertEquals(ScheduleStatusTone.ACTIVE, rows.get(0).getStatusTone());
+        assertEquals("", rows.get(0).getTaskCountText());
+        assertEquals("Every day 00:00", rows.get(0).getRecurrenceText());
+        assertEquals("Execute all auto sync tasks", rows.get(0).getTaskSummaryText());
+
+        assertEquals(2, rows.get(1).getIndex());
+        assertEquals("broken", rows.get(1).getName());
+        assertEquals("Error", rows.get(1).getStatusLabel());
+        assertEquals(ScheduleStatusTone.ERROR, rows.get(1).getStatusTone());
+        assertEquals("broken msg", rows.get(1).getErrorText());
+        assertEquals("1 task(s)", rows.get(1).getTaskCountText());
+        assertEquals("Sync task(s) t3", rows.get(1).getTaskSummaryText());
+
+        assertEquals(0, rows.get(2).getIndex());
+        assertEquals("paused", rows.get(2).getName());
+        assertEquals("Disabled", rows.get(2).getStatusLabel());
+        assertEquals(ScheduleStatusTone.PAUSED, rows.get(2).getStatusTone());
+        assertEquals("2 task(s)", rows.get(2).getTaskCountText());
+        assertFalse(rows.get(2).getEnabled());
+    }
+
+    @Test
+    public void rows_disabledErrorKeepsErrorStatusInDisabledTail() {
+        ScheduleItem pausedError = item("paused-error");
+        pausedError.scheduleEnabled = false;
+        ScheduleItem active = item("active");
+        active.scheduleEnabled = true;
+        ArrayList<ScheduleItem> list = new ArrayList<>(Arrays.asList(pausedError, active));
+        ScheduleRowTextProvider provider = new ScheduleRowTextProvider() {
+            @Override
+            public String nextInfo(ScheduleItem item) {
+                return "";
+            }
+
+            @Override
+            public String error(ScheduleItem item) {
+                return item.scheduleName.equals("paused-error") ? "paused broken" : "";
+            }
+        };
+        List<ScheduleRowState> rows = ScheduleUiStateMapper.buildRows(list, true, false, labels(), provider);
+        assertEquals(2, rows.size());
+        assertEquals("active", rows.get(0).getName());
+        assertEquals("paused-error", rows.get(1).getName());
+        assertEquals("Error", rows.get(1).getStatusLabel());
+        assertEquals(ScheduleStatusTone.ERROR, rows.get(1).getStatusTone());
+        assertFalse(rows.get(1).getEnabled());
+        assertFalse(rows.get(1).getSyncButtonVisible());
     }
 
     @Test

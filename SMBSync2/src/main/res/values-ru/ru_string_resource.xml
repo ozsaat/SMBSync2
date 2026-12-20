@@ -808,11 +808,19 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">Одна из включенных задач расписания недействительна и не может быть выполнена. Пожалуйста, отключите его и попробуйте еще раз. Расписание=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">Одна из включенных задач планирования не может быть выполнена, потому что ее настройки не позволяют этого. Задача =%1$s, Ошибка=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Переименовать расписание</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Создайте новое расписание через меню в правом верхнем углу.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Создайте расписание для автоматического запуска задач синхронизации.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">Запланированные задачи не будут выполняться, так как служба планирования отключена. Чтобы включить службу планирования, нажмите значок календаря в правом верхнем углу этого окна. Также необходимо включить тумблер перед каждым планом синхронизации для его выполнения.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Выполнить выбранное расписание</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Выполнить все включенные расписания</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name">Выполнить график (%s)</string>
+        <string name="msgs_schedule_card_status_enabled">Включено</string>
+        <string name="msgs_schedule_card_status_disabled">Отключено</string>
+        <string name="msgs_schedule_card_next_run">Следующий запуск</string>
+        <string name="msgs_schedule_card_run_now">Запустить сейчас</string>
+        <string name="msgs_schedule_card_task_count">Задач: %1$d</string>
+        <string name="msgs_schedule_card_empty_title">Нет расписаний</string>
+        <string name="msgs_schedule_card_edit">Изменить расписание</string>
+        <string name="msgs_schedule_card_select">Выбрать расписание</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_enabled">Вы хотите включить расписание?</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_disabled">Вы хотите отключить расписание?</string>
         <string name="msgs_schedule_list_edit_scheduler_service_toggle_enable">Активировать услугу планирования</string>

@@ -808,11 +808,19 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">Una delle pianificazioni abilitate non è valida e non può essere eseguita. Per favore disabilitala e riprova. Pianificazione=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">Una delle pianificazioni selezionate non può essere eseguita a causa delle sue impostazioni configurate. Pianificazione=%1$s, Errore=%2$s</string>
         <string name="msgs_schedule_rename_schedule">Rinomina pianificazione</string>
-        <string name="msgs_schedule_list_edit_no_schedule">Usa il menu in alto a destra per creare una nuova pianificazione.</string>
+        <string name="msgs_schedule_list_edit_no_schedule">Crea una pianificazione per eseguire automaticamente le attività di sincronizzazione.</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">La task pianificata non verrà eseguita a causa il servizio di pianificazione è disabilitata. Per abilitare il servizio pianificazione, premi l\'icona calendario nell\'angolo superiore destro di questa finestra. Devi anche abilitare lo switch situato di fronte ad ogni pianificazione sync su esegui.</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">Esegui le pianificazioni selezionate</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">Esegui tutti pianificazioni abilitate</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name">Esegui la pianificazione (%s)</string>
+        <string name="msgs_schedule_card_status_enabled">Abilitata</string>
+        <string name="msgs_schedule_card_status_disabled">Disabilitata</string>
+        <string name="msgs_schedule_card_next_run">Prossima esecuzione</string>
+        <string name="msgs_schedule_card_run_now">Esegui ora</string>
+        <string name="msgs_schedule_card_task_count">%1$d attività</string>
+        <string name="msgs_schedule_card_empty_title">Nessuna pianificazione</string>
+        <string name="msgs_schedule_card_edit">Modifica pianificazione</string>
+        <string name="msgs_schedule_card_select">Seleziona pianificazione</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_enabled">Vuoi abilitare la pianificazione?</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_disabled">Vuoi disabilitare la pianificazione?</string>
         <string name="msgs_schedule_list_edit_scheduler_service_toggle_enable">Abilita il servizio di pianificazione</string>

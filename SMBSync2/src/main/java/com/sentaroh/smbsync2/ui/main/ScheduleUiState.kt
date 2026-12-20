@@ -58,6 +58,16 @@ data class ScheduleLabels(
     val actionSelectAll: String,
     val actionUnselectAll: String,
     val actionClose: String,
+    val statusEnabled: String,
+    val statusDisabled: String,
+    val statusError: String,
+    val nextRunLabel: String,
+    val runNowLabel: String,
+    val taskCountFormat: String,
+    val emptyTitle: String,
+    val actionAddSchedule: String,
+    val editSchedule: String,
+    val selectSchedule: String,
 ) {
     companion object {
         @JvmStatic
@@ -94,8 +104,24 @@ data class ScheduleLabels(
                 actionSelectAll = c.getString(R.string.msgs_schedule_cont_label_select_all),
                 actionUnselectAll = c.getString(R.string.msgs_schedule_cont_label_unselect_all),
                 actionClose = c.getString(R.string.msgs_common_dialog_close),
+                statusEnabled = c.getString(R.string.msgs_schedule_card_status_enabled),
+                statusDisabled = c.getString(R.string.msgs_schedule_card_status_disabled),
+                statusError = c.getString(R.string.msgs_main_sync_history_status_error),
+                nextRunLabel = c.getString(R.string.msgs_schedule_card_next_run),
+                runNowLabel = c.getString(R.string.msgs_schedule_card_run_now),
+                taskCountFormat = c.getString(R.string.msgs_schedule_card_task_count),
+                emptyTitle = c.getString(R.string.msgs_schedule_card_empty_title),
+                actionAddSchedule = c.getString(R.string.msgs_schedule_cont_label_add),
+                editSchedule = c.getString(R.string.msgs_schedule_card_edit),
+                selectSchedule = c.getString(R.string.msgs_schedule_card_select),
             )
     }
+}
+
+enum class ScheduleStatusTone {
+    ACTIVE,
+    PAUSED,
+    ERROR,
 }
 
 data class ScheduleRowState(
@@ -103,6 +129,11 @@ data class ScheduleRowState(
     val name: String,
     val nextInfo: String,
     val timeInfo: String,
+    val recurrenceText: String,
+    val taskSummaryText: String,
+    val taskCountText: String,
+    val statusLabel: String,
+    val statusTone: ScheduleStatusTone,
     val errorText: String,
     val enabled: Boolean,
     val checked: Boolean,
@@ -201,6 +232,16 @@ object ScheduleUiStateMapper {
         }
 
     @JvmStatic
+    fun formatTaskCount(
+        item: ScheduleItem,
+        labels: ScheduleLabels,
+    ): String {
+        if (item.syncAutoSyncTask) return ""
+        val count = item.syncTaskList.split(",").count { it.trim().isNotEmpty() }
+        return String.format(labels.taskCountFormat, count)
+    }
+
+    @JvmStatic
     fun buildSelection(
         selectMode: Boolean,
         selectedCount: Int,
@@ -246,21 +287,44 @@ object ScheduleUiStateMapper {
         selectMode: Boolean,
         labels: ScheduleLabels,
         textProvider: ScheduleRowTextProvider,
-    ): List<ScheduleRowState> =
-        items.mapIndexed { index, item ->
-            val error = textProvider.error(item)
-            ScheduleRowState(
-                index = index,
-                name = item.scheduleName,
-                nextInfo = textProvider.nextInfo(item),
-                timeInfo = formatTimeInfo(item, labels) + " " + formatSyncProfile(item, labels),
-                errorText = error,
-                enabled = item.scheduleEnabled,
-                checked = item.isChecked,
-                selectMode = selectMode,
-                schedulerEnabled = schedulerEnabled,
-                syncButtonVisible = !selectMode && error.isEmpty(),
-                syncHint = String.format(labels.executeSelectedScheduleFormat, item.scheduleName),
-            )
-        }
+    ): List<ScheduleRowState> {
+        val rows =
+            items.mapIndexed { index, item ->
+                val error = textProvider.error(item)
+                val recurrence = formatTimeInfo(item, labels)
+                val taskSummary = formatSyncProfile(item, labels)
+                val statusLabel =
+                    when {
+                        error.isNotEmpty() -> labels.statusError
+                        item.scheduleEnabled -> labels.statusEnabled
+                        else -> labels.statusDisabled
+                    }
+                val statusTone =
+                    when {
+                        error.isNotEmpty() -> ScheduleStatusTone.ERROR
+                        item.scheduleEnabled -> ScheduleStatusTone.ACTIVE
+                        else -> ScheduleStatusTone.PAUSED
+                    }
+                ScheduleRowState(
+                    index = index,
+                    name = item.scheduleName,
+                    nextInfo = textProvider.nextInfo(item),
+                    timeInfo = recurrence + " " + taskSummary,
+                    recurrenceText = recurrence,
+                    taskSummaryText = taskSummary,
+                    taskCountText = formatTaskCount(item, labels),
+                    statusLabel = statusLabel,
+                    statusTone = statusTone,
+                    errorText = error,
+                    enabled = item.scheduleEnabled,
+                    checked = item.isChecked,
+                    selectMode = selectMode,
+                    schedulerEnabled = schedulerEnabled,
+                    syncButtonVisible = !selectMode && error.isEmpty(),
+                    syncHint = String.format(labels.executeSelectedScheduleFormat, item.scheduleName),
+                )
+            }
+        val (enabledRows, disabledRows) = rows.partition { it.enabled }
+        return enabledRows + disabledRows
+    }
 }

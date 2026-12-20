@@ -808,11 +808,19 @@
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_error">其中一个启用的计划无效，无法执行。请禁用它并再次尝试。计划=%s</string>
         <string name="msgs_schedule_sync_enabled_schedule_invalid_schedule_conditions_error">其中一个已启用的计划由于其配置的设置而无法执行。Schedule=%1$s, Error=%2$s。</string>
         <string name="msgs_schedule_rename_schedule">重命名计划</string>
-        <string name="msgs_schedule_list_edit_no_schedule">使用右上角的菜单创建新计划。</string>
+        <string name="msgs_schedule_list_edit_no_schedule">创建计划以自动运行同步任务。</string>
         <string name="msgs_schedule_list_edit_scheduler_disabled">由于禁用了计划服务，因此不会执行计划任务。要启用计划服务，请点击此窗口右上角的日历图标。您还必须启用每个同步计划前面的切换开关才能执行。</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule">执行选定的计划</string>
         <string name="msgs_schedule_list_edit_execute_all_enabled_schedule">执行所有启用的计划</string>
         <string name="msgs_schedule_list_edit_execute_selected_schedule_with_schedule_name">执行计划(%s)</string>
+        <string name="msgs_schedule_card_status_enabled">已启用</string>
+        <string name="msgs_schedule_card_status_disabled">已停用</string>
+        <string name="msgs_schedule_card_next_run">下次运行</string>
+        <string name="msgs_schedule_card_run_now">立即运行</string>
+        <string name="msgs_schedule_card_task_count">%1$d 个任务</string>
+        <string name="msgs_schedule_card_empty_title">没有计划</string>
+        <string name="msgs_schedule_card_edit">编辑计划</string>
+        <string name="msgs_schedule_card_select">选择计划</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_enabled">您要启用计划吗？</string>
         <string name="msgs_schedule_list_edit_confirm_scheduler_to_disabled">您要禁用计划吗？</string>
         <string name="msgs_schedule_list_edit_scheduler_service_toggle_enable">启用计划服务</string>
