@@ -24,11 +24,20 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 package com.sentaroh.android.SMBSync2.compose
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sentaroh.android.SMBSync2.Constants
 
 /**
@@ -142,16 +151,215 @@ fun smbsync2StaticColorScheme(usedTheme: Int): androidx.compose.material3.ColorS
     }
 }
 
+/**
+ * phase41 "Quiet Confidence" design-token table (recorded here, no new
+ * doc files):
+ *
+ * Surfaces (per phase35 bridge): background -> surface -> tonal
+ * container ladder. Cards sit on `surfaceContainerLow` (or
+ * `surfaceContainer` for grouped settings), 20dp corners, flat (no
+ * shadow). Accent colour stays reserved for primary actions, selection
+ * and status.
+ *
+ * Spacing (4dp base): xs 4, sm 8, md 12, lg 16 (screen gutter + card
+ * padding), xl 24, xxl 32; screenGutter 16; cardGap 12; touchTarget 48.
+ *
+ * Radii (`Smbsync2Shapes`): extraSmall 4dp, small 12dp (controls), medium
+ * 20dp (cards), large 28dp (sheets/dialogs), extraLarge 28dp; chips use
+ * `Smbsync2PillShape` (percent-50 full pill).
+ *
+ * Type (`Smbsync2Typography`): displayLarge/displayMedium/displaySmall
+ * (57/45/36sp, bold) and headlineMedium (28sp, semibold) for screen
+ * headers and hero numbers; titleLarge (22sp, semibold) for top bars;
+ * titleMedium (16sp, semibold) for section headers and card titles;
+ * bodyLarge (16sp) for list rows; bodyMedium (14sp) for metadata;
+ * labelLarge (14sp) for buttons; labelMedium (12sp) and labelSmall
+ * (11sp) for compact labels and status chips. Every role not listed
+ * above inherits the M3 default. Tabular numerals (`tnum`) are applied
+ * to displayLarge/displayMedium/displaySmall/headlineMedium/titleLarge/
+ * titleMedium for counts and times.
+ */
+object Smbsync2Spacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+    val screenGutter = 16.dp
+    val cardGap = 12.dp
+    val touchTarget = 48.dp
+}
+
+val Smbsync2PillShape = RoundedCornerShape(percent = 50)
+
+val Smbsync2Shapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(20.dp),
+        large = RoundedCornerShape(28.dp),
+        extraLarge = RoundedCornerShape(28.dp),
+    )
+
+private val Smbsync2TabularStyle = TextStyle(fontFeatureSettings = "tnum")
+
+val Smbsync2Typography =
+    Typography(
+        displayLarge =
+            Smbsync2TabularStyle.copy(
+                fontSize = 57.sp,
+                lineHeight = 64.sp,
+                letterSpacing = (-0.25).sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        displayMedium =
+            Smbsync2TabularStyle.copy(
+                fontSize = 45.sp,
+                lineHeight = 52.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        displaySmall =
+            Smbsync2TabularStyle.copy(
+                fontSize = 36.sp,
+                lineHeight = 44.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+        headlineMedium =
+            Smbsync2TabularStyle.copy(
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        titleLarge =
+            Smbsync2TabularStyle.copy(
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        titleMedium =
+            Smbsync2TabularStyle.copy(
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                letterSpacing = 0.15.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        bodyLarge =
+            TextStyle(
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                letterSpacing = 0.5.sp,
+            ),
+        bodyMedium =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.25.sp,
+            ),
+        labelLarge =
+            TextStyle(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+        labelMedium =
+            TextStyle(
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+        labelSmall =
+            TextStyle(
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+    )
+
+/**
+ * phase41 semantic status palette. Five semantic roles (success,
+ * warning, error, info, running) as foreground `*` plus tonal
+ * `*Container` tokens. Contrast-checked in the pure-JVM oracle
+ * (Smbsync2ComposeThemeTest): every foreground token is >= 4.5:1
+ * against its static theme background/surface AND against its own
+ * container.
+ *
+ * Theme mapping honours AppUsedTheme: 1 (Light) uses the light palette;
+ * 0 (Standard dark), 2 (Black) and the unknown fallthrough use the dark
+ * palette. Dynamic colour keeps the semantic hues (harmonising them
+ * from the wallpaper would break the contrast contract) and selects the
+ * palette by scheme polarity — dark for AppUsedTheme 0/2, light for 1 —
+ * matching the dynamic scheme's own polarity.
+ */
+data class Smbsync2StatusColors(
+    val success: Color,
+    val successContainer: Color,
+    val warning: Color,
+    val warningContainer: Color,
+    val error: Color,
+    val errorContainer: Color,
+    val info: Color,
+    val infoContainer: Color,
+    val running: Color,
+    val runningContainer: Color,
+)
+
+private val Smbsync2DarkStatusColors =
+    Smbsync2StatusColors(
+        success = Color(0xFFA5D6A7),
+        successContainer = Color(0xFF2E4B32),
+        warning = Color(0xFFFFE082),
+        warningContainer = Color(0xFF4D4024),
+        error = Color(0xFFFF8A80),
+        errorContainer = Color(0xFF5A2A2A),
+        info = Color(0xFF90CAF9),
+        infoContainer = Color(0xFF24415A),
+        running = Color(0xFF80DEEA),
+        runningContainer = Color(0xFF214A4F),
+    )
+
+private val Smbsync2LightStatusColors =
+    Smbsync2StatusColors(
+        success = Color(0xFF0B3D16),
+        successContainer = Color(0xFFBFD9C2),
+        warning = Color(0xFF5A3800),
+        warningContainer = Color(0xFFE3D3AE),
+        error = Color(0xFF8B0018),
+        errorContainer = Color(0xFFE6C0C2),
+        info = Color(0xFF0A3D7A),
+        infoContainer = Color(0xFFB8CFE6),
+        running = Color(0xFF00454A),
+        runningContainer = Color(0xFFB4D6DA),
+    )
+
+fun smbsync2StaticStatusColors(usedTheme: Int): Smbsync2StatusColors =
+    if (usedTheme == 1) Smbsync2LightStatusColors else Smbsync2DarkStatusColors
+
+val LocalSmbsync2StatusColors =
+    staticCompositionLocalOf { Smbsync2DarkStatusColors }
+
+@Composable
+fun smbsync2StatusColors(): Smbsync2StatusColors = LocalSmbsync2StatusColors.current
+
 @Composable
 fun smbsync2ComposeTheme(
     usedTheme: Int,
     dynamicColor: Boolean,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = smbsync2ColorScheme(usedTheme, dynamicColor),
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalSmbsync2StatusColors provides smbsync2StaticStatusColors(usedTheme),
+    ) {
+        MaterialTheme(
+            colorScheme = smbsync2ColorScheme(usedTheme, dynamicColor),
+            typography = Smbsync2Typography,
+            shapes = Smbsync2Shapes,
+            content = content,
+        )
+    }
 }
 
 // phase38 decision point: the phase35 Compose-floor demo component and
