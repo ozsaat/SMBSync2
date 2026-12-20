@@ -1055,7 +1055,6 @@
             <item>4</item>
         </string-array >
         <string name="settings_smb_lm_compatibility_title">LmCompatibility Level (SMBv1)</string>
-        <string name="settings_smb_title">SMB Settings</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Use Extended Security</string>
         <string name="settings_smb_use_extended_security_title">Use Extended Security (SMBv1)</string>
@@ -1069,7 +1068,6 @@
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Perform standard Android processing</string>
         <string name="settings_sync_message_use_standard_text_view_title">Rendering of Sync Messages</string>
         <string name="settings_sync_title">Synchronization</string>
-        <string name="settings_ui_title">User Interface</string>
         <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">Language</string>
         <string name="settings_screen_theme_language_dialog_title">Change Language</string>
@@ -1263,4 +1261,18 @@
         <string name="msgs_password_input_preference_unmatch">Entered passwords do not match</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Specified name already exists.</string>
         <string name="msgs_single_item_input_dlg_title">Create directory</string>
+        <string name="settings_appearance_title">Appearance</string>
+        <string name="settings_essentials_title">Essentials</string>
+        <string name="settings_essentials_notifications_title">Completion notifications</string>
+        <string name="settings_essentials_background_title">Background reliability</string>
+        <string name="settings_essentials_conflict_title">Conflict safety</string>
+        <string name="settings_essentials_background_summary">Wi-Fi lock, sleep handling and screen controls</string>
+        <string name="settings_essentials_security_on">Protection on</string>
+        <string name="settings_essentials_security_off">Protection off</string>
+        <string name="settings_essentials_appearance_summary_join">%1$s · %2$s</string>
+        <string name="settings_essentials_conflict_summary">Bulk limit: %s</string>
+        <string name="settings_search_placeholder">Search settings</string>
+        <string name="settings_search_no_results">No settings match your search</string>
+        <string name="settings_advanced_section_title">Advanced</string>
+        <string name="settings_advanced_section_summary">SMB compatibility, timeouts, log files and low-frequency options</string>
 </resources>

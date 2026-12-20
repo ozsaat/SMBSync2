@@ -1055,7 +1055,6 @@
             <item>4</item>
         </string-array >
         <string name="settings_smb_lm_compatibility_title">LmLivello Compatibilità (SMBv1)</string>
-        <string name="settings_smb_title">Impostazioni SMB</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Usa Sicurezza Estesa</string>
         <string name="settings_smb_use_extended_security_title">Usa Sicurezza Estesa (SMBv1)</string>
@@ -1069,7 +1068,6 @@
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Perform standard Android processing</string>
         <string name="settings_sync_message_use_standard_text_view_title">Rendering dei Messaggi di Sync</string>
         <string name="settings_sync_title">Sincronizzazione</string>
-        <string name="settings_ui_title">Interfaccia Utente</string>
         <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">Lingua</string>
         <string name="settings_screen_theme_language_dialog_title">Cambia Lingua</string>
@@ -1263,4 +1261,18 @@
         <string name="msgs_password_input_preference_unmatch">Le password inserite non corrispondono</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Il nome specificato esiste già.</string>
         <string name="msgs_single_item_input_dlg_title">Creare un elenco</string>
+        <string name="settings_appearance_title">Aspetto</string>
+        <string name="settings_essentials_title">Essenziali</string>
+        <string name="settings_essentials_notifications_title">Notifiche di completamento</string>
+        <string name="settings_essentials_background_title">Affidabilità in background</string>
+        <string name="settings_essentials_conflict_title">Sicurezza dei conflitti</string>
+        <string name="settings_essentials_background_summary">Blocco Wi-Fi, gestione sospensione e schermo</string>
+        <string name="settings_essentials_security_on">Protezione attiva</string>
+        <string name="settings_essentials_security_off">Protezione disattivata</string>
+        <string name="settings_essentials_appearance_summary_join">%1$s · %2$s</string>
+        <string name="settings_essentials_conflict_summary">Limite conflitti di nomi: %s</string>
+        <string name="settings_search_placeholder">Cerca impostazioni</string>
+        <string name="settings_search_no_results">Nessuna impostazione corrisponde</string>
+        <string name="settings_advanced_section_title">Avanzate</string>
+        <string name="settings_advanced_section_summary">Compatibilità SMB, timeout, file di log e opzioni poco frequenti</string>
 </resources>

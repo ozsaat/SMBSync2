@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * phase39b: the Compose settings tree replaces the phase32
@@ -82,13 +83,29 @@ enum class SettingsEntry {
 
 enum class SettingsCategory {
     SYNC,
-    UI,
     NOTIFICATION,
-    SMB,
-    SMB_ADVANCED,
-    LOG,
+    APPEARANCE,
     SECURITY,
+    LOGGING,
+    ADVANCED,
+    SMB_ADVANCED,
 }
+
+enum class SettingsEssential {
+    APPEARANCE,
+    LANGUAGE,
+    NOTIFICATIONS,
+    BACKGROUND_RELIABILITY,
+    SECURITY,
+    CONFLICT_SAFETY,
+}
+
+data class SettingsEssentialState(
+    val essential: SettingsEssential,
+    val summary: String,
+    val targetCategory: SettingsCategory? = null,
+    val targetEntry: SettingsEntry? = null,
+)
 
 data class SettingsRowState(
     val entry: SettingsEntry,
@@ -105,8 +122,62 @@ data class SettingsCategoryState(
 
 data class SettingsUiState(
     val advanced: Boolean = false,
+    val essentials: List<SettingsEssentialState> = emptyList(),
     val categories: List<SettingsCategoryState> = emptyList(),
+    val searchCategories: List<SettingsCategoryState> = emptyList(),
 )
+
+data class SettingsSearchCandidate(
+    val entry: SettingsEntry,
+    val category: SettingsCategory,
+    val title: String,
+    val summary: String,
+    val categoryLabel: String,
+)
+
+/**
+ * phase43 pure search matcher: case-insensitive, whitespace-trimmed,
+ * multi-term AND match across the localized title, summary and category
+ * label. All callers pass already-localized strings; the oracle pins
+ * mixed-case, accented, non-Latin and multi-word behaviour.
+ */
+object SettingsSearchMatcher {
+    fun normalize(value: String): String = value.trim().lowercase(Locale.ROOT)
+
+    fun matches(
+        query: String,
+        title: String,
+        summary: String,
+        categoryLabel: String,
+    ): Boolean {
+        val normalizedQuery = normalize(query)
+        if (normalizedQuery.isEmpty()) return true
+        val haystack = normalize("$title\n$summary\n$categoryLabel")
+        val terms = normalizedQuery.split(WHITESPACE).filter { it.isNotEmpty() }
+        return terms.all { haystack.contains(it) }
+    }
+
+    fun matches(
+        query: String,
+        candidate: SettingsSearchCandidate,
+    ): Boolean =
+        matches(
+            query = query,
+            title = candidate.title,
+            summary = candidate.summary,
+            categoryLabel = candidate.categoryLabel,
+        )
+
+    fun filter(
+        query: String,
+        candidates: List<SettingsSearchCandidate>,
+    ): List<SettingsSearchCandidate> {
+        if (normalize(query).isEmpty()) return candidates
+        return candidates.filter { matches(query, it) }
+    }
+
+    private val WHITESPACE = Regex("\\s+")
+}
 
 class SettingsViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -378,6 +449,12 @@ data class SettingsLabels(
     val securityUseEditTask: String = "",
     val securityUseExportTask: String = "",
     val securityInitSmbAccount: String = "",
+    val dynamicColorTitle: String = "",
+    val essentialsSummaryJoinFormat: String = "",
+    val essentialsConflictSummaryFormat: String = "",
+    val essentialsSecurityOn: String = "",
+    val essentialsSecurityOff: String = "",
+    val essentialsBackgroundSummary: String = "",
 ) {
     companion object {
         @JvmStatic
@@ -420,6 +497,12 @@ data class SettingsLabels(
                 securityUseExportTask =
                     c.getString(R.string.settings_security_application_password_use_export_task_title),
                 securityInitSmbAccount = c.getString(R.string.settings_security_init_smb_account_password_title),
+                dynamicColorTitle = c.getString(R.string.settings_use_dynamic_color_title),
+                essentialsSummaryJoinFormat = c.getString(R.string.settings_essentials_appearance_summary_join),
+                essentialsConflictSummaryFormat = c.getString(R.string.settings_essentials_conflict_summary),
+                essentialsSecurityOn = c.getString(R.string.settings_essentials_security_on),
+                essentialsSecurityOff = c.getString(R.string.settings_essentials_security_off),
+                essentialsBackgroundSummary = c.getString(R.string.settings_essentials_background_summary),
             )
         }
     }
@@ -546,44 +629,37 @@ object SettingsUiStateMapper {
         advanced: Boolean,
         nowMillis: Long,
     ): SettingsUiState {
-        if (advanced) {
-            val lmc = values.smbLmCompatibility
-            val extendedEnabled = !(lmc == "3" || lmc == "4")
-            return SettingsUiState(
-                advanced = true,
-                categories =
+        val lmc = values.smbLmCompatibility
+        val extendedEnabled = !(lmc == "3" || lmc == "4")
+        val smbAdvancedCategory =
+            SettingsCategoryState(
+                category = SettingsCategory.SMB_ADVANCED,
+                rows =
                     listOf(
-                        SettingsCategoryState(
-                            category = SettingsCategory.SMB_ADVANCED,
-                            rows =
-                                listOf(
-                                    SettingsRowState(SettingsEntry.SMB_SET_DEFAULT_VALUE, summary = null),
-                                    SettingsRowState(
-                                        SettingsEntry.SMB_LM_COMPATIBILITY,
-                                        summary = lmc,
-                                        currentValue = lmc,
-                                    ),
-                                    SettingsRowState(
-                                        SettingsEntry.SMB_USE_EXTENDED_SECURITY,
-                                        summary = null,
-                                        enabled = extendedEnabled,
-                                        checked = values.smbUseExtendedSecurity,
-                                    ),
-                                    SettingsRowState(
-                                        SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
-                                        summary = null,
-                                        checked = values.smbDisablePlainTextPasswords,
-                                    ),
-                                    SettingsRowState(
-                                        SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
-                                        summary = values.smbClientResponseTimeout + SMB_TIMEOUT_SUFFIX,
-                                        currentValue = values.smbClientResponseTimeout,
-                                    ),
-                                ),
+                        SettingsRowState(SettingsEntry.SMB_SET_DEFAULT_VALUE, summary = null),
+                        SettingsRowState(
+                            SettingsEntry.SMB_LM_COMPATIBILITY,
+                            summary = lmc,
+                            currentValue = lmc,
+                        ),
+                        SettingsRowState(
+                            SettingsEntry.SMB_USE_EXTENDED_SECURITY,
+                            summary = null,
+                            enabled = extendedEnabled,
+                            checked = values.smbUseExtendedSecurity,
+                        ),
+                        SettingsRowState(
+                            SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
+                            summary = null,
+                            checked = values.smbDisablePlainTextPasswords,
+                        ),
+                        SettingsRowState(
+                            SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
+                            summary = values.smbClientResponseTimeout + SMB_TIMEOUT_SUFFIX,
+                            currentValue = values.smbClientResponseTimeout,
                         ),
                     ),
             )
-        }
         val syncRows =
             listOf(
                 SettingsRowState(
@@ -595,11 +671,6 @@ object SettingsUiStateMapper {
                     SettingsEntry.WIFI_LOCK,
                     summary = null,
                     checked = values.wifiLock,
-                ),
-                SettingsRowState(
-                    SettingsEntry.SYNC_HISTORY_LOG,
-                    summary = null,
-                    checked = values.syncHistoryLog,
                 ),
                 SettingsRowState(
                     SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC,
@@ -618,16 +689,6 @@ object SettingsUiStateMapper {
                     currentValue = values.mgtDir,
                 ),
                 SettingsRowState(
-                    SettingsEntry.ENABLE_USB_UUID_LIST,
-                    summary = null,
-                    checked = values.enableUsbUuidList,
-                ),
-                SettingsRowState(
-                    SettingsEntry.EXIT_CLEAN,
-                    summary = null,
-                    checked = values.exitClean,
-                ),
-                SettingsRowState(
                     SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
                     summary =
                         String.format(
@@ -638,13 +699,26 @@ object SettingsUiStateMapper {
                         ),
                     currentValue = values.conflictBulkCollisionLimit,
                 ),
+            )
+        val notificationRows =
+            listOf(
                 SettingsRowState(
-                    SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
-                    summary = null,
-                    checked = values.syncMessageUseStandardTextView,
+                    SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
+                    summary = notificationSummary(values.notificationMessageWhenSyncEnded, labels),
+                    currentValue = values.notificationMessageWhenSyncEnded,
+                ),
+                SettingsRowState(
+                    SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
+                    summary = ringtoneSummary(values.playbackRingtoneWhenSyncEnded, labels),
+                    currentValue = values.playbackRingtoneWhenSyncEnded,
+                ),
+                SettingsRowState(
+                    SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
+                    summary = vibrateSummary(values.vibrateWhenSyncEnded, labels),
+                    currentValue = values.vibrateWhenSyncEnded,
                 ),
             )
-        val uiRows =
+        val appearanceRows =
             listOf(
                 SettingsRowState(
                     SettingsEntry.SCREEN_THEME,
@@ -687,38 +761,15 @@ object SettingsUiStateMapper {
                     summary = null,
                     checked = values.dimScreenOnWhileSync,
                 ),
-                SettingsRowState(
-                    SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
-                    summary = null,
-                    checked = values.suppressWarningAppSpecificDir,
-                ),
             )
-        val notificationRows =
+        val securityRows =
             listOf(
                 SettingsRowState(
-                    SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
-                    summary = notificationSummary(values.notificationMessageWhenSyncEnded, labels),
-                    currentValue = values.notificationMessageWhenSyncEnded,
-                ),
-                SettingsRowState(
-                    SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
-                    summary = ringtoneSummary(values.playbackRingtoneWhenSyncEnded, labels),
-                    currentValue = values.playbackRingtoneWhenSyncEnded,
-                ),
-                SettingsRowState(
-                    SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
-                    summary = vibrateSummary(values.vibrateWhenSyncEnded, labels),
-                    currentValue = values.vibrateWhenSyncEnded,
+                    SettingsEntry.SECURITY_APPLICATION_PASSWORD,
+                    summary = securitySummary(values, labels),
                 ),
             )
-        val smbRows =
-            listOf(
-                SettingsRowState(
-                    SettingsEntry.SMB_ADVANCED_FOLD,
-                    summary = null,
-                ),
-            )
-        val logRows =
+        val loggingRows =
             listOf(
                 SettingsRowState(
                     SettingsEntry.LOG_OPTION,
@@ -730,6 +781,13 @@ object SettingsUiStateMapper {
                     summary = null,
                     checked = values.putLogcatOption,
                 ),
+            )
+        val advancedRows =
+            listOf(
+                SettingsRowState(
+                    SettingsEntry.SMB_ADVANCED_FOLD,
+                    summary = null,
+                ),
                 SettingsRowState(
                     SettingsEntry.LOG_LEVEL,
                     summary = labelAt(labels.logLevelEntries, values.logLevel),
@@ -740,25 +798,103 @@ object SettingsUiStateMapper {
                     summary = String.format(labels.logFileMaxSummaryFormat, values.logFileMaxCount),
                     currentValue = values.logFileMaxCount,
                 ),
-            )
-        val securityRows =
-            listOf(
                 SettingsRowState(
-                    SettingsEntry.SECURITY_APPLICATION_PASSWORD,
-                    summary = securitySummary(values, labels),
+                    SettingsEntry.SYNC_HISTORY_LOG,
+                    summary = null,
+                    checked = values.syncHistoryLog,
+                ),
+                SettingsRowState(
+                    SettingsEntry.ENABLE_USB_UUID_LIST,
+                    summary = null,
+                    checked = values.enableUsbUuidList,
+                ),
+                SettingsRowState(
+                    SettingsEntry.EXIT_CLEAN,
+                    summary = null,
+                    checked = values.exitClean,
+                ),
+                SettingsRowState(
+                    SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
+                    summary = null,
+                    checked = values.syncMessageUseStandardTextView,
+                ),
+                SettingsRowState(
+                    SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
+                    summary = null,
+                    checked = values.suppressWarningAppSpecificDir,
+                ),
+            )
+        val rootCategories =
+            listOf(
+                SettingsCategoryState(SettingsCategory.SYNC, syncRows),
+                SettingsCategoryState(SettingsCategory.NOTIFICATION, notificationRows),
+                SettingsCategoryState(SettingsCategory.APPEARANCE, appearanceRows),
+                SettingsCategoryState(SettingsCategory.SECURITY, securityRows),
+                SettingsCategoryState(SettingsCategory.LOGGING, loggingRows),
+                SettingsCategoryState(SettingsCategory.ADVANCED, advancedRows),
+            )
+        val searchCategories = rootCategories + smbAdvancedCategory
+        val themeLabel = labelAt(labels.themeEntries, values.screenTheme)
+        val appearanceSummary =
+            if (values.useDynamicColor) {
+                if (labels.essentialsSummaryJoinFormat.isNotEmpty()) {
+                    String.format(labels.essentialsSummaryJoinFormat, themeLabel, labels.dynamicColorTitle)
+                } else {
+                    themeLabel + " " + labels.dynamicColorTitle
+                }
+            } else {
+                themeLabel
+            }
+        val bulkLimit = SyncConflictPolicyResolver.parseBulkLimit(values.conflictBulkCollisionLimit).toString()
+        val conflictSummary =
+            if (labels.essentialsConflictSummaryFormat.isNotEmpty()) {
+                String.format(labels.essentialsConflictSummaryFormat, bulkLimit)
+            } else {
+                bulkLimit
+            }
+        val essentials =
+            listOf(
+                SettingsEssentialState(
+                    essential = SettingsEssential.APPEARANCE,
+                    summary = appearanceSummary,
+                    targetCategory = SettingsCategory.APPEARANCE,
+                ),
+                SettingsEssentialState(
+                    essential = SettingsEssential.LANGUAGE,
+                    summary = languageSummary(values.screenThemeLanguage, labels),
+                    targetEntry = SettingsEntry.SCREEN_THEME_LANGUAGE,
+                ),
+                SettingsEssentialState(
+                    essential = SettingsEssential.NOTIFICATIONS,
+                    summary = notificationSummary(values.notificationMessageWhenSyncEnded, labels),
+                    targetCategory = SettingsCategory.NOTIFICATION,
+                ),
+                SettingsEssentialState(
+                    essential = SettingsEssential.BACKGROUND_RELIABILITY,
+                    summary = labels.essentialsBackgroundSummary,
+                    targetCategory = SettingsCategory.SYNC,
+                ),
+                SettingsEssentialState(
+                    essential = SettingsEssential.SECURITY,
+                    summary =
+                        if (values.securityApplicationPasswordHash == "") {
+                            labels.essentialsSecurityOff
+                        } else {
+                            labels.essentialsSecurityOn
+                        },
+                    targetEntry = SettingsEntry.SECURITY_APPLICATION_PASSWORD,
+                ),
+                SettingsEssentialState(
+                    essential = SettingsEssential.CONFLICT_SAFETY,
+                    summary = conflictSummary,
+                    targetEntry = SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
                 ),
             )
         return SettingsUiState(
-            advanced = false,
-            categories =
-                listOf(
-                    SettingsCategoryState(SettingsCategory.SYNC, syncRows),
-                    SettingsCategoryState(SettingsCategory.UI, uiRows),
-                    SettingsCategoryState(SettingsCategory.NOTIFICATION, notificationRows),
-                    SettingsCategoryState(SettingsCategory.SMB, smbRows),
-                    SettingsCategoryState(SettingsCategory.LOG, logRows),
-                    SettingsCategoryState(SettingsCategory.SECURITY, securityRows),
-                ),
+            advanced = advanced,
+            essentials = essentials,
+            categories = if (advanced) listOf(smbAdvancedCategory) else rootCategories,
+            searchCategories = searchCategories,
         )
     }
 }

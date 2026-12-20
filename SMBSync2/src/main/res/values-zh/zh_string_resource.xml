@@ -1055,7 +1055,6 @@
             <item>4</item>
         </string-array >
         <string name="settings_smb_lm_compatibility_title">Lm兼容性等级(SMBv1)</string>
-        <string name="settings_smb_title">SMB设定</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">使用扩展安全性</string>
         <string name="settings_smb_use_extended_security_title">使用扩展安全性(SMBv1)</string>
@@ -1069,7 +1068,6 @@
         <string name="settings_sync_message_use_standard_text_view_summary_ena">执行标准的Android处理</string>
         <string name="settings_sync_message_use_standard_text_view_title">同步消息的呈现</string>
         <string name="settings_sync_title">同步</string>
-        <string name="settings_ui_title">用户界面</string>
         <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">语言</string>
         <string name="settings_screen_theme_language_dialog_title">改变语言</string>
@@ -1263,4 +1261,18 @@
         <string name="msgs_password_input_preference_unmatch">新密码与确认密码不一致</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">它已经存在了</string>
         <string name="msgs_single_item_input_dlg_title">目录创建</string>
+        <string name="settings_appearance_title">外观</string>
+        <string name="settings_essentials_title">基本设置</string>
+        <string name="settings_essentials_notifications_title">完成通知</string>
+        <string name="settings_essentials_background_title">后台可靠性</string>
+        <string name="settings_essentials_conflict_title">冲突保护</string>
+        <string name="settings_essentials_background_summary">Wi-Fi 锁定、休眠处理和屏幕控制</string>
+        <string name="settings_essentials_security_on">保护已开启</string>
+        <string name="settings_essentials_security_off">保护已关闭</string>
+        <string name="settings_essentials_appearance_summary_join">%1$s · %2$s</string>
+        <string name="settings_essentials_conflict_summary">批量上限：%s</string>
+        <string name="settings_search_placeholder">搜索设置</string>
+        <string name="settings_search_no_results">没有匹配的设置</string>
+        <string name="settings_advanced_section_title">高级</string>
+        <string name="settings_advanced_section_summary">SMB 兼容性、超时、日志文件和低频选项</string>
 </resources>

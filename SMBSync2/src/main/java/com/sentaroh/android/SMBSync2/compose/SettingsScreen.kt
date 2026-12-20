@@ -25,6 +25,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import android.content.Context
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +46,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -56,21 +59,34 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
 import com.sentaroh.smbsync2.ui.settings.SettingsCategory
+import com.sentaroh.smbsync2.ui.settings.SettingsCategoryState
 import com.sentaroh.smbsync2.ui.settings.SettingsEntry
+import com.sentaroh.smbsync2.ui.settings.SettingsEssential
+import com.sentaroh.smbsync2.ui.settings.SettingsEssentialState
 import com.sentaroh.smbsync2.ui.settings.SettingsRowState
+import com.sentaroh.smbsync2.ui.settings.SettingsSearchCandidate
+import com.sentaroh.smbsync2.ui.settings.SettingsSearchMatcher
 import com.sentaroh.smbsync2.ui.settings.SettingsUiState
 import com.sentaroh.smbsync2.ui.settings.SettingsViewModel
+import kotlinx.coroutines.launch
 import java.io.File
 
 interface SettingsScreenListener {
@@ -188,12 +204,23 @@ private fun settingsRowKind(entry: SettingsEntry): SettingsRowKind =
 private fun categoryTitleRes(category: SettingsCategory): Int =
     when (category) {
         SettingsCategory.SYNC -> R.string.settings_sync_title
-        SettingsCategory.UI -> R.string.settings_ui_title
         SettingsCategory.NOTIFICATION -> R.string.settings_notification_group_title
-        SettingsCategory.SMB -> R.string.settings_smb_title
-        SettingsCategory.SMB_ADVANCED -> R.string.settings_smb_advanced_fold_title
-        SettingsCategory.LOG -> R.string.settings_log_title
+        SettingsCategory.APPEARANCE -> R.string.settings_appearance_title
         SettingsCategory.SECURITY -> R.string.settings_security_title
+        SettingsCategory.LOGGING -> R.string.settings_log_title
+        SettingsCategory.ADVANCED -> R.string.settings_advanced_section_title
+        SettingsCategory.SMB_ADVANCED -> R.string.settings_smb_advanced_fold_title
+    }
+
+@StringRes
+private fun essentialTitleRes(essential: SettingsEssential): Int =
+    when (essential) {
+        SettingsEssential.APPEARANCE -> R.string.settings_appearance_title
+        SettingsEssential.LANGUAGE -> R.string.settings_screen_theme_language_title
+        SettingsEssential.NOTIFICATIONS -> R.string.settings_essentials_notifications_title
+        SettingsEssential.BACKGROUND_RELIABILITY -> R.string.settings_essentials_background_title
+        SettingsEssential.SECURITY -> R.string.settings_security_application_password_title
+        SettingsEssential.CONFLICT_SAFETY -> R.string.settings_essentials_conflict_title
     }
 
 @StringRes
@@ -515,26 +542,135 @@ fun settingsScreen(
     listener: SettingsScreenListener,
 ) {
     var dialogEntry by remember { mutableStateOf<SettingsEntry?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val searchCandidates =
+        remember(state.searchCategories, context) {
+            buildSearchCandidates(state.searchCategories, context)
+        }
+    val searchLabel = stringResource(R.string.settings_search_placeholder)
+    val searching = !state.advanced && searchQuery.isNotBlank()
+    val categoriesToRender =
+        if (searching) {
+            state.searchCategories.mapNotNull { category ->
+                val matchedRows =
+                    category.rows.filter { row ->
+                        val candidate =
+                            searchCandidates.firstOrNull {
+                                it.entry == row.entry && it.category == category.category
+                            }
+                        candidate != null && SettingsSearchMatcher.matches(searchQuery, candidate)
+                    }
+                if (matchedRows.isEmpty()) {
+                    null
+                } else {
+                    SettingsCategoryState(category.category, matchedRows)
+                }
+            }
+        } else {
+            state.categories
+        }
+    val categoryAnchors =
+        if (state.advanced || searching) {
+            emptyMap()
+        } else {
+            val anchors = mutableMapOf<SettingsCategory, Int>()
+            var index = 2
+            for (category in state.categories) {
+                anchors[category.category] = index
+                index += 1 + category.rows.size
+            }
+            anchors
+        }
+    val activateEntry: (SettingsEntry) -> Unit = { entry ->
+        val row = state.findRow(entry)
+        when (settingsRowKind(entry)) {
+            SettingsRowKind.LIST,
+            SettingsRowKind.EDIT_TEXT,
+            SettingsRowKind.DIRECTORY,
+            -> {
+                dialogEntry = entry
+            }
+
+            SettingsRowKind.ACTION -> {
+                listener.onEntryClicked(entry)
+            }
+
+            SettingsRowKind.CHECKBOX,
+            SettingsRowKind.SWITCH,
+            -> {
+                if (row != null && row.enabled) {
+                    listener.onCheckboxChanged(entry, !row.checked)
+                }
+            }
+        }
+    }
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            for (category in state.categories) {
-                item(key = "category_${category.category.name}") {
-                    Text(
-                        text = stringResource(categoryTitleRes(category.category)),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            if (!state.advanced) {
+                item(key = "search_field") {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        placeholder = {
+                            Text(text = searchLabel)
+                        },
+                        modifier =
+                            Modifier
+                                .semantics { contentDescription = searchLabel }
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
                     )
-                    HorizontalDivider()
+                }
+            }
+            if (!state.advanced && !searching) {
+                item(key = "essentials") {
+                    essentialsCard(
+                        essentials = state.essentials,
+                        onEssentialClick = { essential ->
+                            val targetCategory = essential.targetCategory
+                            val targetEntry = essential.targetEntry
+                            if (targetCategory != null) {
+                                val anchor = categoryAnchors[targetCategory]
+                                if (anchor != null) {
+                                    scope.launch { listState.animateScrollToItem(anchor) }
+                                }
+                            } else if (targetEntry != null) {
+                                activateEntry(targetEntry)
+                            }
+                        },
+                    )
+                }
+            }
+            if (searching && categoriesToRender.isEmpty()) {
+                item(key = "search_empty") {
+                    Text(
+                        text = stringResource(R.string.settings_search_no_results),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                    )
+                }
+            }
+            for (category in categoriesToRender) {
+                item(key = "category_${category.category.name}") {
+                    categoryHeader(category.category)
                 }
                 items(category.rows.size, key = { i -> "${category.category.name}_${category.rows[i].entry.name}" }) { i ->
                     val row = category.rows[i]
                     settingsRow(
                         row = row,
                         listener = listener,
+                        highlighted = searching,
                         onOpenDialog = { entry -> dialogEntry = entry },
                     )
                     HorizontalDivider()
@@ -597,13 +733,113 @@ fun settingsScreen(
     }
 }
 
+private fun buildSearchCandidates(
+    categories: List<SettingsCategoryState>,
+    context: Context,
+): List<SettingsSearchCandidate> =
+    categories.flatMap { category ->
+        val categoryLabel = context.getString(categoryTitleRes(category.category))
+        category.rows.map { row ->
+            val summary =
+                row.summary ?: staticSummaryRes(row.entry)?.let { context.getString(it) }.orEmpty()
+            SettingsSearchCandidate(
+                entry = row.entry,
+                category = category.category,
+                title = context.getString(rowTitleRes(row.entry)),
+                summary = summary,
+                categoryLabel = categoryLabel,
+            )
+        }
+    }
+
+@Composable
+private fun categoryHeader(category: SettingsCategory) {
+    val supporting =
+        if (category == SettingsCategory.ADVANCED) {
+            stringResource(R.string.settings_advanced_section_summary)
+        } else {
+            null
+        }
+    sectionHeader(
+        title = stringResource(categoryTitleRes(category)),
+        supportingText = supporting,
+        modifier =
+            Modifier.padding(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 4.dp,
+            ),
+    )
+    HorizontalDivider()
+}
+
+@Composable
+private fun essentialsCard(
+    essentials: List<SettingsEssentialState>,
+    onEssentialClick: (SettingsEssentialState) -> Unit,
+) {
+    smbsync2Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_essentials_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.semantics { heading() },
+        )
+        for (item in essentials) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onEssentialClick(item) }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        text = stringResource(essentialTitleRes(item.essential)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    if (item.summary.isNotEmpty()) {
+                        Text(
+                            text = item.summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ms_arrow_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+}
+
 private fun SettingsUiState.findRow(entry: SettingsEntry): SettingsRowState? =
-    categories.flatMap { it.rows }.firstOrNull { it.entry == entry }
+    searchCategories.flatMap { it.rows }.firstOrNull { it.entry == entry }
+        ?: categories.flatMap { it.rows }.firstOrNull { it.entry == entry }
 
 @Composable
 private fun settingsRow(
     row: SettingsRowState,
     listener: SettingsScreenListener,
+    highlighted: Boolean = false,
     onOpenDialog: (SettingsEntry) -> Unit,
 ) {
     val kind = settingsRowKind(row.entry)
@@ -648,10 +884,18 @@ private fun settingsRow(
                 text = stringResource(rowTitleRes(row.entry)),
                 style = MaterialTheme.typography.bodyLarge,
                 color =
-                    if (row.enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    when {
+                        !row.enabled -> {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        }
+
+                        highlighted -> {
+                            MaterialTheme.colorScheme.primary
+                        }
+
+                        else -> {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     },
             )
             if (!summary.isNullOrEmpty()) {

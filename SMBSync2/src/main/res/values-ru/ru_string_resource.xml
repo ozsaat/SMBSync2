@@ -1055,7 +1055,6 @@
             <item>4</item>
         </string-array >
         <string name="settings_smb_lm_compatibility_title">Уровень LmCompatibility (SMBv1)</string>
-        <string name="settings_smb_title">Настройки SMB</string>
         <string name="settings_smb_use_extended_security" translatable="false">settings_smb_use_extended_security</string>
         <string name="settings_smb_use_extended_security_summary_ena">Использовать расширенную безопасность</string>
         <string name="settings_smb_use_extended_security_title">Использовать расширенную безопасность (SMBv1)</string>
@@ -1069,7 +1068,6 @@
         <string name="settings_sync_message_use_standard_text_view_summary_ena">Выполнить стандартную обработку Android</string>
         <string name="settings_sync_message_use_standard_text_view_title">Обработка текста синхронизированных сообщений</string>
         <string name="settings_sync_title">Синхронизация</string>
-        <string name="settings_ui_title">Пользовательский интерфейс</string>
         <string name="settings_screen_theme_language" translatable="false">settings_screen_theme_language</string>
         <string name="settings_screen_theme_language_title">Язык</string>
         <string name="settings_screen_theme_language_dialog_title">Изменить язык</string>
@@ -1263,4 +1261,18 @@
         <string name="msgs_password_input_preference_unmatch">Новый пароль и пароль подтверждения не совпадают</string>
         <string name="msgs_single_item_input_dlg_duplicate_dir">Указанное имя уже существует.</string>
         <string name="msgs_single_item_input_dlg_title">Создать каталог</string>
+        <string name="settings_appearance_title">Внешний вид</string>
+        <string name="settings_essentials_title">Основное</string>
+        <string name="settings_essentials_notifications_title">Уведомления о завершении</string>
+        <string name="settings_essentials_background_title">Надёжность в фоне</string>
+        <string name="settings_essentials_conflict_title">Защита при конфликтах</string>
+        <string name="settings_essentials_background_summary">Блокировка Wi-Fi, обработка сна и управление экраном</string>
+        <string name="settings_essentials_security_on">Защита включена</string>
+        <string name="settings_essentials_security_off">Защита выключена</string>
+        <string name="settings_essentials_appearance_summary_join">%1$s · %2$s</string>
+        <string name="settings_essentials_conflict_summary">Лимит конфликтов имён: %s</string>
+        <string name="settings_search_placeholder">Поиск настроек</string>
+        <string name="settings_search_no_results">Настройки не найдены</string>
+        <string name="settings_advanced_section_title">Дополнительно</string>
+        <string name="settings_advanced_section_summary">Совместимость SMB, тайм-ауты, журналы и редкие параметры</string>
 </resources>
