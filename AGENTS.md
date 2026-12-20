@@ -385,8 +385,17 @@ update the AGENTS.md text in the same commit.
   `DirectorySelectPreferenceCompat` + `directory_select_preference.xml`
   are retired. Frozen keys live in `SettingsKeys` (S2 byte-identical,
   legacy literal carriers kept), summaries/gates/relaunch flows carry
-  over 1:1, and the security password panel stays a legacy FLAG_SECURE
-  Dialog until the polish pass. Deferred: Compose About + polish (rest
+  over 1:1. Phase43 adds the Essentials card, search
+  (`SettingsSearchMatcher`) and the labelled Advanced section; phase44
+  polishes the surface with grouped `smbsync2SettingsGroupCard` cards,
+  Switch toggles, trailing value+chevron affordances
+  (`SettingsRowPresentation`; pure `presentationFor`/`supportingText`/
+  `categoryAnchors`), M3 `ModalBottomSheet` list choices and the
+  Compose `ApplicationPasswordPanelScreen` inside a FLAG_SECURE
+  `ComponentDialog` (`ApplicationPasswordPanelUiState`/ViewModel +
+  oracle; legacy `preference_application_password_dlg.xml` retired);
+  the shell overflow export/import entries carry leading icons and a
+  divider before log management. Deferred: Compose About + polish (rest
   of phase39), UX refresh beyond the tail items (e.g. S4 screenshot
   regeneration).
 

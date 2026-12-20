@@ -107,12 +107,21 @@ data class SettingsEssentialState(
     val targetEntry: SettingsEntry? = null,
 )
 
+enum class SettingsRowPresentation {
+    TOGGLE,
+    CHOICE,
+    EDIT_VALUE,
+    DIRECTORY,
+    NAVIGATION,
+}
+
 data class SettingsRowState(
     val entry: SettingsEntry,
     val summary: String?,
     val enabled: Boolean = true,
     val checked: Boolean = false,
     val currentValue: String = "",
+    val trailingValue: String? = null,
 )
 
 data class SettingsCategoryState(
@@ -623,6 +632,88 @@ object SettingsUiStateMapper {
     }
 
     @JvmStatic
+    fun presentationFor(entry: SettingsEntry): SettingsRowPresentation =
+        when (entry) {
+            SettingsEntry.ERROR_OPTION,
+            SettingsEntry.WIFI_LOCK,
+            SettingsEntry.SYNC_HISTORY_LOG,
+            SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC,
+            SettingsEntry.ENABLE_USB_UUID_LIST,
+            SettingsEntry.EXIT_CLEAN,
+            SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
+            SettingsEntry.DEVICE_ORIENTATION_PORTRAIT,
+            SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET,
+            SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC,
+            SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
+            SettingsEntry.USE_DYNAMIC_COLOR,
+            SettingsEntry.SMB_USE_EXTENDED_SECURITY,
+            SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
+            SettingsEntry.LOG_OPTION,
+            SettingsEntry.PUT_LOGCAT_OPTION,
+            -> {
+                SettingsRowPresentation.TOGGLE
+            }
+
+            SettingsEntry.SCREEN_THEME,
+            SettingsEntry.SCREEN_THEME_LANGUAGE,
+            SettingsEntry.SCREEN_THEME_WEEK_NUMBER,
+            SettingsEntry.DISPLAY_FONT_SCALE_FACTOR,
+            SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
+            SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
+            SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
+            SettingsEntry.SMB_LM_COMPATIBILITY,
+            SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
+            SettingsEntry.LOG_LEVEL,
+            SettingsEntry.LOG_FILE_MAX_COUNT,
+            -> {
+                SettingsRowPresentation.CHOICE
+            }
+
+            SettingsEntry.NO_COMPRESS_FILE_TYPE,
+            SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
+            -> {
+                SettingsRowPresentation.EDIT_VALUE
+            }
+
+            SettingsEntry.MGT_DIR -> {
+                SettingsRowPresentation.DIRECTORY
+            }
+
+            SettingsEntry.SMB_ADVANCED_FOLD,
+            SettingsEntry.SMB_SET_DEFAULT_VALUE,
+            SettingsEntry.SECURITY_APPLICATION_PASSWORD,
+            -> {
+                SettingsRowPresentation.NAVIGATION
+            }
+        }
+
+    @JvmStatic
+    fun supportingText(row: SettingsRowState): String? {
+        val trailing = row.trailingValue ?: return row.summary
+        val summary = row.summary ?: return null
+        if (summary == trailing) return null
+        val prefix = trailing + "\n"
+        return if (summary.startsWith(prefix)) summary.substring(prefix.length) else summary
+    }
+
+    @JvmStatic
+    fun categoryAnchors(
+        includeSearch: Boolean,
+        includeEssentials: Boolean,
+        categories: List<SettingsCategory>,
+    ): Map<SettingsCategory, Int> {
+        var index = 0
+        if (includeSearch) index++
+        if (includeEssentials) index++
+        val anchors = LinkedHashMap<SettingsCategory, Int>()
+        for (category in categories) {
+            anchors[category] = index
+            index++
+        }
+        return anchors
+    }
+
+    @JvmStatic
     fun buildState(
         values: SettingsValues,
         labels: SettingsLabels,
@@ -631,6 +722,8 @@ object SettingsUiStateMapper {
     ): SettingsUiState {
         val lmc = values.smbLmCompatibility
         val extendedEnabled = !(lmc == "3" || lmc == "4")
+        val bulkLimit = SyncConflictPolicyResolver.parseBulkLimit(values.conflictBulkCollisionLimit).toString()
+        val weekSummary = weekNumberSummary(values.screenThemeWeekNumber, nowMillis, labels)
         val smbAdvancedCategory =
             SettingsCategoryState(
                 category = SettingsCategory.SMB_ADVANCED,
@@ -641,6 +734,7 @@ object SettingsUiStateMapper {
                             SettingsEntry.SMB_LM_COMPATIBILITY,
                             summary = lmc,
                             currentValue = lmc,
+                            trailingValue = lmc,
                         ),
                         SettingsRowState(
                             SettingsEntry.SMB_USE_EXTENDED_SECURITY,
@@ -657,6 +751,7 @@ object SettingsUiStateMapper {
                             SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
                             summary = values.smbClientResponseTimeout + SMB_TIMEOUT_SUFFIX,
                             currentValue = values.smbClientResponseTimeout,
+                            trailingValue = values.smbClientResponseTimeout + SMB_TIMEOUT_SUFFIX,
                         ),
                     ),
             )
@@ -690,13 +785,7 @@ object SettingsUiStateMapper {
                 ),
                 SettingsRowState(
                     SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
-                    summary =
-                        String.format(
-                            labels.conflictSummaryFormat,
-                            SyncConflictPolicyResolver
-                                .parseBulkLimit(values.conflictBulkCollisionLimit)
-                                .toString(),
-                        ),
+                    summary = String.format(labels.conflictSummaryFormat, bulkLimit),
                     currentValue = values.conflictBulkCollisionLimit,
                 ),
             )
@@ -706,16 +795,19 @@ object SettingsUiStateMapper {
                     SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
                     summary = notificationSummary(values.notificationMessageWhenSyncEnded, labels),
                     currentValue = values.notificationMessageWhenSyncEnded,
+                    trailingValue = notificationSummary(values.notificationMessageWhenSyncEnded, labels),
                 ),
                 SettingsRowState(
                     SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
                     summary = ringtoneSummary(values.playbackRingtoneWhenSyncEnded, labels),
                     currentValue = values.playbackRingtoneWhenSyncEnded,
+                    trailingValue = ringtoneSummary(values.playbackRingtoneWhenSyncEnded, labels),
                 ),
                 SettingsRowState(
                     SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
                     summary = vibrateSummary(values.vibrateWhenSyncEnded, labels),
                     currentValue = values.vibrateWhenSyncEnded,
+                    trailingValue = vibrateSummary(values.vibrateWhenSyncEnded, labels),
                 ),
             )
         val appearanceRows =
@@ -724,6 +816,7 @@ object SettingsUiStateMapper {
                     SettingsEntry.SCREEN_THEME,
                     summary = labelAt(labels.themeEntries, values.screenTheme),
                     currentValue = values.screenTheme,
+                    trailingValue = labelAt(labels.themeEntries, values.screenTheme),
                 ),
                 SettingsRowState(
                     SettingsEntry.USE_DYNAMIC_COLOR,
@@ -734,16 +827,19 @@ object SettingsUiStateMapper {
                     SettingsEntry.SCREEN_THEME_LANGUAGE,
                     summary = languageSummary(values.screenThemeLanguage, labels),
                     currentValue = values.screenThemeLanguage,
+                    trailingValue = languageSummary(values.screenThemeLanguage, labels),
                 ),
                 SettingsRowState(
                     SettingsEntry.SCREEN_THEME_WEEK_NUMBER,
-                    summary = weekNumberSummary(values.screenThemeWeekNumber, nowMillis, labels),
+                    summary = weekSummary,
                     currentValue = values.screenThemeWeekNumber,
+                    trailingValue = weekSummary.substringBefore('\n'),
                 ),
                 SettingsRowState(
                     SettingsEntry.DISPLAY_FONT_SCALE_FACTOR,
                     summary = labelAt(labels.fontScaleEntries, values.displayFontScaleFactor),
                     currentValue = values.displayFontScaleFactor,
+                    trailingValue = labelAt(labels.fontScaleEntries, values.displayFontScaleFactor),
                 ),
                 SettingsRowState(
                     SettingsEntry.DEVICE_ORIENTATION_PORTRAIT,
@@ -792,11 +888,13 @@ object SettingsUiStateMapper {
                     SettingsEntry.LOG_LEVEL,
                     summary = labelAt(labels.logLevelEntries, values.logLevel),
                     currentValue = values.logLevel,
+                    trailingValue = labelAt(labels.logLevelEntries, values.logLevel),
                 ),
                 SettingsRowState(
                     SettingsEntry.LOG_FILE_MAX_COUNT,
                     summary = String.format(labels.logFileMaxSummaryFormat, values.logFileMaxCount),
                     currentValue = values.logFileMaxCount,
+                    trailingValue = values.logFileMaxCount,
                 ),
                 SettingsRowState(
                     SettingsEntry.SYNC_HISTORY_LOG,
@@ -845,7 +943,6 @@ object SettingsUiStateMapper {
             } else {
                 themeLabel
             }
-        val bulkLimit = SyncConflictPolicyResolver.parseBulkLimit(values.conflictBulkCollisionLimit).toString()
         val conflictSummary =
             if (labels.essentialsConflictSummaryFormat.isNotEmpty()) {
                 String.format(labels.essentialsConflictSummaryFormat, bulkLimit)

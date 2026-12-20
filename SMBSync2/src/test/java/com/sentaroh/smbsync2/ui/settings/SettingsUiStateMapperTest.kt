@@ -501,6 +501,258 @@ class SettingsUiStateMapperTest {
     }
 
     @Test
+    fun presentationFor_coversEveryEntryWithExpectedAffordance() {
+        val expectedToggle =
+            setOf(
+                SettingsEntry.ERROR_OPTION,
+                SettingsEntry.WIFI_LOCK,
+                SettingsEntry.SYNC_HISTORY_LOG,
+                SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC,
+                SettingsEntry.ENABLE_USB_UUID_LIST,
+                SettingsEntry.EXIT_CLEAN,
+                SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
+                SettingsEntry.DEVICE_ORIENTATION_PORTRAIT,
+                SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET,
+                SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC,
+                SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
+                SettingsEntry.USE_DYNAMIC_COLOR,
+                SettingsEntry.SMB_USE_EXTENDED_SECURITY,
+                SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
+                SettingsEntry.LOG_OPTION,
+                SettingsEntry.PUT_LOGCAT_OPTION,
+            )
+        val expectedChoice =
+            setOf(
+                SettingsEntry.SCREEN_THEME,
+                SettingsEntry.SCREEN_THEME_LANGUAGE,
+                SettingsEntry.SCREEN_THEME_WEEK_NUMBER,
+                SettingsEntry.DISPLAY_FONT_SCALE_FACTOR,
+                SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
+                SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
+                SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
+                SettingsEntry.SMB_LM_COMPATIBILITY,
+                SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
+                SettingsEntry.LOG_LEVEL,
+                SettingsEntry.LOG_FILE_MAX_COUNT,
+            )
+        val expectedEdit =
+            setOf(
+                SettingsEntry.NO_COMPRESS_FILE_TYPE,
+                SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
+            )
+        val expectedNavigation =
+            setOf(
+                SettingsEntry.SMB_ADVANCED_FOLD,
+                SettingsEntry.SMB_SET_DEFAULT_VALUE,
+                SettingsEntry.SECURITY_APPLICATION_PASSWORD,
+            )
+        for (entry in SettingsEntry.values()) {
+            val expected =
+                when {
+                    entry in expectedToggle -> {
+                        SettingsRowPresentation.TOGGLE
+                    }
+
+                    entry in expectedChoice -> {
+                        SettingsRowPresentation.CHOICE
+                    }
+
+                    entry in expectedEdit -> {
+                        SettingsRowPresentation.EDIT_VALUE
+                    }
+
+                    entry == SettingsEntry.MGT_DIR -> {
+                        SettingsRowPresentation.DIRECTORY
+                    }
+
+                    else -> {
+                        assertTrue(entry.name, entry in expectedNavigation)
+                        SettingsRowPresentation.NAVIGATION
+                    }
+                }
+            assertEquals(entry.name, expected, SettingsUiStateMapper.presentationFor(entry))
+        }
+        assertEquals(
+            SettingsEntry.values().size,
+            expectedToggle.size + expectedChoice.size + expectedEdit.size + 1 + expectedNavigation.size,
+        )
+    }
+
+    @Test
+    fun trailingValueAndSupportingText_avoidDuplicateLabels() {
+        val l = labels()
+        val state =
+            SettingsUiStateMapper.buildState(
+                SettingsValues(
+                    screenTheme = "2",
+                    screenThemeLanguage = "ja",
+                    screenThemeWeekNumber = GlobalParameters.WEEK_NUMBER_CALCULATE_METHOD_ISO,
+                    displayFontScaleFactor = "3",
+                    conflictBulkCollisionLimit = "-5",
+                    logLevel = "2",
+                    mgtDir = "/storage/emulated/0/SMBSync2",
+                ),
+                l,
+                advanced = false,
+                nowMillis = 1_700_000_000_000L,
+            )
+        val rows = state.categories.flatMap { it.rows }.associateBy { it.entry }
+        val theme = rows.getValue(SettingsEntry.SCREEN_THEME)
+        assertEquals("theme-black", theme.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(theme))
+
+        val language = rows.getValue(SettingsEntry.SCREEN_THEME_LANGUAGE)
+        assertEquals("日本語 (ja)", language.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(language))
+
+        val font = rows.getValue(SettingsEntry.DISPLAY_FONT_SCALE_FACTOR)
+        assertEquals("font-xl", font.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(font))
+
+        val week = rows.getValue(SettingsEntry.SCREEN_THEME_WEEK_NUMBER)
+        assertEquals("wk-iso", week.trailingValue)
+        val expectedDate = SimpleDateFormat("yyyy/MM/dd HH:mm:ss").format(1_700_000_000_000L)
+        val expectedWeek =
+            GlobalParameters.getWeekNumber(GlobalParameters.WEEK_NUMBER_CALCULATE_METHOD_ISO, 1_700_000_000_000L).toString()
+        assertEquals("date=$expectedDate week=$expectedWeek", SettingsUiStateMapper.supportingText(week))
+
+        val conflict = rows.getValue(SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT)
+        assertNull(conflict.trailingValue)
+        assertEquals("limit=0", conflict.summary)
+        assertEquals(conflict.summary, SettingsUiStateMapper.supportingText(conflict))
+
+        val notify = rows.getValue(SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED)
+        assertEquals("notify-always", notify.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(notify))
+
+        val ringtone = rows.getValue(SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED)
+        assertEquals("ringtone-no", ringtone.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(ringtone))
+
+        val vibrate = rows.getValue(SettingsEntry.VIBRATE_WHEN_SYNC_ENDED)
+        assertEquals("vibrate-no", vibrate.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(vibrate))
+
+        val logMax = rows.getValue(SettingsEntry.LOG_FILE_MAX_COUNT)
+        assertEquals("10", logMax.trailingValue)
+        assertEquals("max=10", SettingsUiStateMapper.supportingText(logMax))
+
+        val logLevel = rows.getValue(SettingsEntry.LOG_LEVEL)
+        assertEquals("log-2", logLevel.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(logLevel))
+
+        val mgtDir = rows.getValue(SettingsEntry.MGT_DIR)
+        assertNull(mgtDir.trailingValue)
+        assertEquals("/storage/emulated/0/SMBSync2", SettingsUiStateMapper.supportingText(mgtDir))
+
+        val toggle = rows.getValue(SettingsEntry.USE_DYNAMIC_COLOR)
+        assertNull(toggle.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(toggle))
+
+        val trailingWithoutSummary =
+            SettingsRowState(
+                SettingsEntry.LOG_LEVEL,
+                summary = null,
+                trailingValue = "log-2",
+            )
+        assertNull(SettingsUiStateMapper.supportingText(trailingWithoutSummary))
+    }
+
+    @Test
+    fun advancedSmbRows_exposeTrailingValues() {
+        val state =
+            SettingsUiStateMapper.buildState(
+                SettingsValues(
+                    smbLmCompatibility = "2",
+                    smbClientResponseTimeout = "45000",
+                ),
+                labels(),
+                advanced = true,
+                nowMillis = 0L,
+            )
+        val rows =
+            state.categories
+                .first()
+                .rows
+                .associateBy { it.entry }
+        val lm = rows.getValue(SettingsEntry.SMB_LM_COMPATIBILITY)
+        assertEquals("2", lm.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(lm))
+        val timeout = rows.getValue(SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT)
+        assertEquals("45000 Millis", timeout.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(timeout))
+        val defaults = rows.getValue(SettingsEntry.SMB_SET_DEFAULT_VALUE)
+        assertNull(defaults.trailingValue)
+        assertNull(SettingsUiStateMapper.supportingText(defaults))
+    }
+
+    @Test
+    fun categoryAnchors_accountForSearchAndEssentialsItems() {
+        val categories =
+            listOf(
+                SettingsCategory.SYNC,
+                SettingsCategory.NOTIFICATION,
+                SettingsCategory.ADVANCED,
+            )
+        assertEquals(
+            mapOf(
+                SettingsCategory.SYNC to 0,
+                SettingsCategory.NOTIFICATION to 1,
+                SettingsCategory.ADVANCED to 2,
+            ),
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = false,
+                includeEssentials = false,
+                categories = categories,
+            ),
+        )
+        assertEquals(
+            mapOf(
+                SettingsCategory.SYNC to 2,
+                SettingsCategory.NOTIFICATION to 3,
+                SettingsCategory.ADVANCED to 4,
+            ),
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = true,
+                includeEssentials = true,
+                categories = categories,
+            ),
+        )
+        assertEquals(
+            mapOf(
+                SettingsCategory.SYNC to 1,
+                SettingsCategory.NOTIFICATION to 2,
+                SettingsCategory.ADVANCED to 3,
+            ),
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = true,
+                includeEssentials = false,
+                categories = categories,
+            ),
+        )
+        assertEquals(
+            mapOf(
+                SettingsCategory.SYNC to 1,
+                SettingsCategory.NOTIFICATION to 2,
+                SettingsCategory.ADVANCED to 3,
+            ),
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = false,
+                includeEssentials = true,
+                categories = categories,
+            ),
+        )
+        assertEquals(
+            emptyMap<SettingsCategory, Int>(),
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = true,
+                includeEssentials = true,
+                categories = emptyList(),
+            ),
+        )
+    }
+
+    @Test
     fun buildState_advancedSmbGatesExtendedSecurity() {
         val l = labels()
         val locked =

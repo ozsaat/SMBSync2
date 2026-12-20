@@ -75,13 +75,15 @@ fun emptyState(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = Smbsync2Spacing.sm),
         )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Smbsync2Spacing.xs),
-        )
+        if (message.isNotEmpty()) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Smbsync2Spacing.xs),
+            )
+        }
         if (action != null) {
             Column(modifier = Modifier.padding(top = Smbsync2Spacing.lg)) {
                 action()

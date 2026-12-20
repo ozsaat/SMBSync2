@@ -7,19 +7,19 @@ Copyright (c) 2011 Sentaroh
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
 the Software without restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
-and to permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all copies or
-substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
-INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
 package com.sentaroh.android.SMBSync2.compose
@@ -28,32 +28,41 @@ import android.app.Activity
 import android.content.Context
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,28 +72,37 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.emptyState
 import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2ListItem
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2SettingsGroupCard
 import com.sentaroh.smbsync2.ui.settings.SettingsCategory
 import com.sentaroh.smbsync2.ui.settings.SettingsCategoryState
 import com.sentaroh.smbsync2.ui.settings.SettingsEntry
 import com.sentaroh.smbsync2.ui.settings.SettingsEssential
 import com.sentaroh.smbsync2.ui.settings.SettingsEssentialState
+import com.sentaroh.smbsync2.ui.settings.SettingsRowPresentation
 import com.sentaroh.smbsync2.ui.settings.SettingsRowState
 import com.sentaroh.smbsync2.ui.settings.SettingsSearchCandidate
 import com.sentaroh.smbsync2.ui.settings.SettingsSearchMatcher
 import com.sentaroh.smbsync2.ui.settings.SettingsUiState
+import com.sentaroh.smbsync2.ui.settings.SettingsUiStateMapper
 import com.sentaroh.smbsync2.ui.settings.SettingsViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -132,73 +150,6 @@ object SettingsHost {
         return composeView
     }
 }
-
-private enum class SettingsRowKind {
-    CHECKBOX,
-    SWITCH,
-    LIST,
-    EDIT_TEXT,
-    DIRECTORY,
-    ACTION,
-}
-
-private fun settingsRowKind(entry: SettingsEntry): SettingsRowKind =
-    when (entry) {
-        SettingsEntry.ERROR_OPTION,
-        SettingsEntry.WIFI_LOCK,
-        SettingsEntry.SYNC_HISTORY_LOG,
-        SettingsEntry.FORCE_SCREEN_ON_WHILE_SYNC,
-        SettingsEntry.ENABLE_USB_UUID_LIST,
-        SettingsEntry.EXIT_CLEAN,
-        SettingsEntry.SYNC_MESSAGE_USE_STANDARD_TEXT_VIEW,
-        SettingsEntry.DEVICE_ORIENTATION_PORTRAIT,
-        SettingsEntry.DEVICE_ORIENTATION_LANDSCAPE_TABLET,
-        SettingsEntry.DIM_SCREEN_ON_WHILE_SYNC,
-        SettingsEntry.SUPPRESS_WARNING_APP_SPECIFIC_DIR,
-        SettingsEntry.SMB_USE_EXTENDED_SECURITY,
-        SettingsEntry.SMB_DISABLE_PLAIN_TEXT_PASSWORDS,
-        SettingsEntry.LOG_OPTION,
-        SettingsEntry.PUT_LOGCAT_OPTION,
-        -> {
-            SettingsRowKind.CHECKBOX
-        }
-
-        SettingsEntry.USE_DYNAMIC_COLOR -> {
-            SettingsRowKind.SWITCH
-        }
-
-        SettingsEntry.SCREEN_THEME,
-        SettingsEntry.SCREEN_THEME_LANGUAGE,
-        SettingsEntry.SCREEN_THEME_WEEK_NUMBER,
-        SettingsEntry.DISPLAY_FONT_SCALE_FACTOR,
-        SettingsEntry.NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED,
-        SettingsEntry.PLAYBACK_RINGTONE_WHEN_SYNC_ENDED,
-        SettingsEntry.VIBRATE_WHEN_SYNC_ENDED,
-        SettingsEntry.SMB_LM_COMPATIBILITY,
-        SettingsEntry.SMB_CLIENT_RESPONSE_TIMEOUT,
-        SettingsEntry.LOG_LEVEL,
-        SettingsEntry.LOG_FILE_MAX_COUNT,
-        -> {
-            SettingsRowKind.LIST
-        }
-
-        SettingsEntry.NO_COMPRESS_FILE_TYPE,
-        SettingsEntry.CONFLICT_BULK_COLLISION_LIMIT,
-        -> {
-            SettingsRowKind.EDIT_TEXT
-        }
-
-        SettingsEntry.MGT_DIR -> {
-            SettingsRowKind.DIRECTORY
-        }
-
-        SettingsEntry.SMB_ADVANCED_FOLD,
-        SettingsEntry.SMB_SET_DEFAULT_VALUE,
-        SettingsEntry.SECURITY_APPLICATION_PASSWORD,
-        -> {
-            SettingsRowKind.ACTION
-        }
-    }
 
 @StringRes
 private fun categoryTitleRes(category: SettingsCategory): Int =
@@ -576,31 +527,27 @@ fun settingsScreen(
         if (state.advanced || searching) {
             emptyMap()
         } else {
-            val anchors = mutableMapOf<SettingsCategory, Int>()
-            var index = 2
-            for (category in state.categories) {
-                anchors[category.category] = index
-                index += 1 + category.rows.size
-            }
-            anchors
+            SettingsUiStateMapper.categoryAnchors(
+                includeSearch = true,
+                includeEssentials = true,
+                categories = state.categories.map { it.category },
+            )
         }
     val activateEntry: (SettingsEntry) -> Unit = { entry ->
         val row = state.findRow(entry)
-        when (settingsRowKind(entry)) {
-            SettingsRowKind.LIST,
-            SettingsRowKind.EDIT_TEXT,
-            SettingsRowKind.DIRECTORY,
+        when (SettingsUiStateMapper.presentationFor(entry)) {
+            SettingsRowPresentation.CHOICE,
+            SettingsRowPresentation.EDIT_VALUE,
+            SettingsRowPresentation.DIRECTORY,
             -> {
                 dialogEntry = entry
             }
 
-            SettingsRowKind.ACTION -> {
+            SettingsRowPresentation.NAVIGATION -> {
                 listener.onEntryClicked(entry)
             }
 
-            SettingsRowKind.CHECKBOX,
-            SettingsRowKind.SWITCH,
-            -> {
+            SettingsRowPresentation.TOGGLE -> {
                 if (row != null && row.enabled) {
                     listener.onCheckboxChanged(entry, !row.checked)
                 }
@@ -611,13 +558,18 @@ fun settingsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
             if (!state.advanced) {
                 item(key = "search_field") {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.small,
                         placeholder = {
                             Text(text = searchLabel)
                         },
@@ -625,7 +577,7 @@ fun settingsScreen(
                             Modifier
                                 .semantics { contentDescription = searchLabel }
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
+                                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
                     )
                 }
             }
@@ -650,42 +602,52 @@ fun settingsScreen(
             }
             if (searching && categoriesToRender.isEmpty()) {
                 item(key = "search_empty") {
-                    Text(
-                        text = stringResource(R.string.settings_search_no_results),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
+                    emptyState(
+                        title = stringResource(R.string.settings_search_no_results),
+                        message = "",
+                        icon = painterResource(R.drawable.ms_info),
                     )
                 }
             }
             for (category in categoriesToRender) {
                 item(key = "category_${category.category.name}") {
-                    categoryHeader(category.category)
-                }
-                items(category.rows.size, key = { i -> "${category.category.name}_${category.rows[i].entry.name}" }) { i ->
-                    val row = category.rows[i]
-                    settingsRow(
-                        row = row,
-                        listener = listener,
-                        highlighted = searching,
-                        onOpenDialog = { entry -> dialogEntry = entry },
-                    )
-                    HorizontalDivider()
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        categoryHeader(category.category)
+                        smbsync2SettingsGroupCard(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                        ) {
+                            for ((index, row) in category.rows.withIndex()) {
+                                settingsRow(
+                                    row = row,
+                                    listener = listener,
+                                    highlighted = searching,
+                                    onOpenDialog = { entry -> dialogEntry = entry },
+                                )
+                                if (index < category.rows.lastIndex) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
             }
         }
     }
     val activeDialog = dialogEntry
     if (activeDialog != null) {
-        when (settingsRowKind(activeDialog)) {
-            SettingsRowKind.LIST -> {
+        when (SettingsUiStateMapper.presentationFor(activeDialog)) {
+            SettingsRowPresentation.CHOICE -> {
                 val row = state.findRow(activeDialog)
                 val spec = listSpec(activeDialog)
                 if (row != null && spec != null) {
-                    listChoiceDialog(
+                    listChoiceSheet(
                         row = row,
                         spec = spec,
                         onDismiss = { dialogEntry = null },
@@ -697,7 +659,7 @@ fun settingsScreen(
                 }
             }
 
-            SettingsRowKind.EDIT_TEXT -> {
+            SettingsRowPresentation.EDIT_VALUE -> {
                 val row = state.findRow(activeDialog)
                 if (row != null) {
                     editValueDialog(
@@ -712,7 +674,7 @@ fun settingsScreen(
                 }
             }
 
-            SettingsRowKind.DIRECTORY -> {
+            SettingsRowPresentation.DIRECTORY -> {
                 val row = state.findRow(activeDialog)
                 if (row != null) {
                     directoryPickerDialog(
@@ -755,10 +717,18 @@ private fun buildSearchCandidates(
 @Composable
 private fun categoryHeader(category: SettingsCategory) {
     val supporting =
-        if (category == SettingsCategory.ADVANCED) {
-            stringResource(R.string.settings_advanced_section_summary)
-        } else {
-            null
+        when (category) {
+            SettingsCategory.ADVANCED -> {
+                stringResource(R.string.settings_advanced_section_summary)
+            }
+
+            SettingsCategory.SMB_ADVANCED -> {
+                stringResource(R.string.settings_smb_advanced_fold_summary)
+            }
+
+            else -> {
+                null
+            }
         }
     sectionHeader(
         title = stringResource(categoryTitleRes(category)),
@@ -766,12 +736,11 @@ private fun categoryHeader(category: SettingsCategory) {
         modifier =
             Modifier.padding(
                 start = 16.dp,
-                top = 16.dp,
+                top = 20.dp,
                 end = 16.dp,
-                bottom = 4.dp,
+                bottom = 8.dp,
             ),
     )
-    HorizontalDivider()
 }
 
 @Composable
@@ -783,19 +752,28 @@ private fun essentialsCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 4.dp),
         containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentPadding = PaddingValues(vertical = 4.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_essentials_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_essentials_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
         for (item in essentials) {
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f),
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             Row(
                 modifier =
@@ -803,7 +781,7 @@ private fun essentialsCard(
                         .fillMaxWidth()
                         .clickable { onEssentialClick(item) }
                         .heightIn(min = 48.dp)
-                        .padding(vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
@@ -811,6 +789,8 @@ private fun essentialsCard(
                         text = stringResource(essentialTitleRes(item.essential)),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (item.summary.isNotEmpty()) {
                         Text(
@@ -818,6 +798,8 @@ private fun essentialsCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             modifier = Modifier.padding(top = 2.dp),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -842,143 +824,184 @@ private fun settingsRow(
     highlighted: Boolean = false,
     onOpenDialog: (SettingsEntry) -> Unit,
 ) {
-    val kind = settingsRowKind(row.entry)
+    val presentation = SettingsUiStateMapper.presentationFor(row.entry)
     val summary =
-        row.summary ?: staticSummaryRes(row.entry)?.let { stringResource(it) }
-    val clickable = row.enabled
+        SettingsUiStateMapper.supportingText(row)
+            ?: staticSummaryRes(row.entry)?.let { stringResource(it) }
     val rowAction: () -> Unit =
-        when (kind) {
-            SettingsRowKind.CHECKBOX,
-            SettingsRowKind.SWITCH,
-            -> {
+        when (presentation) {
+            SettingsRowPresentation.TOGGLE -> {
                 {
                     if (row.enabled) listener.onCheckboxChanged(row.entry, !row.checked)
                 }
             }
 
-            SettingsRowKind.LIST,
-            SettingsRowKind.EDIT_TEXT,
-            SettingsRowKind.DIRECTORY,
+            SettingsRowPresentation.CHOICE,
+            SettingsRowPresentation.EDIT_VALUE,
+            SettingsRowPresentation.DIRECTORY,
             -> {
                 {
                     if (row.enabled) onOpenDialog(row.entry)
                 }
             }
 
-            SettingsRowKind.ACTION -> {
+            SettingsRowPresentation.NAVIGATION -> {
                 {
                     if (row.enabled) listener.onEntryClicked(row.entry)
                 }
             }
         }
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .then(if (clickable) Modifier.clickable(onClick = rowAction) else Modifier)
-                .padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(
-                text = stringResource(rowTitleRes(row.entry)),
-                style = MaterialTheme.typography.bodyLarge,
-                color =
-                    when {
-                        !row.enabled -> {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        }
+    val headlineColor =
+        when {
+            !row.enabled -> {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            }
 
-                        highlighted -> {
-                            MaterialTheme.colorScheme.primary
-                        }
+            highlighted -> {
+                MaterialTheme.colorScheme.primary
+            }
 
-                        else -> {
-                            MaterialTheme.colorScheme.onSurface
-                        }
-                    },
-            )
-            if (!summary.isNullOrEmpty()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        if (row.enabled) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            else -> {
+                MaterialTheme.colorScheme.onSurface
+            }
+        }
+    val supportingColor =
+        if (row.enabled) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+        }
+    smbsync2ListItem(
+        headline = stringResource(rowTitleRes(row.entry)),
+        supporting = summary?.takeIf { it.isNotEmpty() },
+        onClick = if (row.enabled) rowAction else null,
+        enabled = row.enabled,
+        headlineColor = headlineColor,
+        supportingColor = supportingColor,
+        headlineMaxLines = Int.MAX_VALUE,
+        supportingMaxLines = Int.MAX_VALUE,
+        trailingContent = {
+            when (presentation) {
+                SettingsRowPresentation.TOGGLE -> {
+                    Switch(
+                        checked = row.checked,
+                        onCheckedChange = { checked ->
+                            if (row.enabled) listener.onCheckboxChanged(row.entry, checked)
                         },
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        when (kind) {
-            SettingsRowKind.CHECKBOX -> {
-                Checkbox(
-                    checked = row.checked,
-                    onCheckedChange = { checked -> if (row.enabled) listener.onCheckboxChanged(row.entry, checked) },
-                    enabled = row.enabled,
-                )
-            }
+                        enabled = row.enabled,
+                    )
+                }
 
-            SettingsRowKind.SWITCH -> {
-                Switch(
-                    checked = row.checked,
-                    onCheckedChange = { checked -> if (row.enabled) listener.onCheckboxChanged(row.entry, checked) },
-                    enabled = row.enabled,
-                )
-            }
+                SettingsRowPresentation.CHOICE,
+                SettingsRowPresentation.EDIT_VALUE,
+                SettingsRowPresentation.DIRECTORY,
+                -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        val trailing = row.trailingValue
+                        if (!trailing.isNullOrEmpty()) {
+                            Text(
+                                text = trailing,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = supportingColor,
+                                textAlign = TextAlign.End,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 132.dp),
+                            )
+                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ms_arrow_right),
+                            contentDescription = null,
+                            tint = supportingColor,
+                        )
+                    }
+                }
 
-            else -> {}
-        }
-    }
+                SettingsRowPresentation.NAVIGATION -> {
+                    Icon(
+                        painter = painterResource(R.drawable.ms_arrow_right),
+                        contentDescription = null,
+                        tint = supportingColor,
+                    )
+                }
+            }
+        },
+    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun listChoiceDialog(
+private fun listChoiceSheet(
     row: SettingsRowState,
     spec: SettingsListSpec,
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val entries = remember(spec) { context.resources.getStringArray(spec.entriesRes).toList() }
     val values = remember(spec) { context.resources.getStringArray(spec.valuesRes).toList() }
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(spec.dialogTitleRes)) },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.msgs_common_dialog_cancel))
-            }
-        },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        ) {
+            sectionHeader(
+                title = stringResource(spec.dialogTitleRes),
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 for (index in entries.indices) {
                     val label = entries[index]
                     val value = values.getOrElse(index) { "" }
+                    val selected = value == row.currentValue
+                    val rowColor =
+                        if (selected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        }
                     Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onSelect(value) }
-                                .padding(vertical = 6.dp),
+                                .clip(MaterialTheme.shapes.small)
+                                .background(rowColor)
+                                .selectable(selected = selected, role = Role.RadioButton) { onSelect(value) }
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
-                            selected = value == row.currentValue,
-                            onClick = { onSelect(value) },
+                            selected = selected,
+                            onClick = null,
                         )
                         Text(
                             text = label,
                             style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -1007,6 +1030,7 @@ private fun editValueDialog(
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
+                shape = MaterialTheme.shapes.small,
                 keyboardOptions =
                     if (numeric) {
                         KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -1123,6 +1147,7 @@ private fun directoryPickerDialog(
                     value = pathText,
                     onValueChange = { pathText = it },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Column(
@@ -1141,8 +1166,11 @@ private fun directoryPickerDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.small)
                                     .clickable { pathText = parentPath.ifEmpty { "/" } }
-                                    .padding(vertical = 6.dp),
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = stringResource(R.string.msgs_file_select_edit_parent_directory),
@@ -1164,8 +1192,11 @@ private fun directoryPickerDialog(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.small)
                                         .clickable { pathText = childPath }
-                                        .padding(vertical = 6.dp),
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = dir.name,

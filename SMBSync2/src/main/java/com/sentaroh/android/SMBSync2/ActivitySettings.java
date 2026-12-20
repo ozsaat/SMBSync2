@@ -22,18 +22,11 @@ OR OTHER DEALINGS IN THE SOFTWARE.
 */
 package com.sentaroh.android.SMBSync2;
 
-import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
-import android.view.Window;
-import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.CheckedTextView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,10 +34,15 @@ import androidx.compose.ui.platform.ComposeView;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
+import com.sentaroh.android.SMBSync2.compose.ApplicationPasswordPanelHost;
+import com.sentaroh.android.SMBSync2.compose.ApplicationPasswordPanelListener;
 import com.sentaroh.android.SMBSync2.compose.SettingsHost;
 import com.sentaroh.android.SMBSync2.compose.SettingsScreenListener;
 import com.sentaroh.android.Utilities.LocalMountPoint;
 import com.sentaroh.android.Utilities.NotifyEvent;
+import com.sentaroh.smbsync2.ui.settings.ApplicationPasswordPanelMapper;
+import com.sentaroh.smbsync2.ui.settings.ApplicationPasswordPanelViewModel;
+import com.sentaroh.smbsync2.ui.settings.PasswordPanelToggle;
 import com.sentaroh.smbsync2.ui.settings.SettingsEntry;
 import com.sentaroh.smbsync2.ui.settings.SettingsKeys;
 import com.sentaroh.smbsync2.ui.settings.SettingsLabels;
@@ -68,8 +66,8 @@ import com.sentaroh.smbsync2.ui.settings.SettingsViewModel;
  *   (back returns to the root list);
  * - the absorbed security panel (application password create/change/
  *   remove + five protect-item toggles) behind the same
- *   ApplicationPasswordUtil.authentication gate, still a legacy
- *   FLAG_SECURE Dialog until the phase39 polish pass;
+ *   ApplicationPasswordUtil.authentication gate, now rendered by Compose
+ *   inside a FLAG_SECURE ComponentDialog (phase44);
  * - the SMB timeout literal key typo (settings_smb_client_reponse_timeout)
  *   and other legacy hardcoded literal keys stay byte-identical.
  */
@@ -82,6 +80,7 @@ public class ActivitySettings extends AppCompatActivity {
     private SettingsKeys mKeys = null;
     private SettingsLabels mLabels = null;
     private SettingsViewModel mViewModel = null;
+    private ApplicationPasswordPanelViewModel mPasswordPanelViewModel = null;
     private SharedPreferences mSharedPref = null;
 
     private boolean mAdvanced = false;
@@ -139,6 +138,7 @@ public class ActivitySettings extends AppCompatActivity {
         }
 
         mViewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
+        mPasswordPanelViewModel = new ViewModelProvider(this).get(ApplicationPasswordPanelViewModel.class);
         setTitle(mAdvanced ? R.string.settings_smb_advanced_fold_title : R.string.settings_main_title);
 
         SettingsScreenListener listener = new SettingsScreenListenerImpl();
@@ -317,7 +317,7 @@ public class ActivitySettings extends AppCompatActivity {
         }
     }
 
-    // ---- absorbed ActivityPasswordSettings (legacy FLAG_SECURE Dialog) -----
+    // ---- absorbed ActivityPasswordSettings (phase44 Compose FLAG_SECURE panel) -----
 
     private void showApplicationPasswordSettings() {
         Context c = ActivitySettings.this;
@@ -342,213 +342,89 @@ public class ActivitySettings extends AppCompatActivity {
                 ApplicationPasswordUtil.APPLICATION_PASSWORD_RESOURCE_INVOKE_SECURITY_SETTINGS);
     }
 
+    private void publishPasswordPanelState() {
+        String hv = ApplicationPasswordUtil.getApplicationPasswordHashValue(mSharedPref);
+        mPasswordPanelViewModel.publish(ApplicationPasswordPanelMapper.buildState(
+                hv,
+                mSharedPref.getBoolean(mKeys.useAuthTimeout, true),
+                GlobalParameters.readAppStartupPasswordGatePref(ActivitySettings.this, mSharedPref),
+                mSharedPref.getBoolean(mKeys.useEditTask, false),
+                mSharedPref.getBoolean(mKeys.useExportTask, false),
+                mSharedPref.getBoolean(mKeys.initSmbAccount, false)));
+    }
+
     private void showPasswordPanel() {
-        final Context c = ActivitySettings.this;
-        final SharedPreferences sharedPref = PreferenceManager.getDefaultSharedPreferences(c);
-        final Dialog pd = new Dialog(ActivitySettings.this, mGp.applicationTheme);
-        pd.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        // phase30 credential-surface hardening: no screenshots/recents of
-        // this panel
-        pd.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        pd.setContentView(R.layout.preference_application_password_dlg);
-
-        final LinearLayout prefView = (LinearLayout) pd.findViewById(R.id.preference_application_password_dlg_view);
-        prefView.setVisibility(LinearLayout.INVISIBLE);
-
-        final CommonUtilities util = new CommonUtilities(ActivitySettings.this, "AppPswd", mGp, getSupportFragmentManager());
-
-        final TextView appPswdMsg = (TextView) pd.findViewById(R.id.preference_application_password_password_status);
-        final Button btnCreate = (Button) pd.findViewById(R.id.preference_application_password_create_button);
-        final Button btnChange = (Button) pd.findViewById(R.id.preference_application_password_change_button);
-        final Button btnRemove = (Button) pd.findViewById(R.id.preference_application_password_remove_button);
-
-        final CheckedTextView ctvTimeOut = (CheckedTextView) pd.findViewById(R.id.preference_application_password_setting_time_out);
-        final CheckedTextView ctvAppStartup = (CheckedTextView) pd.findViewById(R.id.preference_application_password_setting_use_app_startup);
-        final CheckedTextView ctvUseEditTask = (CheckedTextView) pd.findViewById(R.id.preference_application_password_setting_use_edit_task);
-        final CheckedTextView ctvUseExportTask = (CheckedTextView) pd.findViewById(R.id.preference_application_password_setting_use_export_task);
-        final CheckedTextView ctvInitSmbAccount = (CheckedTextView) pd.findViewById(R.id.preference_application_password_setting_init_smb_account_password);
-
-        final Runnable setPswdStatus = new Runnable() {
-            @Override
-            public void run() {
-                String hv = ApplicationPasswordUtil.getApplicationPasswordHashValue(sharedPref);
-                boolean created = !hv.equals("");
-                if (!created) {
-                    appPswdMsg.setText(c.getString(R.string.settings_security_application_password_not_created));
-                } else {
-                    appPswdMsg.setText(c.getString(R.string.settings_security_application_password_created));
-                }
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, btnCreate, !created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, btnChange, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, btnRemove, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, ctvTimeOut, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, ctvAppStartup, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, ctvUseEditTask, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, ctvUseExportTask, created);
-                com.sentaroh.android.Utilities.Dialog.CommonDialog.setViewEnabled(ActivitySettings.this, ctvInitSmbAccount, created);
-            }
-        };
-
-        btnCreate.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override
-            public void onClick(android.view.View v) {
-                NotifyEvent ntfyCreate = new NotifyEvent(c);
-                ntfyCreate.setListener(new NotifyEvent.NotifyEventListener() {
+        publishPasswordPanelState();
+        ApplicationPasswordPanelHost.show(
+                ActivitySettings.this,
+                mGp.applicationTheme,
+                mCurrentScreenTheme,
+                mGp.settingUseDynamicColor,
+                mPasswordPanelViewModel,
+                new ApplicationPasswordPanelListener() {
                     @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        String newHv = (String) objects[0];
-                        ApplicationPasswordUtil.saveApplicationPasswordHashValue(mGp, sharedPref, newHv);
-                        setPswdStatus.run();
+                    public void onCreatePassword() {
+                        createOrChangePassword(true);
+                    }
+
+                    @Override
+                    public void onChangePassword() {
+                        createOrChangePassword(false);
+                    }
+
+                    @Override
+                    public void onRemovePasswordConfirmed() {
+                        ApplicationPasswordUtil.saveApplicationPasswordHashValue(mGp, mSharedPref, "");
+                        publishPasswordPanelState();
                         publishState();
                     }
 
                     @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                        setPswdStatus.run();
-                    }
-                });
-                ApplicationPasswordUtil.createApplicationPassword(
-                        mGp,
-                        ActivitySettings.this,
-                        getSupportFragmentManager(),
-                        util,
-                        c.getString(R.string.settings_security_application_password_desc_create),
-                        ntfyCreate);
-            }
-        });
-
-        btnChange.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override
-            public void onClick(android.view.View v) {
-                NotifyEvent ntfyCreate = new NotifyEvent(c);
-                ntfyCreate.setListener(new NotifyEvent.NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        String newHv = (String) objects[0];
-                        ApplicationPasswordUtil.saveApplicationPasswordHashValue(mGp, sharedPref, newHv);
-                        setPswdStatus.run();
+                    public void onToggleChanged(PasswordPanelToggle toggle, boolean checked) {
+                        if (toggle == PasswordPanelToggle.AUTH_TIMEOUT) {
+                            mSharedPref.edit().putBoolean(mKeys.useAuthTimeout, checked).commit();
+                        } else if (toggle == PasswordPanelToggle.APP_STARTUP) {
+                            GlobalParameters.writeAppStartupPasswordGatePref(
+                                    ActivitySettings.this, mSharedPref, checked);
+                        } else if (toggle == PasswordPanelToggle.EDIT_TASK) {
+                            mSharedPref.edit().putBoolean(mKeys.useEditTask, checked).commit();
+                        } else if (toggle == PasswordPanelToggle.EXPORT_TASK) {
+                            mSharedPref.edit().putBoolean(mKeys.useExportTask, checked).commit();
+                        } else if (toggle == PasswordPanelToggle.INIT_SMB_ACCOUNT) {
+                            mSharedPref.edit().putBoolean(mKeys.initSmbAccount, checked).commit();
+                        }
+                        publishPasswordPanelState();
                         publishState();
                     }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                        setPswdStatus.run();
-                    }
                 });
-                ApplicationPasswordUtil.createApplicationPassword(
-                        mGp,
-                        ActivitySettings.this,
-                        getSupportFragmentManager(),
-                        util,
-                        c.getString(R.string.settings_security_application_password_desc_change),
-                        ntfyCreate);
-            }
-        });
-
-        btnRemove.setOnClickListener(new android.view.View.OnClickListener() {
-            @Override
-            public void onClick(android.view.View v) {
-                NotifyEvent ntfyConfirm = new NotifyEvent(c);
-                ntfyConfirm.setListener(new NotifyEvent.NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        ApplicationPasswordUtil.saveApplicationPasswordHashValue(mGp, sharedPref, "");
-                        setPswdStatus.run();
-                        publishState();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                util.showCommonDialog(
-                        true,
-                        "W",
-                        c.getString(R.string.settings_security_application_password_confirm_remove),
-                        "",
-                        ntfyConfirm);
-            }
-        });
-
-        bindPasswordToggle(ctvTimeOut, new PasswordToggle() {
-            @Override
-            public boolean read() {
-                return sharedPref.getBoolean(mKeys.useAuthTimeout, true);
-            }
-
-            @Override
-            public void write(boolean value) {
-                sharedPref.edit().putBoolean(mKeys.useAuthTimeout, value).commit();
-            }
-        });
-        bindPasswordToggle(ctvAppStartup, new PasswordToggle() {
-            @Override
-            public boolean read() {
-                return GlobalParameters.readAppStartupPasswordGatePref(c, sharedPref);
-            }
-
-            @Override
-            public void write(boolean value) {
-                GlobalParameters.writeAppStartupPasswordGatePref(c, sharedPref, value);
-            }
-        });
-        bindPasswordToggle(ctvUseEditTask, new PasswordToggle() {
-            @Override
-            public boolean read() {
-                return sharedPref.getBoolean(mKeys.useEditTask, false);
-            }
-
-            @Override
-            public void write(boolean value) {
-                sharedPref.edit().putBoolean(mKeys.useEditTask, value).commit();
-            }
-        });
-        bindPasswordToggle(ctvUseExportTask, new PasswordToggle() {
-            @Override
-            public boolean read() {
-                return sharedPref.getBoolean(mKeys.useExportTask, false);
-            }
-
-            @Override
-            public void write(boolean value) {
-                sharedPref.edit().putBoolean(mKeys.useExportTask, value).commit();
-            }
-        });
-        bindPasswordToggle(ctvInitSmbAccount, new PasswordToggle() {
-            @Override
-            public boolean read() {
-                return sharedPref.getBoolean(mKeys.initSmbAccount, false);
-            }
-
-            @Override
-            public void write(boolean value) {
-                sharedPref.edit().putBoolean(mKeys.initSmbAccount, value).commit();
-            }
-        });
-
-        setPswdStatus.run();
-        prefView.setVisibility(LinearLayout.VISIBLE);
-        pd.setCancelable(true);
-        pd.show();
     }
 
-    private interface PasswordToggle {
-        boolean read();
-
-        void write(boolean value);
-    }
-
-    private void bindPasswordToggle(final CheckedTextView ctv, final PasswordToggle toggle) {
-        ctv.setChecked(toggle.read());
-        ctv.setOnClickListener(new android.view.View.OnClickListener() {
+    private void createOrChangePassword(final boolean create) {
+        NotifyEvent ntfyCreate = new NotifyEvent(ActivitySettings.this);
+        ntfyCreate.setListener(new NotifyEvent.NotifyEventListener() {
             @Override
-            public void onClick(android.view.View v) {
-                boolean isChecked = !((CheckedTextView) v).isChecked();
-                ((CheckedTextView) v).setChecked(isChecked);
-                toggle.write(isChecked);
-                // the toggle feeds the Security row's composite summary
+            public void positiveResponse(Context context, Object[] objects) {
+                String newHv = (String) objects[0];
+                ApplicationPasswordUtil.saveApplicationPasswordHashValue(mGp, mSharedPref, newHv);
+                publishPasswordPanelState();
                 publishState();
             }
+
+            @Override
+            public void negativeResponse(Context context, Object[] objects) {
+                publishPasswordPanelState();
+            }
         });
+        CommonUtilities util = new CommonUtilities(
+                ActivitySettings.this, "AppPswd", mGp, getSupportFragmentManager());
+        ApplicationPasswordUtil.createApplicationPassword(
+                mGp,
+                ActivitySettings.this,
+                getSupportFragmentManager(),
+                util,
+                getString(create
+                        ? R.string.settings_security_application_password_desc_create
+                        : R.string.settings_security_application_password_desc_change),
+                ntfyCreate);
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -295,10 +296,19 @@ private fun shellOverflowMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            for (action in state.overflowActions) {
+            for ((index, action) in state.overflowActions.withIndex()) {
                 if (action.visible) {
+                    if (action.action == ShellAction.LOG_MANAGEMENT && index > 0) {
+                        HorizontalDivider()
+                    }
                     DropdownMenuItem(
                         text = { Text(text = action.label) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(actionIcon(action)),
+                                contentDescription = null,
+                            )
+                        },
                         enabled = action.enabled,
                         onClick = {
                             expanded = false

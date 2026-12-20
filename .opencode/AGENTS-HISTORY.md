@@ -1074,3 +1074,35 @@ you touch a surface whose history matters.
   - Docs: settings bullet added to EN+JA changelogs under 3.4.0;
     AGENTS.md Compose text updated. Device walkthrough/6-locale/S4 rows
     pending (phase39 rest).
+
+- UI/UX modernisation programme 4 (`.opencode/plans/v4/UI_UX_PLAN.md`),
+  sessions 1–4 landed: phase41 design tokens/components, phase42 Compose
+  shell, phase43 settings IA (Essentials/search/Advanced), phase44
+  settings polish:
+  - `SettingsUiState.kt` grows `SettingsRowPresentation` +
+    `trailingValue` on `SettingsRowState`; pure mapper gains
+    `presentationFor` (TOGGLE/CHOICE/EDIT_VALUE/DIRECTORY/NAVIGATION),
+    `supportingText` (dedupe trailing value vs summary) and
+    `categoryAnchors` (search+essentials offsets). Oracle coverage added
+    for presentation/affordance typing, trailing/supporting text,
+    Advanced SMB trailing values and anchors.
+  - `SettingsScreen.kt` restyled with grouped settings cards, section
+    headers, M3 Switch toggles, trailing value+chevron rows, M3
+    `ModalBottomSheet` list choices, restyled edit/directory AlertDialogs,
+    imePadding and Advanced SMB header summary; entry wiring/enable gates
+    and mapper data are unchanged, while display dedupes the trailing
+    value against the summary (conflict-limit row stays summary-only;
+    notification/ringtone/vibrate/log-count choices show trailing values).
+  - Security panel moved to `ApplicationPasswordPanelScreen.kt` +
+    `ApplicationPasswordPanelUiState.kt` (pure mapper oracle, ViewModel,
+    ComponentDialog with FLAG_SECURE, inline confirm-remove; create/
+    change still ride the existing ApplicationPasswordUtil dialogs and
+    validation/crypto). `preference_application_password_dlg.xml`
+    retired; `ActivitySettings` manifest gains adjustResize.
+  - `MainShellScreen` overflow entries gain leading icons and a divider
+    before log management (pure shell state unchanged).
+  - Verification phase44: static gates green; unit suites green; device
+    walkthrough (Standard/Light/Black + dynamic, French long-locale spot
+    check, password create/toggle/remove round-trip, FLAG_SECURE window
+    flag + screencap content blank). Changelog/S4 screenshots remain
+    deferred to phase52.

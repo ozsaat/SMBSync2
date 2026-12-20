@@ -36,8 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.compose.Smbsync2Spacing
 
 /**
@@ -54,6 +55,10 @@ fun smbsync2ListItem(
     enabled: Boolean = true,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
+    headlineColor: Color = MaterialTheme.colorScheme.onSurface,
+    supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    headlineMaxLines: Int = 2,
+    supportingMaxLines: Int = 2,
 ) {
     val clickModifier =
         if (onClick != null) {
@@ -81,17 +86,18 @@ fun smbsync2ListItem(
             Text(
                 text = headline,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                color = headlineColor,
+                maxLines = headlineMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (supporting != null) {
                 Text(
                     text = supporting,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    color = supportingColor,
+                    maxLines = supportingMaxLines,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
