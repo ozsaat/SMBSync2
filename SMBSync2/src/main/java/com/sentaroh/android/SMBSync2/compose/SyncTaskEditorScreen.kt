@@ -24,6 +24,14 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +92,7 @@ import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFormState
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorLabels
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorViewModel
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 interface SyncTaskEditorListener {
     fun onFormChanged(form: SyncTaskEditorFormState)
@@ -720,12 +729,14 @@ private fun advancedCard(
     onFormChanged: (SyncTaskEditorFormState) -> Unit,
     listener: SyncTaskEditorListener,
 ) {
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     smbsync2Card(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
             sectionHeader(
                 title = labels.sectionAdvanced,
                 modifier =
                     Modifier
+                        .heightIn(min = Smbsync2Spacing.touchTarget)
                         .toggleable(value = expanded, role = Role.Button, onValueChange = { onToggle() })
                         .semantics {
                             stateDescription =
@@ -756,7 +767,23 @@ private fun advancedCard(
                     }
                 },
             )
-            if (expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter =
+                    if (motionEnabled) {
+                        fadeIn(tween(Smbsync2Motion.SELECTION_MS)) +
+                            expandVertically(tween(Smbsync2Motion.EXPAND_MS))
+                    } else {
+                        EnterTransition.None
+                    },
+                exit =
+                    if (motionEnabled) {
+                        fadeOut(tween(Smbsync2Motion.SELECTION_MS)) +
+                            shrinkVertically(tween(Smbsync2Motion.EXPAND_MS))
+                    } else {
+                        ExitTransition.None
+                    },
+            ) {
                 advancedOptions(
                     state = state,
                     form = form,
@@ -995,6 +1022,7 @@ private fun checkRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = Smbsync2Spacing.touchTarget)
                 .toggleable(
                     value = checked,
                     enabled = enabled,

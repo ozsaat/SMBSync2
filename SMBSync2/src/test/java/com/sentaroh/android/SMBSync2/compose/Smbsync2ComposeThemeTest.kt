@@ -213,6 +213,27 @@ class Smbsync2ComposeThemeTest {
     }
 
     @Test
+    fun phase53StatusTokensMeetContrastOnTonalContainers() {
+        for (theme in listOf(0, 1, 2)) {
+            val scheme = smbsync2StaticColorScheme(theme)
+            val status = smbsync2StaticStatusColors(theme)
+            val roles =
+                listOf(
+                    "success" to status.success,
+                    "warning" to status.warning,
+                    "error" to status.error,
+                    "info" to status.info,
+                    "running" to status.running,
+                )
+            for ((name, foreground) in roles) {
+                assertContrastAtLeast(theme, "$name on surfaceContainerLow", foreground, scheme.surfaceContainerLow)
+                assertContrastAtLeast(theme, "$name on surfaceContainer", foreground, scheme.surfaceContainer)
+                assertContrastAtLeast(theme, "$name on surfaceContainerHigh", foreground, scheme.surfaceContainerHigh)
+            }
+        }
+    }
+
+    @Test
     fun phase41NeutralPillRoleMeetsContrastInAllStaticThemes() {
         for (theme in listOf(0, 1, 2)) {
             val scheme = smbsync2StaticColorScheme(theme)

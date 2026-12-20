@@ -870,8 +870,9 @@ private fun settingsRow(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
         }
+    val headline = stringResource(rowTitleRes(row.entry))
     smbsync2ListItem(
-        headline = stringResource(rowTitleRes(row.entry)),
+        headline = headline,
         supporting = summary?.takeIf { it.isNotEmpty() },
         onClick = if (row.enabled) rowAction else null,
         enabled = row.enabled,
@@ -888,6 +889,7 @@ private fun settingsRow(
                             if (row.enabled) listener.onCheckboxChanged(row.entry, checked)
                         },
                         enabled = row.enabled,
+                        modifier = Modifier.semantics { contentDescription = headline },
                     )
                 }
 

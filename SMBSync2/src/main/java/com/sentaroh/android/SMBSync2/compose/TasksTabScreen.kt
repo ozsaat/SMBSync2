@@ -25,6 +25,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +92,7 @@ import com.sentaroh.smbsync2.ui.main.TasksSummary
 import com.sentaroh.smbsync2.ui.main.TasksUiState
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper
 import com.sentaroh.smbsync2.ui.main.TasksViewModel
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 /**
  * phase38b: Java-friendly listener the Compose tasks tab dispatches row
@@ -161,10 +166,11 @@ fun tasksTabScreen(
 ) {
     val listState = rememberLazyListState()
     val scrollRequest by scrollController.scrollRequest.collectAsState()
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     LaunchedEffect(scrollRequest.id) {
         if (scrollRequest.id > 0 && state.rows.isNotEmpty()) {
             val target = scrollRequest.position.coerceIn(0, state.rows.size - 1)
-            if (scrollRequest.smooth) {
+            if (scrollRequest.smooth && motionEnabled) {
                 listState.animateScrollToItem(target, scrollRequest.offset)
             } else {
                 listState.scrollToItem(target, scrollRequest.offset)
@@ -201,64 +207,72 @@ fun tasksTabScreen(
                     onAction = { action -> listener.onSelectionAction(action) },
                     onClose = { listener.onSelectionClose() },
                 )
-                if (state.rows.isEmpty()) {
-                    val onboarding = TasksUiStateMapper.buildOnboarding(state.rows.size, labels)
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(Smbsync2Spacing.screenGutter),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        emptyState(
-                            title = labels.emptyTitle,
-                            message = state.message ?: labels.emptyMessage,
-                            icon = painterResource(R.drawable.ms_sync),
-                            action = {
-                                primaryActionButton(
-                                    text = labels.actionCreateTask,
-                                    onClick = { listener.onAddTask() },
-                                    iconRes = R.drawable.ms_add,
-                                )
-                            },
-                        )
-                        if (onboarding != null) {
-                            Spacer(modifier = Modifier.height(Smbsync2Spacing.lg))
-                            onboardingCard(
-                                title = onboarding.title,
-                                body = onboarding.body,
-                                steps = onboarding.steps,
-                                permissionNote = onboarding.permissionNote,
-                                actions = {
-                                    TextButton(onClick = { listener.onHelp() }) {
-                                        Text(text = onboarding.helpLabel)
-                                    }
+                Crossfade(
+                    targetState = state.rows.isEmpty(),
+                    animationSpec = if (motionEnabled) tween(Smbsync2Motion.STANDARD_MS) else snap(),
+                ) { isEmpty ->
+                    if (isEmpty) {
+                        val onboarding = TasksUiStateMapper.buildOnboarding(state.rows.size, labels)
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(Smbsync2Spacing.screenGutter),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            emptyState(
+                                title = labels.emptyTitle,
+                                message = state.message ?: labels.emptyMessage,
+                                icon = painterResource(R.drawable.ms_sync),
+                                action = {
+                                    primaryActionButton(
+                                        text = labels.actionCreateTask,
+                                        onClick = { listener.onAddTask() },
+                                        iconRes = R.drawable.ms_add,
+                                    )
                                 },
                             )
+                            if (onboarding != null) {
+                                Spacer(modifier = Modifier.height(Smbsync2Spacing.lg))
+                                onboardingCard(
+                                    title = onboarding.title,
+                                    body = onboarding.body,
+                                    steps = onboarding.steps,
+                                    permissionNote = onboarding.permissionNote,
+                                    actions = {
+                                        TextButton(onClick = { listener.onHelp() }) {
+                                            Text(text = onboarding.helpLabel)
+                                        }
+                                    },
+                                )
+                            }
                         }
-                    }
-                } else {
-                    tasksSummaryHeader(state.summary, labels)
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding =
-                            PaddingValues(
-                                start = Smbsync2Spacing.screenGutter,
-                                end = Smbsync2Spacing.screenGutter,
-                                top = Smbsync2Spacing.xs,
-                                bottom = 96.dp,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
-                    ) {
-                        items(state.rows, key = { it.index }) { row ->
-                            taskCard(
-                                row = row,
-                                labels = labels,
-                                listener = listener,
-                            )
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            tasksSummaryHeader(state.summary, labels)
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                state = listState,
+                                contentPadding =
+                                    PaddingValues(
+                                        start = Smbsync2Spacing.screenGutter,
+                                        end = Smbsync2Spacing.screenGutter,
+                                        top = Smbsync2Spacing.xs,
+                                        bottom = 96.dp,
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
+                            ) {
+                                items(state.rows, key = { it.index }) { row ->
+                                    taskCard(
+                                        row = row,
+                                        labels = labels,
+                                        motionEnabled = motionEnabled,
+                                        listener = listener,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -354,6 +368,7 @@ private fun summaryStat(
 private fun taskCard(
     row: TaskRowState,
     labels: TasksLabels,
+    motionEnabled: Boolean,
     listener: TasksTabListener,
 ) {
     val statusColors = smbsync2StatusColors()
@@ -363,6 +378,11 @@ private fun taskCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         }
+    val animatedContainerColor by
+        animateColorAsState(
+            targetValue = containerColor,
+            animationSpec = if (motionEnabled) tween(Smbsync2Motion.SELECTION_MS) else snap(),
+        )
     smbsync2Card(
         modifier =
             Modifier
@@ -373,7 +393,7 @@ private fun taskCard(
                     onClickLabel = labels.editTask,
                     onLongClickLabel = labels.selectTask,
                 ),
-        containerColor = containerColor,
+        containerColor = animatedContainerColor,
         contentPadding = PaddingValues(Smbsync2Spacing.lg),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {

@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -431,6 +432,7 @@ private fun passwordToggleRow(
                 checked = checked,
                 onCheckedChange = { value -> if (enabled) listener.onToggleChanged(toggle, value) },
                 enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = title },
             )
         },
     )

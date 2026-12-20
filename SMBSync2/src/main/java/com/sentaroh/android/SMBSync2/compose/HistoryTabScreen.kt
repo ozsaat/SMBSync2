@@ -25,6 +25,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +74,7 @@ import com.sentaroh.smbsync2.ui.main.HistoryUiState
 import com.sentaroh.smbsync2.ui.main.HistoryViewModel
 import com.sentaroh.smbsync2.ui.main.ListScrollController
 import com.sentaroh.smbsync2.ui.main.SelectionAction
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 /**
  * phase38c: Java-friendly listener the Compose history tab dispatches
@@ -135,11 +142,12 @@ fun historyTabScreen(
 ) {
     val listState = rememberLazyListState()
     val scrollRequest by scrollController.scrollRequest.collectAsState()
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     val totalItems = state.sections.fold(0) { total, section -> total + 1 + section.rows.size }
     LaunchedEffect(scrollRequest.id) {
         if (scrollRequest.id > 0 && totalItems > 0) {
             val target = scrollRequest.position.coerceIn(0, totalItems - 1)
-            if (scrollRequest.smooth) {
+            if (scrollRequest.smooth && motionEnabled) {
                 listState.animateScrollToItem(target, scrollRequest.offset)
             } else {
                 listState.scrollToItem(target, scrollRequest.offset)
@@ -160,49 +168,55 @@ fun historyTabScreen(
                 onAction = { action -> listener.onSelectionAction(action) },
                 onClose = { listener.onSelectionClose() },
             )
-            if (state.sections.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    emptyState(
-                        title = labels.emptyTitle,
-                        message = labels.emptyMessage,
-                        icon = painterResource(R.drawable.ms_history),
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding =
-                        PaddingValues(
-                            start = Smbsync2Spacing.screenGutter,
-                            end = Smbsync2Spacing.screenGutter,
-                            top = Smbsync2Spacing.xs,
-                            bottom = 96.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
-                ) {
-                    for (section in state.sections) {
-                        item(key = "section_${section.key}") {
-                            sectionHeader(
-                                title = section.title,
-                                modifier =
-                                    Modifier.padding(
-                                        start = Smbsync2Spacing.xs,
-                                        end = Smbsync2Spacing.xs,
-                                        top = Smbsync2Spacing.sm,
-                                    ),
-                            )
-                        }
-                        items(section.rows, key = { it.index }) { row ->
-                            historyCard(
-                                row = row,
-                                warningColor = warningColor,
-                                errorColor = errorColor,
-                                listener = listener,
-                            )
+            Crossfade(
+                targetState = state.sections.isEmpty(),
+                animationSpec = if (motionEnabled) tween(Smbsync2Motion.STANDARD_MS) else snap(),
+            ) { isEmpty ->
+                if (isEmpty) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        emptyState(
+                            title = labels.emptyTitle,
+                            message = labels.emptyMessage,
+                            icon = painterResource(R.drawable.ms_history),
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding =
+                            PaddingValues(
+                                start = Smbsync2Spacing.screenGutter,
+                                end = Smbsync2Spacing.screenGutter,
+                                top = Smbsync2Spacing.xs,
+                                bottom = 96.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
+                    ) {
+                        for (section in state.sections) {
+                            item(key = "section_${section.key}") {
+                                sectionHeader(
+                                    title = section.title,
+                                    modifier =
+                                        Modifier.padding(
+                                            start = Smbsync2Spacing.xs,
+                                            end = Smbsync2Spacing.xs,
+                                            top = Smbsync2Spacing.sm,
+                                        ),
+                                )
+                            }
+                            items(section.rows, key = { it.index }) { row ->
+                                historyCard(
+                                    row = row,
+                                    warningColor = warningColor,
+                                    errorColor = errorColor,
+                                    motionEnabled = motionEnabled,
+                                    listener = listener,
+                                )
+                            }
                         }
                     }
                 }
@@ -217,6 +231,7 @@ private fun historyCard(
     row: HistoryRowState,
     warningColor: Color,
     errorColor: Color,
+    motionEnabled: Boolean,
     listener: HistoryTabListener,
 ) {
     val normalColor = MaterialTheme.colorScheme.onSurface
@@ -226,6 +241,11 @@ private fun historyCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         }
+    val animatedContainerColor by
+        animateColorAsState(
+            targetValue = containerColor,
+            animationSpec = if (motionEnabled) tween(Smbsync2Motion.SELECTION_MS) else snap(),
+        )
     smbsync2Card(
         modifier =
             Modifier
@@ -234,7 +254,7 @@ private fun historyCard(
                     onClick = { listener.onRowClick(row.index) },
                     onLongClick = { listener.onRowLongClick(row.index) },
                 ),
-        containerColor = containerColor,
+        containerColor = animatedContainerColor,
         contentPadding = PaddingValues(Smbsync2Spacing.lg),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
@@ -283,6 +303,7 @@ private fun historyCard(
                     Checkbox(
                         checked = row.checked,
                         onCheckedChange = { listener.onToggleChecked(row.index, it) },
+                        modifier = Modifier.semantics { contentDescription = row.profile },
                     )
                 }
             }

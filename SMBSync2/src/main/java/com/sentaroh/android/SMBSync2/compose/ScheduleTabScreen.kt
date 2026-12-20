@@ -25,6 +25,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +81,7 @@ import com.sentaroh.smbsync2.ui.main.ScheduleUiState
 import com.sentaroh.smbsync2.ui.main.ScheduleUiStateMapper
 import com.sentaroh.smbsync2.ui.main.ScheduleViewModel
 import com.sentaroh.smbsync2.ui.main.SelectionAction
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 /**
  * phase38: Java-friendly listener the Compose schedule tab dispatches
@@ -145,6 +150,7 @@ fun scheduleTabScreen(
     listener: ScheduleTabListener,
 ) {
     val listState = rememberLazyListState()
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent,
@@ -155,100 +161,107 @@ fun scheduleTabScreen(
                 onAction = { action -> listener.onSelectionAction(action) },
                 onClose = { listener.onSelectionClose() },
             )
-            if (state.rows.isEmpty()) {
-                val onboarding = ScheduleUiStateMapper.buildOnboarding(state.rows.size, labels)
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(Smbsync2Spacing.screenGutter),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    emptyState(
-                        title = labels.emptyTitle,
-                        message = state.message ?: labels.noScheduleMessage,
-                        icon = painterResource(R.drawable.ms_schedule),
-                        action = {
-                            primaryActionButton(
-                                text = labels.actionAddSchedule,
-                                onClick = { listener.onAddSchedule() },
-                                iconRes = R.drawable.ms_add,
-                            )
-                        },
-                    )
-                    if (onboarding != null) {
-                        Spacer(modifier = Modifier.height(Smbsync2Spacing.lg))
-                        onboardingCard(
-                            title = onboarding.title,
-                            body = onboarding.body,
-                            steps = emptyList(),
-                            permissionNote = onboarding.permissionNote,
-                            actions = {
-                                TextButton(onClick = { listener.onHelp() }) {
-                                    Text(text = onboarding.helpLabel)
-                                }
+            Crossfade(
+                targetState = state.rows.isEmpty(),
+                animationSpec = if (motionEnabled) tween(Smbsync2Motion.STANDARD_MS) else snap(),
+            ) { isEmpty ->
+                if (isEmpty) {
+                    val onboarding = ScheduleUiStateMapper.buildOnboarding(state.rows.size, labels)
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(Smbsync2Spacing.screenGutter),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        emptyState(
+                            title = labels.emptyTitle,
+                            message = state.message ?: labels.noScheduleMessage,
+                            icon = painterResource(R.drawable.ms_schedule),
+                            action = {
+                                primaryActionButton(
+                                    text = labels.actionAddSchedule,
+                                    onClick = { listener.onAddSchedule() },
+                                    iconRes = R.drawable.ms_add,
+                                )
                             },
                         )
-                    }
-                }
-            } else {
-                state.message?.let { message ->
-                    scheduleWarningBanner(message)
-                }
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding =
-                        PaddingValues(
-                            start = Smbsync2Spacing.screenGutter,
-                            end = Smbsync2Spacing.screenGutter,
-                            top = Smbsync2Spacing.xs,
-                            bottom = 96.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
-                ) {
-                    val enabledRows = state.rows.filter { it.enabled }
-                    val disabledRows = state.rows.filter { !it.enabled }
-                    if (enabledRows.isNotEmpty()) {
-                        item(key = "section_enabled") {
-                            sectionHeader(
-                                title = labels.statusEnabled,
-                                modifier =
-                                    Modifier.padding(
-                                        start = Smbsync2Spacing.xs,
-                                        end = Smbsync2Spacing.xs,
-                                        top = Smbsync2Spacing.sm,
-                                    ),
-                            )
-                        }
-                        items(enabledRows, key = { it.index }) { row ->
-                            scheduleCard(
-                                row = row,
-                                labels = labels,
-                                listener = listener,
+                        if (onboarding != null) {
+                            Spacer(modifier = Modifier.height(Smbsync2Spacing.lg))
+                            onboardingCard(
+                                title = onboarding.title,
+                                body = onboarding.body,
+                                steps = emptyList(),
+                                permissionNote = onboarding.permissionNote,
+                                actions = {
+                                    TextButton(onClick = { listener.onHelp() }) {
+                                        Text(text = onboarding.helpLabel)
+                                    }
+                                },
                             )
                         }
                     }
-                    if (disabledRows.isNotEmpty()) {
-                        item(key = "section_disabled") {
-                            sectionHeader(
-                                title = labels.statusDisabled,
-                                modifier =
-                                    Modifier.padding(
-                                        start = Smbsync2Spacing.xs,
-                                        end = Smbsync2Spacing.xs,
-                                        top = Smbsync2Spacing.sm,
-                                    ),
-                            )
+                } else {
+                    state.message?.let { message ->
+                        scheduleWarningBanner(message)
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding =
+                            PaddingValues(
+                                start = Smbsync2Spacing.screenGutter,
+                                end = Smbsync2Spacing.screenGutter,
+                                top = Smbsync2Spacing.xs,
+                                bottom = 96.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
+                    ) {
+                        val enabledRows = state.rows.filter { it.enabled }
+                        val disabledRows = state.rows.filter { !it.enabled }
+                        if (enabledRows.isNotEmpty()) {
+                            item(key = "section_enabled") {
+                                sectionHeader(
+                                    title = labels.statusEnabled,
+                                    modifier =
+                                        Modifier.padding(
+                                            start = Smbsync2Spacing.xs,
+                                            end = Smbsync2Spacing.xs,
+                                            top = Smbsync2Spacing.sm,
+                                        ),
+                                )
+                            }
+                            items(enabledRows, key = { it.index }) { row ->
+                                scheduleCard(
+                                    row = row,
+                                    labels = labels,
+                                    motionEnabled = motionEnabled,
+                                    listener = listener,
+                                )
+                            }
                         }
-                        items(disabledRows, key = { it.index }) { row ->
-                            scheduleCard(
-                                row = row,
-                                labels = labels,
-                                listener = listener,
-                            )
+                        if (disabledRows.isNotEmpty()) {
+                            item(key = "section_disabled") {
+                                sectionHeader(
+                                    title = labels.statusDisabled,
+                                    modifier =
+                                        Modifier.padding(
+                                            start = Smbsync2Spacing.xs,
+                                            end = Smbsync2Spacing.xs,
+                                            top = Smbsync2Spacing.sm,
+                                        ),
+                                )
+                            }
+                            items(disabledRows, key = { it.index }) { row ->
+                                scheduleCard(
+                                    row = row,
+                                    labels = labels,
+                                    motionEnabled = motionEnabled,
+                                    listener = listener,
+                                )
+                            }
                         }
                     }
                 }
@@ -301,6 +314,7 @@ private fun scheduleWarningBanner(message: String) {
 private fun scheduleCard(
     row: ScheduleRowState,
     labels: ScheduleLabels,
+    motionEnabled: Boolean,
     listener: ScheduleTabListener,
 ) {
     val statusColors = smbsync2StatusColors()
@@ -310,6 +324,11 @@ private fun scheduleCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         }
+    val animatedContainerColor by
+        animateColorAsState(
+            targetValue = containerColor,
+            animationSpec = if (motionEnabled) tween(Smbsync2Motion.SELECTION_MS) else snap(),
+        )
     smbsync2Card(
         modifier =
             Modifier
@@ -330,7 +349,7 @@ private fun scheduleCard(
                             labels.selectSchedule
                         },
                 ),
-        containerColor = containerColor,
+        containerColor = animatedContainerColor,
         contentPadding = PaddingValues(Smbsync2Spacing.lg),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {

@@ -25,6 +25,14 @@ OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -72,6 +80,7 @@ import com.sentaroh.smbsync2.ui.main.MessageFilter
 import com.sentaroh.smbsync2.ui.main.MessageRowState
 import com.sentaroh.smbsync2.ui.main.MessageTone
 import com.sentaroh.smbsync2.ui.main.SelectionAction
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 /**
  * phase39a: Java-friendly listener the Compose message console
@@ -149,10 +158,11 @@ fun messageConsoleScreen(
 ) {
     val listState = rememberLazyListState()
     val scrollRequest by scrollController.scrollRequest.collectAsState()
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     LaunchedEffect(scrollRequest.id) {
         if (scrollRequest.id > 0 && state.rows.isNotEmpty()) {
             val target = scrollRequest.position.coerceIn(0, state.rows.size - 1)
-            if (scrollRequest.smooth) {
+            if (scrollRequest.smooth && motionEnabled) {
                 listState.animateScrollToItem(target, scrollRequest.offset)
             } else {
                 listState.scrollToItem(target, scrollRequest.offset)
@@ -195,52 +205,58 @@ fun messageConsoleScreen(
                 messageConsoleHeader(
                     state = state,
                     labels = labels,
+                    motionEnabled = motionEnabled,
                     listener = listener,
                 )
             }
-            if (state.rows.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (state.totalCount == 0) {
-                        emptyState(
-                            title = labels.emptyTitle,
-                            message = labels.emptyMessage,
-                            icon = painterResource(R.drawable.ms_message),
-                        )
-                    } else {
-                        emptyState(
-                            title = labels.filterEmptyTitle,
-                            message = labels.filterEmptyMessage,
-                            icon = painterResource(R.drawable.ms_message),
-                        )
+            Crossfade(
+                targetState = state.rows.isEmpty(),
+                animationSpec = if (motionEnabled) tween(Smbsync2Motion.STANDARD_MS) else snap(),
+            ) { isEmpty ->
+                if (isEmpty) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (state.totalCount == 0) {
+                            emptyState(
+                                title = labels.emptyTitle,
+                                message = labels.emptyMessage,
+                                icon = painterResource(R.drawable.ms_message),
+                            )
+                        } else {
+                            emptyState(
+                                title = labels.filterEmptyTitle,
+                                message = labels.filterEmptyMessage,
+                                icon = painterResource(R.drawable.ms_message),
+                            )
+                        }
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding =
-                        PaddingValues(
-                            start = Smbsync2Spacing.screenGutter,
-                            end = Smbsync2Spacing.screenGutter,
-                            top = Smbsync2Spacing.xs,
-                            bottom = 96.dp,
-                        ),
-                ) {
-                    items(state.rows, key = { it.index }) { row ->
-                        messageRow(
-                            row = row,
-                            warningColor = warningColor,
-                            errorColor = errorColor,
-                            syncStartedColor = syncStartedColor,
-                            syncSuccessColor = syncSuccessColor,
-                            syncCancelColor = syncCancelColor,
-                            fileDeleteColor = fileDeleteColor,
-                            fileReplaceColor = fileReplaceColor,
-                            listener = listener,
-                        )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding =
+                            PaddingValues(
+                                start = Smbsync2Spacing.screenGutter,
+                                end = Smbsync2Spacing.screenGutter,
+                                top = Smbsync2Spacing.xs,
+                                bottom = 96.dp,
+                            ),
+                    ) {
+                        items(state.rows, key = { it.index }) { row ->
+                            messageRow(
+                                row = row,
+                                warningColor = warningColor,
+                                errorColor = errorColor,
+                                syncStartedColor = syncStartedColor,
+                                syncSuccessColor = syncSuccessColor,
+                                syncCancelColor = syncCancelColor,
+                                fileDeleteColor = fileDeleteColor,
+                                fileReplaceColor = fileReplaceColor,
+                                listener = listener,
+                            )
+                        }
                     }
                 }
             }
@@ -252,6 +268,7 @@ fun messageConsoleScreen(
 private fun messageConsoleHeader(
     state: MessageConsoleUiState,
     labels: MessageConsoleLabels,
+    motionEnabled: Boolean,
     listener: MessageConsoleListener,
 ) {
     Row(
@@ -280,7 +297,11 @@ private fun messageConsoleHeader(
                 )
             }
         }
-        if (state.pinned) {
+        AnimatedVisibility(
+            visible = state.pinned,
+            enter = if (motionEnabled) fadeIn(tween(Smbsync2Motion.SELECTION_MS)) else EnterTransition.None,
+            exit = if (motionEnabled) fadeOut(tween(Smbsync2Motion.SELECTION_MS)) else ExitTransition.None,
+        ) {
             statusPill(
                 label = labels.pinnedIndicator,
                 tone = Smbsync2StatusTone.NEUTRAL,

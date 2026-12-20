@@ -24,6 +24,14 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 package com.sentaroh.android.SMBSync2.compose
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sentaroh.smbsync2.ui.main.SelectionAction
 import com.sentaroh.smbsync2.ui.main.SelectionBarState
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 /**
  * phase38g: Compose selection bar replacing the framework ActionMode
@@ -56,44 +65,62 @@ fun selectionActionBar(
     onAction: (SelectionAction) -> Unit,
     onClose: () -> Unit,
 ) {
-    if (!selection.active) return
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = 3.dp,
+    val motionEnabled = rememberSmbsync2MotionEnabled()
+    AnimatedVisibility(
+        visible = selection.active,
+        enter =
+            if (motionEnabled) {
+                fadeIn(tween(Smbsync2Motion.SELECTION_MS)) +
+                    expandVertically(tween(Smbsync2Motion.STANDARD_MS))
+            } else {
+                EnterTransition.None
+            },
+        exit =
+            if (motionEnabled) {
+                fadeOut(tween(Smbsync2Motion.SELECTION_MS)) +
+                    shrinkVertically(tween(Smbsync2Motion.STANDARD_MS))
+            } else {
+                ExitTransition.None
+            },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            tonalElevation = 3.dp,
         ) {
-            TextButton(onClick = onClose) {
-                Text(text = selection.closeLabel)
-            }
-            if (selection.title.isNotEmpty()) {
-                Text(
-                    text = selection.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
             Row(
-                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (entry in selection.actions) {
-                    TextButton(onClick = { onAction(entry.action) }) {
-                        Text(
-                            text = entry.label,
-                            color =
-                                if (entry.action == SelectionAction.DELETE ||
-                                    entry.action == SelectionAction.CLEAR
-                                ) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    Color.Unspecified
-                                },
-                        )
+                TextButton(onClick = onClose) {
+                    Text(text = selection.closeLabel)
+                }
+                if (selection.title.isNotEmpty()) {
+                    Text(
+                        text = selection.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (entry in selection.actions) {
+                        TextButton(onClick = { onAction(entry.action) }) {
+                            Text(
+                                text = entry.label,
+                                color =
+                                    if (entry.action == SelectionAction.DELETE ||
+                                        entry.action == SelectionAction.CLEAR
+                                    ) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        Color.Unspecified
+                                    },
+                            )
+                        }
                     }
                 }
             }

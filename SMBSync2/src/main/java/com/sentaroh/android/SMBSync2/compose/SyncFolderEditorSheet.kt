@@ -25,6 +25,14 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 package com.sentaroh.android.SMBSync2.compose
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +97,7 @@ import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorMessageKind
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorUiState
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorUiStateMapper
 import com.sentaroh.smbsync2.ui.editor.SyncFolderSanitizeResult
+import com.sentaroh.smbsync2.ui.motion.Smbsync2Motion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,6 +123,7 @@ private fun syncFolderEditorContent(
     listener: SyncTaskEditorListener,
 ) {
     val form = state.form
+    val motionEnabled = rememberSmbsync2MotionEnabled()
     Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
         Column(
             modifier =
@@ -152,7 +162,23 @@ private fun syncFolderEditorContent(
                     onClick = { listener.onFolderEditorHelp(form.folderType) },
                 )
             }
-            if (state.message.isNotEmpty()) {
+            AnimatedVisibility(
+                visible = state.message.isNotEmpty(),
+                enter =
+                    if (motionEnabled) {
+                        fadeIn(tween(Smbsync2Motion.SELECTION_MS)) +
+                            expandVertically(tween(Smbsync2Motion.EXPAND_MS))
+                    } else {
+                        EnterTransition.None
+                    },
+                exit =
+                    if (motionEnabled) {
+                        fadeOut(tween(Smbsync2Motion.SELECTION_MS)) +
+                            shrinkVertically(tween(Smbsync2Motion.EXPAND_MS))
+                    } else {
+                        ExitTransition.None
+                    },
+            ) {
                 messageBanner(state.message, state.messageKind)
             }
             folderTypeCard(state, form, labels, listener)
@@ -379,7 +405,7 @@ private fun smbCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             pickerButton(
                 text = labels.smbShareList,
-                iconRes = R.drawable.ms_share,
+                iconRes = R.drawable.ms_folder,
                 enabled = state.smbShareEnabled,
                 onClick = { listener.onFolderEditorSelectShare() },
             )
@@ -825,6 +851,7 @@ private fun folderCheckRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = Smbsync2Spacing.touchTarget)
                 .toggleable(
                     value = checked,
                     enabled = enabled,

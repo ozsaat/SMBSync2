@@ -428,8 +428,27 @@ update the AGENTS.md text in the same commit.
   (next steps, permission rationale, Help action) that clears when the
   first item exists; pure `buildOnboarding` mappers are oracle-tested.
   No external send/share/browser surfaces were reintroduced (phase51
-  boundary holds). Session 13 must recapture S4 screenshots for About,
-  OSS/local Help viewer, and Tasks/Schedule onboarding empty states.
+  boundary holds). S4 recapture for About, OSS/local Help viewer and
+  Tasks/Schedule onboarding empty states landed at phase53 (ledger in
+  `.opencode/AGENTS-HISTORY.md`; help markdown assets carry no UI
+  screenshots, so no PNG asset edits were needed).
+
+- **Motion/accessibility QA (phase53)**: restrained Compose motion lives
+  in `ui/motion/Smbsync2Motion.kt` (`SELECTION_MS` 150, `STANDARD_MS` 200,
+  `EXPAND_MS` 220; pure oracle `MotionTokensTest`) and
+  `compose/Smbsync2MotionEffects.kt` (`rememberSmbsync2MotionEnabled`
+  observes `Settings.Global.ANIMATOR_DURATION_SCALE`; scale 0 snaps and
+  disables smooth scroll). Applied to tab empty/list transitions,
+  selection bars, the editor's Advanced section, the folder-editor
+  message banner and the message-console pinned pill. Accessibility
+  sweep added screen-reader labels to settings/password switches and the
+  History checkbox, 48dp touch targets on editor/folder option rows and
+  corrected the SMB share-picker icon; `Smbsync2ComposeThemeTest` checks
+  semantic status-token contrast on tonal container surfaces for
+  Standard/Light/Black. Session 13 evidence: 6-locale visual pass
+  (en/fr/it/ja/ru/zh), font scale 1.3/2.0, phone + tablet sizes, all
+  themes + dynamic color, reduced-motion navigation and TalkBack primary
+  flow traversal (screenshots/evidence in `.verify/walk/phase53/`).
 
 ## Contracts that regenerate (never hand-edit)
 

@@ -416,7 +416,11 @@ you touch a surface whose history matters.
   ledger (7 SAF walkthrough PNGs era-scoped as system-picker chrome;
   USB-api30 pointer reuse labelled T3-UNVERIFIED-NEEDS-HARDWARE; JA
   11-series capture-or-deferral + eyeball row) is recorded in the
-  phase33d/phase33-review commit bodies.
+  phase33d/phase33-review commit bodies. S4 addendum at session
+  13/phase53: app-UI refresh recaptures (About, OSS/local Help viewer,
+  Tasks/Schedule onboarding) recorded in the phase53 closeout below;
+  bundled help md carries no UI screenshot references, so no PNG asset
+  edits were required.
 - Orphan allowlist ratchet at phase30-review: 102→98 (the 4 consumer-free
   progress-spin-dlg strings swept from all 6 locales — S9 residue from
   item 5 the workers' round missed); JA pin-label polarity fixed to match
@@ -1147,3 +1151,45 @@ you touch a surface whose history matters.
     dialog, OSS/local Help viewer, Tasks onboarding empty state and
     Schedule onboarding empty state. Changelog/release cut intentionally
     left untouched (out of scope).
+
+- Session 13 / phase53 — motion, accessibility and UI QA closeout:
+  - Motion: `ui/motion/Smbsync2Motion.kt` defines the restrained tokens
+    (`SELECTION_MS` 150, `STANDARD_MS` 200, `EXPAND_MS` 220; pure
+    `MotionTokensTest` oracle) and `compose/Smbsync2MotionEffects.kt`
+    observes the system animator duration scale, snapping transitions and
+    smooth scroll off at scale 0. Applied to tab empty/list crossfades,
+    selection action bars, editor Advanced section, folder editor message
+    banner and message-console pinned pill. No transition `label` literals
+    (Compose strings gate).
+  - Accessibility: settings and application-password switches gained
+    screen-reader labels; History selection checkbox is labeled; editor
+    and folder option rows meet 48dp touch targets; folder editor SMB
+    share picker uses the folder icon; start/end padding audit found no
+    hard-coded left/right/absolutePadding in Compose sources. Icon audit:
+    XML menu assets are retired (action icons are Compose, using labels
+    and theme/LocalContentColor tint); the one misleading share-picker
+    glyph was corrected.
+  - Contrast: `Smbsync2ComposeThemeTest` checks semantic status tokens on
+    `surfaceContainerLow`/`surfaceContainer`/`surfaceContainerHigh` for
+    Standard/Light/Black themes (the first pass against `surfaceVariant`
+    exposed dark-theme error at 4.0931 < 4.5).
+  - Device evidence (emulator-5554, API 35, 1080x2400 + 1600x2560 @ 320):
+    fresh install, file/notification prompts, Tasks/Schedule onboarding,
+    About, OSS viewer, local Help viewer, Standard/Light/Black + dynamic
+    color, font scale 1.3/2.0, reduced-motion (animator/transition/window
+    scale 0; process alive, tabs navigated) and 6-locale pass
+    (en/fr/it/ja/ru/zh); TalkBack enabled for primary-flow sweep, then
+    disabled. Screenshots live in `.verify/walk/phase53/`; reduced-motion
+    evidence is saved as `reduced_motion_evidence.txt` and the post-fix
+    TalkBack settings hierarchy as `talkback_settings.xml` there.
+  - S4 ledger addendum (earlier phase33d pointer updated): About,
+    OSS/local Help viewer, Tasks/Schedule onboarding empty-state
+    recaptures done in the phase53 emulator walk; bundled help markdown
+    carries no app-UI screenshot references, so no PNG asset changes were
+    needed.
+  - Docs: EN/JA changelogs updated under the unreleased section; AGENTS.md
+    UI section updated with phase53 motion/accessibility notes.
+  - Verify: `make verify` ALL GREEN (full layer; 625 tests executed,
+    2 skipped, 0 failures; lint/ktlint/format/strings/build/device green;
+    release SKIP no signing env, recorded downgrade). Post-fix TalkBack
+    settings hierarchy sweep showed zero unlabeled interactive controls.

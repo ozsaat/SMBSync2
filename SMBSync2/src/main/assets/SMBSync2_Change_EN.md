@@ -4,6 +4,8 @@
 - Help pages no longer open external browser links.
 - SMB destinations are restricted to local network addresses (private ranges, loopback, link-local and IPv6 ULA). Public addresses are rejected; local hostnames that resolve through the existing local/NetBIOS path continue to work.
 - Updated the help, privacy notices and translations to match the local-only behaviour.
+- Added short, calm transitions to tab content changes, selection bars, the editor's Advanced section, folder editor messages and the message console status. Transitions follow the system animation scale and switch instantly when animations are turned off.
+- Improved accessibility: larger touch targets for option rows in the editor and folder editor, clearer labels for selection checkboxes and toggle switches, and a clearer folder icon for the SMB share picker in the folder editor.
 
 #### 2026-12-15 Ver3.4.0 (295)
 
