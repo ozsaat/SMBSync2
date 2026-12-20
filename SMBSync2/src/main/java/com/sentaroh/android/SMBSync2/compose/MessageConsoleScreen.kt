@@ -8,8 +8,8 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in
 the Software without restriction, including without limitation the rights to use,
 copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
-and to permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+and to permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or
 substantial portions of the Software.
@@ -27,8 +27,11 @@ package com.sentaroh.android.SMBSync2.compose
 import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +39,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,14 +52,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sentaroh.android.SMBSync2.Constants
+import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
+import com.sentaroh.android.SMBSync2.compose.components.emptyState
+import com.sentaroh.android.SMBSync2.compose.components.statusPill
 import com.sentaroh.smbsync2.ui.main.ListScrollController
+import com.sentaroh.smbsync2.ui.main.MessageConsoleLabels
 import com.sentaroh.smbsync2.ui.main.MessageConsoleUiState
 import com.sentaroh.smbsync2.ui.main.MessageConsoleViewModel
+import com.sentaroh.smbsync2.ui.main.MessageFilter
 import com.sentaroh.smbsync2.ui.main.MessageRowState
 import com.sentaroh.smbsync2.ui.main.MessageTone
 import com.sentaroh.smbsync2.ui.main.SelectionAction
@@ -71,6 +85,8 @@ interface MessageConsoleListener {
     fun onSelectionAction(action: SelectionAction)
 
     fun onSelectionClose()
+
+    fun onFilterSelected(filter: MessageFilter)
 }
 
 object MessageConsoleHost {
@@ -88,22 +104,19 @@ object MessageConsoleHost {
         fileReplaceColor: Int,
         scrollController: ListScrollController,
         viewModel: MessageConsoleViewModel,
+        labels: MessageConsoleLabels,
         listener: MessageConsoleListener,
     ): ComposeView {
         val composeView = ComposeView(activity)
         composeView.setContent {
             val state by viewModel.uiState.collectAsState()
             smbsync2ComposeTheme(
-                usedTheme =
-                    when (screenThemeValue) {
-                        Constants.SMBSYNC2_SCREEN_THEME_LIGHT -> 1
-                        Constants.SMBSYNC2_SCREEN_THEME_BLACK -> 2
-                        else -> 0
-                    },
+                usedTheme = Smbsync2ThemeSetting.discriminator(screenThemeValue),
                 dynamicColor = dynamicColor,
             ) {
                 messageConsoleScreen(
                     state = state,
+                    labels = labels,
                     warningColor = Color(warningColor),
                     errorColor = Color(errorColor),
                     syncStartedColor = Color(syncStartedColor),
@@ -123,6 +136,7 @@ object MessageConsoleHost {
 @Composable
 fun messageConsoleScreen(
     state: MessageConsoleUiState,
+    labels: MessageConsoleLabels,
     warningColor: Color,
     errorColor: Color,
     syncStartedColor: Color,
@@ -177,24 +191,100 @@ fun messageConsoleScreen(
                 onAction = { action -> listener.onSelectionAction(action) },
                 onClose = { listener.onSelectionClose() },
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-            ) {
-                items(state.rows, key = { it.index }) { row ->
-                    messageRow(
-                        row = row,
-                        warningColor = warningColor,
-                        errorColor = errorColor,
-                        syncStartedColor = syncStartedColor,
-                        syncSuccessColor = syncSuccessColor,
-                        syncCancelColor = syncCancelColor,
-                        fileDeleteColor = fileDeleteColor,
-                        fileReplaceColor = fileReplaceColor,
-                        listener = listener,
-                    )
+            if (state.totalCount > 0) {
+                messageConsoleHeader(
+                    state = state,
+                    labels = labels,
+                    listener = listener,
+                )
+            }
+            if (state.rows.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (state.totalCount == 0) {
+                        emptyState(
+                            title = labels.emptyTitle,
+                            message = labels.emptyMessage,
+                            icon = painterResource(R.drawable.ms_message),
+                        )
+                    } else {
+                        emptyState(
+                            title = labels.filterEmptyTitle,
+                            message = labels.filterEmptyMessage,
+                            icon = painterResource(R.drawable.ms_message),
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding =
+                        PaddingValues(
+                            start = Smbsync2Spacing.screenGutter,
+                            end = Smbsync2Spacing.screenGutter,
+                            top = Smbsync2Spacing.xs,
+                            bottom = 96.dp,
+                        ),
+                ) {
+                    items(state.rows, key = { it.index }) { row ->
+                        messageRow(
+                            row = row,
+                            warningColor = warningColor,
+                            errorColor = errorColor,
+                            syncStartedColor = syncStartedColor,
+                            syncSuccessColor = syncSuccessColor,
+                            syncCancelColor = syncCancelColor,
+                            fileDeleteColor = fileDeleteColor,
+                            fileReplaceColor = fileReplaceColor,
+                            listener = listener,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun messageConsoleHeader(
+    state: MessageConsoleUiState,
+    labels: MessageConsoleLabels,
+    listener: MessageConsoleListener,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = Smbsync2Spacing.screenGutter,
+                    end = Smbsync2Spacing.screenGutter,
+                    top = Smbsync2Spacing.sm,
+                    bottom = Smbsync2Spacing.xs,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+        ) {
+            for (chip in state.filterChips) {
+                FilterChip(
+                    selected = chip.selected,
+                    onClick = { listener.onFilterSelected(chip.filter) },
+                    label = { Text(text = chip.label) },
+                )
+            }
+        }
+        if (state.pinned) {
+            statusPill(
+                label = labels.pinnedIndicator,
+                tone = Smbsync2StatusTone.NEUTRAL,
+            )
         }
     }
 }
@@ -244,20 +334,22 @@ private fun messageRow(
                 .combinedClickable(
                     onClick = {},
                     onLongClick = { listener.onRowLongClick() },
-                ).padding(vertical = 3.dp),
+                ).padding(vertical = Smbsync2Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(modifier = Modifier.padding(start = 5.dp)) {
+        Row {
             Text(
                 text = row.date,
                 color = headerColor,
                 style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
             )
             Text(
                 text = row.time,
                 color = headerColor,
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 5.dp),
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(start = Smbsync2Spacing.sm),
             )
         }
         if (row.title.isNotEmpty()) {
@@ -269,7 +361,7 @@ private fun messageRow(
             )
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 5.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (row.path.isNotEmpty()) {
@@ -277,6 +369,9 @@ private fun messageRow(
                     text = row.path,
                     color = headerColor,
                     style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (row.type.isNotEmpty()) {

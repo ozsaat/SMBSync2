@@ -54,6 +54,15 @@ data class MessageConsoleLabels(
     val actionPinInactive: String,
     val actionClear: String,
     val actionClose: String,
+    val actionTitle: String,
+    val filterAll: String,
+    val filterErrors: String,
+    val filterInfo: String,
+    val emptyTitle: String,
+    val emptyMessage: String,
+    val filterEmptyTitle: String,
+    val filterEmptyMessage: String,
+    val pinnedIndicator: String,
 ) {
     companion object {
         @JvmStatic
@@ -75,6 +84,15 @@ data class MessageConsoleLabels(
                 actionPinInactive = c.getString(R.string.msgs_msg_cont_label_pinned_inactive),
                 actionClear = c.getString(R.string.msgs_msg_cont_label_clear),
                 actionClose = c.getString(R.string.msgs_common_dialog_close),
+                actionTitle = c.getString(R.string.msgs_msg_console_actions),
+                filterAll = c.getString(R.string.msgs_msg_console_filter_all),
+                filterErrors = c.getString(R.string.msgs_msg_console_filter_errors),
+                filterInfo = c.getString(R.string.msgs_msg_console_filter_info),
+                emptyTitle = c.getString(R.string.msgs_msg_console_empty_title),
+                emptyMessage = c.getString(R.string.msgs_msg_console_empty_message),
+                filterEmptyTitle = c.getString(R.string.msgs_msg_console_filter_empty_title),
+                filterEmptyMessage = c.getString(R.string.msgs_msg_console_filter_empty_message),
+                pinnedIndicator = c.getString(R.string.msgs_msg_console_pinned_indicator),
             )
     }
 }
@@ -102,11 +120,28 @@ data class MessageRowState(
     val typeTone: MessageTone,
 )
 
-data class MessageConsoleUiState(
-    val rows: List<MessageRowState> = emptyList(),
-    val pinned: Boolean = false,
-    val actionBar: SelectionBarState = SelectionBarState(),
+enum class MessageFilter {
+    ALL,
+    ERRORS,
+    INFO,
+}
+
+data class MessageFilterChipState(
+    val filter: MessageFilter,
+    val label: String,
+    val selected: Boolean,
 )
+
+data class MessageConsoleUiState
+    @JvmOverloads
+    constructor(
+        val rows: List<MessageRowState> = emptyList(),
+        val pinned: Boolean = false,
+        val actionBar: SelectionBarState = SelectionBarState(),
+        val filterChips: List<MessageFilterChipState> = emptyList(),
+        val activeFilter: MessageFilter = MessageFilter.ALL,
+        val totalCount: Int = 0,
+    )
 
 class MessageConsoleViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(MessageConsoleUiState())
@@ -198,22 +233,64 @@ object MessageConsoleUiStateMapper {
     }
 
     @JvmStatic
+    fun matchesFilter(
+        item: SyncMessageItem,
+        filter: MessageFilter,
+    ): Boolean =
+        when (filter) {
+            MessageFilter.ALL -> {
+                true
+            }
+
+            MessageFilter.ERRORS -> {
+                val category = safeText(item.getCategory())
+                category == "E" || category == "W"
+            }
+
+            MessageFilter.INFO -> {
+                safeText(item.getCategory()) == "I"
+            }
+        }
+
+    @JvmStatic
+    fun buildFilterChips(
+        selected: MessageFilter,
+        labels: MessageConsoleLabels,
+    ): List<MessageFilterChipState> =
+        listOf(
+            MessageFilterChipState(MessageFilter.ALL, labels.filterAll, selected == MessageFilter.ALL),
+            MessageFilterChipState(MessageFilter.ERRORS, labels.filterErrors, selected == MessageFilter.ERRORS),
+            MessageFilterChipState(MessageFilter.INFO, labels.filterInfo, selected == MessageFilter.INFO),
+        )
+
+    @JvmStatic
     fun buildRows(
         items: List<SyncMessageItem>,
         labels: MessageConsoleLabels,
+    ): List<MessageRowState> = buildRows(items, labels, MessageFilter.ALL)
+
+    @JvmStatic
+    fun buildRows(
+        items: List<SyncMessageItem>,
+        labels: MessageConsoleLabels,
+        filter: MessageFilter,
     ): List<MessageRowState> =
-        items.mapIndexed { index, item ->
-            MessageRowState(
-                index = index,
-                date = safeText(item.getDate()),
-                time = safeText(item.getTime()),
-                title = safeText(item.getTitle()),
-                path = safeText(item.getPath()),
-                type = safeText(item.getType()),
-                message = safeText(item.getMessage()),
-                headerTone = formatHeaderTone(item, labels),
-                typeTone = formatTypeTone(item, labels),
-            )
+        items.mapIndexedNotNull { index, item ->
+            if (!matchesFilter(item, filter)) {
+                null
+            } else {
+                MessageRowState(
+                    index = index,
+                    date = safeText(item.getDate()),
+                    time = safeText(item.getTime()),
+                    title = safeText(item.getTitle()),
+                    path = safeText(item.getPath()),
+                    type = safeText(item.getType()),
+                    message = safeText(item.getMessage()),
+                    headerTone = formatHeaderTone(item, labels),
+                    typeTone = formatTypeTone(item, labels),
+                )
+            }
         }
 
     @JvmStatic
@@ -234,7 +311,7 @@ object MessageConsoleUiStateMapper {
             active = true,
             actions = actions,
             closeLabel = labels.actionClose,
-            titleText = "",
+            titleText = labels.actionTitle,
         )
     }
 }

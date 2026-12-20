@@ -31,6 +31,8 @@ import com.sentaroh.smbsync2.ui.main.MessageConsoleLabels;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleUiState;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleViewModel;
+import com.sentaroh.smbsync2.ui.main.MessageFilter;
+import com.sentaroh.smbsync2.ui.main.MessageFilterChipState;
 import com.sentaroh.smbsync2.ui.main.MessageRowState;
 import com.sentaroh.smbsync2.ui.main.MessageTone;
 import com.sentaroh.smbsync2.ui.main.SelectionAction;
@@ -56,7 +58,12 @@ public class MessageConsoleUiStateMapperTest {
                 "[File deleted]", "[Folder deleted]", "[File overwritten]",
                 "[Move cancelled]", "[Copy cancelled]", "[Delete cancelled]",
                 "[Archive cancelled]", "[Skipped]",
-                "Disable auto-scroll", "Enable auto-scroll", "Clear message", "Close");
+                "Disable auto-scroll", "Enable auto-scroll", "Clear message", "Close",
+                "Message actions",
+                "All", "Errors", "Info",
+                "No messages", "Sync activity and notifications will appear here.",
+                "No matching messages", "Try another filter to see more messages.",
+                "Auto-scroll paused");
     }
 
     private static SyncMessageItem item(String cat, String msg, String type) {
@@ -172,11 +179,74 @@ public class MessageConsoleUiStateMapperTest {
         assertEquals("Disable auto-scroll", unpinned.getActions().get(0).getLabel());
         assertEquals("Clear message", unpinned.getActions().get(1).getLabel());
         assertEquals("Close", unpinned.getCloseLabel());
-        assertEquals("", unpinned.getTitle());
+        assertEquals("Message actions", unpinned.getTitle());
 
         SelectionBarState pinned = MessageConsoleUiStateMapper.buildActionBar(true, true, true, l);
         assertEquals("Enable auto-scroll", pinned.getActions().get(0).getLabel());
         assertEquals("Clear message", pinned.getActions().get(1).getLabel());
+    }
+
+    @Test
+    public void filters_selectByCategoryAndKeepOriginalIndexes() {
+        SyncMessageItem info = item("I", "info", "");
+        SyncMessageItem error = item("E", "error", "");
+        SyncMessageItem warn = item("W", "warn", "");
+        SyncMessageItem nullCat = new SyncMessageItem(null, "d", "t", "title", "null-cat", "p", "");
+        SyncMessageItem unknownCat = new SyncMessageItem("D", "d", "t", "title", "unknown-cat", "p", "");
+        List<SyncMessageItem> items = new ArrayList<>(Arrays.asList(info, error, warn, nullCat, unknownCat));
+
+        List<MessageRowState> all = MessageConsoleUiStateMapper.buildRows(items, labels(), MessageFilter.ALL);
+        assertEquals(5, all.size());
+        assertEquals(0, all.get(0).getIndex());
+        assertEquals(1, all.get(1).getIndex());
+        assertEquals(4, all.get(4).getIndex());
+
+        List<MessageRowState> errors = MessageConsoleUiStateMapper.buildRows(items, labels(), MessageFilter.ERRORS);
+        assertEquals(2, errors.size());
+        assertEquals(1, errors.get(0).getIndex());
+        assertEquals("error", errors.get(0).getMessage());
+        assertEquals(2, errors.get(1).getIndex());
+        assertEquals("warn", errors.get(1).getMessage());
+
+        List<MessageRowState> infos = MessageConsoleUiStateMapper.buildRows(items, labels(), MessageFilter.INFO);
+        assertEquals(1, infos.size());
+        assertEquals(0, infos.get(0).getIndex());
+        assertEquals("info", infos.get(0).getMessage());
+
+        assertTrue(MessageConsoleUiStateMapper.matchesFilter(warn, MessageFilter.ALL));
+        assertTrue(MessageConsoleUiStateMapper.matchesFilter(warn, MessageFilter.ERRORS));
+        assertFalse(MessageConsoleUiStateMapper.matchesFilter(warn, MessageFilter.INFO));
+        assertFalse(MessageConsoleUiStateMapper.matchesFilter(nullCat, MessageFilter.ERRORS));
+        assertFalse(MessageConsoleUiStateMapper.matchesFilter(unknownCat, MessageFilter.INFO));
+    }
+
+    @Test
+    public void filterChips_labelsAndSelection() {
+        MessageConsoleLabels l = labels();
+        List<MessageFilterChipState> all = MessageConsoleUiStateMapper.buildFilterChips(MessageFilter.ALL, l);
+        assertEquals(3, all.size());
+        assertEquals(MessageFilter.ALL, all.get(0).getFilter());
+        assertEquals("All", all.get(0).getLabel());
+        assertEquals(MessageFilter.ERRORS, all.get(1).getFilter());
+        assertEquals("Errors", all.get(1).getLabel());
+        assertEquals(MessageFilter.INFO, all.get(2).getFilter());
+        assertEquals("Info", all.get(2).getLabel());
+        assertTrue(all.get(0).getSelected());
+        assertFalse(all.get(1).getSelected());
+        assertFalse(all.get(2).getSelected());
+
+        List<MessageFilterChipState> errors = MessageConsoleUiStateMapper.buildFilterChips(MessageFilter.ERRORS, l);
+        assertEquals(MessageFilter.ALL, errors.get(0).getFilter());
+        assertFalse(errors.get(0).getSelected());
+        assertEquals(MessageFilter.ERRORS, errors.get(1).getFilter());
+        assertTrue(errors.get(1).getSelected());
+        assertEquals(MessageFilter.INFO, errors.get(2).getFilter());
+        assertFalse(errors.get(2).getSelected());
+
+        List<MessageFilterChipState> infos = MessageConsoleUiStateMapper.buildFilterChips(MessageFilter.INFO, l);
+        assertFalse(infos.get(0).getSelected());
+        assertFalse(infos.get(1).getSelected());
+        assertTrue(infos.get(2).getSelected());
     }
 
     @Test

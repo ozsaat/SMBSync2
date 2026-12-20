@@ -29,6 +29,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.sentaroh.smbsync2.ui.main.HistoryLabels;
 import com.sentaroh.smbsync2.ui.main.HistoryRowState;
+import com.sentaroh.smbsync2.ui.main.HistorySectionState;
 import com.sentaroh.smbsync2.ui.main.HistoryTone;
 import com.sentaroh.smbsync2.ui.main.HistoryUiState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiStateMapper;
@@ -54,10 +55,12 @@ public class HistoryUiStateMapperTest {
         return new HistoryLabels(
                 "Succeeded", "Error", "Canceled", "Warning",
                 "Normal", "Test",
-                "Copied:", "Deleted:",
+                "Copied:", "Deleted:", "Ignored:", "Retry:",
                 "Mode:", "Elapsed time:", "Average transfer rate:",
                 "Share", "Copy to clipboard", "Delete history item",
-                "Select all", "Deselect all", "Close");
+                "Select all", "Deselect all", "Close",
+                "No history yet", "Completed sync results will appear here.",
+                "Today", "Yesterday", "Unknown date");
     }
 
     private static SyncHistoryItem item(String name) {
@@ -72,6 +75,8 @@ public class HistoryUiStateMapperTest {
         h.sync_test_mode = false;
         h.sync_result_no_of_copied = 5;
         h.sync_result_no_of_deleted = 2;
+        h.sync_result_no_of_ignored = 3;
+        h.sync_result_no_of_retry = 1;
         h.sync_error_text = "";
         return h;
     }
@@ -140,7 +145,7 @@ public class HistoryUiStateMapperTest {
         assertEquals("Manual", row.getRequestor());
         assertEquals("Succeeded", row.getStatusText());
         assertEquals(HistoryTone.NORMAL, row.getStatusTone());
-        assertEquals("Copied: 5, Deleted: 2", row.getCountText());
+        assertEquals("Copied: 5, Deleted: 2, Ignored: 3, Retry: 1", row.getCountText());
         assertEquals("Mode:", row.getModeLabel());
         assertEquals("Normal", row.getModeText());
         assertEquals(HistoryTone.NORMAL, row.getModeTone());
@@ -160,11 +165,13 @@ public class HistoryUiStateMapperTest {
         h.sync_error_text = "Connection lost";
         h.sync_result_no_of_copied = 0;
         h.sync_result_no_of_deleted = 0;
+        h.sync_result_no_of_ignored = 0;
+        h.sync_result_no_of_retry = 0;
         HistoryRowState row = HistoryUiStateMapper.buildRows(
                 new ArrayList<>(Arrays.asList(h)), true, labels()).get(0);
         assertEquals("Error", row.getStatusText());
         assertEquals(HistoryTone.ERROR, row.getStatusTone());
-        assertEquals("Copied: 0, Deleted: 0", row.getCountText());
+        assertEquals("Copied: 0, Deleted: 0, Ignored: 0, Retry: 0", row.getCountText());
         assertEquals("Test", row.getModeText());
         assertEquals(HistoryTone.WARNING, row.getModeTone());
         assertEquals("Connection lost", row.getErrorText());
@@ -227,6 +234,61 @@ public class HistoryUiStateMapperTest {
         List<HistoryRowState> rows = HistoryUiStateMapper.buildRows(
                 new ArrayList<SyncHistoryItem>(), false, labels());
         assertTrue(rows.isEmpty());
+    }
+
+    @Test
+    public void sections_groupByDateWithTodayYesterdayAndRawDate() {
+        SyncHistoryItem today = item("today-1");
+        today.sync_date = "2026/12/20";
+        SyncHistoryItem today2 = item("today-2");
+        today2.sync_date = "2026/12/20";
+        SyncHistoryItem yesterday = item("yesterday");
+        yesterday.sync_date = "2026/12/19";
+        SyncHistoryItem older = item("older");
+        older.sync_date = "2026/12/17";
+        SyncHistoryItem unknown = item("unknown");
+        unknown.sync_date = null;
+
+        List<HistoryRowState> rows = HistoryUiStateMapper.buildRows(
+                new ArrayList<>(Arrays.asList(today, today2, yesterday, older, unknown)), false, labels());
+        List<HistorySectionState> sections = HistoryUiStateMapper.buildSections(
+                rows, labels(), "2026/12/20", "2026/12/19");
+        assertEquals(4, sections.size());
+        assertEquals("2026/12/20", sections.get(0).getKey());
+        assertEquals("Today", sections.get(0).getTitle());
+        assertEquals(2, sections.get(0).getRows().size());
+        assertEquals(0, sections.get(0).getRows().get(0).getIndex());
+        assertEquals(1, sections.get(0).getRows().get(1).getIndex());
+        assertEquals("2026/12/19", sections.get(1).getKey());
+        assertEquals("Yesterday", sections.get(1).getTitle());
+        assertEquals("2026/12/17", sections.get(2).getKey());
+        assertEquals("2026/12/17", sections.get(2).getTitle());
+        assertEquals("unknown", sections.get(3).getKey());
+        assertEquals("Unknown date", sections.get(3).getTitle());
+    }
+
+    @Test
+    public void sections_skipPlaceholders() {
+        SyncHistoryItem placeholder = new SyncHistoryItem();
+        SyncHistoryItem h = item("p");
+        h.sync_date = null;
+        List<HistoryRowState> rows = HistoryUiStateMapper.buildRows(
+                new ArrayList<>(Arrays.asList(placeholder, h)), false, labels());
+        List<HistorySectionState> sections = HistoryUiStateMapper.buildSections(
+                rows, labels(), "2026/12/20", "2026/12/19");
+        assertEquals(1, sections.size());
+        assertEquals("unknown", sections.get(0).getKey());
+        assertEquals(1, sections.get(0).getRows().size());
+        assertEquals(1, sections.get(0).getRows().get(0).getIndex());
+        assertEquals("Unknown date",
+                HistoryUiStateMapper.sectionTitleForDate("", labels(), "2026/12/20", "2026/12/19"));
+    }
+
+    @Test
+    public void sections_emptyInput_yieldsNoSections() {
+        List<HistorySectionState> sections = HistoryUiStateMapper.buildSections(
+                new ArrayList<HistoryRowState>(), labels(), "2026/12/20", "2026/12/19");
+        assertTrue(sections.isEmpty());
     }
 
     @Test

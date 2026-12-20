@@ -46,6 +46,8 @@ data class HistoryLabels(
     val modeTest: String,
     val countCopied: String,
     val countDeleted: String,
+    val countIgnored: String,
+    val countRetry: String,
     val modeLabel: String,
     val elapsedTimeLabel: String,
     val transferSpeedLabel: String,
@@ -55,6 +57,11 @@ data class HistoryLabels(
     val actionSelectAll: String,
     val actionUnselectAll: String,
     val actionClose: String,
+    val emptyTitle: String,
+    val emptyMessage: String,
+    val sectionToday: String,
+    val sectionYesterday: String,
+    val sectionUnknownDate: String,
 ) {
     companion object {
         @JvmStatic
@@ -68,6 +75,8 @@ data class HistoryLabels(
                 modeTest = c.getString(R.string.msgs_main_sync_history_mode_test),
                 countCopied = c.getString(R.string.msgs_main_sync_history_count_copied),
                 countDeleted = c.getString(R.string.msgs_main_sync_history_count_deleted),
+                countIgnored = c.getString(R.string.msgs_main_sync_history_count_ignored),
+                countRetry = c.getString(R.string.msgs_main_sync_history_count_retry),
                 modeLabel = c.getString(R.string.msgs_main_sync_history_mode),
                 elapsedTimeLabel = c.getString(R.string.msgs_main_sync_history_elapsed_time),
                 transferSpeedLabel = c.getString(R.string.msgs_main_sync_history_transfer_speed),
@@ -77,6 +86,11 @@ data class HistoryLabels(
                 actionSelectAll = c.getString(R.string.msgs_hist_cont_label_select_all),
                 actionUnselectAll = c.getString(R.string.msgs_hist_cont_label_unselect_all),
                 actionClose = c.getString(R.string.msgs_common_dialog_close),
+                emptyTitle = c.getString(R.string.msgs_history_empty_title),
+                emptyMessage = c.getString(R.string.msgs_history_empty_message),
+                sectionToday = c.getString(R.string.msgs_history_section_today),
+                sectionYesterday = c.getString(R.string.msgs_history_section_yesterday),
+                sectionUnknownDate = c.getString(R.string.msgs_history_section_unknown_date),
             )
     }
 }
@@ -109,10 +123,19 @@ data class HistoryRowState(
     val checked: Boolean,
 )
 
-data class HistoryUiState(
-    val rows: List<HistoryRowState> = emptyList(),
-    val selection: SelectionBarState = SelectionBarState(),
+data class HistorySectionState(
+    val key: String,
+    val title: String,
+    val rows: List<HistoryRowState>,
 )
+
+data class HistoryUiState
+    @JvmOverloads
+    constructor(
+        val rows: List<HistoryRowState> = emptyList(),
+        val selection: SelectionBarState = SelectionBarState(),
+        val sections: List<HistorySectionState> = emptyList(),
+    )
 
 class HistoryViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(HistoryUiState())
@@ -169,6 +192,43 @@ object HistoryUiStateMapper {
     fun formatModeTone(item: SyncHistoryItem): HistoryTone = if (item.sync_test_mode) HistoryTone.WARNING else HistoryTone.NORMAL
 
     private fun safeText(value: String?): String = value ?: ""
+
+    @JvmStatic
+    fun sectionTitleForDate(
+        date: String?,
+        labels: HistoryLabels,
+        todayDate: String,
+        yesterdayDate: String,
+    ): String {
+        val value = safeText(date)
+        return when {
+            value.isEmpty() -> labels.sectionUnknownDate
+            value == todayDate -> labels.sectionToday
+            value == yesterdayDate -> labels.sectionYesterday
+            else -> value
+        }
+    }
+
+    @JvmStatic
+    fun buildSections(
+        rows: List<HistoryRowState>,
+        labels: HistoryLabels,
+        todayDate: String,
+        yesterdayDate: String,
+    ): List<HistorySectionState> {
+        val grouped = LinkedHashMap<String, MutableList<HistoryRowState>>()
+        for (row in rows) {
+            if (row.placeholder) continue
+            grouped.getOrPut(row.date) { ArrayList() }.add(row)
+        }
+        return grouped.map { (date, sectionRows) ->
+            HistorySectionState(
+                key = if (date.isEmpty()) "unknown" else date,
+                title = sectionTitleForDate(date, labels, todayDate, yesterdayDate),
+                rows = sectionRows,
+            )
+        }
+    }
 
     private fun placeholderRow(index: Int): HistoryRowState =
         HistoryRowState(
@@ -244,11 +304,15 @@ object HistoryUiStateMapper {
                     statusTone = formatStatusTone(item),
                     countText =
                         String.format(
-                            "%s %s, %s %s",
+                            "%s %s, %s %s, %s %s, %s %s",
                             labels.countCopied,
                             item.sync_result_no_of_copied,
                             labels.countDeleted,
                             item.sync_result_no_of_deleted,
+                            labels.countIgnored,
+                            item.sync_result_no_of_ignored,
+                            labels.countRetry,
+                            item.sync_result_no_of_retry,
                         ),
                     modeLabel = labels.modeLabel,
                     modeText = formatModeText(item, labels),

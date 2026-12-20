@@ -69,6 +69,7 @@ import com.sentaroh.android.SMBSync2.compose.MainShellHost;
 import com.sentaroh.android.SMBSync2.compose.MainShellListener;
 import com.sentaroh.smbsync2.ui.main.HistoryLabels;
 import com.sentaroh.smbsync2.ui.main.HistoryRowState;
+import com.sentaroh.smbsync2.ui.main.HistorySectionState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiState;
 import com.sentaroh.smbsync2.ui.main.HistoryUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.HistoryViewModel;
@@ -77,6 +78,8 @@ import com.sentaroh.smbsync2.ui.main.MessageConsoleLabels;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleUiState;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.MessageConsoleViewModel;
+import com.sentaroh.smbsync2.ui.main.MessageFilter;
+import com.sentaroh.smbsync2.ui.main.MessageFilterChipState;
 import com.sentaroh.smbsync2.ui.main.MessageRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
@@ -209,6 +212,7 @@ public class ActivityMain extends AppCompatActivity {
     private MessageConsoleLabels mMessageConsoleLabels = null;
     private MessageConsoleListener mMessageConsoleListener = null;
     private boolean mMessageActionBarVisible = false;
+    private MessageFilter mMessageFilter = MessageFilter.ALL;
     private MainShellViewModel mShellViewModel = null;
     private ShellLabels mShellLabels = null;
     private MainShellListener mShellListener = null;
@@ -1151,11 +1155,17 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.ui.syncHistoryAdapter.getSyncHistoryList(),
                 mGp.ui.syncHistoryAdapter.isShowCheckBox(),
                 labels);
+        Calendar cal = Calendar.getInstance();
+        String todayDate = StringUtil.convDateTimeTo_YearMonthDayHourMinSec(cal.getTimeInMillis()).substring(0, 10);
+        cal.add(Calendar.DAY_OF_YEAR, -1);
+        String yesterdayDate = StringUtil.convDateTimeTo_YearMonthDayHourMinSec(cal.getTimeInMillis()).substring(0, 10);
+        List<HistorySectionState> sections = HistoryUiStateMapper.buildSections(
+                rows, labels, todayDate, yesterdayDate);
         SelectionBarState selection = HistoryUiStateMapper.buildSelection(
                 mGp.ui.syncHistoryAdapter.isShowCheckBox(),
                 mGp.ui.syncHistoryAdapter.getItemSelectedCount(),
                 mGp.ui.syncHistoryAdapter.getCount(), labels);
-        mHistoryTabViewModel.publish(new HistoryUiState(rows, selection));
+        mHistoryTabViewModel.publish(new HistoryUiState(rows, selection, sections));
     }
 
     private MessageConsoleListener createMessageConsoleListener() {
@@ -1182,6 +1192,13 @@ public class ActivityMain extends AppCompatActivity {
             public void onSelectionClose() {
                 closeMessageActionBar();
             }
+
+            @Override
+            public void onFilterSelected(MessageFilter filter) {
+                if (mMessageFilter == filter) return;
+                mMessageFilter = filter;
+                publishMessageConsole();
+            }
         };
     }
 
@@ -1196,18 +1213,21 @@ public class ActivityMain extends AppCompatActivity {
         if (mMessageConsoleViewModel == null || mMessageConsoleLabels == null) return;
         final MessageConsoleLabels labels = mMessageConsoleLabels;
         List<MessageRowState> rows;
-        boolean hasMessages;
+        int totalCount;
         synchronized (mGp.syncMessageList) {
-            rows = MessageConsoleUiStateMapper.buildRows(mGp.syncMessageList, labels);
-            hasMessages = !mGp.syncMessageList.isEmpty();
+            totalCount = mGp.syncMessageList.size();
+            rows = MessageConsoleUiStateMapper.buildRows(mGp.syncMessageList, labels, mMessageFilter);
         }
+        boolean hasMessages = totalCount > 0;
         SelectionBarState actionBar = MessageConsoleUiStateMapper.buildActionBar(
                 mMessageActionBarVisible,
                 mGp.ui.freezeMessageViewScroll,
                 hasMessages,
                 labels);
+        List<MessageFilterChipState> chips =
+                MessageConsoleUiStateMapper.buildFilterChips(mMessageFilter, labels);
         mMessageConsoleViewModel.publish(new MessageConsoleUiState(
-                rows, mGp.ui.freezeMessageViewScroll, actionBar));
+                rows, mGp.ui.freezeMessageViewScroll, actionBar, chips, mMessageFilter, totalCount));
     }
 
     private LinearLayout mSyncTaskView;
@@ -1236,7 +1256,7 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.themeColorList.text_color_sync_started, mGp.themeColorList.text_color_sync_success,
                 mGp.themeColorList.text_color_sync_cancel, mGp.themeColorList.text_color_file_delete,
                 mGp.themeColorList.text_color_file_replace,
-                mGp.ui.messageScrollController, mMessageConsoleViewModel, mMessageConsoleListener));
+                mGp.ui.messageScrollController, mMessageConsoleViewModel, mMessageConsoleLabels, mMessageConsoleListener));
         publishMessageConsole();
 
         mHistoryTabViewModel = new ViewModelProvider(this).get(HistoryViewModel.class);
@@ -1246,7 +1266,7 @@ public class ActivityMain extends AppCompatActivity {
         history_container.addView(HistoryTabHost.createView(mActivity,
                 mGp.settingScreenTheme, mGp.settingUseDynamicColor,
                 mGp.themeColorList.text_color_warning, mGp.themeColorList.text_color_error,
-                mGp.ui.historyScrollController, mHistoryTabViewModel, mHistoryTabListener));
+                mGp.ui.historyScrollController, mHistoryTabViewModel, mHistoryLabels, mHistoryTabListener));
         publishHistoryTab();
 
         mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);

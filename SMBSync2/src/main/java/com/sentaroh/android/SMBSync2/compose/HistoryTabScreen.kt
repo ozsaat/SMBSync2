@@ -5,11 +5,11 @@ The MIT License (MIT)
 Copyright (c) 2011 Sentaroh
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights to use,
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to use,
 copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
-and to permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+and to permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or
 substantial portions of the Software.
@@ -30,11 +30,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,9 +51,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sentaroh.android.SMBSync2.Constants
+import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
+import com.sentaroh.android.SMBSync2.compose.components.emptyState
+import com.sentaroh.android.SMBSync2.compose.components.sectionHeader
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.statusPill
+import com.sentaroh.smbsync2.ui.main.HistoryLabels
 import com.sentaroh.smbsync2.ui.main.HistoryRowState
 import com.sentaroh.smbsync2.ui.main.HistoryTone
 import com.sentaroh.smbsync2.ui.main.HistoryUiState
@@ -92,22 +100,19 @@ object HistoryTabHost {
         errorColor: Int,
         scrollController: ListScrollController,
         viewModel: HistoryViewModel,
+        labels: HistoryLabels,
         listener: HistoryTabListener,
     ): ComposeView {
         val composeView = ComposeView(activity)
         composeView.setContent {
             val state by viewModel.uiState.collectAsState()
             smbsync2ComposeTheme(
-                usedTheme =
-                    when (screenThemeValue) {
-                        Constants.SMBSYNC2_SCREEN_THEME_LIGHT -> 1
-                        Constants.SMBSYNC2_SCREEN_THEME_BLACK -> 2
-                        else -> 0
-                    },
+                usedTheme = Smbsync2ThemeSetting.discriminator(screenThemeValue),
                 dynamicColor = dynamicColor,
             ) {
                 historyTabScreen(
                     state = state,
+                    labels = labels,
                     warningColor = Color(warningColor),
                     errorColor = Color(errorColor),
                     scrollController = scrollController,
@@ -122,6 +127,7 @@ object HistoryTabHost {
 @Composable
 fun historyTabScreen(
     state: HistoryUiState,
+    labels: HistoryLabels,
     warningColor: Color,
     errorColor: Color,
     scrollController: ListScrollController,
@@ -129,10 +135,10 @@ fun historyTabScreen(
 ) {
     val listState = rememberLazyListState()
     val scrollRequest by scrollController.scrollRequest.collectAsState()
-    val visibleRows = state.rows.filterNot { it.placeholder }
+    val totalItems = state.sections.fold(0) { total, section -> total + 1 + section.rows.size }
     LaunchedEffect(scrollRequest.id) {
-        if (scrollRequest.id > 0 && visibleRows.isNotEmpty()) {
-            val target = scrollRequest.position.coerceIn(0, visibleRows.size - 1)
+        if (scrollRequest.id > 0 && totalItems > 0) {
+            val target = scrollRequest.position.coerceIn(0, totalItems - 1)
             if (scrollRequest.smooth) {
                 listState.animateScrollToItem(target, scrollRequest.offset)
             } else {
@@ -154,17 +160,51 @@ fun historyTabScreen(
                 onAction = { action -> listener.onSelectionAction(action) },
                 onClose = { listener.onSelectionClose() },
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-            ) {
-                items(visibleRows, key = { it.index }) { row ->
-                    historyRow(
-                        row = row,
-                        warningColor = warningColor,
-                        errorColor = errorColor,
-                        listener = listener,
+            if (state.sections.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    emptyState(
+                        title = labels.emptyTitle,
+                        message = labels.emptyMessage,
+                        icon = painterResource(R.drawable.ms_history),
                     )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding =
+                        PaddingValues(
+                            start = Smbsync2Spacing.screenGutter,
+                            end = Smbsync2Spacing.screenGutter,
+                            top = Smbsync2Spacing.xs,
+                            bottom = 96.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
+                ) {
+                    for (section in state.sections) {
+                        item(key = "section_${section.key}") {
+                            sectionHeader(
+                                title = section.title,
+                                modifier =
+                                    Modifier.padding(
+                                        start = Smbsync2Spacing.xs,
+                                        end = Smbsync2Spacing.xs,
+                                        top = Smbsync2Spacing.sm,
+                                    ),
+                            )
+                        }
+                        items(section.rows, key = { it.index }) { row ->
+                            historyCard(
+                                row = row,
+                                warningColor = warningColor,
+                                errorColor = errorColor,
+                                listener = listener,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -173,111 +213,136 @@ fun historyTabScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun historyRow(
+private fun historyCard(
     row: HistoryRowState,
     warningColor: Color,
     errorColor: Color,
     listener: HistoryTabListener,
 ) {
     val normalColor = MaterialTheme.colorScheme.onSurface
-    Row(
+    val containerColor =
+        if (row.selectMode && row.checked) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+    smbsync2Card(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = 5.dp, bottom = 5.dp)
                 .combinedClickable(
                     onClick = { listener.onRowClick(row.index) },
                     onLongClick = { listener.onRowLongClick(row.index) },
-                ).padding(start = 5.dp, top = 5.dp, end = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                ),
+        containerColor = containerColor,
+        contentPadding = PaddingValues(Smbsync2Spacing.lg),
     ) {
-        Text(
-            text = row.seqText,
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Column(
-            modifier = Modifier.weight(1f).padding(start = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = row.profile,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+                    ) {
+                        if (row.time.isNotEmpty()) {
+                            Text(
+                                text = row.time,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                        if (row.requestor.isNotEmpty()) {
+                            Text(
+                                text = row.requestor,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (row.statusText.isNotEmpty()) {
+                    statusPill(
+                        label = row.statusText,
+                        tone = historyStatusPillTone(row.statusTone),
+                    )
+                }
+                if (row.selectMode) {
+                    Checkbox(
+                        checked = row.checked,
+                        onCheckedChange = { listener.onToggleChecked(row.index, it) },
+                    )
+                }
+            }
+            if (row.countText.isNotEmpty()) {
                 Text(
-                    text = row.date,
+                    text = row.countText,
                     style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    text = row.time,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f).padding(start = 5.dp),
-                )
-                Text(
-                    text = row.statusText,
-                    color = toneColor(row.statusTone, normalColor, warningColor, errorColor),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 5.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = row.profile,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = row.requestor,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
-            }
-            Text(
-                text = row.countText,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.xs),
+            ) {
                 Text(
                     text = row.modeLabel,
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = row.modeText,
                     color = toneColor(row.modeTone, normalColor, warningColor, errorColor),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
-                Text(
-                    text = ", ",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    text = row.elapsedText,
-                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             Text(
-                text = row.transferSpeedText,
+                text = row.elapsedText,
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (row.transferSpeedText.isNotEmpty()) {
+                Text(
+                    text = row.transferSpeedText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (row.errorText.isNotEmpty()) {
                 Text(
                     text = row.errorText,
                     color = toneColor(row.errorTone, normalColor, warningColor, errorColor),
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (row.selectMode) {
-            Checkbox(
-                checked = row.checked,
-                onCheckedChange = { listener.onToggleChecked(row.index, it) },
-            )
-        } else {
-            Box(modifier = Modifier.size(48.dp))
-        }
     }
 }
+
+private fun historyStatusPillTone(tone: HistoryTone): Smbsync2StatusTone =
+    when (tone) {
+        HistoryTone.ERROR -> Smbsync2StatusTone.ERROR
+        HistoryTone.WARNING -> Smbsync2StatusTone.WARNING
+        HistoryTone.NORMAL -> Smbsync2StatusTone.SUCCESS
+    }
 
 private fun toneColor(
     tone: HistoryTone,
