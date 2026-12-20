@@ -483,7 +483,7 @@
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified">La date de modification doit être spécifiée.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0">La date de modification doit être supérieure ou égale à 1.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit">La date de modification ne peut pas comporter plus de 3 chiffres.</string>
-        <string name="msgs_profile_sync_task_sync_option">Options:</string>
+        <string name="msgs_profile_sync_task_sync_option">Options de synchronisation</string>
         <string name="msgs_profile_sync_task_sync_option_allowance_last_mod_time">Différence de temps tolérée (sec) entre les fichiers source et destination</string>
         <string name="msgs_profile_sync_task_sync_option_ap_list_task_skip_if_ssid_invalid">Ignorer la tâche si l\'adresse IP ne correspond pas à celle spécifiée.</string>
         <string name="msgs_profile_sync_task_sync_option_sync_allow_global_ip_address">Autoriser la connexion aux adresses IP publiques</string>
@@ -514,7 +514,6 @@
         <string name="msgs_profile_sync_task_sync_option_perform_overriden_copy_move">Remplacer les fichiers destination</string>
         <string name="msgs_profile_sync_task_sync_option_network_adv_options">Options réseau avancées:</string>
         <string name="msgs_profile_sync_task_sync_option_retry_if_error_occured">Réessayer en cas d\'erreur de connexion</string>
-        <string name="msgs_profile_sync_task_sync_option_show_special_option">Options avancées</string>
         <string name="msgs_profile_sync_task_sync_option_sub_dir">Inclure les sous-dossiers</string>
         <string name="msgs_profile_sync_task_sync_option_sync_when_charging">Démarrer la synchronisation seulement si l\'appareil est en charge</string>
         <string name="msgs_profile_sync_task_sync_option_test_mode">Mode Test (aucune modification de fichier n\'aura lieu)</string>
@@ -1300,4 +1299,9 @@
         <string name="settings_search_no_results">Aucun paramètre ne correspond</string>
         <string name="settings_advanced_section_title">Avancé</string>
         <string name="settings_advanced_section_summary">Compatibilité SMB, délais, journaux et options peu fréquentes</string>
+        <string name="msgs_profile_sync_task_section_basics">Général</string>
+        <string name="msgs_profile_sync_task_section_folders">Dossiers</string>
+        <string name="msgs_profile_sync_task_section_advanced">Avancé</string>
+        <string name="msgs_profile_sync_task_expand_advanced">Développer les options avancées</string>
+        <string name="msgs_profile_sync_task_collapse_advanced">Réduire les options avancées</string>
 </resources>

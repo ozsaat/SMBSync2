@@ -483,7 +483,7 @@
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified">Дата обновления не указана.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0">Пожалуйста, укажите дату обновления более 1 дня.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit">Дата обновления не может быть больше 3-х цифр.</string>
-        <string name="msgs_profile_sync_task_sync_option">Опции:</string>
+        <string name="msgs_profile_sync_task_sync_option">Параметры синхронизации</string>
         <string name="msgs_profile_sync_task_sync_option_allowance_last_mod_time">Минимально допустимая разница во времени (в секундах) между исходным и целевым файлами для синхронизации</string>
         <string name="msgs_profile_sync_task_sync_option_ap_list_task_skip_if_ssid_invalid">Пропустите задачу, если IP-адрес WLAN не совпадает с указанным IP-адресом.</string>
         <string name="msgs_profile_sync_task_sync_option_sync_allow_global_ip_address">Разрешить синхронизацию с глобальными IP-адресами</string>
@@ -514,7 +514,6 @@
         <string name="msgs_profile_sync_task_sync_option_perform_overriden_copy_move">Перезаписать целевой файл (файлы)</string>
         <string name="msgs_profile_sync_task_sync_option_network_adv_options">Расширенные возможности сети:</string>
         <string name="msgs_profile_sync_task_sync_option_retry_if_error_occured">Повторите попытку при сетевой ошибке</string>
-        <string name="msgs_profile_sync_task_sync_option_show_special_option">Показать расширенные опции</string>
         <string name="msgs_profile_sync_task_sync_option_sub_dir">Включить подкаталоги</string>
         <string name="msgs_profile_sync_task_sync_option_sync_when_charging">Выполнять синхронизирующие задачи только при зарядке</string>
         <string name="msgs_profile_sync_task_sync_option_test_mode">Тестовый режим (не копировать и не удалять файлы)</string>
@@ -1300,4 +1299,9 @@
         <string name="settings_search_no_results">Настройки не найдены</string>
         <string name="settings_advanced_section_title">Дополнительно</string>
         <string name="settings_advanced_section_summary">Совместимость SMB, тайм-ауты, журналы и редкие параметры</string>
+        <string name="msgs_profile_sync_task_section_basics">Основное</string>
+        <string name="msgs_profile_sync_task_section_folders">Папки</string>
+        <string name="msgs_profile_sync_task_section_advanced">Дополнительно</string>
+        <string name="msgs_profile_sync_task_expand_advanced">Показать дополнительные параметры</string>
+        <string name="msgs_profile_sync_task_collapse_advanced">Скрыть дополнительные параметры</string>
 </resources>

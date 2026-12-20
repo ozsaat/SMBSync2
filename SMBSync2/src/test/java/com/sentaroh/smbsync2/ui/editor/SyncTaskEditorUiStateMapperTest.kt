@@ -245,7 +245,6 @@ class SyncTaskEditorUiStateMapperTest {
                 ensureTargetExactMirror = true,
                 useExtendedFilter1 = true,
                 useDirectoryFilterV2 = true,
-                showSpecialOption = true,
                 doNotResetFileLastMod = true,
                 useSmbsyncLastMod = false,
                 retryIfError = true,
@@ -773,7 +772,6 @@ class SyncTaskEditorUiStateMapperTest {
                 fileSizeTypeIndex = 2,
                 fileDateTypeIndex = 2,
                 useDirectoryFilterV2 = true,
-                showSpecialOption = true,
                 diffUseFileSize = false,
                 diffUseLastModTime = true,
                 useSmbsyncLastMod = true,
@@ -787,7 +785,6 @@ class SyncTaskEditorUiStateMapperTest {
         assertTrue(state.fileSizeValueVisible)
         assertTrue(state.fileDateValueVisible)
         assertFalse(state.showUseExtendedFilter1)
-        assertTrue(state.showSpecialOptionDetail)
         assertTrue(state.showDiffUseFileSize)
         assertTrue(state.showDiffUseLastModTime)
         assertTrue(state.showUseSmbsyncLastMod)
@@ -921,5 +918,199 @@ class SyncTaskEditorUiStateMapperTest {
         val replacement = state.copy(message = "second", okEnabled = false)
         viewModel.publish(replacement)
         assertEquals(replacement, viewModel.uiState.value)
+    }
+
+    private fun inlineErrorFields(state: SyncTaskEditorUiState): List<SyncTaskEditorField> =
+        buildList {
+            if (state.taskNameError.isNotEmpty()) add(SyncTaskEditorField.TASK_NAME)
+            if (state.foldersError.isNotEmpty()) add(SyncTaskEditorField.FOLDERS)
+            if (state.wifiError.isNotEmpty()) add(SyncTaskEditorField.WIFI)
+            if (state.fileFilterError.isNotEmpty()) add(SyncTaskEditorField.FILE_FILTER)
+            if (state.fileSizeError.isNotEmpty()) add(SyncTaskEditorField.FILE_SIZE_FILTER)
+            if (state.fileDateError.isNotEmpty()) add(SyncTaskEditorField.FILE_DATE_FILTER)
+            if (state.dirFilterError.isNotEmpty()) add(SyncTaskEditorField.DIR_FILTER)
+            if (state.maxFileNameLengthError.isNotEmpty()) add(SyncTaskEditorField.MAX_FILE_NAME_LENGTH)
+        }
+
+    @Test
+    fun validationFields_mapToInlineErrorsAndSections() {
+        assertEquals(SyncTaskEditorSection.BASICS, SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.TASK_NAME))
+        assertEquals(SyncTaskEditorSection.FOLDERS, SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.FOLDERS))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.WIFI))
+        assertEquals(
+            SyncTaskEditorSection.SYNC_OPTIONS,
+            SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.FILE_FILTER),
+        )
+        assertEquals(
+            SyncTaskEditorSection.SYNC_OPTIONS,
+            SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.FILE_SIZE_FILTER),
+        )
+        assertEquals(
+            SyncTaskEditorSection.SYNC_OPTIONS,
+            SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.FILE_DATE_FILTER),
+        )
+        assertEquals(
+            SyncTaskEditorSection.SYNC_OPTIONS,
+            SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.DIR_FILTER),
+        )
+        assertEquals(
+            SyncTaskEditorSection.ADVANCED,
+            SyncTaskEditorUiStateMapper.sectionForValidationField(SyncTaskEditorField.MAX_FILE_NAME_LENGTH),
+        )
+        assertEquals(null, SyncTaskEditorUiStateMapper.sectionForValidationField(null))
+
+        val labels = labels()
+        val item = item("Task")
+        val form = SyncTaskEditorFormState(taskName = "Task")
+
+        val taskNameState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "name error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.TASK_NAME,
+            )
+        assertEquals("name error", taskNameState.taskNameError)
+        assertEquals(listOf(SyncTaskEditorField.TASK_NAME), inlineErrorFields(taskNameState))
+        assertEquals("", taskNameState.foldersError)
+        assertEquals(SyncTaskEditorField.TASK_NAME, taskNameState.validationField)
+        assertEquals(SyncTaskEditorSection.BASICS, taskNameState.validationSection)
+        assertFalse(taskNameState.advancedError)
+
+        val foldersState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "folders error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.FOLDERS,
+            )
+        assertEquals("folders error", foldersState.foldersError)
+        assertEquals(listOf(SyncTaskEditorField.FOLDERS), inlineErrorFields(foldersState))
+        assertEquals("", foldersState.taskNameError)
+        assertEquals(SyncTaskEditorSection.FOLDERS, foldersState.validationSection)
+
+        val wifiState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "wifi error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.WIFI,
+            )
+        assertEquals("wifi error", wifiState.wifiError)
+        assertEquals(listOf(SyncTaskEditorField.WIFI), inlineErrorFields(wifiState))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, wifiState.validationSection)
+
+        val fileFilterState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "file filter error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.FILE_FILTER,
+            )
+        assertEquals("file filter error", fileFilterState.fileFilterError)
+        assertEquals(listOf(SyncTaskEditorField.FILE_FILTER), inlineErrorFields(fileFilterState))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, fileFilterState.validationSection)
+
+        val fileSizeState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "size error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.FILE_SIZE_FILTER,
+            )
+        assertEquals("size error", fileSizeState.fileSizeError)
+        assertEquals(listOf(SyncTaskEditorField.FILE_SIZE_FILTER), inlineErrorFields(fileSizeState))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, fileSizeState.validationSection)
+
+        val fileDateState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "date error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.FILE_DATE_FILTER,
+            )
+        assertEquals("date error", fileDateState.fileDateError)
+        assertEquals(listOf(SyncTaskEditorField.FILE_DATE_FILTER), inlineErrorFields(fileDateState))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, fileDateState.validationSection)
+
+        val dirFilterState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "dir filter error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.DIR_FILTER,
+            )
+        assertEquals("dir filter error", dirFilterState.dirFilterError)
+        assertEquals(listOf(SyncTaskEditorField.DIR_FILTER), inlineErrorFields(dirFilterState))
+        assertEquals(SyncTaskEditorSection.SYNC_OPTIONS, dirFilterState.validationSection)
+
+        val advancedState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "length error",
+                false,
+                roots(),
+                false,
+                SyncTaskEditorField.MAX_FILE_NAME_LENGTH,
+            )
+        assertEquals("length error", advancedState.maxFileNameLengthError)
+        assertEquals(listOf(SyncTaskEditorField.MAX_FILE_NAME_LENGTH), inlineErrorFields(advancedState))
+        assertEquals(SyncTaskEditorField.MAX_FILE_NAME_LENGTH, advancedState.validationField)
+        assertEquals(SyncTaskEditorSection.ADVANCED, advancedState.validationSection)
+        assertTrue(advancedState.advancedError)
+
+        val noErrorState =
+            SyncTaskEditorUiStateMapper.buildUiState(
+                form,
+                item,
+                labels,
+                "ADD",
+                "",
+                false,
+                roots(),
+                false,
+            )
+        assertEquals(null, noErrorState.validationField)
+        assertEquals(null, noErrorState.validationSection)
+        assertFalse(noErrorState.advancedError)
+        assertEquals("", noErrorState.taskNameError)
     }
 }

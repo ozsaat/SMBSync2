@@ -68,7 +68,6 @@ data class SyncTaskEditorLabels(
     val wifiAddressNotSpecified: String,
     val skipIfSsidInvalid: String,
     val allowGlobalIpAddress: String,
-    val showSpecialOption: String,
     val syncSubDir: String,
     val syncEmptyDir: String,
     val syncHiddenDir: String,
@@ -98,6 +97,11 @@ data class SyncTaskEditorLabels(
     val removeMasterDirIfEmpty: String,
     val ok: String,
     val cancel: String,
+    val sectionBasics: String,
+    val sectionFolders: String,
+    val sectionAdvanced: String,
+    val expandAdvanced: String,
+    val collapseAdvanced: String,
     val syncTypeMirror: String,
     val syncTypeCopy: String,
     val syncTypeMove: String,
@@ -148,7 +152,6 @@ data class SyncTaskEditorLabels(
                 wifiAddressNotSpecified = c.getString(R.string.msgs_filter_list_dlg_not_specified),
                 skipIfSsidInvalid = c.getString(R.string.msgs_profile_sync_task_sync_option_ap_list_task_skip_if_ssid_invalid),
                 allowGlobalIpAddress = c.getString(R.string.msgs_profile_sync_task_sync_option_sync_allow_global_ip_address),
-                showSpecialOption = c.getString(R.string.msgs_profile_sync_task_sync_option_show_special_option),
                 syncSubDir = c.getString(R.string.msgs_profile_sync_task_sync_option_sub_dir),
                 syncEmptyDir = c.getString(R.string.msgs_profile_sync_task_sync_option_empty_directory),
                 syncHiddenDir = c.getString(R.string.msgs_profile_sync_task_sync_option_hidden_directory),
@@ -180,8 +183,13 @@ data class SyncTaskEditorLabels(
                 maxFileNameLength = c.getString(R.string.msgs_task_sync_task_sync_max_file_name_length),
                 conflictPolicy = c.getString(R.string.msgs_edit_sync_task_sync_option_conflict_policy),
                 removeMasterDirIfEmpty = c.getString(R.string.msgs_profile_sync_task_option_remove_directory_if_empty_when_move),
-                ok = c.getString(R.string.msgs_common_dialog_ok),
+                ok = c.getString(R.string.msgs_common_dialog_save),
                 cancel = c.getString(R.string.msgs_common_dialog_cancel),
+                sectionBasics = c.getString(R.string.msgs_profile_sync_task_section_basics),
+                sectionFolders = c.getString(R.string.msgs_profile_sync_task_section_folders),
+                sectionAdvanced = c.getString(R.string.msgs_profile_sync_task_section_advanced),
+                expandAdvanced = c.getString(R.string.msgs_profile_sync_task_expand_advanced),
+                collapseAdvanced = c.getString(R.string.msgs_profile_sync_task_collapse_advanced),
                 syncTypeMirror = c.getString(R.string.msgs_main_sync_profile_dlg_mirror),
                 syncTypeCopy = c.getString(R.string.msgs_main_sync_profile_dlg_copy),
                 syncTypeMove = c.getString(R.string.msgs_main_sync_profile_dlg_move),
@@ -244,7 +252,6 @@ data class SyncTaskEditorFormState(
     val ensureTargetExactMirror: Boolean = false,
     val useExtendedFilter1: Boolean = false,
     val useDirectoryFilterV2: Boolean = false,
-    val showSpecialOption: Boolean = false,
     val doNotResetFileLastMod: Boolean = false,
     val useSmbsyncLastMod: Boolean = false,
     val retryIfError: Boolean = true,
@@ -274,6 +281,24 @@ data class SyncTaskEditorFormState(
     val maxFileNameLengthText: String = "255",
 )
 
+enum class SyncTaskEditorField {
+    TASK_NAME,
+    FOLDERS,
+    WIFI,
+    FILE_FILTER,
+    FILE_SIZE_FILTER,
+    FILE_DATE_FILTER,
+    DIR_FILTER,
+    MAX_FILE_NAME_LENGTH,
+}
+
+enum class SyncTaskEditorSection {
+    BASICS,
+    FOLDERS,
+    SYNC_OPTIONS,
+    ADVANCED,
+}
+
 data class SyncTaskEditorFolderRoots(
     val sdcardRoot: String,
     val usbRoot: String,
@@ -290,6 +315,17 @@ data class SyncTaskEditorUiState(
     val title: String = "",
     val titleSub: String = "",
     val message: String = "",
+    val validationField: SyncTaskEditorField? = null,
+    val validationSection: SyncTaskEditorSection? = null,
+    val taskNameError: String = "",
+    val foldersError: String = "",
+    val wifiError: String = "",
+    val fileFilterError: String = "",
+    val fileSizeError: String = "",
+    val fileDateError: String = "",
+    val dirFilterError: String = "",
+    val maxFileNameLengthError: String = "",
+    val advancedError: Boolean = false,
     val okEnabled: Boolean = false,
     val form: SyncTaskEditorFormState = SyncTaskEditorFormState(),
     val syncTypeOptions: List<String> = emptyList(),
@@ -314,7 +350,6 @@ data class SyncTaskEditorUiState(
     val wifiAddressRowVisible: Boolean = false,
     val skipIfSsidVisible: Boolean = false,
     val allowGlobalIpVisible: Boolean = false,
-    val showSpecialOptionDetail: Boolean = false,
     val showFileFilterSection: Boolean = true,
     val showProcessOverride: Boolean = true,
     val showUseExtendedFilter1: Boolean = true,
@@ -449,7 +484,6 @@ object SyncTaskEditorUiStateMapper {
             ensureTargetExactMirror = item.isSyncOptionEnsureTargetIsExactMirror(),
             useExtendedFilter1 = item.isSyncOptionUseExtendedDirectoryFilter1(),
             useDirectoryFilterV2 = item.isSyncOptionUseDirectoryFilterV2(),
-            showSpecialOption = false,
             doNotResetFileLastMod = item.isSyncDoNotResetFileLastModified(),
             useSmbsyncLastMod = item.isSyncDetectLastModifiedBySmbsync(),
             retryIfError = item.getSyncOptionRetryCount() != "0",
@@ -735,6 +769,25 @@ object SyncTaskEditorUiStateMapper {
         }
 
     @JvmStatic
+    fun sectionForValidationField(field: SyncTaskEditorField?): SyncTaskEditorSection? =
+        when (field) {
+            SyncTaskEditorField.TASK_NAME -> SyncTaskEditorSection.BASICS
+
+            SyncTaskEditorField.FOLDERS -> SyncTaskEditorSection.FOLDERS
+
+            SyncTaskEditorField.WIFI,
+            SyncTaskEditorField.FILE_FILTER,
+            SyncTaskEditorField.FILE_SIZE_FILTER,
+            SyncTaskEditorField.FILE_DATE_FILTER,
+            SyncTaskEditorField.DIR_FILTER,
+            -> SyncTaskEditorSection.SYNC_OPTIONS
+
+            SyncTaskEditorField.MAX_FILE_NAME_LENGTH -> SyncTaskEditorSection.ADVANCED
+
+            null -> null
+        }
+
+    @JvmStatic
     fun buildUiState(
         form: SyncTaskEditorFormState,
         item: SyncTaskItem,
@@ -744,6 +797,7 @@ object SyncTaskEditorUiStateMapper {
         okEnabled: Boolean,
         roots: SyncTaskEditorFolderRoots,
         debug: Boolean,
+        validationField: SyncTaskEditorField? = null,
     ): SyncTaskEditorUiState {
         val normalized = normalizeForm(form, item)
         val type = item.getSyncTaskType()
@@ -771,10 +825,22 @@ object SyncTaskEditorUiStateMapper {
                 " (" + item.getSyncTaskName() + ")"
             }
         val wifiAddressRowVisible = anySmb && normalized.wifiOptionIndex == 3
+        val validationSection = sectionForValidationField(validationField)
         return SyncTaskEditorUiState(
             title = title,
             titleSub = titleSub,
             message = message,
+            validationField = validationField,
+            validationSection = validationSection,
+            taskNameError = if (validationField == SyncTaskEditorField.TASK_NAME) message else "",
+            foldersError = if (validationField == SyncTaskEditorField.FOLDERS) message else "",
+            wifiError = if (validationField == SyncTaskEditorField.WIFI) message else "",
+            fileFilterError = if (validationField == SyncTaskEditorField.FILE_FILTER) message else "",
+            fileSizeError = if (validationField == SyncTaskEditorField.FILE_SIZE_FILTER) message else "",
+            fileDateError = if (validationField == SyncTaskEditorField.FILE_DATE_FILTER) message else "",
+            dirFilterError = if (validationField == SyncTaskEditorField.DIR_FILTER) message else "",
+            maxFileNameLengthError = if (validationField == SyncTaskEditorField.MAX_FILE_NAME_LENGTH) message else "",
+            advancedError = validationSection == SyncTaskEditorSection.ADVANCED,
             okEnabled = okEnabled,
             form = normalized,
             syncTypeOptions = syncTypeOptions(labels, debug),
@@ -799,7 +865,6 @@ object SyncTaskEditorUiStateMapper {
             wifiAddressRowVisible = wifiAddressRowVisible,
             skipIfSsidVisible = wifiAddressRowVisible,
             allowGlobalIpVisible = anySmb && normalized.wifiOptionIndex != 2,
-            showSpecialOptionDetail = normalized.showSpecialOption,
             showFileFilterSection = !archive,
             showProcessOverride = !archive,
             showUseExtendedFilter1 = !normalized.useDirectoryFilterV2,

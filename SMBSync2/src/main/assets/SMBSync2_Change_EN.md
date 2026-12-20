@@ -22,6 +22,7 @@
 - The Schedule tab was redesigned as a schedule dashboard: cards with recurrence, a prominent next-run line, enabled/disabled grouping, an enable switch, a Run now button, linked-task summary, error highlighting, and an Add schedule button when the list is empty.
 - The main screen now uses a modern Compose shell: a top app bar with visible Settings and About actions plus an overflow menu, a four-destination bottom navigation (Tasks, Schedule, History, Messages), and a context add button (a sync task on Tasks, a schedule on Schedule). Messages is once again its own destination; the History destination keeps file-operation history.
 - The History and Messages tabs were refreshed: history entries are grouped by day with status pills and compact metadata, and the message console gained filter chips, a paused auto-scroll indicator and clearer empty states.
+- The sync task editor was restructured into clear sections (Basics, Folders, Sync options, and a collapsible Advanced section), with inline field validation messages, an error summary and a fixed Cancel/Save action bar.
 
 #### 2026-12-14 Ver3.3.0 (294)
 

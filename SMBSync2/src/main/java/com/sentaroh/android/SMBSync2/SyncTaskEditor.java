@@ -85,6 +85,7 @@ import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorLabels;
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorUiState;
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditorUiStateMapper;
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFormState;
+import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorField;
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorFolderRoots;
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorLabels;
 import com.sentaroh.smbsync2.ui.editor.SyncTaskEditorUiState;
@@ -194,9 +195,6 @@ public class SyncTaskEditor extends Fragment {
                 getActivity(),
                 mGp.settingScreenTheme,
                 mGp.settingUseDynamicColor,
-                mGp.themeColorList.title_background_color,
-                mGp.themeColorList.title_text_color,
-                mGp.themeColorList.text_color_error,
                 mEditorLabels,
                 mFolderEditorLabels,
                 mEditorViewModel,
@@ -306,6 +304,8 @@ public class SyncTaskEditor extends Fragment {
     private SyncTaskItem mDraftTask = null;
     private SyncTaskEditorFormState mForm = null;
     private String mEditorMessage = "";
+    private SyncTaskEditorField mEditorErrorField = null;
+    private SyncTaskEditorField mFilterErrorField = null;
     private boolean mEditorOkEnabled = false;
     private boolean mEditSessionActive = false;
 
@@ -447,7 +447,8 @@ public class SyncTaskEditor extends Fragment {
         mForm = SyncTaskEditorUiStateMapper.normalizeForm(mForm, mDraftTask);
         SyncTaskEditorUiState state = SyncTaskEditorUiStateMapper.buildUiState(
                 mForm, mDraftTask, mEditorLabels, mOpType,
-                mEditorMessage, mEditorOkEnabled, editorFolderRoots(), mGp.debuggable);
+                mEditorMessage, mEditorOkEnabled, editorFolderRoots(), mGp.debuggable,
+                mEditorErrorField);
         mEditorViewModel.publish(state);
     }
 
@@ -960,6 +961,7 @@ public class SyncTaskEditor extends Fragment {
         SyncTaskItem n_sti = pfli.clone();
         mDraftTask = n_sti;
         mEditorMessage = "";
+        mEditorErrorField = null;
         mEditorOkEnabled = false;
         if (type.equals("COPY")) {
             n_sti.setSyncTaskNameError(false);
@@ -984,6 +986,7 @@ public class SyncTaskEditor extends Fragment {
         SyncTaskItem n_sti = SyncTaskEditorUiStateMapper.buildTaskItem(mDraftTask, mForm);
         boolean error_detected = false;
         String dlg_msg = "";
+        SyncTaskEditorField error_field = null;
         boolean ok = false;
         String type = mOpType;
         String t_name_msg;
@@ -994,16 +997,19 @@ public class SyncTaskEditor extends Fragment {
         }
         if (!t_name_msg.equals("")) {
             dlg_msg = t_name_msg;
+            error_field = SyncTaskEditorField.TASK_NAME;
             ok = false;
         } else {
             String e_msg = checkMasterTargetCombination(n_sti);
             if (!e_msg.equals("")) {
                 dlg_msg = e_msg;
+                error_field = SyncTaskEditorField.FOLDERS;
                 ok = false;
             } else {
                 if (mForm.getWifiOptionIndex() == 3) {
                     if (n_sti.getSyncOptionWifiConnectedAddressWhiteList().size() == 0) {
                         dlg_msg = mContext.getString(R.string.msgs_profile_sync_task_dlg_wifi_address_not_specified);
+                        error_field = SyncTaskEditorField.WIFI;
                         ok = false;
                         error_detected = true;
                     }
@@ -1011,6 +1017,7 @@ public class SyncTaskEditor extends Fragment {
                     n_sti.setSyncTaskWifiOptionError(false);
                 }
                 if (!error_detected) {
+                    mFilterErrorField = null;
                     String filter_msg = checkFilter(type, n_sti);
                     if (filter_msg.equals("")) {
                         String s_msg = checkStorageStatus(type, n_sti);
@@ -1018,8 +1025,10 @@ public class SyncTaskEditor extends Fragment {
                             if (n_sti.isSyncTaskError()) {
                                 if (n_sti.getMasterFolderError() != SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
                                     dlg_msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_master_folder);
+                                    error_field = SyncTaskEditorField.FOLDERS;
                                 } else if (n_sti.getTargetFolderError() != SyncTaskItem.SYNC_FOLDER_ERROR_NO_ERROR) {
                                     dlg_msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_import_failed_target_folder);
+                                    error_field = SyncTaskEditorField.FOLDERS;
                                 }
                                 ok = mEditorOkEnabled;
                             } else {
@@ -1044,21 +1053,25 @@ public class SyncTaskEditor extends Fragment {
                                     ok = isSyncTaskChanged(n_sti, mCurrentSyncTaskItem);
                                 } else {
                                     dlg_msg = len_msg;
+                                    error_field = SyncTaskEditorField.MAX_FILE_NAME_LENGTH;
                                     ok = false;
                                 }
                             }
                         } else {
                             dlg_msg = s_msg;
+                            error_field = SyncTaskEditorField.FOLDERS;
                             ok = isSyncTaskChanged(n_sti, mCurrentSyncTaskItem);
                         }
                     } else {
                         dlg_msg = filter_msg;
+                        error_field = mFilterErrorField;
                         ok = false;
                     }
                 }
             }
         }
         mEditorMessage = dlg_msg;
+        mEditorErrorField = error_field;
         mEditorOkEnabled = ok;
         publishEditorState();
     }
@@ -1070,6 +1083,7 @@ public class SyncTaskEditor extends Fragment {
     private String checkFilter(String type, SyncTaskItem n_sti) {
         String result = "";
         boolean error_detected = false;
+        mFilterErrorField = null;
 
         if (mForm.getFileTypeSpecific()) {
             String sel_size_type = SyncTaskItem.getSyncFilterFileSizeTypeByIndex(mForm.getFileSizeTypeIndex());
@@ -1081,14 +1095,17 @@ public class SyncTaskEditor extends Fragment {
                     String size_value = mForm.getFileSizeValue();
                     if (size_value.length() == 0) {
                         result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_not_specified);
+                        mFilterErrorField = SyncTaskEditorField.FILE_SIZE_FILTER;
                         error_detected = true;
                     } else if (size_value.length() > 5) {
                         result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_can_not_be_more_than_5_digits);
+                        mFilterErrorField = SyncTaskEditorField.FILE_SIZE_FILTER;
                         error_detected = true;
                     } else if (sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_LESS_THAN) ||
                             sel_size_type.equals(SyncTaskItem.FILTER_FILE_SIZE_TYPE_GREATER_THAN)) {
                         if (Integer.parseInt(size_value) == 0) {
                             result = mContext.getString(R.string.msgs_task_sync_task_sync_file_size_filter_error_file_size_must_be_greater_than_0);
+                            mFilterErrorField = SyncTaskEditorField.FILE_SIZE_FILTER;
                             error_detected = true;
                         }
                     }
@@ -1098,20 +1115,24 @@ public class SyncTaskEditor extends Fragment {
                     String date_value = mForm.getFileDateValue();
                     if (date_value.length() == 0) {
                         result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified);
+                        mFilterErrorField = SyncTaskEditorField.FILE_DATE_FILTER;
                         error_detected = true;
                     } else if (date_value.length() > 3) {
                         result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit);
+                        mFilterErrorField = SyncTaskEditorField.FILE_DATE_FILTER;
                         error_detected = true;
                     } else if ((sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_OLDER_THAN) ||
                             sel_date_type.equals(SyncTaskItem.FILTER_FILE_DATE_TYPE_NEWER_THAN)) &&
                             Integer.parseInt(date_value) == 0) {
                         result = mContext.getString(R.string.msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0);
+                        mFilterErrorField = SyncTaskEditorField.FILE_DATE_FILTER;
                         error_detected = true;
                     }
                 }
             } else {
                 if (n_sti.getFileFilter().size() == 0) {
                     result = mContext.getString(R.string.msgs_profile_sync_task_sync_file_type_detail_not_specified);
+                    mFilterErrorField = SyncTaskEditorField.FILE_FILTER;
                     error_detected = true;
                 }
             }
@@ -1121,6 +1142,7 @@ public class SyncTaskEditor extends Fragment {
             if (mForm.getDirFilterSpecific()) {
                 if (n_sti.getDirFilter().size() == 0) {
                     result = mContext.getString(R.string.msgs_profile_sync_task_sync_sub_directory_dir_filter_not_specified);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
                     error_detected = true;
                 }
             }
@@ -1141,7 +1163,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1159,7 +1184,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_characters_error, invalid_chars, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.FILE_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1177,7 +1205,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1195,7 +1226,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_invalid_asterisk_characters_error, invalid_chars, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.FILE_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1211,7 +1245,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_file_filter_path_has_invalid_asterisk_error, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_file_filter_path_has_invalid_asterisk_error, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.FILE_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1226,7 +1263,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1241,7 +1281,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_duplicate_filters_error, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.FILE_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1258,7 +1301,10 @@ public class SyncTaskEditor extends Fragment {
                         error_detected = true;
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_old_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V1, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_old_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V1, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
+                }
             }
         }
         if (!error_detected) {
@@ -1278,7 +1324,10 @@ public class SyncTaskEditor extends Fragment {
                         }
                     }
                 }
-                if (error_detected) result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+                if (error_detected) {
+                    result = mContext.getString(R.string.msgs_profile_sync_task_sync_option_use_directory_filter_has_whole_dir_prefix_error, WHOLE_DIRECTORY_FILTER_PREFIX_V2, error_filter);
+                    mFilterErrorField = SyncTaskEditorField.DIR_FILTER;
+                }
             }
         }
         return result;

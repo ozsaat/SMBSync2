@@ -483,7 +483,7 @@
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified">更新日が指定されていません</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0">更新日は1以上を指定してください</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit">更新日は3桁以上は使用できません</string>
-        <string name="msgs_profile_sync_task_sync_option">オプション:</string>
+        <string name="msgs_profile_sync_task_sync_option">同期オプション</string>
         <string name="msgs_profile_sync_task_sync_option_allowance_last_mod_time">許容するマスターとターゲットファイルの最終更新時刻の差(秒)</string>
         <string name="msgs_profile_sync_task_sync_option_ap_list_task_skip_if_ssid_invalid">指定されたIPアドレスで無い場合タスクをスキップし、次のタスクを開始する。</string>
         <string name="msgs_profile_sync_task_sync_option_sync_allow_global_ip_address">全てのIPアドレスで同期を許可する</string>
@@ -514,7 +514,6 @@
         <string name="msgs_profile_sync_task_sync_option_perform_overriden_copy_move">ファイルを上書きする</string>
         <string name="msgs_profile_sync_task_sync_option_network_adv_options">ネットワークの詳細オプション:</string>
         <string name="msgs_profile_sync_task_sync_option_retry_if_error_occured">ネットワークエラーが発生した場合にリトライする</string>
-        <string name="msgs_profile_sync_task_sync_option_show_special_option">詳細オプションを表示する</string>
         <string name="msgs_profile_sync_task_sync_option_sub_dir">サブディレクトリーを処理する</string>
         <string name="msgs_profile_sync_task_sync_option_sync_when_charging">充電中の時だけ同期を開始する</string>
         <string name="msgs_profile_sync_task_sync_option_test_mode">テストモード（ファイルのコピーや削除は行われません）</string>
@@ -1300,4 +1299,9 @@
         <string name="settings_search_no_results">一致する設定がありません</string>
         <string name="settings_advanced_section_title">詳細設定</string>
         <string name="settings_advanced_section_summary">SMB互換性、タイムアウト、ログファイル、低頻度オプション</string>
+        <string name="msgs_profile_sync_task_section_basics">基本</string>
+        <string name="msgs_profile_sync_task_section_folders">フォルダー</string>
+        <string name="msgs_profile_sync_task_section_advanced">詳細設定</string>
+        <string name="msgs_profile_sync_task_expand_advanced">詳細オプションを展開</string>
+        <string name="msgs_profile_sync_task_collapse_advanced">詳細オプションを折りたたむ</string>
 </resources>

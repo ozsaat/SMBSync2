@@ -483,7 +483,7 @@
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_not_specified">The update date is not specified.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_greater_than_0">Please specify at least one day as the update date.</string>
         <string name="msgs_task_sync_task_sync_file_date_filter_error_update_date_must_be_less_3_digit">The update date cannot be more than 3 digits.</string>
-        <string name="msgs_profile_sync_task_sync_option">Options:</string>
+        <string name="msgs_profile_sync_task_sync_option">Sync options</string>
         <string name="msgs_profile_sync_task_sync_option_allowance_last_mod_time">Min allowed time difference (in seconds) between source and destination files</string>
         <string name="msgs_profile_sync_task_sync_option_ap_list_task_skip_if_ssid_invalid">Skip task if WLAN IP does not match the specified IP address.</string>
         <string name="msgs_profile_sync_task_sync_option_sync_allow_global_ip_address">Allow sync with all IP addresses (include public)</string>
@@ -514,7 +514,6 @@
         <string name="msgs_profile_sync_task_sync_option_perform_overriden_copy_move">Overwrite destination files</string>
         <string name="msgs_profile_sync_task_sync_option_network_adv_options">Network advanced options:</string>
         <string name="msgs_profile_sync_task_sync_option_retry_if_error_occured">Retry on network error</string>
-        <string name="msgs_profile_sync_task_sync_option_show_special_option">Show advanced options</string>
         <string name="msgs_profile_sync_task_sync_option_sub_dir">Include subdirectories</string>
         <string name="msgs_profile_sync_task_sync_option_sync_when_charging">Execute sync tasks only when charging</string>
         <string name="msgs_profile_sync_task_sync_option_test_mode">Test mode (do not copy or delete files)</string>
@@ -1300,4 +1299,9 @@
         <string name="settings_search_no_results">No settings match your search</string>
         <string name="settings_advanced_section_title">Advanced</string>
         <string name="settings_advanced_section_summary">SMB compatibility, timeouts, log files and low-frequency options</string>
+        <string name="msgs_profile_sync_task_section_basics">Basics</string>
+        <string name="msgs_profile_sync_task_section_folders">Folders</string>
+        <string name="msgs_profile_sync_task_section_advanced">Advanced</string>
+        <string name="msgs_profile_sync_task_expand_advanced">Expand advanced options</string>
+        <string name="msgs_profile_sync_task_collapse_advanced">Collapse advanced options</string>
 </resources>
