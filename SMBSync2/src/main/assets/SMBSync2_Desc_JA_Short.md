@@ -23,7 +23,3 @@ SMBSync2のスケジュール機能または外部アプリケーション（Tas
 - FAT/exFATメディアとの互換性のために、1、3、5、10秒未満の差を無視するように時間許容範囲を設定することができます。  
 - サマータイムを無視することができます。  
 - ターゲットファイルがマスターより新しい場合やサイズが大きい場合に上書きしないオプション。  
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)  

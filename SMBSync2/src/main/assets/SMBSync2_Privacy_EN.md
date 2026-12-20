@@ -15,7 +15,7 @@ The following data will be saved in the application.
 #### 1.1.2.Data not to be saved  
 The following data will not be saved.  
 
-- Passwords to protect data in "1.4. Sending or writing data outside SMBSync2".  
+- Passwords to protect data in "1.4. Writing data outside SMBSync2".  
 The password will be discarded and not saved when the process is finished.  
 
 ### 1.2.Execution result of SMBSync2  
@@ -37,14 +37,10 @@ When logging is enabled, activity data will be stored in the app's memory area f
 - Debugging information  
 - Error information  
 
-### 1.4.Sending or writing data outside SMBSync2  
+### 1.4.Writing data outside SMBSync2
 
-Data held by SMBSync2 cannot be sent or written out to outside unless operated by the user.  
+SMBSync2 does not send logs, history, system information or other diagnostic data to developers or external destinations. Log files, history and system information are viewed and managed locally on the device. Network access is limited to the SMB servers you configure on your local network.
 
-- Press "Share button" from History tab.  
-- Click "Send to Developer" button from System Information.  
-- Click the "Send to Developer" button from the log management.  
-If you specify a password, the attached file will be password protected.  
 - By executing "Export settings" from the menu, "1.1. Data provided to SMBSync2 from users" will be exported.  
  Backup files written WITHOUT password protection do not contain SMB account names, SMB account passwords or ZIP passwords (they must be re-entered after importing). Sync task data stored inside the app is encrypted with a key held in the device keystore.
 

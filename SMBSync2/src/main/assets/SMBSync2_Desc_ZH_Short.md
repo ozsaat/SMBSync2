@@ -23,7 +23,3 @@ gif、"jpg"、"jpeg"、"jpe"、"png"、"mp4"、"mov"。
 - 时间容许间隔可以设置为忽略小于1、3、5或10秒的差异，以便与FAT/exFAT介质兼容。  
 - 支持忽略夏令时。  
 - 如果目标文件比主文件新或尺寸较大，可选择不覆盖。  
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

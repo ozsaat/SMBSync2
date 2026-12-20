@@ -62,15 +62,6 @@
             android:text="@string/msgs_log_file_list_log_save"
             android:textAppearance="?android:attr/textAppearanceSmall"/>
 
-        <Button
-            android:id="@+id/log_file_list_dlg_log_send"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_gravity="center_vertical"
-            android:text="@string/msgs_log_file_list_log_send_dev"
-            android:textAppearance="?android:attr/textAppearanceSmall"/>
-
     </LinearLayout>
 
     <include

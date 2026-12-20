@@ -34,7 +34,3 @@ Specifies the password for encryption.
 
 ### Confirm password  
 Please re-enter your password to confirm it.  
-
-### Manuals  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

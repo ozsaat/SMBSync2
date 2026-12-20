@@ -76,7 +76,3 @@
 在模板中输入日期（如16）。  
 
 最后一行显示文件存放的实际目录和文件名。  
-
-### 使用说明书  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

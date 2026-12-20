@@ -40,7 +40,3 @@
 ### 只有在充电时才开始同步  
 
 你可以在开始同步的时候改变充电选项。 当手动同步时，你可以将选项改为无论充电与否都开始同步，当按计划同步时，你可以将选项改为 "只在充电时开始同步"。  
-
-### 使用说明书  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

@@ -40,7 +40,3 @@ Si vous avez activé le Wi-Fi au début de la synchronisation, désactivez le Wi
 ### La synchronisation ne démarre que pendant la charge  
 
 Vous pouvez modifier les options de chargement lorsque vous lancez la synchronisation. Lors d'une synchronisation manuelle, vous pouvez modifier l'option pour qu'elle démarre indépendamment de la charge, et lors d'une synchronisation programmée, vous pouvez modifier l'option pour qu'elle démarre uniquement lors de la charge.  
-
-### Manuels  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_FR.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

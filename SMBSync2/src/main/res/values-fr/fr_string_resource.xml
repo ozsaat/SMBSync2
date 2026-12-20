@@ -70,8 +70,7 @@
         <string name="msgs_log_management_title">Gestion des fichiers journaux</string>
         <string name="msgs_log_management_log_file_switched">Changement du fichier journal</string>
         <string name="msgs_log_management_enable_log_file_warning">En poursuivant, les données suivantes seront enregistrées dans un fichier que vous pouvez envoyer:\nVersion Android, Nom du périphérique, Nom des dossiers, Nom des fichiers, Nom de compte SMB, Adresse IP, Nom de l\'interface réseau, Paramètres système, Paramètres d\'application</string>
-        <string name="msgs_log_management_send_log_file_warning">Envoyer le fichier journal par courriel au développeur. Le fichier journal contient les données suivantes: Version Android, Nom du périphérique, Nom des dossiers, Nom des fichiers, Nom de compte SMB, Adresse IP, Nom de l\'interface réseau, Paramètres système, Paramètres d\'application.\n1.Selectionner le bouton Aperçu pour vérifier le contenu du fichier temp_log.tx qui sera envoyé (si l\'écran de sélection d\'application FAVORITE apparait, choisissez l\'application pour visualiser le fichier texte)\n2.Quand vous avez fini de contrôler le contenu du fichier à envoyer, sélectionnez E-Mail dans la boite de dialogue.\n3.Merci de saisir un problème/question dans le texte du courriel avant de l\'envoyer (le fichier journal est envoyé au format zip en pièce jointe)</string>
-    <!-- Main -->
+        <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Tâche planifiée non trouvée.</string>
         <string name="msgs_add_sync_profile">Ajouter une tâche de synchronisation</string>
         <string name="msgs_security_application_password_create_title">Saisir un mot de passe de l\'application</string>
@@ -140,18 +139,12 @@
         <string name="msgs_hist_cont_label_copy">Copier dans le presse-papier</string>
         <string name="msgs_hist_cont_label_delete">Supprimer l\'entrée de l\'historique</string>
         <string name="msgs_hist_cont_label_select_all">Sélectionner tous les éléments de l\'historique</string>
-        <string name="msgs_hist_cont_label_share">Partager</string>
         <string name="msgs_hist_cont_label_unselect_all">Désélectionner tous les éléments de l\'historique</string>
         <string name="msgs_import_prof_fail">Echec de l\'importation du fichier de configuration</string>
         <string name="msgs_import_prof_fail_no_valid_item">%s ne contient aucune donnée de configuration valable</string>
         <string name="msgs_info_storage_copy_clipboard">Copier</string>
         <string name="msgs_info_storage_copy_completed">Copié dans le presse-papier</string>
-        <string name="msgs_info_storage_send_btn_title">Envoyer au développeur</string>
         <string name="msgs_info_storage_title">Données sur le stockage</string>
-        <string name="msgs_your_problem_title">Votre problème/question concernant SMBSync2</string>
-        <string name="msgs_your_problem_msg">Merci de compléter les détails concernant le problème que vous rencontrez ou votre question.</string>
-        <string name="msgs_your_problem_hint">Exemple: la carte SD n\'est pas reconnue par SMBSync2.</string>
-        <string name="msgs_your_problem_no_desc">Aucune description saisie de votre problème/question. Envoyer votre demande malgré tout ?</string>
         <string name="msgs_log_activate_pinned">Défilement automatique désactivé</string>
         <string name="msgs_log_confirm_clear_all_msg">Supprimer tous les messages ?</string>
         <string name="msgs_log_inactivate_pinned">Défilement automatique activé</string>
@@ -225,7 +218,6 @@
         <string name="msgs_main_sync_history_mode_normal">Normal</string>
         <string name="msgs_main_sync_history_mode_test">Test</string>
         <string name="msgs_main_sync_history_result_log_not_found">Fichier journal de l\'historique non trouvé.</string>
-        <string name="msgs_main_sync_history_result_activity_not_found_for_log_display">Vous ne pouvez pas visualiser les détails, car aucune application n\'est définie pour afficher les fichiers texte.</string>
         <string name="msgs_main_sync_history_status_cancel">Annulé</string>
         <string name="msgs_main_sync_history_status_error">Erreur</string>
         <string name="msgs_main_sync_history_status_running">En cours</string>
@@ -662,6 +654,7 @@
         <string name="msgs_mirror_invalid_file_directory_name_character_error" formatted="false">Le dossier ou fichier source contient des caractères invalides. Modifier son nom pour poursuivre la synchronisation. Caractère=%s</string>
         <string name="msgs_mirror_invalid_file_directory_name_character_skipped" formatted="false">Le dossier ou le fichier source a été ignoré car il contient des caractères invalides. Caractère=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected">Impossible de se connecter à l\'adresse SMB %s</string>
+        <string name="msgs_mirror_remote_addr_not_local">Seules les adresses SMB du réseau local peuvent être utilisées. Adresse=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Impossible de se connecter à l\'adresse SMB %s sur le port %s</string>
         <string name="msgs_mirror_remote_name_not_found">Nom d\'hôte SMB introuvable. Essayer avec son adresse IP. Nom d\'hôte=</string>
         <string name="msgs_mirror_same_directory_ignored">Le dossier a été ignoré, car il s\'agit du même dossier sur la source et la destination. Dossier=%s</string>
@@ -1231,48 +1224,25 @@
         <string name="msgs_file_select_edit_parent_directory">Dossier parent</string>
         <string name="msgs_file_select_select_this_entry">Sélectionnez ce Dossier/Fichier</string>
         <string name="msgs_file_select_unselect_this_entry">Désélectionner ce Dossier/Fichier</string>
-        <string name="msgs_log_file_browse_app_can_not_found">Aucune application n\'a pu être trouvée pour afficher le fichier texte.</string>
         <string name="msgs_log_file_list_confirm_log_delete">Souhaitez-vous supprimer le fichier journal ?</string>
         <string name="msgs_log_file_list_confirm_log_disable">Souhaitez-vous désactiver la journalisation ?</string>
         <string name="msgs_log_file_list_confirm_log_enable">Souhaitez-vous activer la journalisation ?</string>
-        <string name="msgs_log_file_list_confirm_log_enable_msg">L\'activation de cette fonction enregistrera l\'activité de l\'application. Appuyez sur \"Envoyer le journal au développeur\" après avoir utilisé l\'application et enregistré les erreurs.</string>
         <string name="msgs_log_file_list_confirm_log_save">Êtes-vous sûr de vouloir enregistrer le fichier journal ?</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password">Mot de passe de confirmation</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password_not_specified">Mot de passe de confirmation non saisi.</string>
-        <string name="msgs_log_file_list_confirm_send_log_description">Décrivez tous les problèmes/questions que vous rencontrez avec l\'application.</string>
-        <string name="msgs_log_file_list_confirm_send_log_msg">Envoyez le fichier journal au développeur par courriel.\n1.Appuyez sur le bouton Aperçu pour consulter le contenu du fichier temp_log.txt (lorsque l\'écran de sélection de l\'application pour afficher le fichier texte apparaît, veuillez sélectionner l\'application préférée).\n2.Après avoir confirmé le contenu à envoyer, appuyez sur le bouton Envoyer et sélectionnez E-Mail dans la boîte de dialogue qui s\'affiche.\n3.Saisissez votre problème/question dans le corps du courriel et envoyez le messages (les journaux sont zippés et envoyés en pièce jointe).</string>
-        <string name="msgs_log_file_list_confirm_send_log_password">mot de passe</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched">Le mot de passe et celui de confirmation ne correspondent pas.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_desc">Lorsque vous protégez vos fichiers journaux avec un mot de passe, veuillez envoyer le mot de passe au développeur dans un courriel séparé.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_length_error">Votre mot de passe doit comporter entre 6 et 20 caractères.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_not_specified">Aucun mot de passe saisi.</string>
-        <string name="msgs_log_file_list_confirm_send_log_preview">Aperçu</string>
-        <string name="msgs_log_file_list_confirm_send_log_send">Envoyer</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_button_title">Envoyer le mot de passe du fichier ZIP</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_message">Voulez-vous envoyer le mot de passe du fichier journal au développeur ?</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_title">Envoi du mot de passe des fichiers journaux</string>
-        <string name="msgs_log_file_list_confirm_send_log_title">Envoyer le fichier journal au développeur</string>
-        <string name="msgs_log_file_list_confirm_send_log_use_password">Protégez vos fichiers ZIP par un mot de passe</string>
         <string name="msgs_log_file_list_delete_confirm_msg">Supprimer les fichiers journaux suivants ?</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_cancelled">La création du fichier zip a été annulée.</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_creating">Création du fichier zip</string>
-        <string name="msgs_log_file_list_empty_can_not_send">Le fichier journal est vide et ne peut pas être envoyé au développeur. Appuyez sur \"Envoyer le journal au développeur\" après avoir utilisé l\'application et enregistré les erreurs.</string>
         <string name="msgs_log_file_list_label_delete">Suppression du journal</string>
         <string name="msgs_log_file_list_label_select_all">Sélectionner tout</string>
-        <string name="msgs_log_file_list_label_share">Partager un journal</string>
         <string name="msgs_log_file_list_label_unselect_all">Désélectionner tout</string>
         <string name="msgs_log_file_list_log_archive_title">Liste des journaux sauvegardés</string>
         <string name="msgs_log_file_list_log_enable_title">Activer la journalisation</string>
         <string name="msgs_log_file_list_log_save">Sauvegarder</string>
-        <string name="msgs_log_file_list_log_send_dev">Envoyer</string>
         <string name="msgs_log_file_list_log_title">Journal des événements</string>
+        <string name="msgs_log_file_viewer_truncated">Le fichier est trop volumineux ; seule la première partie est affichée.</string>
+        <string name="msgs_log_file_viewer_read_error">Impossible de lire ce fichier journal.</string>
         <string name="msgs_log_file_list_log_toggle_disabled">Journalisation désactivée</string>
         <string name="msgs_log_file_list_log_toggle_enabled">Journalisation activée</string>
         <string name="msgs_log_file_list_manage_logfile">Gestion des fichiers journaux</string>
         <string name="msgs_log_file_list_no_log_files">Aucun fichier journal</string>
         <string name="msgs_log_file_list_title">Gestion des journaux</string>
-        <string name="msgs_log_file_prob_question_desc_title">Problème ou question</string>
-        <string name="msgs_log_file_send_app_can_not_found">Aucune application n\'a été trouvée pour envoyer le journal.</string>
         <string name="msgs_ntstatus_access_denied">L\'accès est refusé.</string>
         <string name="msgs_ntstatus_bad_network_name">Le nom du réseau est introuvable.</string>
         <string name="msgs_ntstatus_common_info">Utilisateur=%1$s, Etat du réseau=0x%2$x, Serveur distant=%3$s, Nom du réseau=%4$s, Localisation du fichier=%5$s</string>

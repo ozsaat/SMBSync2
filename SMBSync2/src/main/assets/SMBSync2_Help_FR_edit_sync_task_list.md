@@ -7,7 +7,3 @@ Appuyez longuement sur une tâche pour entrer en mode sélection, puis appuyez s
 
 ### Ajouter à la liste  
 Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches, ou sur Créer tâche de sync lorsque la liste est vide.  
-
-### Manuels  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

@@ -51,7 +51,6 @@ data class HistoryLabels(
     val modeLabel: String,
     val elapsedTimeLabel: String,
     val transferSpeedLabel: String,
-    val actionShare: String,
     val actionCopy: String,
     val actionDelete: String,
     val actionSelectAll: String,
@@ -80,7 +79,6 @@ data class HistoryLabels(
                 modeLabel = c.getString(R.string.msgs_main_sync_history_mode),
                 elapsedTimeLabel = c.getString(R.string.msgs_main_sync_history_elapsed_time),
                 transferSpeedLabel = c.getString(R.string.msgs_main_sync_history_transfer_speed),
-                actionShare = c.getString(R.string.msgs_hist_cont_label_share),
                 actionCopy = c.getString(R.string.msgs_hist_cont_label_copy),
                 actionDelete = c.getString(R.string.msgs_hist_cont_label_delete),
                 actionSelectAll = c.getString(R.string.msgs_hist_cont_label_select_all),
@@ -263,7 +261,6 @@ object HistoryUiStateMapper {
         if (!selectMode || totalCount == 0) return SelectionBarState()
         val actions = ArrayList<SelectionActionEntry>()
         if (selectedCount > 0) {
-            actions.add(SelectionActionEntry(SelectionAction.SHARE, labels.actionShare))
             actions.add(SelectionActionEntry(SelectionAction.COPY, labels.actionCopy))
             actions.add(SelectionActionEntry(SelectionAction.DELETE, labels.actionDelete))
         }

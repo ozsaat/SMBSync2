@@ -76,7 +76,3 @@ Enter the patterns to use to rename the directory to be created (exp. DIR-% YEAR
  Will be replaced by the shooting Day (Ex. 29)  
 
 The last line in the screen displays how your target folder and file name will look like once archived.  
-
-### Manuals  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

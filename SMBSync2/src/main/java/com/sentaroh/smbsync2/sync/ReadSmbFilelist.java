@@ -113,17 +113,27 @@ public class ReadSmbFilelist implements Runnable {
         String smb_addr=null;
         int smb_port=remoteHostPort.equals("")?0:Integer.parseInt(remoteHostPort);
         if (remoteHostName.equals("")) {
-            boolean connected=smb_port==0?CommonUtilities.isSmbHostAddressConnected(remoteHostAddr):CommonUtilities.isSmbHostAddressConnected(remoteHostAddr, smb_port);
-            if (!connected) {
+            if (!LocalNetworkAddressGuard.isHostAllowed(remoteHostAddr)) {
                 error_exit = true;
                 if (getFLCtrl.isEnabled()) {
                     getFLCtrl.setThreadResultError();
-                    getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_smb_addr_not_connected), remoteHostAddr));
+                    getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), remoteHostAddr));
                 } else {
                     getFLCtrl.setThreadResultCancelled();
                 }
             } else {
-                smb_addr=remoteHostAddr;
+                boolean connected=smb_port==0?CommonUtilities.isSmbHostAddressConnected(remoteHostAddr):CommonUtilities.isSmbHostAddressConnected(remoteHostAddr, smb_port);
+                if (!connected) {
+                    error_exit = true;
+                    if (getFLCtrl.isEnabled()) {
+                        getFLCtrl.setThreadResultError();
+                        getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_smb_addr_not_connected), remoteHostAddr));
+                    } else {
+                        getFLCtrl.setThreadResultCancelled();
+                    }
+                } else {
+                    smb_addr=remoteHostAddr;
+                }
             }
         } else {
             smb_addr=CommonUtilities.resolveHostName(mGp, mUtil, mSmbLevel, remoteHostName);
@@ -136,10 +146,18 @@ public class ReadSmbFilelist implements Runnable {
                 } else {
                     getFLCtrl.setThreadResultCancelled();
                 }
+            } else if (!LocalNetworkAddressGuard.isHostAllowed(smb_addr)) {
+                error_exit = true;
+                if (getFLCtrl.isEnabled()) {
+                    getFLCtrl.setThreadResultError();
+                    getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), smb_addr));
+                } else {
+                    getFLCtrl.setThreadResultCancelled();
+                }
             }
         }
         if (!error_exit) {
-            buildRemoteUrl();
+            buildRemoteUrl(smb_addr);
             if (remoteDir != null) readFileList();
             else readShareList();
         }
@@ -279,13 +297,7 @@ public class ReadSmbFilelist implements Runnable {
         }
     }
 
-    private void buildRemoteUrl() {
-        String t_addr="";
-        if (remoteHostName.equals("")) {
-            t_addr=remoteHostAddr;
-        } else {
-            t_addr=CommonUtilities.resolveHostName(mGp, mUtil, mSmbLevel, remoteHostName);
-        }
+    private void buildRemoteUrl(String t_addr) {
         String resolved_addr=CommonUtilities.addScopeidToIpv6Address(t_addr);
         String t_share="";
         if (remoteDir!=null) {

@@ -7,7 +7,3 @@
 
 ### リストへの追加  
 タスク画面の右下にある追加（+）ボタン、またはタスクが空のときの「同期タスクを追加する」ボタンをタップしてください。  
-
-### ドキュメント  
-[よくある質問](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[機能の説明](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)  

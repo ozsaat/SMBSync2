@@ -15,7 +15,7 @@ I seguenti dati saranno salvati nell'applicazione.
 #### 1.1.2.Dati da non salvare  
 I seguenti dati non saranno salvati.  
 
-- Le password di protezione dei dati in "1.4. Invio o scrittura di dati al di fuori di SMBSync2".  
+- Le password di protezione dei dati in "1.4. Scrittura di dati al di fuori di SMBSync2".  
 La password sarà scartata e non salvata al termine del processo.  
 
 ### 1.2.Risultato dell'esecuzione di SMBSync2  
@@ -37,14 +37,10 @@ Quando la registrazione è abilitata, i dati dell'attività saranno memorizzati 
 - Informazioni di debug  
 - Informazioni di errore  
 
-### 1.4.Invio o scrittura di dati al di fuori di SMBSync2  
+### 1.4.Scrittura di dati al di fuori di SMBSync2
 
-I dati di SMBSync2 non possono essere inviati o scritti all'esterno a meno che non sia l'utente a farlo.  
+SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. L'accesso alla rete è limitato ai server SMB configurati sulla rete locale.
 
-- Premi [Pulsante di condivisione] dalla scheda Storia.  
-- Fare clic sul pulsante "Invia allo sviluppatore" da Informazioni di sistema.  
-- Cliquez sur le bouton "Envoyer au développeur" à partir de la gestion du journal.  
-Se si specifica una password, il file allegato sarà protetto da password.  
 - Eseguendo "Impostazioni di esportazione" dal menu, "1.1.Dati forniti dall'utente a SMBSync2" saranno esportati.  
  I file di backup scritti SENZA protezione tramite password non contengono nomi di account SMB, password di account SMB o password ZIP (devono essere reinseriti dopo l'importazione). I dati delle attività di sincronizzazione memorizzati nell'app sono crittografati con una chiave conservata nel keystore del dispositivo.
 

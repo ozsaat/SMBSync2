@@ -7,7 +7,3 @@
 
 ### Добавить в список  
 Нажмите кнопку добавления (+) в правом нижнем углу экрана «Задачи» или кнопку «Создать задачу», когда список пуст.  
-
-### Руководства  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

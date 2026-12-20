@@ -51,7 +51,7 @@ public class ShortcutMakeAutoSync extends Activity {
 
         mActivity=ShortcutMakeAutoSync.this;
         mContext=mActivity;
-        Intent shortcutIntent = new Intent(Intent.ACTION_VIEW);
+        Intent shortcutIntent = new Intent();
         shortcutIntent.setClassName(mActivity, ShortcutAutoSync.class.getName());
         String shortcutName = getString(R.string.app_name_auto_sync);
 

@@ -34,7 +34,3 @@
 
 确认密码  
 请重新输入你的密码以确认。  
-
-### 使用说明书  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

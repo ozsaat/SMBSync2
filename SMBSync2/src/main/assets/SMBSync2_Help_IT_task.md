@@ -106,7 +106,7 @@ Si sincronizza solo quando è collegato a una rete WiFi. Accetterà qualsiasi no
 è possibile avviare la sincronizzazione solo se l'indirizzo IP WiFi corrisponde a uno degli indirizzi specificati.  
 È inoltre possibile aggiungere direttamente l'indirizzo IP corrente al quale l'apparecchio è collegato attraverso l'elenco di selezione IP.È possibile utilizzare i caratteri jolly per il filtro. (ad es. 192.168.100.\*, 192.168.\*).  
 
-Ci sono diversi modi per sincronizzare quando ci si connette a un WiFi specifico. Vedi le [FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm) per i dettagli.  
+Ci sono diversi modi per sincronizzare quando ci si connette a un WiFi specifico.  
 
 1. Cambiare l'indirizzo IP in qualcosa di diverso da 192.168.0.0.0/24 sul router WiFi e aggiungerlo alla lista degli indirizzi IP  
 2. Fissare un indirizzo IP sul lato Android e registrarlo nell'elenco degli indirizzi IP  
@@ -212,7 +212,3 @@ Se spuntato, i file con una dimensione di 0 byte vengono ignorati.
 ### Ignora il file se la lunghezza del nome del file è più lunga del valore specificato  
 
 Specifica la lunghezza massima (in byte) del nome del file di output. Ignora il file se il numero di byte nel nome del file supera il massimo.  
-
-### Manuali  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

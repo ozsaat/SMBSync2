@@ -34,7 +34,3 @@ Spécifie le mot de passe pour le cryptage.
 
 ### Confirmer le mot de passe  
 Veuillez saisir à nouveau votre mot de passe pour le confirmer.  
-
-### Manuels  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_FR.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

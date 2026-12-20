@@ -76,7 +76,3 @@
 テンプレートに年月日(例：16)を入力する。  
 
 最後の行は実際に保存されるディレクトリーとファイル名が表示されます。  
-
-### <u>詳細は下記をご参照ください。</u>  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[マニュアル](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

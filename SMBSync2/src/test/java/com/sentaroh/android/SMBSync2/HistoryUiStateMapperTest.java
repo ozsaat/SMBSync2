@@ -57,7 +57,7 @@ public class HistoryUiStateMapperTest {
                 "Normal", "Test",
                 "Copied:", "Deleted:", "Ignored:", "Retry:",
                 "Mode:", "Elapsed time:", "Average transfer rate:",
-                "Share", "Copy to clipboard", "Delete history item",
+                "Copy to clipboard", "Delete history item",
                 "Select all", "Deselect all", "Close",
                 "No history yet", "Completed sync results will appear here.",
                 "Today", "Yesterday", "Unknown date");
@@ -314,7 +314,6 @@ public class HistoryUiStateMapperTest {
         List<SelectionAction> someIds = new ArrayList<>();
         for (SelectionActionEntry e : some.getActions()) someIds.add(e.getAction());
         assertEquals(Arrays.asList(
-                SelectionAction.SHARE,
                 SelectionAction.COPY,
                 SelectionAction.DELETE,
                 SelectionAction.SELECT_ALL,

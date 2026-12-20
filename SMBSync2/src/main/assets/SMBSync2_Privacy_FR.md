@@ -15,7 +15,7 @@ Les données suivantes seront sauvegardées dans l'application.
 #### 1.1.2.Données à ne pas sauvegarder  
 Les données suivantes ne seront pas sauvegardées.  
 
-- Les mots de passe pour protéger les données dans "1.4. Envoi ou écriture de données en dehors de SMBSync2".  
+- Les mots de passe pour protéger les données dans "1.4. Écriture de données en dehors de SMBSync2".  
 Le mot de passe sera éliminé et ne sera pas sauvegardé lorsque le processus sera terminé.  
 
 ### 1.2.Résultat de l'exécution de SMBSync2  
@@ -37,14 +37,10 @@ Lorsque l'enregistrement est activé, les données d'activité seront stockées 
 - Informations sur le débogage  
 - Informations sur les erreurs  
 
-### 1.4 Envoi ou écriture de données en dehors de SMBSync2  
+### 1.4 Écriture de données en dehors de SMBSync2
 
-Les données de SMBSync2 ne peuvent être envoyées ou écrites vers l'extérieur que si l'utilisateur l'actionne.  
+SMBSync2 n'envoie pas les journaux, l'historique, les informations système ni d'autres données de diagnostic aux développeurs ou à des destinations externes. Les journaux, l'historique et les informations système sont consultés et gérés localement sur l'appareil. L'accès réseau est limité aux serveurs SMB que vous configurez sur votre réseau local.
 
-- Appuyez sur le [bouton Partager] dans l'onglet Historique.  
-- Cliquez sur le bouton "Envoyer au développeur" à partir des informations système.  
-- Cliquez sur le bouton "Envoyer au développeur" à partir de la gestion du journal.  
-Si vous spécifiez un mot de passe, le fichier joint sera protégé par un mot de passe.  
 - En exécutant "Exporter la configuration" à partir du menu, "1.1.Données fournies par l'utilisateur à SMBSync2" sera exporté.  
  Les fichiers de sauvegarde écrits SANS protection par mot de passe ne contiennent ni noms de compte SMB, ni mots de passe de compte SMB, ni mots de passe ZIP (ils doivent être ressaisis après l'importation). Les données de tâches de synchronisation stockées dans l'application sont chiffrées avec une clé conservée dans le trousseau de l'appareil.
 

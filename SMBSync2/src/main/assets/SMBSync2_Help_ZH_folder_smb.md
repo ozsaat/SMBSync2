@@ -1,4 +1,7 @@
+SMBSync2仅连接到本地网络上的SMB服务器（私有、回环、链路本地和IPv6 ULA地址）。公网地址会被拒绝。本地主机名继续使用现有的本地名称解析。
+
 ### 搜索SMB服务器  
+
 您可以扫描网络并查看SMB服务器的列表。   
 
 ### 服务器主机名/ IP地址  
@@ -114,7 +117,3 @@
 在模板中输入日期（如16）。  
 
 最后一行显示文件存放的实际目录和文件名。  
-
-### 使用说明书  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

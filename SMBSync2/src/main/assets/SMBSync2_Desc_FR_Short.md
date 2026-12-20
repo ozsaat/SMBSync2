@@ -29,7 +29,3 @@ Dans les options avancées, de nombreux paramètres de comparaison peuvent être
 - L'intervalle de tolérance temporelle peut être fixé de manière à ignorer la différence si celle-ci est inférieure à 1, 3, 5 ou 10 secondes pour des raisons de compatibilité avec les médias FAT/exFAT.   
 - Ignorer l'heure d'été est pris en charge.   
 - Possibilité de ne pas écraser le fichier cible s'il est plus récent que le fichier maître ou s'il est plus volumineux.  
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_FR.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

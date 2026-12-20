@@ -107,6 +107,7 @@ import com.sentaroh.android.SMBSync2.compose.ScheduleTabListener;
 import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
 import com.sentaroh.android.SMBSync2.compose.SystemInfoDialogHost;
 import com.sentaroh.android.SMBSync2.compose.SystemInfoDialogListener;
+import com.sentaroh.android.SMBSync2.compose.TextFileViewerHost;
 import com.sentaroh.android.SMBSync2.compose.TasksTabHost;
 import com.sentaroh.android.SMBSync2.compose.TasksTabListener;
 import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogLabels;
@@ -124,6 +125,7 @@ import android.view.View.OnClickListener;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
 import android.widget.AbsListView;
 import android.widget.Button;
@@ -743,106 +745,7 @@ public class ActivityMain extends AppCompatActivity {
                         cm.setPrimaryClip(cd);
                         CommonUtilities.showToastMessageLong(mActivity, mContext.getString(R.string.msgs_info_storage_copy_completed));
                     }
-
-                    @Override
-                    public void onSend() {
-                        NotifyEvent ntfy = new NotifyEvent(mContext);
-                        ntfy.setListener(new NotifyEventListener() {
-                            @Override
-                            public void positiveResponse(Context context, Object[] objects) {
-                                String desc = (String) objects[0];
-                                Intent intent = new Intent();
-                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                intent.setAction(Intent.ACTION_SEND);
-                                intent.setType("message/rfc822");
-//                intent.setType("text/plain");
-//                intent.setType("application/zip");
-
-                                intent.putExtra(Intent.EXTRA_EMAIL, new String[]{"gm.developer.fhoshino@gmail.com"});
-//                intent.putExtra(Intent.EXTRA_CC, new String[]{"cc@example.com"});
-//                intent.putExtra(Intent.EXTRA_BCC, new String[]{"bcc@example.com"});
-                                intent.putExtra(Intent.EXTRA_SUBJECT, "SMBSync2 System Info");
-                                intent.putExtra(Intent.EXTRA_TEXT, desc + "\n\n\n" + si_text);
-//                intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(lf));
-                                mContext.startActivity(intent);
-                            }
-
-                            @Override
-                            public void negativeResponse(Context context, Object[] objects) {
-                            }
-                        });
-                        getProblemDescription(ntfy);
-                    }
                 });
-    }
-
-    private void getProblemDescription(final NotifyEvent p_ntfy) {
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.single_item_input_dlg);
-
-        LinearLayout ll_dlg_view = (LinearLayout) dialog.findViewById(R.id.single_item_input_dlg_view);
-        CommonUtilities.setDialogBoxOutline(mContext, ll_dlg_view);
-//        ll_dlg_view.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-
-        final LinearLayout title_view = (LinearLayout) dialog.findViewById(R.id.single_item_input_title_view);
-        final TextView tv_title = (TextView) dialog.findViewById(R.id.single_item_input_title);
-        title_view.setBackgroundColor(mGp.themeColorList.title_background_color);
-        tv_title.setTextColor(mGp.themeColorList.title_text_color);
-        tv_title.setText(mContext.getString(R.string.msgs_your_problem_title));
-
-        final TextView tv_msg=(TextView)dialog.findViewById(R.id.single_item_input_msg);
-        tv_msg.setVisibility(TextView.GONE);
-        final TextView tv_desc=(TextView)dialog.findViewById(R.id.single_item_input_name);
-        tv_desc.setText(mContext.getString(R.string.msgs_your_problem_msg));
-        final EditText et_msg=(EditText)dialog.findViewById(R.id.single_item_input_dir);
-        et_msg.setHint(mContext.getString(R.string.msgs_your_problem_hint));
-        et_msg.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        final Button btn_ok=(Button)dialog.findViewById(R.id.single_item_input_ok_btn);
-        final Button btn_cancel=(Button)dialog.findViewById(R.id.single_item_input_cancel_btn);
-
-//        btn_cancel.setText(mContext.getString(R.string.msgs_common_dialog_close));
-
-        CommonDialog.setDlgBoxSizeLimit(dialog,true);
-
-        btn_ok.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                NotifyEvent ntfy_desc=new NotifyEvent(mContext);
-                ntfy_desc.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        p_ntfy.notifyToListener(true, new Object[]{et_msg.getText().toString()});
-                        dialog.dismiss();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {
-                    }
-                });
-                if (et_msg.getText().length()==0) {
-                    mUtil.showCommonDialog(true, "W", mContext.getString(R.string.msgs_your_problem_no_desc),"",ntfy_desc);
-                } else {
-                    ntfy_desc.notifyToListener(true, null);
-                }
-            }
-        });
-
-        btn_cancel.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                dialog.dismiss();
-            }
-        });
-
-        dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
-            @Override
-            public void onCancel(DialogInterface dialogInterface) {
-                btn_cancel.performClick();
-            }
-        });
-
-        dialog.show();
     }
 
     private void showBatteryOptimization() {
@@ -2153,9 +2056,7 @@ public class ActivityMain extends AppCompatActivity {
         LogUtil.flushLog(mContext, mGp);
         LogFileListDialogFragment lfm =
                 LogFileListDialogFragment.newInstance(mGp.settingScreenTheme, false, getString(R.string.msgs_log_management_title),
-                        getString(R.string.msgs_log_management_send_log_file_warning),
-                        getString(R.string.msgs_log_management_enable_log_file_warning),
-                        "SMBSync2 log file");
+                        getString(R.string.msgs_log_management_enable_log_file_warning));
         lfm.showDialog(getSupportFragmentManager(), lfm, mGp, ntfy);
     }
 
@@ -2365,7 +2266,13 @@ public class ActivityMain extends AppCompatActivity {
         wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading (WebView view, String url) {
-                return false;
+                // phase51: help content is local-only; never hand links to a browser.
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
             }
         });
         wv.setOnKeyListener(new View.OnKeyListener() {
@@ -2508,24 +2415,14 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void invokeLogFileBrowser() {
-        mUtil.addDebugMsg(1, "I", "Invoke log file browser.");
+        mUtil.addDebugMsg(1, "I", "Invoke local log file viewer.");
         LogUtil.flushLog(mContext, mGp);
         if (mGp.settingLogOption) {
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setFlags(FLAG_ACTIVITY_NEW_TASK);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            try {
-                if (Build.VERSION.SDK_INT>=24) {
-                    Uri uri= FileProvider.getUriForFile(mContext, BuildConfig.APPLICATION_ID + ".provider", new File(LogUtil.getLogFilePath(mGp)));
-                    intent.setDataAndType(uri, "text/plain");
-                } else {
-                    intent.setDataAndType(Uri.parse("file://"+LogUtil.getLogFilePath(mGp)), "text/plain");
-                }
-                startActivity(intent);
-            } catch (ActivityNotFoundException e) {
-                mUtil.showCommonDialog(false, "E",
-                        mContext.getString(R.string.msgs_log_file_browse_app_can_not_found), e.getMessage(), null);
-            }
+            TextFileViewerHost.showFile(mActivity, mGp.applicationTheme,
+                    getString(R.string.msgs_log_file_list_log_title),
+                    LogUtil.getLogFilePath(mGp),
+                    Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                    mGp.settingUseDynamicColor);
         }
     }
 
@@ -3219,21 +3116,15 @@ public class ActivityMain extends AppCompatActivity {
                     SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
                     if (item.sync_result_file_path != null && !item.sync_result_file_path.equals("")) {
                         File lf = new File(item.sync_result_file_path);
-                        if (lf.exists()) {
-                            Intent intent = new Intent(Intent.ACTION_VIEW);
-                            if (Build.VERSION.SDK_INT >= 24) {
-                                Uri uri = FileProvider.getUriForFile(mContext, BuildConfig.APPLICATION_ID + ".provider", new File(item.sync_result_file_path));
-                                intent.setDataAndType(uri, "text/plain");
-                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            } else {
-                                intent.setDataAndType(Uri.parse("file://" + item.sync_result_file_path), "text/plain");
-                            }
-                            try {
-                                mActivity.startActivity(intent);
-                            } catch (ActivityNotFoundException e) {
-                                mUtil.showCommonDialog(false, "E",
-                                        mContext.getString(R.string.msgs_main_sync_history_result_activity_not_found_for_log_display), "", null);
-                            }
+                        if (lf.exists() && lf.isFile()) {
+                            TextFileViewerHost.showFile(mActivity, mGp.applicationTheme,
+                                    lf.getName(), lf.getAbsolutePath(),
+                                    Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                                    mGp.settingUseDynamicColor);
+                        } else {
+                            MessageDialogFragment mdf = MessageDialogFragment.newInstance(false, "E",
+                                    mContext.getString(R.string.msgs_main_sync_history_result_log_not_found), "");
+                            mdf.showDialog(getSupportFragmentManager(), mdf, null);
                         }
                     }
                     mUiHandler.postDelayed(new Runnable() {
@@ -3309,10 +3200,6 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onSelectionAction(SelectionAction action) {
                 switch (action) {
-                    case SHARE:
-                        if (isUiEnabled()) sendHistoryFile();
-                        exitHistoryCab();
-                        break;
                     case COPY:
                         if (isUiEnabled()) copyHistorySelectionToClipboard();
                         exitHistoryCab();
@@ -3340,95 +3227,6 @@ public class ActivityMain extends AppCompatActivity {
                 exitHistoryCab();
             }
         };
-    }
-
-    private void sendHistoryFile() {
-        final String zip_file_name = mGp.getLogDirName() + "log.zip";
-
-        int no_of_files = 0;
-        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
-//            Log.v("","name="+mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path);
-            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked && !mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
-                no_of_files++;
-            }
-        }
-
-        if (no_of_files == 0) {
-            MessageDialogFragment mdf = MessageDialogFragment.newInstance(false, "E",
-                    mContext.getString(R.string.msgs_main_sync_history_result_log_not_found),
-                    "");
-            mdf.showDialog(getSupportFragmentManager(), mdf, null);
-            return;
-        }
-
-
-//		Log.v("","file="+no_of_files);
-        final String[] file_name = new String[no_of_files];
-        int files_pos = 0;
-        for (int i = 0; i < mGp.ui.syncHistoryAdapter.getCount(); i++) {
-            if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked && !mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path.equals("")) {
-                file_name[files_pos] = mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path;
-                files_pos++;
-            }
-        }
-
-        final ThreadCtrl tc = new ThreadCtrl();
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(new NotifyEventListener() {
-            @Override
-            public void positiveResponse(Context c, Object[] o) {
-            }
-
-            @Override
-            public void negativeResponse(Context c, Object[] o) {
-                tc.setDisabled();
-            }
-        });
-
-        final ProgressBarDialogFragment pbdf = ProgressBarDialogFragment.newInstance(
-                mContext.getString(R.string.msgs_log_file_list_dlg_send_zip_file_creating),
-                "",
-                mContext.getString(R.string.msgs_common_dialog_cancel),
-                mContext.getString(R.string.msgs_common_dialog_cancel));
-        pbdf.showDialog(getSupportFragmentManager(), pbdf, ntfy, true);
-        Thread th = new Thread() {
-            @Override
-            public void run() {
-                File lf = new File(zip_file_name);
-                lf.delete();
-                String[] lmp = LocalMountPoint.convertFilePathToMountpointFormat(mContext, file_name[0]);
-                ZipUtil.createZipFile(mContext, tc, pbdf, zip_file_name, lmp[0], file_name);
-                if (tc.isEnabled()) {
-                    Intent intent = new Intent();
-                    intent.setFlags(FLAG_ACTIVITY_NEW_TASK);
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    intent.setAction(Intent.ACTION_SEND);
-//				    intent.setType("message/rfc822");
-//				    intent.setType("text/plain");
-                    intent.setType("application/zip");
-
-//                    intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(lf));
-                    if (Build.VERSION.SDK_INT>=24) {
-                        Uri uri= FileProvider.getUriForFile(mContext, BuildConfig.APPLICATION_ID + ".provider", lf);
-                        intent.putExtra(Intent.EXTRA_STREAM, uri);
-                    } else {
-                        intent.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(lf));
-                    }
-                    mContext.startActivity(intent);
-
-                } else {
-                    lf.delete();
-                    MessageDialogFragment mdf = MessageDialogFragment.newInstance(false, "W",
-                            mContext.getString(R.string.msgs_log_file_list_dlg_send_zip_file_cancelled),
-                            "");
-                    mdf.showDialog(getSupportFragmentManager(), mdf, null);
-                }
-                pbdf.dismiss();
-            }
-
-            ;
-        };
-        th.start();
     }
 
     private void setScheduleTabMessage() {

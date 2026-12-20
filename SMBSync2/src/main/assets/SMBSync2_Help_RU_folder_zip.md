@@ -34,7 +34,3 @@
 
 ### Подтвердите пароль  
 Пожалуйста, введите пароль повторно для его подтверждения.  
-
-### Руководства  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

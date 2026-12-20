@@ -76,7 +76,3 @@
 Введите в шаблон дату (например, 16).  
 
 В последней строке будут показаны реальная директория и имя файла, который будет сохранен.  
-
-### Руководства  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

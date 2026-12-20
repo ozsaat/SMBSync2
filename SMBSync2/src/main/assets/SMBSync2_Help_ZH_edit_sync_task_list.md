@@ -7,7 +7,3 @@
 
 ### 添加到列表  
 点击任务画面右下角的添加（+）按钮，或在任务列表为空时点击“创建同步任务”。  
-
-### 使用说明书  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

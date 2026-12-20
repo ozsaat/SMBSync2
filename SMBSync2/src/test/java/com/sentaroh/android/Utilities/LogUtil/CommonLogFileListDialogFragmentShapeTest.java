@@ -26,10 +26,10 @@ import org.junit.Test;
  * /tmp/opencode/p21b/dumps + javap-all.txt):
  * - super: androidx DialogFragment (post-jetifier equivalent of the
  *   aar's android/support/v4/app/DialogFragment);
- * - TWO newInstance overloads: (boolean,String,String,String,String)
- *   and (String,boolean,String,String,String,String);
+ * - TWO newInstance overloads: (boolean,String,String)
+ *   and (String,boolean,String,String);
  * - 73-member outer surface incl. lifecycle overrides and the
- *   send/rotate/delete/save plumbing;
+ *   rotate/delete/save plumbing;
  * - SaveViewContents nested class: package-private, NON-static (inner
  *   class carrying this$0), 2 fields (log_enabled + synthetic this$0),
  *   ctor taking the outer instance — CFR renders it misleadingly plain;
@@ -67,18 +67,18 @@ public class CommonLogFileListDialogFragmentShapeTest {
                 continue;
             }
             Class<?>[] p = m.getParameterTypes();
-            if (p.length == 5 && p[0] == boolean.class
+            if (p.length == 3 && p[0] == boolean.class
                     && p[1] == String.class) {
                 boolFirst = true;
-            } else if (p.length == 6 && p[0] == String.class
+            } else if (p.length == 4 && p[0] == String.class
                     && p[1] == boolean.class && p[2] == String.class) {
                 strFirst = true;
             }
         }
-        assertTrue("newInstance(boolean, String, String, String, String)"
+        assertTrue("newInstance(boolean, String, String)"
                 + " overload missing", boolFirst);
-        assertTrue("newInstance(String, boolean, String, String, "
-                + "String, String) overload missing", strFirst);
+        assertTrue("newInstance(String, boolean, String, String)"
+                + " overload missing", strFirst);
     }
 
     @Test

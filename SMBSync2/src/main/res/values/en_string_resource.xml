@@ -70,8 +70,7 @@
         <string name="msgs_log_management_title">Manage Log Files</string>
         <string name="msgs_log_management_log_file_switched">Log file switched.</string>
         <string name="msgs_log_management_enable_log_file_warning">If you proceed, the following data will be recorded in the log file:\nAndroid version, Device name, Directory name, File name, SMB Account name, IP address, Network interface name, System settings, App information</string>
-        <string name="msgs_log_management_send_log_file_warning">Send log file by E-Mail to the developer. The log file contains Android version, Device name, Directory name, File name, SMB Account name, IP address, Network interface name, System settings and App information.\n1.Press the Preview button to check the conents of the temp_log.txt file that will be sent (if the selection screen of the application is displayed, then select the FAVORIT application to display the text file.)\n2.When you are done reading the file to send, select the E-Mail in EMail selection dialog.\n3.Please enter a problem/question in the E-Mail body and send an E-Mail (the log file is attached in zip format)</string>
-    <!-- Main -->
+        <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Auto sync task not found.</string>
         <string name="msgs_add_sync_profile">Add Sync task</string>
         <string name="msgs_security_application_password_create_title">Create App password</string>
@@ -140,18 +139,12 @@
         <string name="msgs_hist_cont_label_copy">Copy to clipboard</string>
         <string name="msgs_hist_cont_label_delete">Delete history item</string>
         <string name="msgs_hist_cont_label_select_all">Select all history items</string>
-        <string name="msgs_hist_cont_label_share">Share</string>
         <string name="msgs_hist_cont_label_unselect_all">Deselect all history items</string>
         <string name="msgs_import_prof_fail">Failed to import settings file</string>
         <string name="msgs_import_prof_fail_no_valid_item">%s contains no valid synchronisation settings</string>
         <string name="msgs_info_storage_copy_clipboard">Copy</string>
         <string name="msgs_info_storage_copy_completed">Copied to clipboard</string>
-        <string name="msgs_info_storage_send_btn_title">Send to developer</string>
         <string name="msgs_info_storage_title">Storage Information</string>
-        <string name="msgs_your_problem_title">Your problem/question about SMBSync2</string>
-        <string name="msgs_your_problem_msg">Please fill in the details of your problem or question about SMBSync2.</string>
-        <string name="msgs_your_problem_hint">Example: The sdcard is not recognized by SMBSync2.</string>
-        <string name="msgs_your_problem_no_desc">There is no description about your problem/question. Do you want to send it anyway?</string>
         <string name="msgs_log_activate_pinned">Auto Scroll disabled</string>
         <string name="msgs_log_confirm_clear_all_msg">Delete all message entries ?</string>
         <string name="msgs_log_inactivate_pinned">Auto Scroll enabled</string>
@@ -225,7 +218,6 @@
         <string name="msgs_main_sync_history_mode_normal">Normal</string>
         <string name="msgs_main_sync_history_mode_test">Test</string>
         <string name="msgs_main_sync_history_result_log_not_found">History log file could not be found.</string>
-        <string name="msgs_main_sync_history_result_activity_not_found_for_log_display">You will not be able to see the details because there is no application to display the text file.</string>
         <string name="msgs_main_sync_history_status_cancel">Canceled</string>
         <string name="msgs_main_sync_history_status_error">Error</string>
         <string name="msgs_main_sync_history_status_running">Running</string>
@@ -662,6 +654,7 @@
         <string name="msgs_mirror_invalid_file_directory_name_character_error" formatted="false">The source file or directory name contains invalid characters for the destination. Edit name to allow sync. Character=%s</string>
         <string name="msgs_mirror_invalid_file_directory_name_character_skipped" formatted="false">File or directory skipped because source name contains invalid characters. Character=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected">Unable to connect to SMB host address %s</string>
+        <string name="msgs_mirror_remote_addr_not_local">Only local network SMB host addresses can be used. Address=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Unable to connect to SMB host %s on port %s</string>
         <string name="msgs_mirror_remote_name_not_found">The SMB host name could not be found. Try to use its IP address. Host Name=</string>
         <string name="msgs_mirror_same_directory_ignored">Directory ignored because it points to the same folder on both master and destination. Directory=%s</string>
@@ -1231,48 +1224,25 @@
         <string name="msgs_file_select_edit_parent_directory">Parent directory</string>
         <string name="msgs_file_select_select_this_entry">Select this Dir/File</string>
         <string name="msgs_file_select_unselect_this_entry">Unselect this Dir/File</string>
-        <string name="msgs_log_file_browse_app_can_not_found">Application that displays the text file was not found.</string>
         <string name="msgs_log_file_list_confirm_log_delete">Do you want to erase the log?</string>
         <string name="msgs_log_file_list_confirm_log_disable">Do you want to disable the log?</string>
         <string name="msgs_log_file_list_confirm_log_enable">Do you want to enable the log?</string>
-        <string name="msgs_log_file_list_confirm_log_enable_msg">By enabling this option, the application log will be recorded. Tap \"Send logs to developers\" after performing operations and recording errors.</string>
         <string name="msgs_log_file_list_confirm_log_save">Do you want to save the log to file?</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password">Confirmation Password</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password_not_specified">No confirmation password was entered.</string>
-        <string name="msgs_log_file_list_confirm_send_log_description">Please describe your problem or question below.\n\n\n</string>
-        <string name="msgs_log_file_list_confirm_send_log_msg">Send log file to the developer by E-Mail.\n1.Press the Preview button to see the temp_log.txt, then please check the contents.(If the selection screen of the application is displayed, select the FAVORIT application to display the text file.)\n2.If you agree to the file contents to be sent, select the E-Mail in EMail selection dialog.\n3.Please enter a problem/question in the E-Mail body and send an E-Mail (the log file is compressed into zip and sent as an attachement).</string>
-        <string name="msgs_log_file_list_confirm_send_log_password">password</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched">Password and confirmation password do not match.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_desc">When you protect your log files with a password, please send the password to the developer in a separate email.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_length_error">Your password must be between 6 and 20 characters long.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_not_specified">No password was entered.</string>
-        <string name="msgs_log_file_list_confirm_send_log_preview">Preview</string>
-        <string name="msgs_log_file_list_confirm_send_log_send">Send</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_button_title">Send ZIP file password</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_message">Do you want to send the log file password to the developer?</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_title">Sending log file passwords</string>
-        <string name="msgs_log_file_list_confirm_send_log_title">Send log file to the developer.</string>
-        <string name="msgs_log_file_list_confirm_send_log_use_password">Password protect your ZIP files</string>
         <string name="msgs_log_file_list_delete_confirm_msg">Delete the following log files ?</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_cancelled">Zip file creation has been canceled</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_creating">Creating the zip file</string>
-        <string name="msgs_log_file_list_empty_can_not_send">The log file is empty and can not be sent to the developer. Tap "Send logs to developers" after performing operations and recording errors.</string>
         <string name="msgs_log_file_list_label_delete">Delete log item</string>
         <string name="msgs_log_file_list_label_select_all">Select all log items</string>
-        <string name="msgs_log_file_list_label_share">Share log item</string>
         <string name="msgs_log_file_list_label_unselect_all">Unselect all log items</string>
         <string name="msgs_log_file_list_log_archive_title">Archived log files</string>
         <string name="msgs_log_file_list_log_enable_title">Enable Logging</string>
         <string name="msgs_log_file_list_log_save">Save</string>
-        <string name="msgs_log_file_list_log_send_dev">Send to developer</string>
         <string name="msgs_log_file_list_log_title">Events log</string>
+        <string name="msgs_log_file_viewer_truncated">The file is too large; only the first part is shown.</string>
+        <string name="msgs_log_file_viewer_read_error">Unable to read this log file.</string>
         <string name="msgs_log_file_list_log_toggle_disabled">Logging disabled</string>
         <string name="msgs_log_file_list_log_toggle_enabled">Logging enabled</string>
         <string name="msgs_log_file_list_manage_logfile">Manage log files</string>
         <string name="msgs_log_file_list_no_log_files">No log files</string>
         <string name="msgs_log_file_list_title">Log management</string>
-        <string name="msgs_log_file_prob_question_desc_title">App Problem or question</string>
-        <string name="msgs_log_file_send_app_can_not_found">No application was found to send the log.</string>
         <string name="msgs_ntstatus_access_denied">Access is denied.</string>
         <string name="msgs_ntstatus_bad_network_name">The network name cannot be found.</string>
         <string name="msgs_ntstatus_common_info">User=%1$s, NT Status=0x%2$x, Remote server=%3$s, Network name=%4$s, File path=%5$s</string>

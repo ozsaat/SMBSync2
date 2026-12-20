@@ -7,7 +7,3 @@ Long-press a task to enter selection mode, then tap Delete task in the selection
 
 ### Add to list  
 Tap the add (+) button at the bottom right of the Tasks screen, or tap Create sync task when the task list is empty.  
-
-### Manuals  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

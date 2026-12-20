@@ -81,7 +81,3 @@ Sarà sostituito dal Mese di scatto (Es. 01)
 Sarà sostituito dal giorno delle riprese (Es. 29)  
 
 L'ultima riga della schermata mostra come apparirà la cartella di destinazione e il nome del file una volta archiviati.  
-
-### Manuali  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

@@ -1,3 +1,10 @@
+#### 2026-12-20 (unreleased)
+
+- Local-only privacy: removed the "Send to developer" flows from System Information and log management, and the Share actions from History and log management. Log files, history and system information stay on the device; viewing uses an in-app text viewer with explicit clipboard copy.
+- Help pages no longer open external browser links.
+- SMB destinations are restricted to local network addresses (private ranges, loopback, link-local and IPv6 ULA). Public addresses are rejected; local hostnames that resolve through the existing local/NetBIOS path continue to work.
+- Updated the help, privacy notices and translations to match the local-only behaviour.
+
 #### 2026-12-15 Ver3.4.0 (295)
 
 - New per-task option: "Conflict policy for pre-existing destination files". Choose how each task behaves when a file it wants to copy already exists in the destination under the same name (and is not yet recorded in this task's sync bookkeeping).

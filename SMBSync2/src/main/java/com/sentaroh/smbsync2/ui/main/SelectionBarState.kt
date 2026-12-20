@@ -37,7 +37,6 @@ enum class SelectionAction {
     MOVE_DOWN,
     SELECT_ALL,
     UNSELECT_ALL,
-    SHARE,
     PIN,
     CLEAR,
 }

@@ -63,6 +63,7 @@ import com.sentaroh.android.Utilities.SystemInfo;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
 import com.sentaroh.jcifs.JcifsUtil;
+import com.sentaroh.smbsync2.sync.LocalNetworkAddressGuard;
 
 import org.markdownj.MarkdownProcessor;
 import org.slf4j.Logger;
@@ -611,6 +612,7 @@ public final class CommonUtilities {
     }
 
     public static boolean isSmbHostAddressConnected(String addr) {
+        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
         boolean result = false;
         if (JcifsUtil.isIpAddressAndPortConnected(addr, 139, 3500) ||
                 JcifsUtil.isIpAddressAndPortConnected(addr, 445, 3500)) result = true;
@@ -618,6 +620,7 @@ public final class CommonUtilities {
     }
 
     public static boolean isSmbHostAddressConnected(String addr, int port) {
+        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
         boolean result = false;
         result = JcifsUtil.isIpAddressAndPortConnected(addr, port, 3500);
 //		Log.v("","addr="+addr+", port="+port+", result="+result);

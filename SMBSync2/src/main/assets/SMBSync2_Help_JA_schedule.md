@@ -40,7 +40,3 @@ Android 12以降では、スケジュールを有効にすると、予定時刻�
 ### 同期は充電中のみ開始する  
 
 同期を開始する際に充電オプションを変更できます。手動で同期する際は充電に関係なく同期を開始するする、スケジュールで同期する時は「充電中のみ同期を開始する」に変更できます。  
-
-### <u>詳細は下記をご参照ください。</u>  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[マニュアル](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

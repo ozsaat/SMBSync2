@@ -29,7 +29,3 @@ In Advanced Options, many compare settings can be adjusted.(Here is an example)
 - Time tolerance interval can be set to ignore difference if less than 1, 3, 5 or 10 sec for compatibility with FAT/exFAT medias.   
 - Ignore Daylight Saving time is supported.   
 - Option to not overwrite target file if it is newer than the master or if it is larger in size.   
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

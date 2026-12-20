@@ -37,7 +37,6 @@ class SystemInfoDialogUiStateMapperTest {
         SystemInfoDialogLabels(
             title = "System info",
             copy = "Copy",
-            send = "Send",
             close = "Close",
         )
 
@@ -47,7 +46,6 @@ class SystemInfoDialogUiStateMapperTest {
         assertEquals("System info", state.title)
         assertEquals("line1\nline2", state.message)
         assertEquals("Copy", state.copyLabel)
-        assertEquals("Send", state.sendLabel)
         assertEquals("Close", state.closeLabel)
     }
 

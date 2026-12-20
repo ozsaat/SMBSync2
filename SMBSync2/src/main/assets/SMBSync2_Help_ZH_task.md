@@ -101,7 +101,7 @@ avi, m4u, mov, mp4, movie, mpe, mpeg, mpg, mxu, qt, wmv
 只有当WiFi IP地址与指定地址之一相匹配时，您才能开始同步。您也可以通过IP选择列表直接添加设备当前连接的IP地址。  
 你可以使用通配符作为过滤器。(例如，192.168.100.\*，192.168.\*)  
 
-要在你连接到特定的WiFi时进行同步，你可以使用以下方法。 详情请参考[FAQ]（https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm）。  
+要在你连接到特定的WiFi时进行同步，你可以使用以下方法。  
 
 1. 将WiFi路由器上的IP地址改为192.168.0.0/24以外的其他地址，并将其添加到IP地址列表中。  
 2. 在安卓端固定一个IP地址，并在IP地址列表中注册。  
@@ -207,7 +207,3 @@ avi, m4u, mov, mp4, movie, mpe, mpeg, mpg, mxu, qt, wmv
 ### 如果文件名的长度超过指定值，则忽略该文件  
 
 指定输出文件名的最大长度（字节数）。如果文件名中的字节数超过最大值，则忽略该文件。  
-
-### 使用说明书  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

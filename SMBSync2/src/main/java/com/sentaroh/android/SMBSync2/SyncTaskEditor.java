@@ -56,6 +56,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemSelectedListener;
@@ -2751,7 +2752,13 @@ public class SyncTaskEditor extends Fragment {
         dlg_wb.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading (WebView view, String url) {
-                return false;
+                // phase51: help content is local-only; never hand links to a browser.
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
             }
         });
         dlg_wb.setOnKeyListener(new View.OnKeyListener() {

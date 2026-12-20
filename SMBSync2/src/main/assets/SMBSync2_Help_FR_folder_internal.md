@@ -76,7 +76,3 @@ Sera remplacé par le mois de tournage (Ex. 01)
 Sera remplacé par le jour du tournage (Ex. 29)  
 
 La dernière ligne de l'écran indique à quoi ressembleront votre dossier cible et le nom du fichier une fois archivé.  
-
-### Manuels  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_FR.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

@@ -23,7 +23,3 @@ gif, "jpg", "jpeg", "jpe", "png", "mp4", "mov".
 - Интервал допуска по времени может быть установлен для игнорирования разницы, если менее 1, 3, 5 или 10 секунд для совместимости со средами FAT/exFAT.  
 - Игнорировать летнее время Поддерживается летнее время.  
 - Опция не перезаписывать целевой файл, если он новее ведущего или если он больше по размеру.  
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

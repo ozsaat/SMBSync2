@@ -11,12 +11,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        layout="@layout/log_context_button_share" />
-
-    <include
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
         layout="@layout/log_context_button_delete" />
 
     <include

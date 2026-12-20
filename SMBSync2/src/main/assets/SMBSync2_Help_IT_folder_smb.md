@@ -1,4 +1,7 @@
+SMBSync2 si connette ai server SMB solo sulla rete locale (indirizzi privati, di loopback, link-local e ULA IPv6). Gli indirizzi Internet pubblici vengono rifiutati. I nomi host locali continuano a usare la risoluzione dei nomi locale esistente.
+
 ### Ricerca server SMB  
+
 Scansiona la rete per trovare il server SMB disponibile   
 
 ### Server host name/Indirizzo IP  
@@ -114,7 +117,3 @@ Sarà sostituito dal Mese di scatto (Es. 01)
 Sarà sostituito dal giorno delle riprese (Es. 29)  
 
 L'ultima riga della schermata mostra come apparirà la cartella di destinazione e il nome del file una volta archiviati.  
-
-### Manuali  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

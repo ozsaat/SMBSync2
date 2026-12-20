@@ -915,6 +915,12 @@ public class SyncThread extends Thread {
             } else {
                 addr=sti.getMasterSmbAddr();
             }
+            if (!LocalNetworkAddressGuard.isHostAllowed(addr)) {
+                String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
+                showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
+                mGp.syncThreadCtrl.setThreadMessage(msg);
+                return SyncTaskItem.SYNC_STATUS_ERROR;
+            }
             InetAddress ia=CommonUtilities.getInetAddress(addr);
             if ((ia instanceof  Inet6Address)) mStwa.masterSmbAddress="["+CommonUtilities.addScopeidToIpv6Address(addr)+"]";
             else mStwa.masterSmbAddress=addr;
@@ -952,6 +958,12 @@ public class SyncThread extends Thread {
                 }
             } else {
                 addr=sti.getTargetSmbAddr();
+            }
+            if (!LocalNetworkAddressGuard.isHostAllowed(addr)) {
+                String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
+                showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
+                mGp.syncThreadCtrl.setThreadMessage(msg);
+                return SyncTaskItem.SYNC_STATUS_ERROR;
             }
             if (CommonUtilities.isIpAddressV6(addr)) mStwa.targetSmbAddress="["+CommonUtilities.addScopeidToIpv6Address(addr)+"]";
             else mStwa.targetSmbAddress=addr;
@@ -1009,6 +1021,7 @@ public class SyncThread extends Thread {
 
     private boolean isIpaddressConnectable(String addr, int port) {
 //        int cnt = 3;
+        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
         boolean result = false;
         result = isIpAddressAndPortConnected(addr, port, 3500);//1000);
 //        while (cnt > 0) {

@@ -161,6 +161,7 @@ import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PRE
 import static com.sentaroh.android.SMBSync2.GlobalParameters.DEFAULT_NOCOMPRESS_FILE_TYPE;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_SAVED_DATA_V5;
 
+import com.sentaroh.smbsync2.sync.LocalNetworkAddressGuard;
 import com.sentaroh.smbsync2.sync.ReadSmbFilelist;
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 public class SyncTaskUtil {
@@ -1795,6 +1796,12 @@ public class SyncTaskUtil {
     }
 
     private void testSmbAuth(final String host, String port, String share, RemoteAuthInfo ra, final NotifyEvent ntfy) {
+        if (!LocalNetworkAddressGuard.isHostAllowed(host)) {
+            String msg = String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), host);
+            mUtil.addDebugMsg(1, "I", "Test logon rejected, non-local host=" + host);
+            ntfy.notifyToListener(true, new Object[]{msg});
+            return;
+        }
         final UncaughtExceptionHandler defaultUEH = Thread.currentThread().getUncaughtExceptionHandler();
         Thread.currentThread().setUncaughtExceptionHandler(new UncaughtExceptionHandler() {
             @Override
@@ -2483,6 +2490,11 @@ public class SyncTaskUtil {
         Thread th=new Thread(){
           @Override
           public void run() {
+              if (!LocalNetworkAddressGuard.isSmbUrlAllowed(new_dir)) {
+                  dialog.dismiss();
+                  p_ntfy.notifyToListener(false, new Object[]{String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), new_dir)});
+                  return;
+              }
               JcifsAuth auth=null;
               int smb_level=Integer.parseInt(ra.smb_smb_protocol);
               if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
@@ -2527,6 +2539,11 @@ public class SyncTaskUtil {
         Thread th=new Thread(){
             @Override
             public void run() {
+                if (!LocalNetworkAddressGuard.isSmbUrlAllowed(new_dir)) {
+                    dialog.dismiss();
+                    p_ntfy.notifyToListener(false, new Object[]{String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), new_dir)});
+                    return;
+                }
                 JcifsAuth auth=null;
                 int smb_level=Integer.parseInt(ra.smb_smb_protocol);
                 if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
@@ -5210,6 +5227,12 @@ public class SyncTaskUtil {
 
     final private SmbServerStatusResult createSmbServerVersionList(int smb_level, String domain, String user, String pass, String address,
                                                                    String min_ver, String max_ver) {
+        if (!LocalNetworkAddressGuard.isHostAllowed(address)) {
+            mUtil.addDebugMsg(1, "I", "createSmbServerVersionList rejected non-local address=" + address);
+            SmbServerStatusResult rejected = new SmbServerStatusResult();
+            rejected.server_status = SMB_STATUS_UNSUCCESSFULL;
+            return rejected;
+        }
         JcifsAuth auth=null;
         if (smb_level== JcifsAuth.JCIFS_FILE_SMB1) auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, domain, user, pass);
         else auth=new JcifsAuth(smb_level, domain, user, pass, true, min_ver, max_ver);
@@ -5254,6 +5277,7 @@ public class SyncTaskUtil {
 
 
     private boolean isIpAddrSmbHost(String address, String scan_port) {
+        if (!LocalNetworkAddressGuard.isHostAllowed(address)) return false;
         boolean smbhost = false;
         if (scan_port.equals("")) {
             if (!JcifsUtil.isIpAddressAndPortConnected(address, 445, 3500)) {

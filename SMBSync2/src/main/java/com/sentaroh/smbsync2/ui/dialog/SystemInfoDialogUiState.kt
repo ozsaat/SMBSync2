@@ -34,7 +34,6 @@ import com.sentaroh.android.SMBSync2.R
 data class SystemInfoDialogLabels(
     val title: String,
     val copy: String,
-    val send: String,
     val close: String,
 ) {
     companion object {
@@ -43,7 +42,6 @@ data class SystemInfoDialogLabels(
             SystemInfoDialogLabels(
                 title = c.getString(R.string.msgs_menu_list_storage_info),
                 copy = c.getString(R.string.msgs_info_storage_copy_clipboard),
-                send = c.getString(R.string.msgs_info_storage_send_btn_title),
                 close = c.getString(R.string.msgs_common_dialog_close),
             )
     }
@@ -53,7 +51,6 @@ data class SystemInfoDialogUiState(
     val title: String,
     val message: String,
     val copyLabel: String,
-    val sendLabel: String,
     val closeLabel: String,
 )
 
@@ -72,7 +69,6 @@ object SystemInfoDialogUiStateMapper {
             title = labels.title,
             message = message ?: "",
             copyLabel = labels.copy,
-            sendLabel = labels.send,
             closeLabel = labels.close,
         )
 }

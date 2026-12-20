@@ -34,7 +34,3 @@ SDCARDへのアクセス権を取得するためにSDCARDのルートディレ�
 
 ### 確認パスワード  
 パスワードの確認のためにパスワードを再入力してください。  
-
-### <u>詳細は下記をご参照ください。</u>  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[マニュアル](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

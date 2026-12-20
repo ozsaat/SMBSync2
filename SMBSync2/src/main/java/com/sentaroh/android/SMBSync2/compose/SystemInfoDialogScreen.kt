@@ -62,13 +62,11 @@ import android.graphics.Color as AndroidColor
 /**
  * phase38f: Java-facing listener for the storage/system-info dialog.
  * The Activity owns the clipboard payload (including the API 33
- * sensitive-clip flag) and the "send to developer" follow-up; the
- * Compose dialog only renders and reports the actions.
+ * sensitive-clip flag); phase51 removed the former send-to-developer
+ * action so the dialog is copy/close only.
  */
 interface SystemInfoDialogListener {
     fun onCopy(text: String)
-
-    fun onSend()
 }
 
 /**
@@ -160,9 +158,6 @@ fun systemInfoDialogScreen(
                 ) {
                     TextButton(onClick = { listener.onCopy(state.message) }) {
                         Text(text = state.copyLabel)
-                    }
-                    TextButton(onClick = { listener.onSend() }) {
-                        Text(text = state.sendLabel)
                     }
                     TextButton(onClick = onClose) {
                         Text(text = state.closeLabel)

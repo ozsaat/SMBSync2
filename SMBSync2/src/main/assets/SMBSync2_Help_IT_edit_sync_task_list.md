@@ -7,7 +7,3 @@ Tieni premuta un'attività per entrare in modalità selezione, quindi tocca Elim
 
 ### Aggiungi alla lista  
 Tocca il pulsante di aggiunta (+) in basso a destra della schermata Attività, oppure Crea sync task quando l'elenco è vuoto.  
-
-### Manuali  
-[FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Description](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

@@ -101,7 +101,7 @@ IPアドレスがプライベートアドレスの時に同期を開始できま
 同期を開始できるIPアドレスを指定できます。  
 フィルターはワイルドカードが使用できます。 (例:192.168.100.\*, 192.168.\*)  
 
-特定のWiFiに接続した時に同期するには以下の方法があります。詳細は[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)を参照ください。  
+特定のWiFiに接続した時に同期するには以下の方法があります。  
 
 1. WiFiルーターでIPアドレスを192.168.0.0/24以外にしてIPアドレスリストに登録する  
 1. Android側でIPアドレスを固定してIPアドレスリストに登録する  
@@ -206,7 +206,3 @@ SmbFile.setLastModified()やFile.setLastModified()が失敗する場合に有効
 ### ファイル名の長さが指定した値より長い場合はファイルを無視する  
 
 出力ファイル名の最大長(バイト数)を指定します。ファイル名のバイト数が最大値を超えた場合はファイルを無視します。  
-
-### ドキュメント  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[マニュアル](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

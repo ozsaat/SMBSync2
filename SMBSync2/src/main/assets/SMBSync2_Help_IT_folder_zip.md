@@ -34,7 +34,3 @@ Specifica la password per la crittografia.
 
 ### Conferma password  
 Inserisci nuovamente la tua password per confermarla.  
-
-### Manuali  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

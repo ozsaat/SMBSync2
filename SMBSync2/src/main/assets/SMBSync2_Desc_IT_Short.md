@@ -28,7 +28,3 @@ Nelle Opzioni Avanzate è possibile regolare molte impostazioni di confronto. (E
 - L'intervallo di tolleranza temporale può essere impostato in modo da ignorare la differenza se inferiore a 1, 3, 5 o 10 sec per la compatibilità con i media FAT/exFAT.   
 - Ignora l'ora legale è supportata.   
 - Opzione per non sovrascrivere il file di destinazione se è più nuovo del master o se è di dimensioni maggiori.  
-
-## 2.Documents  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)  

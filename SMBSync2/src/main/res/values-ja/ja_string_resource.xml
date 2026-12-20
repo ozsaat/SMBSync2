@@ -70,8 +70,7 @@
         <string name="msgs_log_management_title">ログファイル管理</string>
         <string name="msgs_log_management_log_file_switched">ログファイルを切り替えました。</string>
         <string name="msgs_log_management_enable_log_file_warning">有効にすることにより下記のデータがログファイルに記録されます。\nAndroidバージョン、端末名、ディレクトリー名、ファイル名、SMBアカウント名、IPアドレス、ネットワークインターフェース名、システム設定、アプリ情報</string>
-        <string name="msgs_log_management_send_log_file_warning">ログを開発者にE-Mailを使用して送信します。ログファイルにはAndroidバージョン、端末名、ディレクトリー名、ファイル名、SMBアカウント名、IPアドレス、ネットワークインターフェース名、システム設定、アプリ情報が含まれます。\n１．内容表示ボタンを押しtemp_log.txtを表示し、内容を確認してください（テキストファイルを表示するためのアプリケーション選択の画面が表示されたら、アプリケーションを表示してください）\n2．送信する内容を確認したら、送信ボタンを押しE-Mail選択ダイアログでE-Mailを選択\n３. E-Mail本文に問題/疑問を入力し、E-Mailを送信してください。（ログはzipに圧縮し、添付ファイルになっています）</string>
-    <!-- Main -->
+        <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">自動同期タスクがありません。</string>
         <string name="msgs_add_sync_profile">同期タスクの追加</string>
         <string name="msgs_security_application_password_create_title">アプリケーションパスワードの作成</string>
@@ -140,18 +139,12 @@
         <string name="msgs_hist_cont_label_copy">クリップボードにコピー</string>
         <string name="msgs_hist_cont_label_delete">履歴を削除する</string>
         <string name="msgs_hist_cont_label_select_all">全て選択</string>
-        <string name="msgs_hist_cont_label_share">共有</string>
         <string name="msgs_hist_cont_label_unselect_all">全ての選択を解除</string>
         <string name="msgs_import_prof_fail">タスクの取り込が失敗しました。</string>
         <string name="msgs_import_prof_fail_no_valid_item">指定されたファイルには有効なタスク項目が存在しません。 ファイル(%s)</string>
         <string name="msgs_info_storage_copy_clipboard">コピー</string>
         <string name="msgs_info_storage_copy_completed">クリップボードにコピーしました</string>
-        <string name="msgs_info_storage_send_btn_title">開発者に送る</string>
         <string name="msgs_info_storage_title">ストレージ情報</string>
-        <string name="msgs_your_problem_title">SMBSync2に関する質問・問題</string>
-        <string name="msgs_your_problem_msg">質問・問題を記述してください。</string>
-        <string name="msgs_your_problem_hint">例：SDCARDが認識されません</string>
-        <string name="msgs_your_problem_no_desc">SMBSync2の問題・質問が記述されていません、このまま送りますか？</string>
         <string name="msgs_log_activate_pinned">自動スクロールは無効です</string>
         <string name="msgs_log_confirm_clear_all_msg">ログメッセージをクリアしますか？</string>
         <string name="msgs_log_inactivate_pinned">自動スクロールが有効になりました</string>
@@ -225,7 +218,6 @@
         <string name="msgs_main_sync_history_mode_normal">通常</string>
         <string name="msgs_main_sync_history_mode_test">テスト</string>
         <string name="msgs_main_sync_history_result_log_not_found">履歴ログファイルが見つかりませんでした。</string>
-        <string name="msgs_main_sync_history_result_activity_not_found_for_log_display">テキストファイルを表示するアプリケーションがみつからないため詳細を表示できません。</string>
         <string name="msgs_main_sync_history_status_cancel">中止</string>
         <string name="msgs_main_sync_history_status_error">エラー</string>
         <string name="msgs_main_sync_history_status_running">同期中</string>
@@ -662,6 +654,7 @@
         <string name="msgs_mirror_invalid_file_directory_name_character_error" formatted="false">マスターのファイル名またはディレクトリ名にターゲットでは使用できない文字が含まれています。マスターのファイル名またはディレクトリ名を変更してください。文字=%s</string>
         <string name="msgs_mirror_invalid_file_directory_name_character_skipped" formatted="false">マスターのファイル名またはディレクトリ名にターゲットでは使用できない文字が含まれているためディレクトリーまたはファイルの処理をスキップします。文字=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected">SMBフォルダーで指定されているSMBホストに接続できませんでした。 IPアドレス=%s</string>
+        <string name="msgs_mirror_remote_addr_not_local">ローカルネットワークのSMBホストのみ使用できます。アドレス=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">SMBフォルダーで指定されているSMBホストに接続できませんでした。 IPアドレス=%s, ポート=%s</string>
         <string name="msgs_mirror_remote_name_not_found">SMBホスト名が発見できませんでした、IPアドレスで試してください。 ホスト名=</string>
         <string name="msgs_mirror_same_directory_ignored">マスターとターゲットで同じディレクトリを同期できないため、ディレクトリを無視しました。ファイル=%s</string>
@@ -1231,48 +1224,25 @@
         <string name="msgs_file_select_edit_parent_directory">親ディレクトリー</string>
         <string name="msgs_file_select_select_this_entry">選択する</string>
         <string name="msgs_file_select_unselect_this_entry">選択を解除</string>
-        <string name="msgs_log_file_browse_app_can_not_found">テキストファイルを表示するアプリケーションが見つかりませんでした。</string>
         <string name="msgs_log_file_list_confirm_log_delete">ログファイルを削除しよろしいでしょうか?</string>
         <string name="msgs_log_file_list_confirm_log_disable">ロゴ記録を無効にしてよろしいでしょうか?</string>
         <string name="msgs_log_file_list_confirm_log_enable">ログ記録を有効にしてよろしいでしょうか?</string>
-        <string name="msgs_log_file_list_confirm_log_enable_msg">有効にすることによりアプリのログが記録されるようになります。アプリの操作を行いエラーを記録した後に「開発者にログを送る」をタップしてください。</string>
         <string name="msgs_log_file_list_confirm_log_save">ログファイルを保存してよろしいでしょうか?</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password">確認パスワード</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password_not_specified">確認パスワードが入力されていません。</string>
-        <string name="msgs_log_file_list_confirm_send_log_description">アプリの問題・疑問を記述してください。</string>
-        <string name="msgs_log_file_list_confirm_send_log_msg">ログを開発者にE-Mailを使用して送信します。\n１．内容表示ボタンを押しtemp_log.txtを表示し、内容を確認してください（テキストファイルを表示するためのアプリケーション選択の画面が表示されたら、アプリケーションを表示してください）\n２．送信する内容を確認したら、送信ボタンを押しE-Mail選択ダイアログでE-Mailを選択\n３. E-Mail本文に問題/疑問を入力し、E-Mailを送信してください。（ログはzipに圧縮し、添付ファイルになっています）</string>
-        <string name="msgs_log_file_list_confirm_send_log_password">パスワード</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched">パスワードと確認パスワードが一致していません。</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_desc">パスワードでログファイルを保護した時には、別のメールでパスワードを開発者に送ってください。</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_length_error">パスワードは6文字から20文字の範囲で指定してください。</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_not_specified">パスワードが入力されていません。</string>
-        <string name="msgs_log_file_list_confirm_send_log_preview">内容表示</string>
-        <string name="msgs_log_file_list_confirm_send_log_send">送信</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_button_title">ZIPファイルパスワードを送信</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_message">ログファイルのパスワードを開発者に送りますか？</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_title">ログファイルのパスワード送信</string>
-        <string name="msgs_log_file_list_confirm_send_log_title">ログファイルを開発者に送信</string>
-        <string name="msgs_log_file_list_confirm_send_log_use_password">ZIPファイルをパスワードで保護する</string>
         <string name="msgs_log_file_list_delete_confirm_msg">下記のログファイルを削除しますか？</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_cancelled">zipファイル作成がキャンセルされました</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_creating">zipファイルの作成中</string>
-        <string name="msgs_log_file_list_empty_can_not_send">ログファイルが空のため開発者に送れません。アプリの操作を行いエラーを記録した後に「開発者にログを送る」をタップしてください。</string>
         <string name="msgs_log_file_list_label_delete">ログの削除</string>
         <string name="msgs_log_file_list_label_select_all">全てを選択</string>
-        <string name="msgs_log_file_list_label_share">ログの共有</string>
         <string name="msgs_log_file_list_label_unselect_all">全ての選択を解除</string>
         <string name="msgs_log_file_list_log_archive_title">保存ログ一覧</string>
         <string name="msgs_log_file_list_log_enable_title">ログを記録する</string>
         <string name="msgs_log_file_list_log_save">保存</string>
-        <string name="msgs_log_file_list_log_send_dev">開発者にログを送る</string>
         <string name="msgs_log_file_list_log_title">活動ログ</string>
+        <string name="msgs_log_file_viewer_truncated">ファイルが大きすぎるため、先頭部分のみを表示しています。</string>
+        <string name="msgs_log_file_viewer_read_error">このログファイルを読み取れませんでした。</string>
         <string name="msgs_log_file_list_log_toggle_disabled">ログ記録を無効にする</string>
         <string name="msgs_log_file_list_log_toggle_enabled">ログ記録を有効にする</string>
         <string name="msgs_log_file_list_manage_logfile">ログファイル管理</string>
         <string name="msgs_log_file_list_no_log_files">ログファイルが存在しません</string>
         <string name="msgs_log_file_list_title">ログ管理</string>
-        <string name="msgs_log_file_prob_question_desc_title">アプリの問題・疑問</string>
-        <string name="msgs_log_file_send_app_can_not_found">ログを送信するアプリを呼び出す際にエラーが発生しました。</string>
         <string name="msgs_ntstatus_access_denied">アクセスが拒否されました。</string>
         <string name="msgs_ntstatus_bad_network_name">共有名が正しくありません</string>
         <string name="msgs_ntstatus_common_info">ユーザー=%1$s, NT Status=0x%2$x, リモート=%3$s, 共有名=%4$s, ファイルパス=%5$s</string>

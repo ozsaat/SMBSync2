@@ -40,7 +40,3 @@ If you turned on Wi-Fi at the start of synchronization, turn off Wi-Fi at the en
 ### Sync only starts while charging  
 
 You can change the charging option when starting synchronization. For manual synchronization, you can change the option to "Start synchronization regardless of charging", and for scheduled synchronization, you can change the option to "Start synchronization only when charging".  
-
-### Manuals  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

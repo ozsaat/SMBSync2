@@ -27,8 +27,8 @@ import org.junit.Test;
  *   order-independent structural subset).
  * - CommonLogFileListDialogFragment: APPLICATION_TAG is the WRONG-
  *   class-name family constant "LogFileManagement" (frozen verbatim,
- *   likely-dead but ported as-is) and MAIL_TO is the upstream
- *   developer address.
+ *   likely-dead but ported as-is). phase51 removed the developer
+ *   e-mail address constant along with the send-to-developer flow.
  *
  * Access routes: private statics read via setAccessible(true) (the
  * DialogClusterConstantsTest precedent); the dialog constants are
@@ -101,9 +101,11 @@ public class LogUtilClusterConstantsTest {
         tag.setAccessible(true);
         assertEquals("LogFileManagement", tag.get(null));
 
-        Field mailTo = d.getDeclaredField("MAIL_TO");
-        mailTo.setAccessible(true);
-        assertEquals("gm.developer.fhoshino@gmail.com", mailTo.get(null));
+        boolean hasMailTo = false;
+        for (Field f : d.getDeclaredFields()) {
+            if ("MAIL_TO".equals(f.getName())) hasMailTo = true;
+        }
+        assertTrue("phase51 removed MAIL_TO", !hasMailTo);
     }
 
     private static Object readPrivateStatic(Class<?> c, String name)

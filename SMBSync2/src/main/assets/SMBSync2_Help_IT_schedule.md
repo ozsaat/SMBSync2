@@ -40,7 +40,3 @@ Se avete acceso il Wi-Fi all'inizio della sincronizzazione, spegnete il Wi-Fi al
 ### La sincronizzazione inizia solo durante la ricarica  
 
 È possibile cambiare le opzioni di ricarica quando si avvia la sincronizzazione. Quando si sincronizza manualmente, è possibile cambiare l'opzione per avviare la sincronizzazione indipendentemente dalla carica, e quando si sincronizza su un programma, è possibile cambiare l'opzione per "Avviare la sincronizzazione solo quando si carica".  
-
-### Manuali  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_EN.htm)   

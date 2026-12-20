@@ -70,8 +70,7 @@
         <string name="msgs_log_management_title">Управление журналом</string>
         <string name="msgs_log_management_log_file_switched">Файл журнала переключен</string>
         <string name="msgs_log_management_enable_log_file_warning">Следующие данные будут записаны в файл журнала, если его включить. \nВерсия Android, Имя устройства, Имя каталога, Имя файла, Имя учетной записи SMB, IP-адрес, Имя сетевого интерфейса, Настройки системы, Информация о приложении</string>
-        <string name="msgs_log_management_send_log_file_warning">Отправить файл журнала по электронной почте разработчику. Файл журнала содержит версию Android, имя устройства, имя каталога, имя файла, имя учетной записи SMB, IP-адрес, имя сетевого интерфейса, настройки системы и информацию о приложении.\n1.Нажмите кнопку предварительного просмотра, чтобы увидеть файл temp_log.txt, затем проверьте содержимое. (Если отображается экран выбора приложения то выберите приложение для отображения текстового файла.)\n2.По окончании чтения файла для отправки выберите E-Mail в диалоговом окне выбора EMail. \n3.Пожалуйста, введите проблему/вопрос в тексте электронного письма и отправьте электронное письмо. (Файл журнала прилагается в zip)</string>
-    <!-- Main -->
+        <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Задача автоматической синхронизации не найдена.</string>
         <string name="msgs_add_sync_profile">Добавить задачу синхронизации</string>
         <string name="msgs_security_application_password_create_title">Задать пароль на приложение</string>
@@ -140,18 +139,12 @@
         <string name="msgs_hist_cont_label_copy">Скопировать в буфер обмена</string>
         <string name="msgs_hist_cont_label_delete">Удалить историю</string>
         <string name="msgs_hist_cont_label_select_all">Выбрать все элементы истории</string>
-        <string name="msgs_hist_cont_label_share">Общий ресурс</string>
         <string name="msgs_hist_cont_label_unselect_all">Снять выделение со всех элементов истории</string>
         <string name="msgs_import_prof_fail">Не удалось импортировать список задач</string>
         <string name="msgs_import_prof_fail_no_valid_item">%s не содержит допустимых элементов задачи.</string>
         <string name="msgs_info_storage_copy_clipboard">Копировать</string>
         <string name="msgs_info_storage_copy_completed">Скопировано в буфер обмена</string>
-        <string name="msgs_info_storage_send_btn_title">Отправить разработчику</string>
         <string name="msgs_info_storage_title">Хранение информации</string>
-        <string name="msgs_your_problem_title">Ваша проблема/вопрос о SMBSync2</string>
-        <string name="msgs_your_problem_msg">Пожалуйста, заполните детали вашей проблемы или вопроса о SMBSync2.</string>
-        <string name="msgs_your_problem_hint">Пример: SDCard не распознается SMBSync2.</string>
-        <string name="msgs_your_problem_no_desc">Проблема / вопрос не описан в отношении SMBSync2, вы хотите отправить его в любом случае?</string>
         <string name="msgs_log_activate_pinned">Автопрокрутка отключена</string>
         <string name="msgs_log_confirm_clear_all_msg">Удалить запись в журнале?</string>
         <string name="msgs_log_inactivate_pinned">Автопрокрутка включена</string>
@@ -225,7 +218,6 @@
         <string name="msgs_main_sync_history_mode_normal">Обычный</string>
         <string name="msgs_main_sync_history_mode_test">Тестовый режим</string>
         <string name="msgs_main_sync_history_result_log_not_found">Файл журнала истории не найден.</string>
-        <string name="msgs_main_sync_history_result_activity_not_found_for_log_display">Вы не сможете увидеть детали, потому что не можете найти приложение для отображения текстового файла.</string>
         <string name="msgs_main_sync_history_status_cancel">Отмена</string>
         <string name="msgs_main_sync_history_status_error">Ошибка</string>
         <string name="msgs_main_sync_history_status_running">Выполняется</string>
@@ -662,6 +654,7 @@
         <string name="msgs_mirror_invalid_file_directory_name_character_error" formatted="false">Исходный файл или имя каталога содержит символы, которые недопустимы для места назначения. Измените имя, чтобы разрешить синхронизацию. Персонаж=%s</string>
         <string name="msgs_mirror_invalid_file_directory_name_character_skipped" formatted="false">Файл или каталог исключены из процесса синхронизации, поскольку имя источника содержит символы, недопустимые для места назначения. Персонаж=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected">Невозможно подключиться к адресу хоста SMB %s</string>
+        <string name="msgs_mirror_remote_addr_not_local">Можно использовать только адреса SMB-хостов локальной сети. Адрес=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Невозможно подключиться к узлу SMB %s через порт %s</string>
         <string name="msgs_mirror_remote_name_not_found">Не удалось найти имя хоста SMB, попробуйте его с IP-адресом. Имя хоста =</string>
         <string name="msgs_mirror_same_directory_ignored">Файл был проигнорирован, потому что один и тот же файл не мог быть синхронизирован в ведущем и целевом. Файл=%s</string>
@@ -1231,48 +1224,25 @@
         <string name="msgs_file_select_edit_parent_directory">Родительский каталог</string>
         <string name="msgs_file_select_select_this_entry">Выберите эту директорию/Файл</string>
         <string name="msgs_file_select_unselect_this_entry">Отмените выбор этого "Дир/Файла</string>
-        <string name="msgs_log_file_browse_app_can_not_found">Приложение, отображающее текстовый файл, не найдено.</string>
         <string name="msgs_log_file_list_confirm_log_delete">Вы хотите стереть журнал?</string>
         <string name="msgs_log_file_list_confirm_log_disable">Вы хотите отключить журнал?</string>
         <string name="msgs_log_file_list_confirm_log_enable">Вы хотите включить журнал?</string>
-        <string name="msgs_log_file_list_confirm_log_enable_msg">Включив его, журнал приложения будет записываться. После выполнения операций и записи ошибок нажмите "Отправить журнал разработчикам".</string>
         <string name="msgs_log_file_list_confirm_log_save">Вы хотите сохранить журнал в файл?</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password">Подтверждение Пароль</string>
-        <string name="msgs_log_file_list_confirm_send_log_confirm_password_not_specified">Пароль для подтверждения не был введен.</string>
-        <string name="msgs_log_file_list_confirm_send_log_description">Пожалуйста, опишите вашу проблему или вопрос ниже.\n\n\n.</string>
-        <string name="msgs_log_file_list_confirm_send_log_msg">Отправить лог-файл по электронной почте разработчику.\n1.Нажмите кнопку Предварительный просмотр, чтобы увидеть temp_log.txt, а затем, пожалуйста, проверьте содержание. (Если отображается экран выбора приложения, а затем выберите FAVORIT приложение для отображения текстового файла) \n2.Когда вы закончите читать файл для отправки, а затем выберите электронную почту в EMail диалог выбора.\n3.Пожалуйста, введите проблему / вопросы в электронную почту тела и отправить электронную почту. (лог-файл прилагается с сжатыми в zip и ).</string>
-        <string name="msgs_log_file_list_confirm_send_log_password">пароль</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_and_confirm_password_not_matched">Пароль и пароль проверки не совпадают.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_desc">При защите лог-файлов паролем, пожалуйста, отправьте пароль разработчику по отдельному электронному адресу.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_length_error">Ваш пароль должен состоять из 6-20 символов.</string>
-        <string name="msgs_log_file_list_confirm_send_log_password_not_specified">Пароль не был введен.</string>
-        <string name="msgs_log_file_list_confirm_send_log_preview">Предварительный просмотр</string>
-        <string name="msgs_log_file_list_confirm_send_log_send">Отправить</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_button_title">Отправить пароль к файлу ZIP</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_message">Вы хотите отправить разработчику пароль к лог-файлу?</string>
-        <string name="msgs_log_file_list_confirm_send_log_send_password_title">Отправка паролей к лог-файлам</string>
-        <string name="msgs_log_file_list_confirm_send_log_title">Отправьте лог-файл разработчику.</string>
-        <string name="msgs_log_file_list_confirm_send_log_use_password">Пароль защитит ваши ZIP-файлы</string>
         <string name="msgs_log_file_list_delete_confirm_msg">Удалите следующие лог-файлы.</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_cancelled">Создание Zip-файла отменено</string>
-        <string name="msgs_log_file_list_dlg_send_zip_file_creating">Создание zip-файла</string>
-        <string name="msgs_log_file_list_empty_can_not_send">Журнал пустой и не может быть отправлен разработчику. После выполнения операций и записи ошибок нажмите "Отправить лог разработчикам".</string>
         <string name="msgs_log_file_list_label_delete">Удалить элемент журнала</string>
         <string name="msgs_log_file_list_label_select_all">Выберите все записи в журнале</string>
-        <string name="msgs_log_file_list_label_share">Пункт журнала акции</string>
         <string name="msgs_log_file_list_label_unselect_all">Отменить выделение всех пунктов журнала</string>
         <string name="msgs_log_file_list_log_archive_title">Архивные лог-файлы</string>
         <string name="msgs_log_file_list_log_enable_title">Включить протоколирование</string>
         <string name="msgs_log_file_list_log_save">Сохранить</string>
-        <string name="msgs_log_file_list_log_send_dev">Отправить разработчику</string>
         <string name="msgs_log_file_list_log_title">Активный журнал</string>
+        <string name="msgs_log_file_viewer_truncated">Файл слишком большой; показана только первая часть.</string>
+        <string name="msgs_log_file_viewer_read_error">Не удалось прочитать этот файл журнала.</string>
         <string name="msgs_log_file_list_log_toggle_disabled">Чтобы отключить журнал</string>
         <string name="msgs_log_file_list_log_toggle_enabled">Для включения журнала</string>
         <string name="msgs_log_file_list_manage_logfile">Управлять лог-файлом</string>
         <string name="msgs_log_file_list_no_log_files">Нет лог-файлов</string>
         <string name="msgs_log_file_list_title">Управление журналами</string>
-        <string name="msgs_log_file_prob_question_desc_title">Проблема или вопрос приложения</string>
-        <string name="msgs_log_file_send_app_can_not_found">Не найдено приложение для отправки журнала.</string>
         <string name="msgs_ntstatus_access_denied">Доступ запрещен.</string>
         <string name="msgs_ntstatus_bad_network_name">Имя сети не может быть найдено.</string>
         <string name="msgs_ntstatus_common_info">User=%1$s, NT Status=0x%2$x, Удаленный сервер=%3$s, Имя сети=%4$s, Путь к файлу=%5$s</string>

@@ -106,7 +106,7 @@ vous ne pouvez commencer la synchronisation que si l'adresse IP WiFi correspond 
 Vous pouvez utiliser des jokers pour le filtre. (par exemple, 192.168.100.\*, 192.168.\*)  
 Vous pouvez également ajouter directement l'adresse IP actuelle à laquelle votre appareil est connecté via la liste de sélection des adresses IP.  
 
-Il existe plusieurs façons de se synchroniser lors de la connexion à un WiFi spécifique. Consultez la [FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_FR.htm) pour plus de détails.  
+Il existe plusieurs façons de se synchroniser lors de la connexion à un WiFi spécifique.  
 
 1. Changez l'adresse IP de votre routeur WiFi pour une autre adresse que 192.168.0.0/24 et ajoutez-la à la liste des adresses IP  
 2. Fixer une adresse IP du côté d'Android et l'enregistrer dans la liste des adresses IP  
@@ -212,7 +212,3 @@ Si cette case est cochée, les fichiers dont la taille est de 0 octet sont ignor
 ### Ignorer le fichier si la longueur du nom du fichier est supérieure à la valeur spécifiée.  
 
 Spécifie la longueur maximale (en octets) du nom du fichier de sortie. Ignore le fichier si le nombre d'octets dans le nom du fichier dépasse le maximum.  
-
-### Manuels  
-[FAQ](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_JA.htm)  
-[Manual](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_Desc_JA.htm)   

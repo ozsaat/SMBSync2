@@ -29,7 +29,7 @@ public class CommonLogFileListDialogFragmentBundleKeysTest {
         // key -> must carry BOTH a putLiteral and getLiteral
         // keys that are READ-BACK (paired put/get in the same file):
         String[] roundTrip = { "retainInstance", "showSaveButton", "title",
-                "msgtext", "enableMsg", "subject" };
+                "enableMsg" };
         // keys that are put-ONLY in this class (never read here;
         // upstream shipped theme_id dead-on-arrival and the 19917
         // workaround is consumed by the framework's Bundle-not-empty
