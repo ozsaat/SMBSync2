@@ -36,6 +36,7 @@ import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.TaskStatusDisplay;
 import com.sentaroh.smbsync2.ui.main.TaskStatusTone;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
+import com.sentaroh.smbsync2.ui.main.TasksOnboardingState;
 import com.sentaroh.smbsync2.ui.main.ListScrollController;
 import com.sentaroh.smbsync2.ui.main.ListScrollRequest;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
@@ -72,7 +73,8 @@ public class TasksUiStateMapperTest {
                 "Move up", "Move down", "Select all tasks", "Deselect all tasks",
                 "Close", "Undo", "%s task(s) deleted",
                 "Idle", "No task", "Create sync task", "Sync", "Edit Sync Task", "Select task",
-                "Last sync :", "Tasks");
+                "Last sync :", "Tasks",
+                "Get started", "Sync files.", "1. One\n2. Two\n3. Three", "Storage note", "Help");
     }
 
     private static TaskFolderRoots roots(String sdcard, String usb) {
@@ -104,6 +106,18 @@ public class TasksUiStateMapperTest {
                 "Use the menu to create a new sync task.",
                 TasksUiStateMapper.buildMessage(0, labels()));
         assertNull(TasksUiStateMapper.buildMessage(1, labels()));
+    }
+
+    @Test
+    public void onboarding_onlyWhenTaskListEmptyAndStepsSplit() {
+        TasksOnboardingState onboarding = TasksUiStateMapper.buildOnboarding(0, labels());
+        assertTrue(onboarding != null);
+        assertEquals("Get started", onboarding.getTitle());
+        assertEquals("Sync files.", onboarding.getBody());
+        assertEquals(Arrays.asList("1. One", "2. Two", "3. Three"), onboarding.getSteps());
+        assertEquals("Storage note", onboarding.getPermissionNote());
+        assertEquals("Help", onboarding.getHelpLabel());
+        assertNull(TasksUiStateMapper.buildOnboarding(1, labels()));
     }
 
     @Test

@@ -68,6 +68,10 @@ data class ScheduleLabels(
     val actionAddSchedule: String,
     val editSchedule: String,
     val selectSchedule: String,
+    val onboardingTitle: String,
+    val onboardingBody: String,
+    val onboardingPermissionNote: String,
+    val help: String,
 ) {
     companion object {
         @JvmStatic
@@ -114,6 +118,10 @@ data class ScheduleLabels(
                 actionAddSchedule = c.getString(R.string.msgs_schedule_cont_label_add),
                 editSchedule = c.getString(R.string.msgs_schedule_card_edit),
                 selectSchedule = c.getString(R.string.msgs_schedule_card_select),
+                onboardingTitle = c.getString(R.string.msgs_onboarding_schedule_title),
+                onboardingBody = c.getString(R.string.msgs_onboarding_schedule_body),
+                onboardingPermissionNote = c.getString(R.string.msgs_onboarding_schedule_permission_note),
+                help = c.getString(R.string.msgs_help),
             )
     }
 }
@@ -150,6 +158,13 @@ data class ScheduleUiState(
     val selection: SelectionBarState = SelectionBarState(),
 )
 
+data class ScheduleOnboardingState(
+    val title: String,
+    val body: String,
+    val permissionNote: String,
+    val helpLabel: String,
+)
+
 class ScheduleViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(ScheduleUiState())
     val uiState: StateFlow<ScheduleUiState> = _uiState.asStateFlow()
@@ -182,6 +197,20 @@ object ScheduleUiStateMapper {
             !schedulerEnabled -> labels.schedulerDisabledMessage
             else -> null
         }
+
+    @JvmStatic
+    fun buildOnboarding(
+        itemCount: Int,
+        labels: ScheduleLabels,
+    ): ScheduleOnboardingState? {
+        if (itemCount != 0) return null
+        return ScheduleOnboardingState(
+            title = labels.onboardingTitle,
+            body = labels.onboardingBody,
+            permissionNote = labels.onboardingPermissionNote,
+            helpLabel = labels.help,
+        )
+    }
 
     @JvmStatic
     fun formatTimeInfo(

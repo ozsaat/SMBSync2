@@ -1106,3 +1106,44 @@ you touch a surface whose history matters.
     check, password create/toggle/remove round-trip, FLAG_SECURE window
     flag + screencap content blank). Changelog/S4 screenshots remain
     deferred to phase52.
+
+- Session 12 / phase52 — Compose About, local Help and onboarding:
+  - About moved from the legacy `about_dialog.xml` WebView to
+    `compose/AboutDialogScreen.kt` (`AboutDialogHost`, `AboutDialogListener`)
+    driven by `ui/about/AboutUiState.kt` (`AboutLabels`, `AboutUiState`,
+    pure `AboutUiStateMapper`; oracle `AboutUiStateMapperTest`). It shows
+    version/build text, the phase33 Functions/Privacy/Change Log/OSS
+    documents, all nine bundled Help topics (task list, task editor,
+    schedule, conflict policy, internal/SD/USB/SMB/ZIP folders) and the
+    existing utilities with the same USB-UUID/select-storage gates.
+  - Local viewing is `compose/LocalDocumentScreen.kt`
+    (`LocalDocumentHost` + `LocalDocumentUiState.kt`; oracle
+    `LocalDocumentUiStateMapperTest`): MarkdownJ conversion of bundled
+    assets, Compose dialog hosting a WebView with JS/file/content access
+    off and both `shouldOverrideUrlLoading` overloads returning true
+    (links never leave the app). `SyncTaskEditor.showFieldHelp` and the
+    schedule editor Help button now route through `LocalDocumentHost`;
+    `about_dialog.xml` and `help_view.xml` are retired.
+  - Onboarding is `compose/components/OnboardingCard.kt`; Tasks and
+    Schedule empty states show concise next steps, permission rationale
+    and a Help action. `TasksUiStateMapper.buildOnboarding` /
+    `ScheduleUiStateMapper.buildOnboarding` return null once the list has
+    an item, so the guidance clears automatically after the first
+    task/schedule (unit oracles added). All new labels live in the six
+    locale files (`msgs_about_version_format`, `msgs_about_dlg_information_title`,
+    `msgs_local_document_load_error`, and the Tasks/Schedule onboarding
+    keys).
+  - Device witness (emulator-5554): cleared data -> Tasks empty state
+    showed the onboarding card + Help; Help rendered bundled Sync Task
+    Help in the local WebView; About showed `Version 3.4.0(295)` and the
+    Information/Help lists; Open-source notices opened in the local viewer;
+    Schedule empty state showed its explainer; creating a sync task and a
+    schedule cleared both empty-state onboarding cards and rendered the
+    list rows. No browser/chooser launch, process alive.
+  - Verify: `make verify` ALL GREEN (full layer; 622 tests executed, 2
+    skipped, 0 failures; lint/ktlint/format/strings/build/device green;
+    release SKIP no signing env, recorded downgrade).
+  - Session 13 screenshot recapture needed (not regenerated here): About
+    dialog, OSS/local Help viewer, Tasks onboarding empty state and
+    Schedule onboarding empty state. Changelog/release cut intentionally
+    left untouched (out of scope).

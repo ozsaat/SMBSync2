@@ -29,6 +29,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.sentaroh.smbsync2.ui.main.ScheduleLabels;
+import com.sentaroh.smbsync2.ui.main.ScheduleOnboardingState;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowState;
 import com.sentaroh.smbsync2.ui.main.ScheduleRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.ScheduleStatusTone;
@@ -61,7 +62,8 @@ public class ScheduleUiStateMapperTest {
                 "No schedule", "Scheduler disabled",
                 "Enable", "Disable", "Copy", "Rename", "Delete", "Select all", "Deselect all", "Close",
                 "Enabled", "Disabled", "Error", "Next run", "Run now", "%1$d task(s)",
-                "No schedules", "Add schedule", "Edit schedule", "Select schedule");
+                "No schedules", "Add schedule", "Edit schedule", "Select schedule",
+                "How schedules work", "Schedule body.", "Schedule note", "Help");
     }
 
     private static ScheduleItem item(String name) {
@@ -340,6 +342,17 @@ public class ScheduleUiStateMapperTest {
         assertEquals("No schedule", ScheduleUiStateMapper.buildMessage(0, true, labels()));
         assertEquals("Scheduler disabled", ScheduleUiStateMapper.buildMessage(3, false, labels()));
         assertNull(ScheduleUiStateMapper.buildMessage(3, true, labels()));
+    }
+
+    @Test
+    public void onboarding_onlyWhenScheduleListEmpty() {
+        ScheduleOnboardingState onboarding = ScheduleUiStateMapper.buildOnboarding(0, labels());
+        assertTrue(onboarding != null);
+        assertEquals("How schedules work", onboarding.getTitle());
+        assertEquals("Schedule body.", onboarding.getBody());
+        assertEquals("Schedule note", onboarding.getPermissionNote());
+        assertEquals("Help", onboarding.getHelpLabel());
+        assertNull(ScheduleUiStateMapper.buildOnboarding(1, labels()));
     }
 
     @Test

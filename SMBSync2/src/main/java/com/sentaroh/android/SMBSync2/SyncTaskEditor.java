@@ -46,7 +46,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.method.HideReturnsTransformationMethod;
 import android.text.method.PasswordTransformationMethod;
-import android.util.Base64;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -55,9 +54,6 @@ import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.webkit.WebView;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebViewClient;
 import android.widget.AdapterView;
 import android.widget.AdapterView.OnItemSelectedListener;
 import android.widget.Button;
@@ -77,6 +73,8 @@ import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.Widget.CustomSpinnerAdapter;
+import com.sentaroh.android.SMBSync2.compose.LocalDocumentHost;
+import com.sentaroh.android.SMBSync2.compose.Smbsync2ThemeSetting;
 import com.sentaroh.android.SMBSync2.compose.SyncTaskEditorHost;
 import com.sentaroh.android.SMBSync2.compose.SyncTaskEditorListener;
 import com.sentaroh.smbsync2.ui.editor.SyncFolderEditData;
@@ -2728,62 +2726,14 @@ public class SyncTaskEditor extends Fragment {
     }
 
     static public void showFieldHelp(Activity a, GlobalParameters gp, String title, String help_msg) {
-        Dialog dialog = new Dialog(a, gp.applicationTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.help_view);
-        LinearLayout ll_view = (LinearLayout) dialog.findViewById(R.id.help_view_title_view);
-        ll_view.setBackgroundColor(gp.themeColorList.title_background_color);
-
-        TextView dlg_tv = (TextView) dialog.findViewById(R.id.help_view_title_text);
-//        dlg_tv.setBackgroundColor(mGp.themeColorList.title_background_color);
-        dlg_tv.setTextColor(gp.themeColorList.title_text_color);
-//        dlg_tv.setTextSize(32);
-
-        int zf=(int)((float)100* GlobalParameters.getFontScaleFactorValue(a));
-
-        WebView dlg_wb = (WebView) dialog.findViewById(R.id.help_view_help);
-        String html=CommonUtilities.convertMakdownToHtml(a, help_msg);
-//        dlg_wb.loadData(html, "text/html; charset=UTF-8", null);
-        dlg_wb.loadData(Base64.encodeToString(html.getBytes(), Base64.DEFAULT), null, "base64");
-        dlg_wb.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        dlg_wb.getSettings().setBuiltInZoomControls(true);
-        dlg_wb.getSettings().setTextZoom(zf);
-
-        dlg_wb.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading (WebView view, String url) {
-                // phase51: help content is local-only; never hand links to a browser.
-                return true;
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return true;
-            }
-        });
-        dlg_wb.setOnKeyListener(new View.OnKeyListener() {
-            @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event){
-                if(event.getAction() == KeyEvent.ACTION_DOWN){
-                    WebView webView = (WebView) v;
-                    switch(keyCode){
-                        case KeyEvent.KEYCODE_BACK:
-                            if(webView.canGoBack()){
-                                webView.goBack();
-                                return true;
-                            }
-                            break;
-                    }
-                }
-                return false;
-            }
-        });
-
-        dlg_tv.setText(title);
-
-//        CommonDialog.setDlgBoxSizeLimit(dialog, false);
-
-        dialog.show();
+        LocalDocumentHost.showDocument(
+                a,
+                gp.applicationTheme,
+                title,
+                help_msg,
+                Smbsync2ThemeSetting.discriminator(gp.settingScreenTheme),
+                gp.settingUseDynamicColor,
+                (int) ((float) 100 * GlobalParameters.getFontScaleFactorValue(a)));
     }
 
     private void setWifiApWhileListInfo(ArrayList<String> wpal, Button edit_wifi_ap_list) {

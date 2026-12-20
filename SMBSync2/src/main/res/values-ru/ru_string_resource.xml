@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">Лицензии открытого ПО</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">Версия %1$s</string>
+        <string name="msgs_about_dlg_information_title">Информация</string>
+        <string name="msgs_local_document_load_error">Не удалось загрузить этот документ.</string>
+        <string name="msgs_onboarding_tasks_title">Начало работы</string>
+        <string name="msgs_onboarding_tasks_body">Синхронизируйте файлы между этим устройством, картой памяти, USB-накопителем, ZIP-архивом или локальным SMB-ресурсом.</string>
+        <string name="msgs_onboarding_tasks_steps">1. Создайте задачу синхронизации с исходной и целевой папками\n2. Выберите способ синхронизации файлов\n3. Запустите её сейчас или добавьте расписание</string>
+        <string name="msgs_onboarding_permission_note">Доступ к хранилищу нужен SMBSync2 для чтения и записи ваших папок. Уведомления показывают результаты синхронизации; если отклонить их, синхронизация всё равно выполняется.</string>
+        <string name="msgs_onboarding_schedule_title">Как работают расписания</string>
+        <string name="msgs_onboarding_schedule_body">Расписание автоматически запускает выбранные задачи синхронизации в заданное время. Его можно в любой момент приостановить или включить.</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android может запросить разрешение «Будильники и напоминания», чтобы расписания запускались вовремя. Если отказать, синхронизация всё равно выполнится, но может задержаться.</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Импорт файла задания</string>
         <string name="msgs_export_import_profile_listing">Список файлов</string>

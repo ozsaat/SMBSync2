@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">Open-source notices</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">Version %1$s</string>
+        <string name="msgs_about_dlg_information_title">Information</string>
+        <string name="msgs_local_document_load_error">Unable to load this document.</string>
+        <string name="msgs_onboarding_tasks_title">Get started</string>
+        <string name="msgs_onboarding_tasks_body">Sync files between this device, SD card, USB storage, ZIP or a local SMB share.</string>
+        <string name="msgs_onboarding_tasks_steps">1. Create a sync task with a master and target folder\n2. Choose how files are synced\n3. Run it now or add a schedule</string>
+        <string name="msgs_onboarding_permission_note">Storage access lets SMBSync2 read and write your folders. Notifications show sync results; if you decline them, syncs still run.</string>
+        <string name="msgs_onboarding_schedule_title">How schedules work</string>
+        <string name="msgs_onboarding_schedule_body">A schedule automatically runs the sync tasks you choose at the times you set. You can pause or enable it at any time.</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android may ask for Alarms &amp; reminders so schedules start on time. If declined, syncs still run but may be delayed.</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Select tasks and settings to import</string>
         <string name="msgs_export_import_profile_listing">List configuration files</string>

@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">Licences open source</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">Version %1$s</string>
+        <string name="msgs_about_dlg_information_title">Informations</string>
+        <string name="msgs_local_document_load_error">Impossible de charger ce document.</string>
+        <string name="msgs_onboarding_tasks_title">Premiers pas</string>
+        <string name="msgs_onboarding_tasks_body">Synchronisez des fichiers entre cet appareil, une carte SD, un stockage USB, un fichier ZIP ou un partage SMB local.</string>
+        <string name="msgs_onboarding_tasks_steps">1. Créez une tâche de synchronisation avec un dossier maître et un dossier cible\n2. Choisissez le mode de synchronisation\n3. Lancez-la maintenant ou ajoutez une planification</string>
+        <string name="msgs_onboarding_permission_note">L\'accès au stockage permet à SMBSync2 de lire et écrire vos dossiers. Les notifications affichent les résultats de synchronisation ; si vous les refusez, les synchronisations s\'exécutent quand même.</string>
+        <string name="msgs_onboarding_schedule_title">Fonctionnement des planifications</string>
+        <string name="msgs_onboarding_schedule_body">Une planification exécute automatiquement les tâches de synchronisation choisies aux heures définies. Vous pouvez la mettre en pause ou l\'activer à tout moment.</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android peut demander l\'autorisation Alarmes et rappels pour que les planifications démarrent à l\'heure. Si elle est refusée, les synchronisations s\'exécutent quand même, mais peuvent être retardées.</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Sélectionner les tâches et les paramètres à importer</string>
         <string name="msgs_export_import_profile_listing">Afficher les fichiers de configutaion</string>

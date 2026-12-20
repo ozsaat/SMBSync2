@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">开源声明</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">版本 %1$s</string>
+        <string name="msgs_about_dlg_information_title">信息</string>
+        <string name="msgs_local_document_load_error">无法加载此文档。</string>
+        <string name="msgs_onboarding_tasks_title">开始使用</string>
+        <string name="msgs_onboarding_tasks_body">在此设备、SD 卡、USB 存储、ZIP 或本地 SMB 共享之间同步文件。</string>
+        <string name="msgs_onboarding_tasks_steps">1. 创建同步任务并选择主文件夹和目标文件夹\n2. 选择文件同步方式\n3. 立即运行或添加计划任务</string>
+        <string name="msgs_onboarding_permission_note">存储权限用于让 SMBSync2 读取和写入您的文件夹。通知用于显示同步结果；即使拒绝通知，同步仍会运行。</string>
+        <string name="msgs_onboarding_schedule_title">计划任务的工作方式</string>
+        <string name="msgs_onboarding_schedule_body">计划任务会在您设置的时间自动运行所选同步任务。您可以随时暂停或启用。</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android 可能会请求“闹钟和提醒”权限，以便计划任务按时启动。即使拒绝，同步仍会运行，但可能会延迟。</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">选择要导入的任务和设置</string>
         <string name="msgs_export_import_profile_listing">列出配置文件</string>

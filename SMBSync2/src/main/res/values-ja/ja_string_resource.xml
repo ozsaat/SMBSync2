@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">オープンソースの表記</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_JA.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">バージョン %1$s</string>
+        <string name="msgs_about_dlg_information_title">情報</string>
+        <string name="msgs_local_document_load_error">このドキュメントを読み込めませんでした。</string>
+        <string name="msgs_onboarding_tasks_title">はじめに</string>
+        <string name="msgs_onboarding_tasks_body">この端末、SDカード、USBストレージ、ZIP、またはローカルSMB共有の間でファイルを同期します。</string>
+        <string name="msgs_onboarding_tasks_steps">1. マスターとターゲットのフォルダーを指定して同期タスクを作成\n2. ファイルの同期方法を選択\n3. 今すぐ実行するか、スケジュールを追加</string>
+        <string name="msgs_onboarding_permission_note">ストレージへのアクセス許可はフォルダーの読み書きに使用します。通知は同期結果を表示します。通知を拒否しても同期は実行されます。</string>
+        <string name="msgs_onboarding_schedule_title">スケジュールの仕組み</string>
+        <string name="msgs_onboarding_schedule_body">スケジュールは指定した時刻に、選択した同期タスクを自動実行します。いつでも一時停止または有効化できます。</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android が「アラームとリマインダー」の許可を求める場合があります。許可するとスケジュールが定刻に開始されます。拒否しても同期は実行されますが、遅延する場合があります。</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">取り込むタスク項目の選択</string>
         <string name="msgs_export_import_profile_listing">一覧</string>

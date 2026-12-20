@@ -74,6 +74,11 @@ data class TasksLabels(
     val selectTask: String,
     val lastSyncLabel: String,
     val summaryTasks: String,
+    val onboardingTitle: String,
+    val onboardingBody: String,
+    val onboardingSteps: String,
+    val onboardingPermissionNote: String,
+    val help: String,
 ) {
     companion object {
         @JvmStatic
@@ -116,6 +121,11 @@ data class TasksLabels(
                 selectTask = c.getString(R.string.msgs_main_tasks_select_task),
                 lastSyncLabel = c.getString(R.string.msgs_main_sync_list_array_last_sync_time),
                 summaryTasks = c.getString(R.string.msgs_main_tasks_summary_tasks),
+                onboardingTitle = c.getString(R.string.msgs_onboarding_tasks_title),
+                onboardingBody = c.getString(R.string.msgs_onboarding_tasks_body),
+                onboardingSteps = c.getString(R.string.msgs_onboarding_tasks_steps),
+                onboardingPermissionNote = c.getString(R.string.msgs_onboarding_permission_note),
+                help = c.getString(R.string.msgs_help),
             )
     }
 }
@@ -149,6 +159,14 @@ data class TasksSummary(
     val totalCount: Int = 0,
     val autoCount: Int = 0,
     val runningCount: Int = 0,
+)
+
+data class TasksOnboardingState(
+    val title: String,
+    val body: String,
+    val steps: List<String>,
+    val permissionNote: String,
+    val helpLabel: String,
 )
 
 data class TaskRowState(
@@ -276,6 +294,26 @@ object TasksUiStateMapper {
         itemCount: Int,
         labels: TasksLabels,
     ): String? = if (itemCount == 0) labels.emptyMessage else null
+
+    @JvmStatic
+    fun buildOnboarding(
+        itemCount: Int,
+        labels: TasksLabels,
+    ): TasksOnboardingState? {
+        if (itemCount != 0) return null
+        val steps =
+            labels.onboardingSteps
+                .split("\n")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+        return TasksOnboardingState(
+            title = labels.onboardingTitle,
+            body = labels.onboardingBody,
+            steps = steps,
+            permissionNote = labels.onboardingPermissionNote,
+            helpLabel = labels.help,
+        )
+    }
 
     @JvmStatic
     fun formatActiveLabel(

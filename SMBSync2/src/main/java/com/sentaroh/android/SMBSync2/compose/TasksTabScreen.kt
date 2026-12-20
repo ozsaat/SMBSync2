@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,6 +53,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
 import com.sentaroh.android.SMBSync2.compose.components.emptyState
+import com.sentaroh.android.SMBSync2.compose.components.onboardingCard
 import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
 import com.sentaroh.android.SMBSync2.compose.components.smbsync2SnackbarHost
@@ -81,6 +86,7 @@ import com.sentaroh.smbsync2.ui.main.TasksLabels
 import com.sentaroh.smbsync2.ui.main.TasksSnackbar
 import com.sentaroh.smbsync2.ui.main.TasksSummary
 import com.sentaroh.smbsync2.ui.main.TasksUiState
+import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper
 import com.sentaroh.smbsync2.ui.main.TasksViewModel
 
 /**
@@ -109,6 +115,8 @@ interface TasksTabListener {
     fun onSnackbarDismissed(id: Int)
 
     fun onAddTask()
+
+    fun onHelp()
 }
 
 object TasksTabHost {
@@ -194,9 +202,15 @@ fun tasksTabScreen(
                     onClose = { listener.onSelectionClose() },
                 )
                 if (state.rows.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
-                        contentAlignment = Alignment.Center,
+                    val onboarding = TasksUiStateMapper.buildOnboarding(state.rows.size, labels)
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(Smbsync2Spacing.screenGutter),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         emptyState(
                             title = labels.emptyTitle,
@@ -210,6 +224,20 @@ fun tasksTabScreen(
                                 )
                             },
                         )
+                        if (onboarding != null) {
+                            Spacer(modifier = Modifier.height(Smbsync2Spacing.lg))
+                            onboardingCard(
+                                title = onboarding.title,
+                                body = onboarding.body,
+                                steps = onboarding.steps,
+                                permissionNote = onboarding.permissionNote,
+                                actions = {
+                                    TextButton(onClick = { listener.onHelp() }) {
+                                        Text(text = onboarding.helpLabel)
+                                    }
+                                },
+                            )
+                        }
                     }
                 } else {
                     tasksSummaryHeader(state.summary, labels)

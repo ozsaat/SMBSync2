@@ -65,6 +65,9 @@ import com.sentaroh.smbsync2.ui.main.ShellAction;
 import com.sentaroh.smbsync2.ui.main.ShellDestination;
 import com.sentaroh.smbsync2.ui.main.ShellLabels;
 import com.sentaroh.smbsync2.ui.main.ShellUiState;
+import com.sentaroh.android.SMBSync2.compose.AboutDialogHost;
+import com.sentaroh.android.SMBSync2.compose.AboutDialogListener;
+import com.sentaroh.android.SMBSync2.compose.LocalDocumentHost;
 import com.sentaroh.android.SMBSync2.compose.MainShellHost;
 import com.sentaroh.android.SMBSync2.compose.MainShellListener;
 import com.sentaroh.smbsync2.ui.main.HistoryLabels;
@@ -98,6 +101,10 @@ import com.sentaroh.smbsync2.ui.main.TasksSummary;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
+import com.sentaroh.smbsync2.ui.about.AboutLabels;
+import com.sentaroh.smbsync2.ui.about.AboutUiState;
+import com.sentaroh.smbsync2.ui.about.AboutUiStateMapper;
+import com.sentaroh.smbsync2.ui.about.AboutUtility;
 import com.sentaroh.android.SMBSync2.compose.HistoryTabHost;
 import com.sentaroh.android.SMBSync2.compose.HistoryTabListener;
 import com.sentaroh.android.SMBSync2.compose.MessageConsoleHost;
@@ -116,7 +123,6 @@ import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiStateMapper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Base64;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -124,9 +130,6 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.Window;
 import android.view.WindowManager;
-import android.webkit.WebView;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebViewClient;
 import android.widget.AbsListView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -2129,170 +2132,48 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void aboutSMBSync() {
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        // phase30 (item 6): single scrollable page — the nested
-        // CustomTabLayout + CustomViewPager (three one-WebView pages,
-        // swiping disabled) collapsed into ONE WebView concatenating the
-        // three help documents with in-document section headings. (A
-        // first cut stacked three wrap_content WebViews inside an outer
-        // ScrollView — on-device walkthrough showed the inner WebViews
-        // trapped the gestures, leaving lower rows unreachable; one
-        // scroll owner — the WebView, like the original pager pages —
-        // is the fix.)
-        dialog.setContentView(R.layout.about_dialog);
-
-        final LinearLayout title_view = (LinearLayout) dialog.findViewById(R.id.about_dialog_title_view);
-        final TextView title = (TextView) dialog.findViewById(R.id.about_dialog_title);
-        title_view.setBackgroundColor(mGp.themeColorList.title_background_color);
-        title.setTextColor(mGp.themeColorList.title_text_color);
-        title.setText(getString(R.string.msgs_dlg_title_about) + " (Ver " + SystemInfo.getApplVersionName(mContext) + ")");
-
-        int zf=(int)((float)100* GlobalParameters.getFontScaleFactorValue(mActivity));
-
-        final WebView doc_view = (WebView) dialog.findViewById(R.id.about_dialog_doc_view);
-        doc_view.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-        setWebViewListener(doc_view, zf);
-
-        // phase30 (item 6): the About tab titles become <h2> section
-        // headings between the concatenated documents.
-        loadHelpFileCombined(doc_view, new String[]{
-                getString(R.string.msgs_about_dlg_func_btn), getString(R.string.msgs_dlg_title_about_func_desc),
-                getString(R.string.msgs_about_dlg_privacy_btn), getString(R.string.msgs_dlg_title_about_privacy_desc),
-                getString(R.string.msgs_about_dlg_change_btn), getString(R.string.msgs_dlg_title_about_change_desc),
-                getString(R.string.msgs_about_dlg_oss_btn), getString(R.string.msgs_dlg_title_about_oss_desc),
-        });
-
-        CommonDialog.setDlgBoxSizeLimit(dialog, true);
-
-        // phase30 (item 1): the overflow-menu refugees, relocated from
-        // menu_top into this dialog. Everything they need lives on
-        // ActivityMain (themed dialogs, mGp adapters, service state),
-        // which is exactly why they left the menu but stay here rather
-        // than transplanting into the framework PreferenceActivity
-        // (that host is phase32's rework). Select-storage keeps its
-        // debug-only visibility (hidden on 30+ since phase27).
-        Button btn_battery_opt = (Button) dialog.findViewById(R.id.about_dialog_btn_battery_optimization);        btn_battery_opt.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                showBatteryOptimization();
-            }
-        });
-        Button btn_sysinfo = (Button) dialog.findViewById(R.id.about_dialog_btn_system_info);
-        btn_sysinfo.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                showSystemInfo();
-            }
-        });
-        Button btn_db_maint = (Button) dialog.findViewById(R.id.about_dialog_btn_db_maintenance);
-        btn_db_maint.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-                houseKeepManagementFile();
-            }
-        });
-        Button btn_usb_uuid = (Button) dialog.findViewById(R.id.about_dialog_btn_usb_uuid_list);
-        if (mGp.settingEnableUsbUuidList && Build.VERSION.SDK_INT >= 26) {
-            btn_usb_uuid.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                    EditUsbUuidList eu = new EditUsbUuidList(mActivity, mUtil);
-                }
-            });
-        } else {
-            btn_usb_uuid.setVisibility(Button.GONE);
-        }
-        Button btn_select_storage = (Button) dialog.findViewById(R.id.about_dialog_btn_select_storage);
-        if (mGp.debuggable && Build.VERSION.SDK_INT < 30) {
-            btn_select_storage.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                    reselectSdcard("", "");
-                }
-            });
-        } else {
-            btn_select_storage.setVisibility(Button.GONE);
-        }
-
-        // phase30 (item 6): no in-dialog Close button anymore — the
-        // dialog fills the screen, back/outside-touch dismisses.
-        dialog.setOnCancelListener(new Dialog.OnCancelListener() {
-            @Override
-            public void onCancel(DialogInterface arg0) {
-                dialog.dismiss();
-            }
-        });
-
-        dialog.show();
-    }
-
-    // phase30 (item 6): one WebView, several documents. Args come in
-    // (section_title, asset_path) pairs; each document is wrapped in an
-    // <h2> heading carrying the old tab title. Single loadData call so
-    // the WebView owns ALL scrolling (see the about_dialog.xml note).
-    private void loadHelpFileCombined(final WebView web_view, final String[] titled_docs) {
-        final Handler hndl=new Handler();
-        Thread th1=new Thread(){
-            @Override
-            public void run() {
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i + 1 < titled_docs.length; i += 2) {
-                    String section_title = titled_docs[i];
-                    String html_doc = CommonUtilities.convertMakdownToHtml(mContext, titled_docs[i + 1]);
-                    if (sb.length() > 0) sb.append("<hr/>");
-                    sb.append("<h2>").append(section_title).append("</h2>").append(html_doc);
-                }
-                final String b64=Base64.encodeToString(sb.toString().getBytes(), Base64.DEFAULT);
-                hndl.post(new Runnable(){
+        AboutLabels labels = AboutLabels.fromContext(mContext);
+        String version = SystemInfo.getApplVersionNameCode(mContext);
+        boolean usbUuidVisible = mGp.settingEnableUsbUuidList && Build.VERSION.SDK_INT >= 26;
+        boolean selectStorageVisible = mGp.debuggable && Build.VERSION.SDK_INT < 30;
+        AboutUiState state = AboutUiStateMapper.build(version, labels, usbUuidVisible, selectStorageVisible);
+        AboutDialogHost.show(mActivity, mGp.applicationTheme, state,
+                Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                mGp.settingUseDynamicColor,
+                new AboutDialogListener() {
                     @Override
-                    public void run() {
-                        web_view.loadData(b64, null, "base64");
+                    public void onOpenAsset(String title, String asset) {
+                        openLocalDocument(title, asset);
+                    }
+
+                    @Override
+                    public void onUtility(AboutUtility utility) {
+                        switch (utility) {
+                            case BATTERY_OPTIMIZATION:
+                                showBatteryOptimization();
+                                break;
+                            case SYSTEM_INFO:
+                                showSystemInfo();
+                                break;
+                            case DB_MAINTENANCE:
+                                houseKeepManagementFile();
+                                break;
+                            case USB_UUID_LIST:
+                                new EditUsbUuidList(mActivity, mUtil);
+                                break;
+                            case SELECT_STORAGE:
+                                reselectSdcard("", "");
+                                break;
+                        }
                     }
                 });
-            }
-        };
-        th1.start();
     }
 
-    private void setWebViewListener(WebView wv, int zf) {
-        wv.getSettings().setTextZoom(zf);
-        wv.getSettings().setBuiltInZoomControls(true);
-        wv.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading (WebView view, String url) {
-                // phase51: help content is local-only; never hand links to a browser.
-                return true;
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return true;
-            }
-        });
-        wv.setOnKeyListener(new View.OnKeyListener() {
-            @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event){
-                if(event.getAction() == KeyEvent.ACTION_DOWN){
-                    WebView webView = (WebView) v;
-                    switch(keyCode){
-                        case KeyEvent.KEYCODE_BACK:
-                            if(webView.canGoBack()){
-                                webView.goBack();
-                                return true;
-                            }
-                            break;
-                    }
-                }
-                return false;
-            }
-        });
-
+    private void openLocalDocument(String title, String asset) {
+        LocalDocumentHost.showDocument(mActivity, mGp.applicationTheme, title, asset,
+                Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                mGp.settingUseDynamicColor,
+                (int) ((float) 100 * GlobalParameters.getFontScaleFactorValue(mActivity)));
     }
 
     private void terminateApplication() {
@@ -3394,6 +3275,13 @@ public class ActivityMain extends AppCompatActivity {
             public void onAddSchedule() {
                 if (isUiEnabled()) scheduleActionAdd();
             }
+
+            @Override
+            public void onHelp() {
+                openLocalDocument(
+                        getString(R.string.msgs_help_schedule_title),
+                        getString(R.string.msgs_help_schedule_file));
+            }
         };
     }
 
@@ -4197,6 +4085,13 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void onAddTask() {
                 taskActionAdd();
+            }
+
+            @Override
+            public void onHelp() {
+                openLocalDocument(
+                        getString(R.string.msgs_help_sync_task_title),
+                        getString(R.string.msgs_help_sync_task_file));
             }
         };
     }

@@ -11,6 +11,17 @@
         <string name="msgs_about_dlg_oss_btn">Note sull\'open source</string>
         <string name="msgs_dlg_title_about_oss_desc">SMBSync2_OSS_Notice.md</string>
         <string name="msgs_dlg_title_about_change_desc">SMBSync2_Change_EN.md</string>
+    <!-- About/Help and onboarding (phase52) -->
+        <string name="msgs_about_version_format">Versione %1$s</string>
+        <string name="msgs_about_dlg_information_title">Informazioni</string>
+        <string name="msgs_local_document_load_error">Impossibile caricare questo documento.</string>
+        <string name="msgs_onboarding_tasks_title">Per iniziare</string>
+        <string name="msgs_onboarding_tasks_body">Sincronizza file tra questo dispositivo, scheda SD, memoria USB, ZIP o una condivisione SMB locale.</string>
+        <string name="msgs_onboarding_tasks_steps">1. Crea un\'attività di sincronizzazione con una cartella di origine e una di destinazione\n2. Scegli come sincronizzare i file\n3. Avviala ora o aggiungi una pianificazione</string>
+        <string name="msgs_onboarding_permission_note">L\'accesso allo storage consente a SMBSync2 di leggere e scrivere le tue cartelle. Le notifiche mostrano i risultati della sincronizzazione; se le rifiuti, le sincronizzazioni vengono eseguite comunque.</string>
+        <string name="msgs_onboarding_schedule_title">Come funzionano le pianificazioni</string>
+        <string name="msgs_onboarding_schedule_body">Una pianificazione esegue automaticamente le attività di sincronizzazione scelte agli orari impostati. Puoi metterla in pausa o attivarla in qualsiasi momento.</string>
+        <string name="msgs_onboarding_schedule_permission_note">Android potrebbe chiedere l\'autorizzazione Allarmi e promemoria affinché le pianificazioni partano in orario. Se negata, le sincronizzazioni vengono eseguite comunque ma potrebbero essere ritardate.</string>
     <!-- Export/Import -->
         <string name="msgs_export_import_profile_title">Seleziona impostazioni e task da importare</string>
         <string name="msgs_export_import_profile_listing">Lista file di configurazione</string>

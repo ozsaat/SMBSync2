@@ -395,9 +395,8 @@ update the AGENTS.md text in the same commit.
   `ComponentDialog` (`ApplicationPasswordPanelUiState`/ViewModel +
   oracle; legacy `preference_application_password_dlg.xml` retired);
   the shell overflow export/import entries carry leading icons and a
-  divider before log management. Deferred: Compose About + polish (rest
-  of phase39), UX refresh beyond the tail items (e.g. S4 screenshot
-  regeneration).
+  divider before log management. UX refresh beyond the tail items (e.g.
+  S4 screenshot regeneration) remains deferred.
 
 - **Feedback surfaces (phase50)**: shared `compose/components/Smbsync2Feedback.kt`
   provides `smbsync2DialogCard`/`smbsync2AlertDialog` (single
@@ -413,6 +412,24 @@ update the AGENTS.md text in the same commit.
   (never both). The POST_NOTIFICATIONS rationale is
   informational with Allow / Not now; the phase29 once-on-cold-start +
   schedule-enable timing and channels are unchanged.
+
+- **Help/onboarding (phase52)**: About is now a Compose dialog
+  (`compose/AboutDialogScreen.kt` + `ui/about/AboutUiState.kt` with pure
+  `AboutUiStateMapper`, oracle `AboutUiStateMapperTest`) showing version,
+  the phase33 documentation links (functions/privacy/changelog/OSS) and
+  all bundled Help topics plus the conditional utilities (USB UUID,
+  select storage). Documents and Help open the in-app local viewer
+  (`compose/LocalDocumentScreen.kt` + `LocalDocumentUiState.kt`,
+  MarkdownJ -> Compose-hosted WebView with all navigation blocked, no
+  browser/network hand-off); `SyncTaskEditor.showFieldHelp` (editor +
+  schedule editor Help) routes through `LocalDocumentHost`, and the
+  legacy `about_dialog.xml`/`help_view.xml` layouts are retired. Tasks
+  and Schedule empty states show a non-blocking `onboardingCard`
+  (next steps, permission rationale, Help action) that clears when the
+  first item exists; pure `buildOnboarding` mappers are oracle-tested.
+  No external send/share/browser surfaces were reintroduced (phase51
+  boundary holds). Session 13 must recapture S4 screenshots for About,
+  OSS/local Help viewer, and Tasks/Schedule onboarding empty states.
 
 ## Contracts that regenerate (never hand-edit)
 
