@@ -1,12 +1,12 @@
 ### Modifier l'ordre d'exécution  
-Vous pouvez modifier l'ordre en appuyant sur les éléments et en les maintenant enfoncés ou en maintenant enfoncée "l'icône" sur le côté gauche de l'écran et en les déplaçant vers le haut ou vers le bas.  
-Vous ne pouvez pas modifier la commande si elle est sélectionnée. Veuillez les désélectionner avant de les commander à nouveau.  
+Vous pouvez modifier l'ordre en appuyant longuement sur une tâche pour la sélectionner, puis en utilisant Monter ou Descendre dans la barre de sélection.  
+Vous ne pouvez pas modifier l'ordre lorsque plusieurs tâches sont sélectionnées. Veuillez désélectionner les autres tâches avant de les réordonner.  
 
 ### Retirer de la liste  
-Appuyez sur la case à cocher ou le nom de la liste de tâches pour le sélectionner, puis appuyez sur l'icône de suppression dans la barre d'outils en haut de l'écran.  
+Appuyez longuement sur une tâche pour entrer en mode sélection, puis appuyez sur Supprimer tâche dans la barre de sélection. Les tâches supprimées peuvent être restaurées depuis le message Annuler.  
 
 ### Ajouter à la liste  
-Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches.  
+Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches, ou sur Créer tâche de sync lorsque la liste est vide.  
 
 ### Manuels  
 [FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  

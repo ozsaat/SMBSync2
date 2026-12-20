@@ -33,6 +33,8 @@ import com.sentaroh.smbsync2.ui.main.TaskFolderDisplay;
 import com.sentaroh.smbsync2.ui.main.TaskFolderRoots;
 import com.sentaroh.smbsync2.ui.main.TaskRowState;
 import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
+import com.sentaroh.smbsync2.ui.main.TaskStatusDisplay;
+import com.sentaroh.smbsync2.ui.main.TaskStatusTone;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
 import com.sentaroh.smbsync2.ui.main.ListScrollController;
 import com.sentaroh.smbsync2.ui.main.ListScrollRequest;
@@ -42,6 +44,7 @@ import com.sentaroh.smbsync2.ui.main.SelectionAction;
 import com.sentaroh.smbsync2.ui.main.SelectionActionEntry;
 import com.sentaroh.smbsync2.ui.main.SelectionBarState;
 import com.sentaroh.smbsync2.ui.main.TasksSnackbar;
+import com.sentaroh.smbsync2.ui.main.TasksSummary;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
 
 import java.util.ArrayList;
@@ -67,7 +70,9 @@ public class TasksUiStateMapperTest {
                 "Use the menu to create a new sync task.",
                 "Set auto", "Set manual", "Copy task", "Rename task", "Delete task",
                 "Move up", "Move down", "Select all tasks", "Deselect all tasks",
-                "Close", "Undo", "%s task(s) deleted");
+                "Close", "Undo", "%s task(s) deleted",
+                "Idle", "No task", "Create sync task", "Sync", "Edit Sync Task", "Select task",
+                "Last sync :", "Tasks");
     }
 
     private static TaskFolderRoots roots(String sdcard, String usb) {
@@ -419,9 +424,16 @@ public class TasksUiStateMapperTest {
     public void viewModel_publish_exposesState() {
         TasksViewModel vm = new TasksViewModel();
         assertTrue(vm.getUiState().getValue().getRows().isEmpty());
-        TasksUiState state = new TasksUiState(new ArrayList<TaskRowState>(), "empty", new SelectionBarState());
+        TasksUiState state = new TasksUiState(
+                new ArrayList<TaskRowState>(), "empty", new SelectionBarState(),
+                new TasksSummary(2, 1, 1));
         vm.publish(state);
         assertSame(state, vm.getUiState().getValue());
+        assertEquals(2, state.getSummary().getTotalCount());
+        assertEquals(1, state.getSummary().getAutoCount());
+        assertEquals(1, state.getSummary().getRunningCount());
+        TasksUiState defaults = new TasksUiState(new ArrayList<TaskRowState>(), null, new SelectionBarState());
+        assertEquals(0, defaults.getSummary().getTotalCount());
     }
 
     @Test
@@ -494,5 +506,140 @@ public class TasksUiStateMapperTest {
         assertEquals(7, vm.getSnackbar().getValue().getId());
         vm.clearSnackbar(7);
         assertNull(vm.getSnackbar().getValue());
+    }
+
+    @Test
+    public void typeIcon_mapsAllSyncTypes() {
+        SyncTaskItem sti = item("t");
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_MIRROR);
+        assertEquals(R.drawable.ms_sync, TasksUiStateMapper.formatTypeIcon(sti));
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_COPY);
+        assertEquals(R.drawable.ms_folder, TasksUiStateMapper.formatTypeIcon(sti));
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_MOVE);
+        assertEquals(R.drawable.ms_arrow_right, TasksUiStateMapper.formatTypeIcon(sti));
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_SYNC);
+        assertEquals(R.drawable.ms_rotate_right, TasksUiStateMapper.formatTypeIcon(sti));
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE);
+        assertEquals(R.drawable.ms_archive, TasksUiStateMapper.formatTypeIcon(sti));
+        sti.setSyncTaskType("?");
+        assertEquals(R.drawable.ms_sync, TasksUiStateMapper.formatTypeIcon(sti));
+    }
+
+    @Test
+    public void activeTone_testWinsAutoThenManual() {
+        SyncTaskItem sti = item("t");
+        sti.setSyncTaskAuto(false);
+        assertEquals(TaskStatusTone.IDLE, TasksUiStateMapper.formatActiveTone(sti));
+        sti.setSyncTaskAuto(true);
+        assertEquals(TaskStatusTone.INFO, TasksUiStateMapper.formatActiveTone(sti));
+        sti.setSyncTestMode(true);
+        assertEquals(TaskStatusTone.WARNING, TasksUiStateMapper.formatActiveTone(sti));
+    }
+
+    @Test
+    public void statusPill_runningErrorIdleAndResultMapping() {
+        SyncTaskItem sti = item("t");
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_SUCCESS);
+        TaskStatusDisplay d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Idle", d.getLabel());
+        assertEquals(TaskStatusTone.IDLE, d.getTone());
+
+        sti.setLastSyncTime("2026/01/01");
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_SUCCESS);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Success", d.getLabel());
+        assertEquals(TaskStatusTone.SUCCESS, d.getTone());
+
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_CANCEL);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Cancel", d.getLabel());
+        assertEquals(TaskStatusTone.IDLE, d.getTone());
+
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_ERROR);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Error", d.getLabel());
+        assertEquals(TaskStatusTone.ERROR, d.getTone());
+
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_WARNING);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Warning", d.getLabel());
+        assertEquals(TaskStatusTone.WARNING, d.getTone());
+
+        sti.setLastSyncResult(99);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Idle", d.getLabel());
+        assertEquals(TaskStatusTone.IDLE, d.getTone());
+
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_SUCCESS);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), true);
+        assertEquals("Error", d.getLabel());
+        assertEquals(TaskStatusTone.ERROR, d.getTone());
+
+        sti.setSyncTaskNameError(true);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), false);
+        assertEquals("Error", d.getLabel());
+        assertEquals(TaskStatusTone.ERROR, d.getTone());
+
+        sti.setSyncTaskRunning(true);
+        d = TasksUiStateMapper.formatStatusPill(sti, labels(), true);
+        assertEquals("Running", d.getLabel());
+        assertEquals(TaskStatusTone.RUNNING, d.getTone());
+    }
+
+    @Test
+    public void summary_countsTotalAutoAndRunningExcludingTestMode() {
+        SyncTaskItem auto = item("auto");
+        auto.setSyncTaskAuto(true);
+        SyncTaskItem autoRunning = item("running");
+        autoRunning.setSyncTaskAuto(true);
+        autoRunning.setSyncTaskRunning(true);
+        SyncTaskItem manual = item("manual");
+        manual.setSyncTaskAuto(false);
+        SyncTaskItem test = item("test");
+        test.setSyncTaskAuto(true);
+        test.setSyncTestMode(true);
+        test.setSyncTaskRunning(true);
+        TasksSummary summary = TasksUiStateMapper.buildSummary(
+                new ArrayList<>(Arrays.asList(auto, autoRunning, manual, test)));
+        assertEquals(4, summary.getTotalCount());
+        assertEquals(2, summary.getAutoCount());
+        assertEquals(2, summary.getRunningCount());
+    }
+
+    @Test
+    public void rows_dashboardFields_populatedFromItem() {
+        SyncTaskItem sti = item("dash");
+        sti.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE);
+        sti.setSyncTaskAuto(true);
+        sti.setLastSyncTime("2026/02/03");
+        sti.setLastSyncResult(SyncTaskItem.SYNC_STATUS_WARNING);
+        List<TaskRowState> rows = TasksUiStateMapper.buildRows(
+                new ArrayList<>(Arrays.asList(sti)), false, labels(), noError(), knownRoots());
+        TaskRowState row = rows.get(0);
+        assertEquals(R.drawable.ms_archive, row.getTypeIconRes());
+        assertEquals("Warning", row.getStatusLabel());
+        assertEquals(TaskStatusTone.WARNING, row.getStatusTone());
+        assertEquals("2026/02/03", row.getLastSyncText());
+        assertEquals(TaskStatusTone.INFO, row.getActiveTone());
+    }
+
+    @Test
+    public void rows_nameError_marksWarningAndErrorTone() {
+        SyncTaskItem sti = item("bad");
+        sti.setSyncTaskNameError(true);
+        TaskRowTextProvider provider = new TaskRowTextProvider() {
+            @Override
+            public String nameError(SyncTaskItem item) {
+                return "Bad name";
+            }
+        };
+        List<TaskRowState> rows = TasksUiStateMapper.buildRows(
+                new ArrayList<>(Arrays.asList(sti)), false, labels(), provider, knownRoots());
+        TaskRowState row = rows.get(0);
+        assertTrue(row.getResultWarning());
+        assertEquals("Bad name", row.getResultText());
+        assertEquals("Error", row.getStatusLabel());
+        assertEquals(TaskStatusTone.ERROR, row.getStatusTone());
+        assertFalse(row.getSyncButtonVisible());
     }
 }

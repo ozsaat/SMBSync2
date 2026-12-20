@@ -229,6 +229,9 @@
         <string name="msgs_main_sync_history_status_running">运行</string>
         <string name="msgs_main_sync_history_status_success">成功</string>
         <string name="msgs_main_sync_history_status_warning">警告</string>
+        <string name="msgs_main_tasks_status_idle">空闲</string>
+        <string name="msgs_main_tasks_select_task">选择任务</string>
+        <string name="msgs_main_tasks_summary_tasks">任务</string>
         <string name="msgs_main_sync_list_array_activ_activ">自动</string>
         <string name="msgs_main_sync_list_array_activ_inact">手动</string>
         <string name="msgs_main_sync_list_array_activ_test">测试</string>
@@ -286,7 +289,7 @@
         <string name="msgs_main_sync_selected_task_not_found">所选任务不存在：</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">由于忽略了指定的同步任务，因此不会执行。</string>
         <string name="msgs_main_sync_test_mode_warnning">所选任务仅配置为测试。没有文件将被复制或删除。执行任务？</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">使用右上角的菜单创建新的同步任务。</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">创建同步任务以开始同步您的文件。</string>
         <string name="msgs_msg_cont_label_clear">清除消息</string>
         <string name="msgs_msg_cont_label_pinned_active">禁用自动滚动</string>
         <string name="msgs_msg_cont_label_pinned_inactive">启用自动滚动</string>

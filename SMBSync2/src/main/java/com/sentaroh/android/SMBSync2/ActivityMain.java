@@ -91,6 +91,7 @@ import com.sentaroh.smbsync2.ui.main.TaskRowState;
 import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
 import com.sentaroh.smbsync2.ui.main.TasksSnackbar;
+import com.sentaroh.smbsync2.ui.main.TasksSummary;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
 import com.sentaroh.smbsync2.ui.main.TasksViewModel;
@@ -108,7 +109,6 @@ import com.sentaroh.android.SMBSync2.compose.TasksTabListener;
 import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogLabels;
 import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiState;
 import com.sentaroh.smbsync2.ui.dialog.SystemInfoDialogUiStateMapper;
-import android.graphics.Color;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -147,7 +147,6 @@ import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
 import com.sentaroh.android.Utilities.SafManager;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.SystemInfo;
-import com.sentaroh.android.Utilities.ThemeUtil;
 import com.sentaroh.android.Utilities.ThreadCtrl;
 import com.sentaroh.android.Utilities.Widget.CustomViewPager;
 import com.sentaroh.android.Utilities.Widget.CustomViewPagerAdapter;
@@ -1130,7 +1129,8 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.ui.syncTaskAdapter.isShowCheckBox(), sel_cnt,
                 mGp.ui.syncTaskAdapter.getCount(), act_selected, inact_selected,
                 test_selected, labels);
-        mTasksTabViewModel.publish(new TasksUiState(rows, message, selection));
+        TasksSummary summary = TasksUiStateMapper.buildSummary(mGp.syncTaskList);
+        mTasksTabViewModel.publish(new TasksUiState(rows, message, selection, summary));
     }
 
     private AdapterSyncHistory createHistoryAdapter(ArrayList<SyncHistoryItem> history_list) {
@@ -1252,16 +1252,10 @@ public class ActivityMain extends AppCompatActivity {
         mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);
         mTasksLabels = TasksLabels.fromContext(mContext);
         mTasksTabListener = createTasksTabListener();
-        final boolean lightTheme = ThemeUtil.isLightThemeUsed(mContext);
-        int runningColor = lightTheme ? Color.argb(255, 0, 192, 192) : Color.argb(255, 0, 128, 128);
-        int testModeColor = lightTheme ? Color.argb(64, 255, 32, 255) : Color.argb(64, 255, 0, 128);
-        int errorColor = Color.argb(64, 255, 0, 0);
         FrameLayout tasks_container = (FrameLayout) mSyncTaskView.findViewById(R.id.main_sync_task_compose_container);
         tasks_container.addView(TasksTabHost.createView(mActivity,
                 mGp.settingScreenTheme, mGp.settingUseDynamicColor,
-                mGp.themeColorList.text_color_warning,
-                runningColor, testModeColor, errorColor,
-                mGp.ui.tasksScrollController, mTasksTabViewModel, mTasksTabListener));
+                mGp.ui.tasksScrollController, mTasksTabViewModel, mTasksLabels, mTasksTabListener));
         publishTasksTab();
 
         mGp.ui.syncScheduleAdapter = new AdapterScheduleList(mActivity, mGp.syncScheduleList);
@@ -4371,6 +4365,11 @@ public class ActivityMain extends AppCompatActivity {
                     mPendingTaskDeleteUndo = null;
                 }
                 if (mTasksTabViewModel != null) mTasksTabViewModel.clearSnackbar(id);
+            }
+
+            @Override
+            public void onAddTask() {
+                taskActionAdd();
             }
         };
     }

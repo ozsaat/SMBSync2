@@ -18,6 +18,7 @@
 - Deleting sync tasks no longer asks for confirmation: the tasks are removed immediately and an Undo snackbar lets you restore them.
 - Internal maintenance: the message console on the Messages tab is now drawn with the modern Compose UI toolkit as well (long-press still opens the pin/clear actions). No changes to message logging behaviour.
 - Internal maintenance: the settings screen is now drawn with the modern Compose UI toolkit as well. All settings keep their existing behaviour and stored values.
+- The Tasks tab was redesigned as a sync dashboard: a summary header, task cards with a type icon and source/destination paths, history status pills, running progress, a Sync button on each card, and a Create sync task button when the list is empty.
 - The main screen now uses a modern Compose shell: a top app bar with visible Settings and About actions plus an overflow menu, a four-destination bottom navigation (Tasks, Schedule, History, Messages), and a context add button (a sync task on Tasks, a schedule on Schedule). Messages is once again its own destination; the History destination keeps file-operation history.
 
 #### 2026-12-14 Ver3.3.0 (294)

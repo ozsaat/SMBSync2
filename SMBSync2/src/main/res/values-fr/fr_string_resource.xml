@@ -229,6 +229,9 @@
         <string name="msgs_main_sync_history_status_running">En cours</string>
         <string name="msgs_main_sync_history_status_success">Succès</string>
         <string name="msgs_main_sync_history_status_warning">Avertissement</string>
+        <string name="msgs_main_tasks_status_idle">Inactif</string>
+        <string name="msgs_main_tasks_select_task">Sélectionner la tâche</string>
+        <string name="msgs_main_tasks_summary_tasks">Tâches</string>
         <string name="msgs_main_sync_list_array_activ_activ">AUTO</string>
         <string name="msgs_main_sync_list_array_activ_inact">MANUEL</string>
         <string name="msgs_main_sync_list_array_activ_test">TEST</string>
@@ -286,7 +289,7 @@
         <string name="msgs_main_sync_selected_task_not_found">La tâche sélectionnée n\'existe pas:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">La tâche sélectionnée ne sera pas exécutée, car elle a été ignorée.</string>
         <string name="msgs_main_sync_test_mode_warnning">La tâche sélectionnée est configurée en mode Test. Aucun fichier ne sera copié ou effacé. Exécuter la tâche ?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Utilisez le menu en haut à droite pour créer une nouvelle tâche.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Créez une tâche de synchronisation pour commencer à synchroniser vos fichiers.</string>
         <string name="msgs_msg_cont_label_clear">Effacer le message</string>
         <string name="msgs_msg_cont_label_pinned_active">Désactiver l\'autodéfilement</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Activer l\'autodéfilement</string>

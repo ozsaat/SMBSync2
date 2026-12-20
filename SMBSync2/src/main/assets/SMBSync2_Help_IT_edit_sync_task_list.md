@@ -1,12 +1,12 @@
 ### Modifica l'ordine di esecuzione  
-Puoi modificare l'ordine tenendo premuti gli elementi o tenendo premuta l'"icona" sul lato sinistro dello schermo e spostandoli in alto o in basso.  
-Non puoi cambiare l'ordine se è selezionato. Si prega di deselezionarli prima di riordinarli.  
+Puoi modificare l'ordine tenendo premuta un'attività per selezionarla, quindi usando muovi su o muovi giù nella barra di selezione.  
+Non puoi cambiare l'ordine quando sono selezionate più attività. Deseleziona le altre attività prima di riordinarle.  
 
 ### Rimuovere dalla lista  
-Tocca la casella di controllo o il nome dell'elenco delle attività per selezionarlo, quindi tocca l'icona di eliminazione nella barra degli strumenti nella parte superiore dello schermo.  
+Tieni premuta un'attività per entrare in modalità selezione, quindi tocca Elimina task nella barra di selezione. Le attività eliminate possono essere ripristinate dal messaggio Annulla.  
 
 ### Aggiungi alla lista  
-Tocca il pulsante di aggiunta (+) in basso a destra della schermata Attività.  
+Tocca il pulsante di aggiunta (+) in basso a destra della schermata Attività, oppure Crea sync task quando l'elenco è vuoto.  
 
 ### Manuali  
 [FAQs](https://sentaroh.github.io/Documents/SMBSync2/SMBSync2_FAQ_EN.htm)  

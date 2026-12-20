@@ -229,10 +229,13 @@
         <string name="msgs_main_sync_history_status_running">Running</string>
         <string name="msgs_main_sync_history_status_success">Succeeded</string>
         <string name="msgs_main_sync_history_status_warning">Warning</string>
+        <string name="msgs_main_tasks_status_idle">Idle</string>
+        <string name="msgs_main_tasks_select_task">Select task</string>
+        <string name="msgs_main_tasks_summary_tasks">Tasks</string>
         <string name="msgs_main_sync_list_array_activ_activ">AUTO</string>
         <string name="msgs_main_sync_list_array_activ_inact">MANUAL</string>
         <string name="msgs_main_sync_list_array_activ_test">TEST</string>
-        <string name="msgs_main_sync_list_array_last_sync_time">Last sync :</string>
+        <string name="msgs_main_sync_list_array_last_sync_time">Last sync:</string>
         <string name="msgs_main_sync_list_array_mtype_archive">ARCHIVE</string>
         <string name="msgs_main_sync_list_array_mtype_copy">COPY</string>
         <string name="msgs_main_sync_list_array_mtype_mirr">MIRR</string>
@@ -286,7 +289,7 @@
         <string name="msgs_main_sync_selected_task_not_found">Selected task does not exist:</string>
         <string name="msgs_main_sync_specified_sync_task_not_scheduled">The specified sync task will not be executed because it was ignored.</string>
         <string name="msgs_main_sync_test_mode_warnning">Selected task is configured for test only.  No files will be copied or deleted.  Execute the task?</string>
-        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Use the menu at the top right to create a new sync task.</string>
+        <string name="msgs_main_sync_task_press_add_button_to_create_new_sync_task">Create a sync task to start syncing your files.</string>
         <string name="msgs_msg_cont_label_clear">Clear message</string>
         <string name="msgs_msg_cont_label_pinned_active">Disable auto-scroll</string>
         <string name="msgs_msg_cont_label_pinned_inactive">Enable auto-scroll</string>

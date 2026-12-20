@@ -5,8 +5,8 @@ The MIT License (MIT)
 Copyright (c) 2011 Sentaroh
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights to use,
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to use,
 copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
 and to permit persons to whom the Software is furnished to do so, subject to
 the following conditions:
@@ -26,11 +26,11 @@ package com.sentaroh.android.SMBSync2.compose
 
 import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,44 +42,46 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sentaroh.android.SMBSync2.Constants
 import com.sentaroh.android.SMBSync2.R
+import com.sentaroh.android.SMBSync2.compose.components.Smbsync2StatusTone
+import com.sentaroh.android.SMBSync2.compose.components.emptyState
+import com.sentaroh.android.SMBSync2.compose.components.primaryActionButton
+import com.sentaroh.android.SMBSync2.compose.components.smbsync2Card
+import com.sentaroh.android.SMBSync2.compose.components.statusPill
 import com.sentaroh.smbsync2.ui.main.ListScrollController
 import com.sentaroh.smbsync2.ui.main.SelectionAction
 import com.sentaroh.smbsync2.ui.main.TaskRowState
+import com.sentaroh.smbsync2.ui.main.TaskStatusTone
+import com.sentaroh.smbsync2.ui.main.TasksLabels
 import com.sentaroh.smbsync2.ui.main.TasksSnackbar
+import com.sentaroh.smbsync2.ui.main.TasksSummary
 import com.sentaroh.smbsync2.ui.main.TasksUiState
 import com.sentaroh.smbsync2.ui.main.TasksViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * phase38b: Java-friendly listener the Compose tasks tab dispatches row
@@ -105,6 +107,8 @@ interface TasksTabListener {
     fun onSnackbarAction(id: Int)
 
     fun onSnackbarDismissed(id: Int)
+
+    fun onAddTask()
 }
 
 object TasksTabHost {
@@ -113,12 +117,9 @@ object TasksTabHost {
         activity: Activity,
         screenThemeValue: String,
         dynamicColor: Boolean,
-        warningColor: Int,
-        runningColor: Int,
-        testModeColor: Int,
-        errorColor: Int,
         scrollController: ListScrollController,
         viewModel: TasksViewModel,
+        labels: TasksLabels,
         listener: TasksTabListener,
     ): ComposeView {
         val composeView = ComposeView(activity)
@@ -126,21 +127,13 @@ object TasksTabHost {
             val state by viewModel.uiState.collectAsState()
             val snackbar by viewModel.snackbar.collectAsState()
             smbsync2ComposeTheme(
-                usedTheme =
-                    when (screenThemeValue) {
-                        Constants.SMBSYNC2_SCREEN_THEME_LIGHT -> 1
-                        Constants.SMBSYNC2_SCREEN_THEME_BLACK -> 2
-                        else -> 0
-                    },
+                usedTheme = Smbsync2ThemeSetting.discriminator(screenThemeValue),
                 dynamicColor = dynamicColor,
             ) {
                 tasksTabScreen(
                     state = state,
+                    labels = labels,
                     snackbar = snackbar,
-                    warningColor = Color(warningColor),
-                    runningColor = Color(runningColor),
-                    testModeColor = Color(testModeColor),
-                    errorColor = Color(errorColor),
                     scrollController = scrollController,
                     listener = listener,
                 )
@@ -153,11 +146,8 @@ object TasksTabHost {
 @Composable
 fun tasksTabScreen(
     state: TasksUiState,
+    labels: TasksLabels,
     snackbar: TasksSnackbar?,
-    warningColor: Color,
-    runningColor: Color,
-    testModeColor: Color,
-    errorColor: Color,
     scrollController: ListScrollController,
     listener: TasksTabListener,
 ) {
@@ -203,37 +193,42 @@ fun tasksTabScreen(
                     onAction = { action -> listener.onSelectionAction(action) },
                     onClose = { listener.onSelectionClose() },
                 )
-                if (state.rows.isEmpty() && state.message != null) {
+                if (state.rows.isEmpty()) {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        modifier = Modifier.fillMaxSize().padding(Smbsync2Spacing.screenGutter),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = state.message,
-                            color = warningColor,
-                            style = MaterialTheme.typography.bodyLarge,
+                        emptyState(
+                            title = labels.emptyTitle,
+                            message = state.message ?: labels.emptyMessage,
+                            icon = painterResource(R.drawable.ms_sync),
+                            action = {
+                                primaryActionButton(
+                                    text = labels.actionCreateTask,
+                                    onClick = { listener.onAddTask() },
+                                    iconRes = R.drawable.ms_add,
+                                )
+                            },
                         )
                     }
                 } else {
-                    state.message?.let { message ->
-                        Text(
-                            text = message,
-                            color = warningColor,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 4.dp),
-                        )
-                    }
+                    tasksSummaryHeader(state.summary, labels)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
+                        contentPadding =
+                            PaddingValues(
+                                start = Smbsync2Spacing.screenGutter,
+                                end = Smbsync2Spacing.screenGutter,
+                                top = Smbsync2Spacing.xs,
+                                bottom = 96.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.cardGap),
                     ) {
                         items(state.rows, key = { it.index }) { row ->
-                            taskRow(
+                            taskCard(
                                 row = row,
-                                warningColor = warningColor,
-                                runningColor = runningColor,
-                                testModeColor = testModeColor,
-                                errorColor = errorColor,
+                                labels = labels,
                                 listener = listener,
                             )
                         }
@@ -243,155 +238,279 @@ fun tasksTabScreen(
         }
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(Smbsync2Spacing.sm),
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun taskRow(
-    row: TaskRowState,
-    warningColor: Color,
-    runningColor: Color,
-    testModeColor: Color,
-    errorColor: Color,
-    listener: TasksTabListener,
+private fun tasksSummaryHeader(
+    summary: TasksSummary,
+    labels: TasksLabels,
 ) {
-    val background =
-        when {
-            row.error -> errorColor
-            row.testMode -> testModeColor
-            row.running -> runningColor
-            else -> Color.Transparent
-        }
-    val tooltipState = rememberTooltipState()
-    val scope = rememberCoroutineScope()
-    Row(
+    val statusColors = smbsync2StatusColors()
+    Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(top = 5.dp, bottom = 5.dp)
-                .background(background)
-                .combinedClickable(
-                    onClick = { listener.onRowClick(row.index) },
-                    onLongClick = { listener.onRowLongClick(row.index) },
-                ).padding(start = 5.dp, top = 5.dp, end = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(
+                    start = Smbsync2Spacing.screenGutter,
+                    end = Smbsync2Spacing.screenGutter,
+                    top = Smbsync2Spacing.sm,
+                    bottom = Smbsync2Spacing.xs,
+                ),
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        smbsync2Card(
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentPadding = PaddingValues(Smbsync2Spacing.md),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = row.seqText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 5.dp, end = 5.dp),
-                )
-                Text(
-                    text = row.syncTypeLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    text = ",  ",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    text = row.activeLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(row.masterIconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = row.masterPath,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 2.dp),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painter = painterResource(R.drawable.ms_arrow_right),
-                    contentDescription = null,
-                    modifier = Modifier.width(12.dp).height(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                Icon(
-                    painter = painterResource(row.targetIconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = row.targetPath,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 2.dp),
-                )
-            }
-            if (row.resultText.isNotEmpty()) {
-                Text(
-                    text = row.resultText,
-                    color = if (row.resultWarning) warningColor else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
-            }
-        }
-        if (row.selectMode) {
-            Checkbox(
-                checked = row.checked,
-                onCheckedChange = { listener.onToggleChecked(row.index, it) },
-            )
-        } else if (row.syncButtonVisible) {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(text = row.syncHint) } },
-                state = tooltipState,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.md),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(60.dp)
-                            .combinedClickable(
-                                onClick = { listener.onSyncClick(row.index) },
-                                onLongClick = {
-                                    scope.launch {
-                                        tooltipState.show()
-                                        delay(2000)
-                                        tooltipState.dismiss()
-                                    }
-                                },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ms_sync),
-                        contentDescription = row.syncHint,
-                        modifier = Modifier.size(32.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                summaryStat(
+                    value = summary.totalCount,
+                    label = labels.summaryTasks,
+                    valueColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                summaryStat(
+                    value = summary.autoCount,
+                    label = labels.activeAuto,
+                    valueColor = statusColors.info,
+                    modifier = Modifier.weight(1f),
+                )
+                summaryStat(
+                    value = summary.runningCount,
+                    label = labels.statusRunning,
+                    valueColor = if (summary.runningCount > 0) statusColors.running else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
             }
-        } else {
-            Box(modifier = Modifier.size(60.dp))
         }
     }
 }
+
+@Composable
+private fun summaryStat(
+    value: Int,
+    label: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.headlineMedium,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun taskCard(
+    row: TaskRowState,
+    labels: TasksLabels,
+    listener: TasksTabListener,
+) {
+    val statusColors = smbsync2StatusColors()
+    val containerColor =
+        if (row.selectMode && row.checked) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+    smbsync2Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = { listener.onRowClick(row.index) },
+                    onLongClick = { listener.onRowLongClick(row.index) },
+                    onClickLabel = labels.editTask,
+                    onLongClickLabel = labels.selectTask,
+                ),
+        containerColor = containerColor,
+        contentPadding = PaddingValues(Smbsync2Spacing.lg),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.md),
+            ) {
+                taskTypeIcon(row)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = row.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = row.syncTypeLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (row.selectMode) {
+                    Checkbox(
+                        checked = row.checked,
+                        onCheckedChange = { listener.onToggleChecked(row.index, it) },
+                        modifier = Modifier.semantics { contentDescription = row.name },
+                    )
+                } else if (row.syncButtonVisible) {
+                    primaryActionButton(
+                        text = labels.syncAction,
+                        onClick = { listener.onSyncClick(row.index) },
+                        modifier = Modifier.semantics { contentDescription = row.syncHint },
+                        iconRes = R.drawable.ms_sync,
+                    )
+                }
+            }
+            sourceDestinationRow(row)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.sm),
+            ) {
+                statusPill(
+                    label = row.statusLabel,
+                    tone = statusPillTone(row.statusTone),
+                )
+                statusPill(
+                    label = row.activeLabel,
+                    tone = statusPillTone(row.activeTone),
+                )
+            }
+            if (row.lastSyncText.isNotEmpty()) {
+                Text(
+                    text = labels.lastSyncLabel + " " + row.lastSyncText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (row.resultWarning && row.resultText.isNotEmpty()) {
+                Text(
+                    text = row.resultText,
+                    color = statusColors.warning,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (row.running) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    color = statusColors.running,
+                    trackColor = statusColors.runningContainer,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun taskTypeIcon(row: TaskRowState) {
+    val statusColors = smbsync2StatusColors()
+    val containerColor =
+        when {
+            row.running -> statusColors.runningContainer
+            row.error -> statusColors.errorContainer
+            row.testMode -> statusColors.warningContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+    val contentColor =
+        when {
+            row.running -> statusColors.running
+            row.error -> statusColors.error
+            row.testMode -> statusColors.warning
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Surface(
+        modifier = Modifier.size(44.dp),
+        shape = MaterialTheme.shapes.small,
+        color = containerColor,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(row.typeIconRes),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = contentColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun sourceDestinationRow(row: TaskRowState) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Smbsync2Spacing.xs),
+    ) {
+        Icon(
+            painter = painterResource(row.masterIconRes),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = row.masterPath,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = painterResource(R.drawable.ms_arrow_right),
+            contentDescription = null,
+            modifier = Modifier.width(14.dp).height(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Icon(
+            painter = painterResource(row.targetIconRes),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = row.targetPath,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+private fun statusPillTone(tone: TaskStatusTone): Smbsync2StatusTone =
+    when (tone) {
+        TaskStatusTone.IDLE -> Smbsync2StatusTone.NEUTRAL
+        TaskStatusTone.INFO -> Smbsync2StatusTone.INFO
+        TaskStatusTone.SUCCESS -> Smbsync2StatusTone.SUCCESS
+        TaskStatusTone.WARNING -> Smbsync2StatusTone.WARNING
+        TaskStatusTone.ERROR -> Smbsync2StatusTone.ERROR
+        TaskStatusTone.RUNNING -> Smbsync2StatusTone.RUNNING
+    }

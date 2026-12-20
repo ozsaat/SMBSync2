@@ -66,6 +66,14 @@ data class TasksLabels(
     val actionClose: String,
     val undo: String,
     val deletedFormat: String,
+    val statusIdle: String,
+    val emptyTitle: String,
+    val actionCreateTask: String,
+    val syncAction: String,
+    val editTask: String,
+    val selectTask: String,
+    val lastSyncLabel: String,
+    val summaryTasks: String,
 ) {
     companion object {
         @JvmStatic
@@ -100,6 +108,14 @@ data class TasksLabels(
                 actionClose = c.getString(R.string.msgs_common_dialog_close),
                 undo = c.getString(R.string.msgs_undo),
                 deletedFormat = c.getString(R.string.msgs_main_tasks_deleted_with_undo),
+                statusIdle = c.getString(R.string.msgs_main_tasks_status_idle),
+                emptyTitle = c.getString(R.string.msgs_no_profile_entry),
+                actionCreateTask = c.getString(R.string.msgs_prof_cont_label_add_sync),
+                syncAction = c.getString(R.string.msgs_menu_sync),
+                editTask = c.getString(R.string.msgs_edit_sync_profile),
+                selectTask = c.getString(R.string.msgs_main_tasks_select_task),
+                lastSyncLabel = c.getString(R.string.msgs_main_sync_list_array_last_sync_time),
+                summaryTasks = c.getString(R.string.msgs_main_tasks_summary_tasks),
             )
     }
 }
@@ -115,18 +131,43 @@ data class TaskFolderDisplay(
     val disabled: Boolean,
 )
 
+enum class TaskStatusTone {
+    IDLE,
+    INFO,
+    SUCCESS,
+    WARNING,
+    ERROR,
+    RUNNING,
+}
+
+data class TaskStatusDisplay(
+    val label: String,
+    val tone: TaskStatusTone,
+)
+
+data class TasksSummary(
+    val totalCount: Int = 0,
+    val autoCount: Int = 0,
+    val runningCount: Int = 0,
+)
+
 data class TaskRowState(
     val index: Int,
     val seqText: String,
     val name: String,
     val activeLabel: String,
+    val activeTone: TaskStatusTone,
     val syncTypeLabel: String,
+    val typeIconRes: Int,
     val masterPath: String,
     val masterIconRes: Int,
     val targetPath: String,
     val targetIconRes: Int,
     val resultText: String,
     val resultWarning: Boolean,
+    val statusLabel: String,
+    val statusTone: TaskStatusTone,
+    val lastSyncText: String,
     val running: Boolean,
     val testMode: Boolean,
     val error: Boolean,
@@ -136,11 +177,14 @@ data class TaskRowState(
     val syncHint: String,
 )
 
-data class TasksUiState(
-    val rows: List<TaskRowState> = emptyList(),
-    val message: String? = null,
-    val selection: SelectionBarState = SelectionBarState(),
-)
+data class TasksUiState
+    @JvmOverloads
+    constructor(
+        val rows: List<TaskRowState> = emptyList(),
+        val message: String? = null,
+        val selection: SelectionBarState = SelectionBarState(),
+        val summary: TasksSummary = TasksSummary(),
+    )
 
 data class TasksSnackbar(
     val id: Int,
@@ -257,6 +301,60 @@ object TasksUiStateMapper {
             SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE -> labels.typeArchive
             else -> "ERR"
         }
+
+    @JvmStatic
+    fun formatTypeIcon(item: SyncTaskItem): Int =
+        when (item.getSyncTaskType()) {
+            SyncTaskItem.SYNC_TASK_TYPE_MIRROR -> R.drawable.ms_sync
+            SyncTaskItem.SYNC_TASK_TYPE_MOVE -> R.drawable.ms_arrow_right
+            SyncTaskItem.SYNC_TASK_TYPE_COPY -> R.drawable.ms_folder
+            SyncTaskItem.SYNC_TASK_TYPE_SYNC -> R.drawable.ms_rotate_right
+            SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE -> R.drawable.ms_archive
+            else -> R.drawable.ms_sync
+        }
+
+    @JvmStatic
+    fun formatActiveTone(item: SyncTaskItem): TaskStatusTone =
+        when {
+            item.isSyncTestMode() -> TaskStatusTone.WARNING
+            item.isSyncTaskAuto() -> TaskStatusTone.INFO
+            else -> TaskStatusTone.IDLE
+        }
+
+    @JvmStatic
+    fun formatStatusPill(
+        item: SyncTaskItem,
+        labels: TasksLabels,
+        resultWarning: Boolean,
+    ): TaskStatusDisplay {
+        if (item.isSyncTaskRunning()) {
+            return TaskStatusDisplay(labels.statusRunning, TaskStatusTone.RUNNING)
+        }
+        if (resultWarning || item.isSyncTaskError()) {
+            return TaskStatusDisplay(labels.statusError, TaskStatusTone.ERROR)
+        }
+        if (item.getLastSyncTime().isEmpty()) {
+            return TaskStatusDisplay(labels.statusIdle, TaskStatusTone.IDLE)
+        }
+        return when (item.getLastSyncResult()) {
+            SyncTaskItem.SYNC_STATUS_SUCCESS -> TaskStatusDisplay(labels.statusSuccess, TaskStatusTone.SUCCESS)
+            SyncTaskItem.SYNC_STATUS_CANCEL -> TaskStatusDisplay(labels.statusCancel, TaskStatusTone.IDLE)
+            SyncTaskItem.SYNC_STATUS_ERROR -> TaskStatusDisplay(labels.statusError, TaskStatusTone.ERROR)
+            SyncTaskItem.SYNC_STATUS_WARNING -> TaskStatusDisplay(labels.statusWarning, TaskStatusTone.WARNING)
+            else -> TaskStatusDisplay(labels.statusIdle, TaskStatusTone.IDLE)
+        }
+    }
+
+    @JvmStatic
+    fun buildSummary(items: List<SyncTaskItem>): TasksSummary {
+        var autoCount = 0
+        var runningCount = 0
+        for (item in items) {
+            if (item.isSyncTaskAuto() && !item.isSyncTestMode()) autoCount++
+            if (item.isSyncTaskRunning()) runningCount++
+        }
+        return TasksSummary(items.size, autoCount, runningCount)
+    }
 
     @JvmStatic
     fun formatStatus(
@@ -489,18 +587,24 @@ object TasksUiStateMapper {
                     resultWarning = false
                 }
             }
+            val status = formatStatusPill(item, labels, resultWarning)
             TaskRowState(
                 index = index,
                 seqText = String.format("%1\$3d)", index + 1),
                 name = item.getSyncTaskName(),
                 activeLabel = formatActiveLabel(item, labels),
+                activeTone = formatActiveTone(item),
                 syncTypeLabel = formatSyncType(item, labels),
+                typeIconRes = formatTypeIcon(item),
                 masterPath = master.path,
                 masterIconRes = master.iconRes,
                 targetPath = target.path,
                 targetIconRes = target.iconRes,
                 resultText = resultText,
                 resultWarning = resultWarning,
+                statusLabel = status.label,
+                statusTone = status.tone,
+                lastSyncText = lastSyncTime,
                 running = item.isSyncTaskRunning(),
                 testMode = item.isSyncTestMode(),
                 error = item.isSyncTaskError(),
