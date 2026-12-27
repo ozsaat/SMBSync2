@@ -2,6 +2,8 @@
 SMBSync2是一款通过无线局域网使用SMB1、SMB2或SMB3协议在Android设备内部存储、SDCARD/USB-OTG和PC/NAS之间进行文件同步的工具。 同步从主站到目标站是单向的，可以进行镜像、移动、复制和存档。 (内部存储、SDCARD、USB-OTG SMB和ZIP的组合也是可以的。)  
 定期同步可以由SMBSync2的调度功能或外部应用程序（如Tasker或AutoMagic）启动。  
 
+要运行指定任务，请发送 `com.sentaroh.android.SMBSync2.ACTION_START_SYNC`，仅附带一个字符串参数 `SyncProfile`。请用半角逗号分隔完整准确的任务名称，例如 `照片,音乐`。如果名称为空、重复或不存在，整个请求将被取消。不附带参数时，此操作和 `com.sentaroh.android.SMBSync2.ACTION_AUTO_SYNC` 都会运行自动同步任务。
+
 - 镜像  
   将主站侧的目录和文件差额拷贝（*1）到目标站侧，复制完成后，从目标站侧删除主站侧不存在的文件和目录。  
 - 移动  

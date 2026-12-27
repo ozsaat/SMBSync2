@@ -155,11 +155,9 @@
              an explicit android:exported on EVERY intent-filter-carrying
              component. This is the known phase11 residue (AGENTS.md
              "Remaining debt: ActivityMain"); with targetSdk 31 the build
-             hard-errors without it. MAIN/LAUNCHER => true. The
-             unfiltered activities default exported=false WITHOUT the
-             attribute, so they stay attribute-less by decision, as
-             before (ActivitySettings — still unfiltered; phase32
-             reparented it to AppCompatActivity, no filter gained).
+             hard-errors without it. MAIN/LAUNCHER => true. Phase54 also
+             makes the unfiltered ActivitySettings and SyncService
+             explicitly private.
 
              phase29 (targetSdk 33, per-app language): "locale" was
              stripped from android:configChanges on the activity
@@ -193,7 +191,8 @@
         </activity>
 
         <activity
-	        android:name="com.sentaroh.android.SMBSync2.ActivitySettings"
+            android:name="com.sentaroh.android.SMBSync2.ActivitySettings"
+            android:exported="false"
             android:label="@string/app_name"
             android:screenOrientation="unspecified"
             android:windowSoftInputMode="adjustResize"
@@ -237,7 +236,15 @@
              channels (see SyncService.showSyncEndNotificationMessage).
              The app is single-process again. -->
 
-        <service android:name="com.sentaroh.android.SMBSync2.SyncService"/>
+        <activity
+            android:name=".ActivityIntentHandler$ScheduleReplay"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent"/>
+
+        <service
+            android:name="com.sentaroh.android.SMBSync2.SyncService"
+            android:exported="false"/>
 
         <!-- phase28 (targetSdk 31): expedited JobScheduler retry leg for a
              scheduled sync whose alarm-broadcast FGS start was refused

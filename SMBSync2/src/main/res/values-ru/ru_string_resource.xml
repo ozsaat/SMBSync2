@@ -113,7 +113,6 @@
         <string name="msgs_export_prof_fail">Не удалось экспортировать список задач.</string>
         <string name="msgs_export_prof_success">Список задач успешно экспортирован.</string>
         <string name="msgs_export_prof_title">Экспорт списка задач</string>
-        <string name="msgs_extra_data_sync_profile_type_error">Синхронизация отменена, поскольку синхронизация не String.</string>
         <string name="msgs_edit_usb_uuid_menu_tittle">Редактирование списка USB UUIDs</string>
         <string name="msgs_edit_usb_uuid_dialog_warning_message">Используйте его только в том случае, если USB-носитель не распознан.\nUUID, которые могут быть использованы, можно проверить в \"ExternalFilesDirs\" в информации системы. UUID, не перечисленные в \"ExternalFilesDirs\", не могут быть использованы.</string>
         <string name="msgs_edit_usb_uuid_dialog_tittle">Отредактируйте список UUID, который должен быть распознан как USB</string>
@@ -854,8 +853,6 @@
         <string name="msgs_svc_received_start_request_from_scheduler_no_task_list">Выполнение прервано, потому что задача синхронизации не существует.</string>
         <string name="msgs_svc_received_start_request_from_external">Запрос синхронизации получен из внешнего приложения.</string>
         <string name="msgs_svc_received_start_request_from_external_task_not_found">Запрос синхронизации получен от внешнего приложения, но он был проигнорирован, поскольку указанная задача синхронизации не существует:</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_list">Выполнение прервано, потому что задача синхронизации не существует.</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_specified">Выполнение прервано, поскольку не задана задача синхронизации.</string>
         <string name="msgs_svc_received_start_request_from_external_auto_task">Задача автоматической синхронизации запущена, поскольку не задана задача синхронизации.</string>
         <string name="msgs_svc_received_start_request_from_shortcut">Запрос синхронизации получен из ярлыка.</string>
         <string name="msgs_svc_received_start_request_ignored_duplicate_request">Запрос синхронизации игнорируется, поскольку он уже обработан. ID = %s</string>

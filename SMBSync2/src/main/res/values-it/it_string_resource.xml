@@ -113,7 +113,6 @@
         <string name="msgs_export_prof_fail">Esportazione impostazione di sincronizzazione fallito.</string>
         <string name="msgs_export_prof_success">Esportazione impostazione di sincronizzazione effettuato con successo.</string>
         <string name="msgs_export_prof_title">Impostazioni Esportazione Sincronizzazione.</string>
-        <string name="msgs_extra_data_sync_profile_type_error">Sync annullata: la richiesta ricevuta dall\'app esterna non è una stringa</string>
         <string name="msgs_edit_usb_uuid_menu_tittle">Modifica elenco UUID USB</string>
         <string name="msgs_edit_usb_uuid_dialog_warning_message">Utilizzare questa funzione solo se il supporto USB non viene riconosciuto.\nGli UUID che possono essere utilizzati sono disponibili in \"ExternalFilesDirs\" nelle informazioni sistema. Gli UUID che non ci sono non possono essere utilizzati.</string>
         <string name="msgs_edit_usb_uuid_dialog_tittle">Modificare l\'elenco UUID per essere riconosciuto come USB</string>
@@ -854,8 +853,6 @@
         <string name="msgs_svc_received_start_request_from_scheduler_no_task_list">Esecuzione interrotto a causa il task sync non esistono.</string>
         <string name="msgs_svc_received_start_request_from_external">Richiesta di sync ricevuta da un\'applicazione esterna.</string>
         <string name="msgs_svc_received_start_request_from_external_task_not_found">Richiesta di sync ricevuto da un\'applicazione esterna, ma è stato ignorato perchè le specifiche sync task non esistono:</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_list">Esecuzione interrotto perchè i task sync non esistono.</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_specified">Esecuzione interrotto a causa no sync task è stata specificato.</string>
         <string name="msgs_svc_received_start_request_from_external_auto_task">Sync task automatica è stata avviata a causa no sync task è stato specificato.</string>
         <string name="msgs_svc_received_start_request_from_shortcut">Richiesta di sync ricevuta dallo shortcut.</string>
         <string name="msgs_svc_received_start_request_ignored_duplicate_request">La richiesta di sync ignorata perchè è già stata processata. ID=%s</string>

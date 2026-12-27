@@ -34,7 +34,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.net.wifi.WifiManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -52,14 +51,12 @@ import java.util.ArrayList;
 import java.util.concurrent.ArrayBlockingQueue;
 
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_AUTO_SYNC_INTENT;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_EXTRA_PARM_SYNC_PROFILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ALWAYS;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_ERROR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_NOTIFICATION_MESSAGE_WHEN_SYNC_ENDED_SUCCESS;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_RINGTONE_NOTIFICATION_ALWAYS;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_RINGTONE_NOTIFICATION_ERROR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_RINGTONE_NOTIFICATION_SUCCESS;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_START_SYNC_INTENT;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_SYNC_REQUEST_ACTIVITY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_SYNC_REQUEST_EXTERNAL;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_SYNC_REQUEST_SCHEDULE;
@@ -69,7 +66,6 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_VIBRATE_WHEN_SYNC
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_VIBRATE_WHEN_SYNC_ENDED_SUCCESS;
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_TIMER_EXPIRED;
-import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_NAME_KEY;
 
 import com.sentaroh.smbsync2.sync.DefaultSyncEngineGateway;
 import com.sentaroh.smbsync2.sync.SyncEngineGateway;
@@ -158,25 +154,34 @@ public class SyncService extends Service {
         WakeLock wl = ((PowerManager) getSystemService(Context.POWER_SERVICE))
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "SMBSync2-Service-onStartCommand");
         wl.acquire(1000);
+        // Meet the foreground-start deadline even for a rejected private start.
+        // A second start must not demote a background sync already in progress.
         startForegroundCompat();
-        if (!mGp.activityIsBackground || mGp.syncThreadActive) stopForegroundCompat();
-        String action = "";
-        if (intent != null) if (intent.getAction() != null) action = intent.getAction();
-        mUtil.addDebugMsg(1, "I", "onStartCommand entered, action=" + action+", mGp.activityIsBackground="+mGp.activityIsBackground);
-        if (action.equals(SCHEDULER_INTENT_TIMER_EXPIRED)) {
-            if (mGp.settingScheduleSyncEnabled) {
-                startSyncByScheduler(intent);
+        if (!mGp.activityIsBackground) stopForegroundCompat();
+
+        boolean timer = intent != null && SCHEDULER_INTENT_TIMER_EXPIRED.equals(intent.getAction());
+        TriggerParser.Trigger trigger = timer ? TriggerIntents.readTimer(intent) : TriggerIntents.readPublic(intent);
+        boolean accepted = trigger != null && mGp.syncThreadEnabled && (!timer || mGp.settingScheduleSyncEnabled);
+        if (accepted) {
+            if (timer) {
+                mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_scheduler));
+                startSyncByScheduler(trigger.names);
+            } else if (SMBSYNC2_AUTO_SYNC_INTENT.equals(trigger.action)) {
+                startSyncByShortcut();
             } else {
-                mUtil.addDebugMsg(1,"I","Schedule sync request is ignored because scheuler is disabled");
+                startSyncByAnotherAppl(trigger.names);
             }
-        } else if (action.equals(SMBSYNC2_START_SYNC_INTENT)) {
-            startSyncByAnotherAppl(intent);
-        } else if (action.equals(SMBSYNC2_AUTO_SYNC_INTENT)) {
-            startSyncByShortcut(intent);
         } else {
-            if (isServiceToBeStopped()) {
-                stopForegroundCompat();
-                stopSelf();
+            mUtil.addDebugMsg(1, "W", "Ignored invalid or disabled sync request");
+        }
+
+        // A bound UI may be in the background with no work. Drop the foreground
+        // notification then too, but leave its existing binding alone.
+        if (isSyncIdle()) {
+            if (mStartForegroundActive) stopForegroundCompat();
+            if (mGp.callbackStub == null) {
+                if (accepted) showSyncEndNotificationMessage();
+                stopSelfResult(startId);
             }
         }
         // phase28 (targetSdk 31): START_NOT_STICKY (was START_STICKY).
@@ -206,7 +211,7 @@ public class SyncService extends Service {
     @Override
     public boolean onUnbind(Intent intent) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, qs=" + mGp.syncRequestQueue.size());
-        if (isServiceToBeStopped()) stopSelf();
+        if (mGp.callbackStub == null && isSyncIdle()) stopSelf();
         return super.onUnbind(intent);
     }
 
@@ -293,14 +298,12 @@ public class SyncService extends Service {
         }
     }
 
-    private boolean isServiceToBeStopped() {
-        boolean result = false;
-        if (mGp.callbackStub == null) {
-            synchronized (mGp.syncRequestQueue) {
-                result = !(mGp.syncRequestQueue.size() > 0 || mGp.syncThreadActive);
-            }
+    private boolean isSyncIdle() {
+        synchronized (mGp.syncRequestQueue) {
+            // The worker marks itself active before polling. Check the queue first so
+            // a concurrent dequeue cannot make a newly started sync look idle.
+            return mGp.syncRequestQueue.isEmpty() && !mGp.syncThreadActive;
         }
-        return result;
     }
 
     private ScheduleItem getScheduleInformation(ArrayList<ScheduleItem> sl, String name) {
@@ -311,27 +314,6 @@ public class SyncService extends Service {
         return null;
     }
 
-    private void startSyncByScheduler(Intent in) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-
-        mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_scheduler));
-
-        boolean task_queued=false;
-        if (in.getExtras().containsKey(SCHEDULER_SCHEDULE_NAME_KEY)) {
-            String schedule_name_list = in.getStringExtra(SCHEDULER_SCHEDULE_NAME_KEY);
-            mUtil.addDebugMsg(1,"I", "Schedule information, name=" + schedule_name_list);
-            String[] schedule_list=schedule_name_list.split(SYNC_TASK_LIST_SEPARATOR);
-
-            task_queued=startSyncByScheduler(schedule_list);
-
-        }
-        if (isServiceToBeStopped()) {
-            stopForegroundCompat();
-            showSyncEndNotificationMessage();
-            stopSelf();
-        }
-    }
-
     private boolean startSyncByScheduler(String[] schedule_list) {
         boolean task_queued=false;
         ArrayList<ScheduleItem> scheduleInfoList = ScheduleUtil.loadScheduleData(mContext, mGp);
@@ -340,7 +322,7 @@ public class SyncService extends Service {
             ScheduleItem si = getScheduleInformation(scheduleInfoList, schedule_name);
             if (si!=null) {
                 if (si.syncAutoSyncTask) {
-                    task_queued=queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_SCHEDULE, si);
+                    task_queued |= queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_SCHEDULE, si);
                 } else {
                     if (si.syncTaskList != null && si.syncTaskList.length() > 0) {
                         String[] pl = si.syncTaskList.split(SYNC_TASK_LIST_SEPARATOR);
@@ -355,7 +337,7 @@ public class SyncService extends Service {
                         }
                         if (!n_tl.equals("")) {
                             String[] n_pl = n_tl.split(SYNC_TASK_LIST_SEPARATOR);
-                            task_queued=queueSpecificSyncTask(n_pl, SMBSYNC2_SYNC_REQUEST_SCHEDULE, si);
+                            task_queued |= queueSpecificSyncTask(n_pl, SMBSYNC2_SYNC_REQUEST_SCHEDULE, si);
                         } else {
                             mUtil.addLogMsg("E", mContext.getString(R.string.msgs_svc_received_start_request_from_scheduler_no_task_list));
                         }
@@ -373,75 +355,31 @@ public class SyncService extends Service {
         return task_queued;
     }
 
-    private boolean startSyncByAnotherAppl(Intent in) {
-        boolean task_queued=false;
+    private void startSyncByAnotherAppl(String[] names) {
         mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_external));
-        Bundle bundle = in.getExtras();
-        if (bundle != null) {
-            if (bundle.containsKey(SMBSYNC2_EXTRA_PARM_SYNC_PROFILE)) {
-                if (bundle.get(SMBSYNC2_EXTRA_PARM_SYNC_PROFILE).getClass().getSimpleName().equals("String")) {
-                    String t_sp = bundle.getString(SMBSYNC2_EXTRA_PARM_SYNC_PROFILE);
-                    String[] sp = t_sp.split(SYNC_TASK_LIST_SEPARATOR);
-                    ArrayList<String> pl = new ArrayList<String>();
-                    for (int i = 0; i < sp.length; i++) {
-                        if (SyncTaskUtil.getSyncTaskByName(mGp.syncTaskList, sp[i]) != null) {
-                            pl.add(sp[i]);
-                        } else {
-                            mUtil.addLogMsg("W",
-                                    mContext.getString(R.string.msgs_svc_received_start_request_from_external_task_not_found) + sp[i]);
-                            NotificationUtil.showOngoingMsg(mGp, mUtil, 0,
-                                    mContext.getString(R.string.msgs_svc_received_start_request_from_external_task_not_found) + sp[i]);
-                        }
-                    }
-                    if (pl.size() > 0) {
-                        String[] nspl = new String[pl.size()];
-                        for (int i = 0; i < pl.size(); i++) nspl[i] = pl.get(i);
-                        task_queued=queueSpecificSyncTask(nspl, SMBSYNC2_SYNC_REQUEST_EXTERNAL);
-                        if (task_queued && !mGp.syncThreadActive) {
-                            startSyncThread();
-                        }
-                    } else {
-                        mUtil.addLogMsg("W",
-                                mContext.getString(R.string.msgs_svc_received_start_request_from_external_no_task_list));
-                        NotificationUtil.showOngoingMsg(mGp, mUtil, 0,
-                                mContext.getString(R.string.msgs_svc_received_start_request_from_external_no_task_list));
-                    }
-                } else {
-                    NotificationUtil.showOngoingMsg(mGp, mUtil, 0,
-                            mContext.getString(R.string.msgs_extra_data_sync_profile_type_error));
-                    mUtil.addLogMsg("W", mContext.getString(R.string.msgs_extra_data_sync_profile_type_error));
-                }
-            } else {
-                mUtil.addLogMsg("W",
-                        mContext.getString(R.string.msgs_svc_received_start_request_from_external_no_task_specified));
-                NotificationUtil.showOngoingMsg(mGp, mUtil, 0,
-                        mContext.getString(R.string.msgs_svc_received_start_request_from_external_no_task_specified));
-            }
-        } else {
+        boolean queued;
+        if (names == null) {
             mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_external_auto_task));
-            task_queued=queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_EXTERNAL);
-            if (task_queued && !mGp.syncThreadActive) {
-                startSyncThread();
+            queued = queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_EXTERNAL);
+        } else {
+            // Resolve every name with the queue's exact spelling before adding any work.
+            for (String name : names) {
+                if (getSyncTask(name) == null) {
+                    String warning = mContext.getString(R.string.msgs_svc_received_start_request_from_external_task_not_found) + name;
+                    mUtil.addLogMsg("W", warning);
+                    NotificationUtil.showOngoingMsg(mGp, mUtil, 0, warning);
+                    return;
+                }
             }
+            queued = queueSpecificSyncTask(names, SMBSYNC2_SYNC_REQUEST_EXTERNAL);
         }
-        if (isServiceToBeStopped()) {
-            stopForegroundCompat();
-            showSyncEndNotificationMessage();
-            stopSelf();
-        }
-        return task_queued;
+        if (queued && !mGp.syncThreadActive) startSyncThread();
     }
 
-    private void startSyncByShortcut(Intent in) {
+    private void startSyncByShortcut() {
         mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_shortcut));
-        queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_SHORTCUT);
-        if (!mGp.syncThreadActive) {
+        if (queueAutoSyncTask(SMBSYNC2_SYNC_REQUEST_SHORTCUT) && !mGp.syncThreadActive) {
             startSyncThread();
-        }
-        if (isServiceToBeStopped()) {
-            stopForegroundCompat();
-            showSyncEndNotificationMessage();
-            stopSelf();
         }
     }
 
@@ -594,7 +532,7 @@ public class SyncService extends Service {
                                         sri.schedule_name, job_name[i], sri.request_id_display));
                             }
                         } else {
-                            sri.sync_task_list.add(getSyncTask(job_name[i]).clone());
+                            if (!sri.sync_task_list.offer(getSyncTask(job_name[i]).clone())) return false;
                             if (si.scheduleName.equals("")) {
                                 mUtil.addLogMsg("I", String.format(mContext.getString(R.string.msgs_svc_received_start_sync_task_request_accepted),
                                         job_name[i], sri.request_id_display));
@@ -614,7 +552,7 @@ public class SyncService extends Service {
                 }
             }
             if (sri.sync_task_list.size() > 0) {
-                mGp.syncRequestQueue.add(sri);
+                if (!mGp.syncRequestQueue.offer(sri)) return false;
             } else {
 //                mUtil.addLogMsg("E", mContext.getString(R.string.msgs_main_sync_specified_sync_task_not_scheduled));
             }
@@ -667,7 +605,7 @@ public class SyncService extends Service {
                             mUtil.addLogMsg("I",
                                     String.format(mContext.getString(R.string.msgs_svc_received_start_sync_task_request_accepted_schedule),
                                             sri.schedule_name, job_name[0], sri.request_id_display));
-                            sri.sync_task_list.add(sji.clone());
+                            if (!sri.sync_task_list.offer(sji.clone())) return false;
                         }
                     } else {
                         mUtil.addLogMsg("W",
@@ -682,7 +620,7 @@ public class SyncService extends Service {
                         mContext.getString(R.string.msgs_active_sync_prof_not_found));
             } else {
                 task_queued=true;
-                mGp.syncRequestQueue.add(sri);
+                if (!mGp.syncRequestQueue.offer(sri)) return false;
             }
         }
         return task_queued;

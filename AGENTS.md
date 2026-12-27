@@ -185,9 +185,11 @@ update the AGENTS.md text in the same commit.
   `android:exported`; don't refactor the manifest casually. The shortcut
   activities stay `exported="true"` BY DECISION (legacy INSTALL_SHORTCUT
   protocol needs launcher-uid startActivity) — do not "fix" them without
-  re-opening that decision. Remaining debt: unfiltered ActivitySettings
-  is exported=false by default but not yet explicit. (Per-phase detail:
-  AGENTS-HISTORY.)
+  re-opening that decision. ActivitySettings and SyncService are explicitly
+  private. The exported ActivityIntentHandler accepts only START_SYNC
+  (absent extras = automatic, otherwise only a String SyncProfile) and
+  AUTO_SYNC (no extras). Missed-schedule taps use its private
+  ScheduleReplay activity. SyncService validates both routes again.
 - **Storage-era code paths**: targetSdk 33 today; any storage/alarm/FGS
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own

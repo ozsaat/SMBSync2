@@ -113,7 +113,6 @@
         <string name="msgs_export_prof_fail">タスクリスト保存が失敗しました。</string>
         <string name="msgs_export_prof_success">タスクリストが保存されました。</string>
         <string name="msgs_export_prof_title">タスクリストの保存</string>
-        <string name="msgs_extra_data_sync_profile_type_error">SyncProfileはStringで指定されていません、同期を中止します。</string>
         <string name="msgs_edit_usb_uuid_menu_tittle">USB UUIDリストの編集</string>
         <string name="msgs_edit_usb_uuid_dialog_warning_message">USBメディアが認識されない場合だけに使用してください。\n使用できるUUIDはシステム情報の\"ExternalFilesDirs\"で確認できます。 \"ExternalFilesDirs\"に表示されていないUUIDは使用できません。</string>
         <string name="msgs_edit_usb_uuid_dialog_tittle">USBとして認識するUUIDリストの編集</string>
@@ -854,8 +853,6 @@
         <string name="msgs_svc_received_start_request_from_scheduler_no_task_list">SMBSync2スケジューラーから同期要求された全タスクが存在しないため中止しました。</string>
         <string name="msgs_svc_received_start_request_from_external">外部アプリから同期要求を受け付けました。</string>
         <string name="msgs_svc_received_start_request_from_external_task_not_found">外部アプリから同期要求を受け付けましたが指定されたタスクは存在しないため無視しました。タスク=</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_list">外部アプリから同期要求されたタスクは全て存在しないため要求を無視しました。</string>
-        <string name="msgs_svc_received_start_request_from_external_no_task_specified">同期要求を受け付けましたが同期タスクが指定されていないため、要求を無視しました。</string>
         <string name="msgs_svc_received_start_request_from_external_auto_task">同期要求を受け付けましたが同期タスクが指定されていないため自動タスクを開始しました。</string>
         <string name="msgs_svc_received_start_request_from_shortcut">ショートカットから同期要求を受け付けました。</string>
         <string name="msgs_svc_received_start_request_ignored_duplicate_request">同期開始要求が受付済みのため無視しました。 ID=%s</string>

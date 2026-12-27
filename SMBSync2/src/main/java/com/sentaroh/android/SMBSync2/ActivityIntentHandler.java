@@ -29,14 +29,21 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Window;
 
-import com.sentaroh.android.SMBSync2.Log.LogUtil;
 import com.sentaroh.android.Utilities.Dialog.MessageDialogAppFragment;
-import com.sentaroh.android.Utilities.Dialog.MessageDialogFragment;
 import com.sentaroh.android.Utilities.NotifyEvent;
 
 public class ActivityIntentHandler extends Activity {
-    private GlobalParameters mGp=null;
-    private CommonUtilities mUtil = null;
+    TriggerParser.Trigger readTrigger(Intent intent) {
+        return TriggerIntents.readPublic(intent);
+    }
+
+    /** Only the private missed-schedule notification target may replay a timer. */
+    public static final class ScheduleReplay extends ActivityIntentHandler {
+        @Override
+        TriggerParser.Trigger readTrigger(Intent intent) {
+            return TriggerIntents.readTimer(intent);
+        }
+    }
 
     @Override
     // phase29: framework Activity — AppCompatDelegate cannot locale-overlay
@@ -49,48 +56,38 @@ public class ActivityIntentHandler extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        TriggerParser.Trigger trigger = readTrigger(getIntent());
+        if (trigger == null) {
+            finish();
+            return;
+        }
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.activity_transrucent);
-        final Context c=ActivityIntentHandler.this;
-
-        if (mGp == null) {
-            mGp =new GlobalParameters();
-            mGp.initGlobalParamter(c);
-        }
-        if (mUtil==null) mUtil = new CommonUtilities(c, "IntentHandler", mGp, null);
-        if (mGp.syncTaskList==null) mGp.syncTaskList = SyncTaskUtil.createSyncTaskList(c, mGp, mUtil, false);
-
-        Intent received_intent=getIntent();
-        if (received_intent.getAction()!=null && !received_intent.getAction().equals("")) {
-            Intent in=new Intent(received_intent.getAction());
-            in.setClass(ActivityIntentHandler.this, SyncService.class);
-            if (received_intent.getExtras() != null) in.putExtras(received_intent.getExtras());
-            final FragmentManager fm=getFragmentManager();
-            try {
-                if (Build.VERSION.SDK_INT>=26) {
-                    startForegroundService(in);
-                } else {
-                    startService(in);
-                }
-                finish();
-            }catch(Exception e){
-                e.printStackTrace();
-                NotifyEvent ntfy=new NotifyEvent(c);
-                ntfy.setListener(new NotifyEvent.NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context context, Object[] objects) {
-                        finish();
-                    }
-
-                    @Override
-                    public void negativeResponse(Context context, Object[] objects) {}
-                });
-                MessageDialogAppFragment mdf=MessageDialogAppFragment.newInstance(false, "E",
-                        "SMBSync2", "ActivityIntentHandler start service error\n"+e.getMessage());
-                mdf.showDialog(fm, mdf, ntfy);
-                mUtil.addLogMsg("E","ActivityIntentHandler start service error\n"+e.getMessage());
+        Intent in = TriggerIntents.forService(this, trigger);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(in);
+            } else {
+                startService(in);
             }
+            finish();
+        } catch (Exception e) {
+            final FragmentManager fm = getFragmentManager();
+            NotifyEvent ntfy = new NotifyEvent(this);
+            ntfy.setListener(new NotifyEvent.NotifyEventListener() {
+                @Override
+                public void positiveResponse(Context context, Object[] objects) {
+                    finish();
+                }
+
+                @Override
+                public void negativeResponse(Context context, Object[] objects) {}
+            });
+            String message = "ActivityIntentHandler start service error\n" + e.getMessage();
+            MessageDialogAppFragment mdf = MessageDialogAppFragment.newInstance(false, "E", "SMBSync2", message);
+            mdf.showDialog(fm, mdf, ntfy);
+            new CommonUtilities(this, "IntentHandler", GlobalWorkArea.getGlobalParameters(this), null)
+                    .addLogMsg("E", message);
         }
     }
-
 }

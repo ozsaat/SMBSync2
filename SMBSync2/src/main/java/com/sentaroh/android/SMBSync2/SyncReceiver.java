@@ -127,7 +127,7 @@ public class SyncReceiver extends BroadcastReceiver {
             //     keep the fragile dependency graph untouched).
             //     If the enqueue/start is refused, tier 2 fires.
             //  2. missed-schedule notification whose tap opens a visible
-            //     activity (ActivityIntentHandler), which replays THIS
+            //     activity (ScheduleReplay), which replays THIS
             //     scheduled sync with the same semantics — a visible
             //     activity makes the FGS start legal by exemption.
             // setTimer below still re-arms the NEXT occurrence, so nothing

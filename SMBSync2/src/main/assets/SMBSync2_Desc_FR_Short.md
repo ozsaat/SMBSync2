@@ -1,6 +1,9 @@
 ## 1.Functions  
 SMBSync2 est un outil permettant de synchroniser des fichiers via un réseau local sans fil en utilisant le protocole SMB1, SMB2 ou SMB3 entre le stockage interne du terminal Android, SDCARD/USB-OTG et PC/NAS. La synchronisation est un aller simple du maître à la cible. Les modes miroir, déplacement, copie et archivage sont pris en charge. De nombreuses combinaisons de stockage sont supportées (stockage interne, SDCARD, USB-OTG, SMB, ZIP)  
 La synchronisation peut être lancée automatiquement par des applications externes (Tasker, AutoMagic, etc.) ou par le programme SMBSync2.  
+
+Pour lancer des tâches précises, envoyez `com.sentaroh.android.SMBSync2.ACTION_START_SYNC` avec un seul paramètre supplémentaire de type chaîne, `SyncProfile`. Séparez les noms exacts des tâches par des virgules, par exemple `Photos,Musique`. Un nom vide, répété ou inconnu annule toute la demande. Sans paramètre supplémentaire, cette action et `com.sentaroh.android.SMBSync2.ACTION_AUTO_SYNC` lancent les tâches automatiques.
+
 La synchronisation s'effectue entre deux paires de dossiers appelés le Master (dossier source) et le Target (dossier de destination). Il s'agit d'une synchronisation unidirectionnelle, du maître à la cible.  
 Les modes de synchronisation pris en charge sont les suivants:  
 

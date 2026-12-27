@@ -295,7 +295,7 @@ public class NotificationUtil {
     // foreground-service start was refused (inexact alarm delivery after the
     // user denied "Alarms & reminders", expedited-job fallback also
     // unavailable). Without this, the inherited catch silently killed the
-    // scheduled sync. The tap opens ActivityIntentHandler — a VISIBLE
+    // scheduled sync. The tap opens ScheduleReplay — a VISIBLE
     // activity, which is exempt from the background FGS-start restriction —
     // replaying this scheduled sync with the same action+extras, so the
     // full scheduled-sync semantics (Wi-Fi options, per-schedule task
@@ -343,16 +343,8 @@ public class NotificationUtil {
             def_ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             nm.createNotificationChannel(def_ch);
         }
-        // Replay through ActivityIntentHandler with the ORIGINAL scheduler
-        // action + schedule-names extra (explicit component — bypasses the
-        // activity's public intent filter, which only carries the documented
-        // ACTION_START_SYNC/ACTION_AUTO_SYNC surface). The handler
-        // forwards action+extras to SyncService verbatim, so the tap runs
-        // startSyncByScheduler with THIS schedule's full semantics; and
-        // because the handler is a visible activity when tapped, its
-        // startForegroundService is exempt from the background-FGS-start
-        // restriction that killed the original alarm-side start.
-        Intent replay_intent = new Intent(c, ActivityIntentHandler.class);
+        // Keep timer replay off the exported automation activity.
+        Intent replay_intent = new Intent(c, ActivityIntentHandler.ScheduleReplay.class);
         replay_intent.setAction(ScheduleConstants.SCHEDULER_INTENT_TIMER_EXPIRED);
         replay_intent.putExtra(ScheduleConstants.SCHEDULER_SCHEDULE_NAME_KEY, schedule_name_list);
         PendingIntent replay_pi = PendingIntent.getActivity(c, 0, replay_intent,

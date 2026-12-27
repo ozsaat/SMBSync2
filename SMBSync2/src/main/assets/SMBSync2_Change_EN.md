@@ -1,5 +1,6 @@
-#### 2026-12-20 (unreleased)
+#### 2026-12-27 (unreleased)
 
+- For Tasker and other automation apps, ACTION_START_SYNC now accepts only a single SyncProfile string of comma-separated task names. An empty, repeated or unknown name rejects the entire list. With no extras, ACTION_START_SYNC and ACTION_AUTO_SYNC still run automatic tasks.
 - Local-only privacy: removed the "Send to developer" flows from System Information and log management, and the Share actions from History and log management. Log files, history and system information stay on the device; viewing uses an in-app text viewer with explicit clipboard copy.
 - Help pages no longer open external browser links.
 - SMB destinations are restricted to local network addresses (private ranges, loopback, link-local and IPv6 ULA). Public addresses are rejected; local hostnames that resolve through the existing local/NetBIOS path continue to work.
