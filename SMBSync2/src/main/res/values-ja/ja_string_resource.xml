@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">モード:</string>
         <string name="msgs_main_sync_history_mode_normal">通常</string>
         <string name="msgs_main_sync_history_mode_test">テスト</string>
-        <string name="msgs_main_sync_history_result_log_not_found">履歴ログファイルが見つかりませんでした。</string>
+        <string name="msgs_main_sync_history_result_log_not_found">この履歴ログは利用できません。</string>
+        <string name="msgs_history_log_delete_failed">一部の履歴ログが利用できないか、削除できませんでした。</string>
         <string name="msgs_main_sync_history_status_cancel">中止</string>
         <string name="msgs_main_sync_history_status_error">エラー</string>
         <string name="msgs_main_sync_history_status_running">同期中</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">管理ファイルの保守を開始しました。</string>
         <string name="msgs_maintenance_result_log_list_del_count">履歴ログディレクトリから%sファイル削除しました。</string>
         <string name="msgs_maintenance_result_log_list_del_file">%sを削除しました</string>
-        <string name="msgs_maintenance_result_log_list_del_title">履歴に登録されていないディレクトリ/ファイルが見つかりました、削除しますか？</string>
+        <string name="msgs_maintenance_result_log_list_del_title">履歴に対応する項目がない次のログファイルを削除しますか？</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">下記タスクを削除しますか？</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">追加できるタスクが存在しません。</string>

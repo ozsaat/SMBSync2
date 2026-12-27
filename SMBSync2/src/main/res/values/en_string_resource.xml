@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">Mode:</string>
         <string name="msgs_main_sync_history_mode_normal">Normal</string>
         <string name="msgs_main_sync_history_mode_test">Test</string>
-        <string name="msgs_main_sync_history_result_log_not_found">History log file could not be found.</string>
+        <string name="msgs_main_sync_history_result_log_not_found">This history log is unavailable.</string>
+        <string name="msgs_history_log_delete_failed">One or more history logs were unavailable or could not be deleted.</string>
         <string name="msgs_main_sync_history_status_cancel">Canceled</string>
         <string name="msgs_main_sync_history_status_error">Error</string>
         <string name="msgs_main_sync_history_status_running">Running</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">Maintenance of app data files has started.</string>
         <string name="msgs_maintenance_result_log_list_del_count">%s history log  files have been deleted.</string>
         <string name="msgs_maintenance_result_log_list_del_file">Deleted %s.</string>
-        <string name="msgs_maintenance_result_log_list_del_title">Files and directories not related to history logs have been found in the history log directory. Remove these files?</string>
+        <string name="msgs_maintenance_result_log_list_del_title">Delete these log files that have no matching history entry?</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">Would you like to delete the following tasks?</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">No tasks exist that can be added.</string>

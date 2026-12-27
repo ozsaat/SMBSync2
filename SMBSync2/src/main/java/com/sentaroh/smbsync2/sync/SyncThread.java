@@ -4900,8 +4900,8 @@ public class SyncThread extends Thread {
                 @Override
                 public void run() {
                     mGp.syncHistoryList.add(0, hli);
-                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                     mStwa.util.saveHistoryList(mGp.syncHistoryList);
+                    mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 }
             });
         } else {

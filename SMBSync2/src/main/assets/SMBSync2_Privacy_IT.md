@@ -58,6 +58,8 @@ Disinstallando SMBSync2, "1.1. Dati forniti dagli utenti a SMBSync2" e "1.3. Rec
 
 Dalla versione 3.0.0, i file di gestione (risultati di esecuzione, messaggi, dati di data/ora di modifica, log dei risultati) vengono memorizzati nell'area di memoria privata dell'applicazione (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` per impostazione predefinita), cancellata automaticamente alla disinstallazione e non accessibile ad altre applicazioni.
 
+La cronologia e la pulizia possono aprire o eliminare solo i log dei risultati con nomi generati dall’app che si trovano direttamente nella cartella `result_log` della cartella di gestione corrente. Le voci della cronologia restano visibili anche se i log mancano o si trovano altrove.
+
 ### 2.Permessi richiesti per eseguire l'applicazione  
 
 ### 2.1.File e archiviazione  

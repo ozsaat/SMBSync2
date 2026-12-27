@@ -58,6 +58,8 @@ En désinstallant SMBSync2, "1.1. Données fournies par les utilisateurs à SMBS
 
 Depuis la version 3.0.0, les fichiers de gestion (résultats d'exécution, messages, données d'horodatage, journaux de résultats) sont stockés dans la zone de stockage privée de l'application (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` par défaut), supprimée automatiquement à la désinstallation et inaccessible aux autres applications.
 
+L’historique et le nettoyage ne peuvent ouvrir ou supprimer que les journaux de résultats dont le nom est généré par l’application et qui se trouvent directement dans le dossier `result_log` du dossier de gestion actuel. Les entrées de l’historique restent visibles même si les journaux sont absents ou stockés ailleurs.
+
 ### 2.les autorisations requises pour exécuter l'application.  
 
 ### 2.1.Fichiers et stockage  

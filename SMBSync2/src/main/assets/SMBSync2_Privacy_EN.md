@@ -58,6 +58,8 @@ By uninstalling SMBSync2, "1.1. Data provided by users to SMBSync2" and "1.3. Ac
 
 Since version 3.0.0, the management files (execution results, messages, last-modified-time data, result logs) are stored in the application's private storage area (`Android/data/com.sentaroh.android.SMBSync2/files/SMBSync2` by default), which is deleted automatically on uninstall and is not accessible to other applications.
 
+History and cleanup can open or delete only result logs with app-generated names directly inside the current management folder’s `result_log` directory. History entries remain visible even if their logs are missing or stored elsewhere.
+
 ### 2.Permissions required to run the application  
 
 ### 2.1.Files and storage  

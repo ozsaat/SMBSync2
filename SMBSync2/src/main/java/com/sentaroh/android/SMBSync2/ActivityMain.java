@@ -167,6 +167,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
@@ -1786,52 +1787,33 @@ public class ActivityMain extends AppCompatActivity {
         setUiEnabled();
     }
 
-    private int mResultLogDeleteCount = 0;
-
     private void houseKeepResultLog() {
-        final ArrayList<String> del_list = new ArrayList<String>();
-        mResultLogDeleteCount = 0;
-        // phase27-review: the maintenance sweep must follow the EFFECTIVE
-        // management directory (settings_mgt_dir), which moved to
-        // app-scoped storage by default at phase27 — the hardcoded legacy
-        // path swept a dir the app no longer writes, leaving newly-written
-        // result logs permanently unswept (and the user prompted to delete
-        // legacy leftovers that no longer correspond to any history row).
-        File rlf = new File(mGp.settingMgtFileDir + "/result_log");
-        File[] fl = rlf.listFiles();
-//		Log.v("","list="+fl);
+        final ArrayList<String> del_list = new ArrayList<>();
+        // Sweep only the effective management directory, never phase27's legacy leftovers.
+        ResultLogPolicy policy = ResultLogFiles.policy(mContext, mGp.settingMgtFileDir);
+        File root = policy.directory();
+        File[] fl = root == null ? null : root.listFiles();
         if (fl != null && fl.length > 0) {
-            String del_msg = "", sep = "";
-            for (final File ll : fl) {
-                boolean found = false;
-                if (mGp.syncHistoryList.size() > 0) {
-                    for (SyncHistoryItem shi : mGp.syncHistoryList) {
-//						Log.v("","check list="+shi.sync_result_file_path);
-//						Log.v("","check file="+ll.getPath());
-                        if (shi.sync_result_file_path.equals(ll.getPath())) {
-                            found = true;
-                            break;
-                        }
-                    }
-                }
-                if (!found) {
-                    del_list.add(ll.getPath());
-                    del_msg += sep + ll.getPath();
-                }
+            HashSet<String> referenced = new HashSet<>();
+            for (SyncHistoryItem item : mGp.syncHistoryList) referenced.add(item.sync_result_file_path);
+            for (File file : fl) {
+                String path = file.getPath();
+                if (!referenced.contains(path) && policy.ownedFile(path) != null) del_list.add(path);
             }
             if (del_list.size() > 0) {
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
-                        for (String del_fp : del_list) {
-                            if (!deleteResultLogFile(del_fp)) {
-                                break;
+                        int deleted = 0;
+                        for (String path : del_list) {
+                            if (ResultLogFiles.delete(mContext, mGp.settingMgtFileDir, path)) {
+                                deleted++;
+                                mUtil.addLogMsg("I", getString(R.string.msgs_maintenance_result_log_list_del_file, path));
                             }
-//							Log.v("","del="+ll.getPath());
                         }
-                        mUtil.addLogMsg("I",
-                                String.format(mContext.getString(R.string.msgs_maintenance_result_log_list_del_count), mResultLogDeleteCount));
+                        if (deleted != del_list.size()) mUtil.addLogMsg("W", getString(R.string.msgs_history_log_delete_failed));
+                        mUtil.addLogMsg("I", getString(R.string.msgs_maintenance_result_log_list_del_count, deleted));
                         synchronized (mTcHousekeep) {
                             mTcHousekeep.notify();
                         }
@@ -1839,15 +1821,13 @@ public class ActivityMain extends AppCompatActivity {
 
                     @Override
                     public void negativeResponse(Context c, Object[] o) {
-                        mUtil.addLogMsg("I",
-                                String.format(mContext.getString(R.string.msgs_maintenance_result_log_list_del_count), mResultLogDeleteCount));
                         synchronized (mTcHousekeep) {
                             mTcHousekeep.notify();
                         }
                     }
                 });
                 mUtil.showCommonDialog(true, "D",
-                        mContext.getString(R.string.msgs_maintenance_result_log_list_del_title), del_msg, ntfy);
+                        mContext.getString(R.string.msgs_maintenance_result_log_list_del_title), android.text.TextUtils.join("\n", del_list), ntfy);
                 synchronized (mTcHousekeep) {
                     try {
                         mTcHousekeep.wait();
@@ -1857,49 +1837,6 @@ public class ActivityMain extends AppCompatActivity {
                 }
             }
         }
-    }
-
-    private boolean deleteResultLogFile(String fp) {
-        boolean result = false;
-        File lf = new File(fp);
-        if (lf.isDirectory()) {
-            File[] fl = lf.listFiles();
-            for (File item : fl) {
-                if (item.isDirectory()) {
-                    if (!deleteResultLogFile(item.getPath())) {
-                        mUtil.addLogMsg("I", "Delete failed, path=" + item.getPath());
-                        return false;
-                    }
-                } else {
-                    result = item.delete();
-                    if (result) {
-                        mResultLogDeleteCount++;
-                        String msg = String.format(mContext.getString(R.string.msgs_maintenance_result_log_list_del_file), item.getPath());
-                        mUtil.addLogMsg("I", msg);
-                    } else {
-                        mUtil.addLogMsg("I", "Delete file failed, path=" + item.getPath());
-                    }
-                }
-            }
-            result = lf.delete();
-            if (result) {
-                mResultLogDeleteCount++;
-                String msg = String.format(mContext.getString(R.string.msgs_maintenance_result_log_list_del_file), lf.getPath());
-                mUtil.addLogMsg("I", msg);
-            } else {
-                mUtil.addLogMsg("I", "Delete directory failed, path=" + lf.getPath());
-            }
-        } else {
-            result = lf.delete();
-            if (result) {
-                mResultLogDeleteCount++;
-                String msg = String.format(mContext.getString(R.string.msgs_maintenance_result_log_list_del_file), lf.getPath());
-                mUtil.addLogMsg("I", msg);
-            } else {
-                mUtil.addLogMsg("I", "Delete file failed, path=" + lf.getPath());
-            }
-        }
-        return result;
     }
 
     private void houseKeepLocalFileLastModList() {
@@ -2995,18 +2932,16 @@ public class ActivityMain extends AppCompatActivity {
                     if (mHistoryTabClickLocked) return;
                     mHistoryTabClickLocked = true;
                     SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(position);
-                    if (item.sync_result_file_path != null && !item.sync_result_file_path.equals("")) {
-                        File lf = new File(item.sync_result_file_path);
-                        if (lf.exists() && lf.isFile()) {
-                            TextFileViewerHost.showFile(mActivity, mGp.applicationTheme,
-                                    lf.getName(), lf.getAbsolutePath(),
-                                    Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
-                                    mGp.settingUseDynamicColor);
-                        } else {
-                            MessageDialogFragment mdf = MessageDialogFragment.newInstance(false, "E",
-                                    mContext.getString(R.string.msgs_main_sync_history_result_log_not_found), "");
-                            mdf.showDialog(getSupportFragmentManager(), mdf, null);
-                        }
+                    String path = item.sync_result_file_path;
+                    if (path != null && !path.isEmpty()) {
+                        TextFileViewerHost.showSource(mActivity, mGp.applicationTheme, new File(path).getName(),
+                                () -> ResultLogFiles.open(mContext, mGp.settingMgtFileDir, path),
+                                Smbsync2ThemeSetting.discriminator(mGp.settingScreenTheme),
+                                mGp.settingUseDynamicColor, () -> {
+                                    MessageDialogFragment mdf = MessageDialogFragment.newInstance(false, "E",
+                                            getString(R.string.msgs_main_sync_history_result_log_not_found), "");
+                                    mdf.showDialog(getSupportFragmentManager(), mdf, null);
+                                });
                     }
                     mUiHandler.postDelayed(new Runnable() {
                         @Override
@@ -3893,22 +3828,15 @@ public class ActivityMain extends AppCompatActivity {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
+                HashSet<String> removed = new HashSet<>();
                 for (int i = mGp.ui.syncHistoryAdapter.getCount() - 1; i >= 0; i--) {
-                    if (mGp.ui.syncHistoryAdapter.getItem(i).isChecked) {
-                        String result_fp = mGp.ui.syncHistoryAdapter.getItem(i).sync_result_file_path;
-                        if (!result_fp.equals("")) {
-                            File lf = new File(result_fp);
-                            if (lf.exists()) {
-                                lf.delete();
-                                mUtil.addDebugMsg(1, "I", "Sync history log file deleted, fp=" + result_fp);
-                            }
-                        }
-                        mUtil.addDebugMsg(1, "I", "Sync history item deleted, item=" + mGp.ui.syncHistoryAdapter.getItem(i).sync_prof);
-                        mGp.ui.syncHistoryAdapter.remove(mGp.ui.syncHistoryAdapter.getItem(i));
+                    SyncHistoryItem item = mGp.ui.syncHistoryAdapter.getItem(i);
+                    if (item.isChecked) {
+                        if (!item.sync_result_file_path.isEmpty()) removed.add(item.sync_result_file_path);
+                        mGp.ui.syncHistoryAdapter.remove(item);
                     }
                 }
-                mUtil.saveHistoryList(mGp.syncHistoryList);
-//                mGp.ui.syncHistoryAdapter.setSyncHistoryList(mUtil.loadHistoryList());
+                mUtil.saveHistoryList(mGp.syncHistoryList, removed);
                 mGp.ui.syncHistoryAdapter.setShowCheckBox(false);
                 mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
                 exitHistoryCab();

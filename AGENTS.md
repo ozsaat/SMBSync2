@@ -194,6 +194,12 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **History result logs (phase55)**: treat history column 15 as untrusted.
+  Use `ResultLogFiles` at open and deletion time, including retention and
+  maintenance. Only regular files with generated names directly under
+  the active management directory's `result_log` qualify. The phase27
+  completion marker also covers custom directories and cannot establish
+  ownership of an old path. Keep unavailable logs' history rows readable.
 - **Per-app language**: API 33+ reads/writes the system per-app locale
   store DIRECTLY via `android.app.LocaleManager` at Application
   attachBaseContext (`Smbsync2Application`) — appcompat 1.7.1's

@@ -70,7 +70,9 @@ import com.sentaroh.smbsync2.ui.dialog.TextFileViewerLabels
 import com.sentaroh.smbsync2.ui.dialog.TextFileViewerUiState
 import com.sentaroh.smbsync2.ui.dialog.TextFileViewerUiStateMapper
 import java.io.FileInputStream
+import java.io.InputStream
 import java.io.InputStreamReader
+import java.util.concurrent.Callable
 import android.graphics.Color as AndroidColor
 
 /**
@@ -89,9 +91,22 @@ object TextFileViewerHost {
         dynamicColor: Boolean,
     ) {
         if (path == null || path.isEmpty()) return
+        showSource(activity, applicationTheme, title, Callable { FileInputStream(path) }, usedTheme, dynamicColor, null)
+    }
+
+    @JvmStatic
+    fun showSource(
+        activity: Activity,
+        applicationTheme: Int,
+        title: String?,
+        source: Callable<InputStream>,
+        usedTheme: Int,
+        dynamicColor: Boolean,
+        onUnavailable: Runnable?,
+    ) {
         val labels = TextFileViewerLabels.fromContext(activity)
         Thread {
-            val result = readText(path)
+            val result = readText(source)
             if (activity.isFinishing || activity.isDestroyed) return@Thread
             val notice =
                 when {
@@ -102,7 +117,11 @@ object TextFileViewerHost {
             val state = TextFileViewerUiStateMapper.build(title, result.content, labels, notice)
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                show(activity, applicationTheme, state, usedTheme, dynamicColor)
+                if (result.failed && onUnavailable != null) {
+                    onUnavailable.run()
+                } else {
+                    show(activity, applicationTheme, state, usedTheme, dynamicColor)
+                }
             }
         }.start()
     }
@@ -146,11 +165,11 @@ object TextFileViewerHost {
         val failed: Boolean,
     )
 
-    private fun readText(path: String): ReadResult {
+    private fun readText(source: Callable<InputStream>): ReadResult {
         val builder = StringBuilder()
         var truncated = false
         try {
-            FileInputStream(path).use { input ->
+            source.call().use { input ->
                 InputStreamReader(input, Charsets.UTF_8).use { reader ->
                     val buffer = CharArray(8192)
                     while (builder.length < MAX_VIEW_CHARS) {

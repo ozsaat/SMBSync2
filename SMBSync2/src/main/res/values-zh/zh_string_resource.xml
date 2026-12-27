@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">模式：</string>
         <string name="msgs_main_sync_history_mode_normal">正常</string>
         <string name="msgs_main_sync_history_mode_test">测试</string>
-        <string name="msgs_main_sync_history_result_log_not_found">找不到历史记录日志文件。</string>
+        <string name="msgs_main_sync_history_result_log_not_found">此历史日志不可用。</string>
+        <string name="msgs_history_log_delete_failed">一个或多个历史日志不可用或无法删除。</string>
         <string name="msgs_main_sync_history_status_cancel">已取消</string>
         <string name="msgs_main_sync_history_status_error">错误</string>
         <string name="msgs_main_sync_history_status_running">运行</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">应用数据文件的维护已开始。</string>
         <string name="msgs_maintenance_result_log_list_del_count">%s历史记录日志文件已被删除。</string>
         <string name="msgs_maintenance_result_log_list_del_file">已删除%s。</string>
-        <string name="msgs_maintenance_result_log_list_del_title">与历史日志无关的文件和目录已在历史日志目录中找到。删除这些文件？</string>
+        <string name="msgs_maintenance_result_log_list_del_title">要删除以下没有对应历史记录的日志文件吗？</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">您是否要删除以下组？</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">不存在可添加的任务。</string>

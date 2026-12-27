@@ -100,8 +100,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.GregorianCalendar;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 
@@ -905,54 +907,31 @@ public final class CommonUtilities {
         return hl;
     }
 
-    //source: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file
-    final private static String[] SMBSYNC2_PROF_SYNC_LOG_FILE_INVALID_CHARS=new String[]{"<", ">", ":", "\"", "/", "\\", "|", "?", "*", " "};
-    final private static String[] SMBSYNC2_PROF_SYNC_LOG_FILE_INVALID_CHARS_TAIL=new String[]{".", " "};
     final public String createSyncResultFilePath(String syncProfName) {
-        String dir = mGp.settingMgtFileDir + "/result_log";
-        File tlf = new File(dir);
-        if (!tlf.exists()) {
-            boolean create = tlf.mkdirs();
-//            Log.v("","create="+create);
-        }
-//		Log.v("","fp="+dir+", exists="+tlf.exists());
-        String dt = StringUtil.convDateTimeTo_YearMonthDayHourMinSec(System.currentTimeMillis()).replaceAll("/", "-").replaceAll(":", "").replaceAll(" ", "_");
-        String fn = "result_" + syncProfName;
-        if ((fn.length() + dt.length()) > 250) {//250 = 255-5 for "_" and ".txt" appended at end of file name
-            fn = fn.substring(0, 250 - dt.length());
-        }
-
-        fn += "_" + dt;
-        for(String invalid_str:SMBSYNC2_PROF_SYNC_LOG_FILE_INVALID_CHARS) {
-            fn = fn.replaceAll(Pattern.quote(invalid_str), "_");
-        }
-        for(String invalid_str:SMBSYNC2_PROF_SYNC_LOG_FILE_INVALID_CHARS_TAIL) {
-            if (fn.endsWith(invalid_str))
-                fn = fn.replaceFirst(Pattern.quote(invalid_str), "_");
-        }
-
-        fn+=".txt";
-        String fp = dir + "/" + fn;
-        return fp;
+        File dir = new File(mGp.settingMgtFileDir, "result_log");
+        dir.mkdirs();
+        String dt = StringUtil.convDateTimeTo_YearMonthDayHourMinSec(System.currentTimeMillis())
+                .replace('/', '-').replace(":", "").replace(' ', '_');
+        return new File(dir, ResultLogPolicy.fileName(syncProfName, dt)).getPath();
     }
 
     final public void saveHistoryList(final ArrayList<SyncHistoryItem> hl) {
+        saveHistoryList(hl, new HashSet<>());
+    }
+
+    final void saveHistoryList(ArrayList<SyncHistoryItem> hl, Set<String> removed) {
         if (hl == null) return;
         try {
             String dir = mGp.settingMgtFileDir;
             File lf = new File(dir);
             lf.mkdirs();
             lf = new File(dir + "/history.txt");
-            FileWriter fw = new FileWriter(lf);
-            BufferedWriter bw = new BufferedWriter(fw, 1024*100);//Change to 100KiB
-            int max = 500;
-            StringBuilder sb_buf = new StringBuilder(1024 * 2);
-            SyncHistoryItem shli = null;
-            final ArrayList<SyncHistoryItem> del_list = new ArrayList<SyncHistoryItem>();
-            for (int i = 0; i < hl.size(); i++) {
-                if (!hl.get(i).sync_prof.equals("")) {
-                    shli = hl.get(i);
-                    if (i < max) {
+            try (BufferedWriter bw = new BufferedWriter(new FileWriter(lf), 1024 * 100)) {
+                int max = Math.min(ResultLogPolicy.HISTORY_LIMIT, hl.size());
+                StringBuilder sb_buf = new StringBuilder(1024 * 2);
+                for (int i = 0; i < max; i++) {
+                    SyncHistoryItem shli = hl.get(i);
+                    if (!shli.sync_prof.isEmpty()) {
                         String lfp = "";
                         if (shli.isLogFileAvailable) lfp = shli.sync_log_file_path;
                         sb_buf.setLength(0);
@@ -975,18 +954,19 @@ public final class CommonUtilities {
                                 .append("\n");
 
                         bw.append(sb_buf.toString());
-                    } else {
-                        del_list.add(shli);
-                        if (!shli.sync_result_file_path.equals("")) {
-                            File tlf = new File(shli.sync_result_file_path);
-                            if (tlf.exists()) tlf.delete();
-                        }
                     }
                 }
             }
-
-            bw.close();
+            ResultLogPolicy.afterHistorySaved(hl, removed);
+            if (!removed.isEmpty()) {
+                boolean failed = false;
+                for (String path : removed) {
+                    if (!ResultLogFiles.delete(mContext, mGp.settingMgtFileDir, path)) failed = true;
+                }
+                if (failed) addLogMsg("W", mContext.getString(R.string.msgs_history_log_delete_failed));
+            }
         } catch (IOException e) {
+            if (!removed.isEmpty()) addLogMsg("W", mContext.getString(R.string.msgs_history_log_delete_failed));
             e.printStackTrace();
         }
     }

@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">Mode:</string>
         <string name="msgs_main_sync_history_mode_normal">Normal</string>
         <string name="msgs_main_sync_history_mode_test">Test</string>
-        <string name="msgs_main_sync_history_result_log_not_found">Fichier journal de l\'historique non trouvé.</string>
+        <string name="msgs_main_sync_history_result_log_not_found">Ce journal d’historique est indisponible.</string>
+        <string name="msgs_history_log_delete_failed">Un ou plusieurs journaux d’historique sont indisponibles ou n’ont pas pu être supprimés.</string>
         <string name="msgs_main_sync_history_status_cancel">Annulé</string>
         <string name="msgs_main_sync_history_status_error">Erreur</string>
         <string name="msgs_main_sync_history_status_running">En cours</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">Opération de maintenance débutée.</string>
         <string name="msgs_maintenance_result_log_list_del_count">%s fichiers journaux supprimés.</string>
         <string name="msgs_maintenance_result_log_list_del_file">Supprimé %s.</string>
-        <string name="msgs_maintenance_result_log_list_del_title">Des fichiers et dossiers sans rapport avec les fichiers journaux ont été trouvés dans le dossier des historiques. Supprimer ces fichiers ?</string>
+        <string name="msgs_maintenance_result_log_list_del_title">Supprimer ces journaux sans entrée correspondante dans l’historique ?</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">Souhaitez-vous supprimer les tâches suivantes ?</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">Il n\'existe aucune tâche qui puisse être ajoutée.</string>

@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">Режим:</string>
         <string name="msgs_main_sync_history_mode_normal">Обычный</string>
         <string name="msgs_main_sync_history_mode_test">Тестовый режим</string>
-        <string name="msgs_main_sync_history_result_log_not_found">Файл журнала истории не найден.</string>
+        <string name="msgs_main_sync_history_result_log_not_found">Этот журнал недоступен.</string>
+        <string name="msgs_history_log_delete_failed">Один или несколько журналов недоступны или их не удалось удалить.</string>
         <string name="msgs_main_sync_history_status_cancel">Отмена</string>
         <string name="msgs_main_sync_history_status_error">Ошибка</string>
         <string name="msgs_main_sync_history_status_running">Выполняется</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">Началось обслуживание файла управления.</string>
         <string name="msgs_maintenance_result_log_list_del_count">Файлы журнала истории %s были удалены.</string>
         <string name="msgs_maintenance_result_log_list_del_file">Удалено %s.</string>
-        <string name="msgs_maintenance_result_log_list_del_title">Файлы и каталоги, не относящиеся к журналам истории, были найдены в каталоге журналов истории. Удалить эти файлы?</string>
+        <string name="msgs_maintenance_result_log_list_del_title">Удалить эти журналы, для которых нет записей в истории?</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">Вы хотите удалить следующие задачи?</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">Не существует задач, которые можно было бы добавить.</string>

@@ -227,7 +227,8 @@
         <string name="msgs_main_sync_history_mode">Modalità:</string>
         <string name="msgs_main_sync_history_mode_normal">Normale</string>
         <string name="msgs_main_sync_history_mode_test">Test</string>
-        <string name="msgs_main_sync_history_result_log_not_found">Il file di log della cronologia non può essere trovato.</string>
+        <string name="msgs_main_sync_history_result_log_not_found">Questo log della cronologia non è disponibile.</string>
+        <string name="msgs_history_log_delete_failed">Uno o più log della cronologia non sono disponibili o non è stato possibile eliminarli.</string>
         <string name="msgs_main_sync_history_status_cancel">Annullata</string>
         <string name="msgs_main_sync_history_status_error">Errore</string>
         <string name="msgs_main_sync_history_status_running">In esecuzione</string>
@@ -590,7 +591,7 @@
         <string name="msgs_maintenance_last_mod_list_start_msg">Manutenzione dei dati dell\'app è stata avviata.</string>
         <string name="msgs_maintenance_result_log_list_del_count">%s log cronologia file sono stati eliminati.</string>
         <string name="msgs_maintenance_result_log_list_del_file">Eliminati %s.</string>
-        <string name="msgs_maintenance_result_log_list_del_title">File e cartelle non relative al log cronologia sono state trovate nel log cartella cronologia. Rimuovere questi file?</string>
+        <string name="msgs_maintenance_result_log_list_del_title">Eliminare questi log senza voci corrispondenti nella cronologia?</string>
     <!-- edit Sync task list -->
         <string name="msgs_edit_sync_task_list_delete_sync_task">Volete cancellare i seguenti compiti?</string>
         <string name="msgs_edit_sync_task_list_add_sync_task_no_task_exists_for_add">Non esistono compiti che possono essere aggiunti.</string>
