@@ -28,6 +28,7 @@ Solo i file modificati (per dimensione e/o data/ora) vengono copiati sulla desti
 Archiviare foto e video spostandoli dal master alla cartella di destinazione. Per l'archiviazione possono essere specificati criteri specifici: data/ora di ripresa, data e ora dell'ultima esecuzione dell'archivio (ad esempio 7 giorni o prima o 30 giorni o prima).  
 
 ZIP non può essere specificato come target per le operazioni di archivio. 
+Prima di eliminare l’originale, l’app verifica il numero di byte della copia finale e ricontrolla le dimensioni e la data di modifica dell’originale. Se non è possibile confermare l’eliminazione, la copia rimane in archivio. Controlla entrambe le cartelle prima di riprovare per evitare un duplicato numerato.
 **Criteri di comparazione:** 
 I file sono considerati diversi in base a questi criteri:  
 

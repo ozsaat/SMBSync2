@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[文件已删除]</string>
         <string name="msgs_mirror_task_file_moved">[文件已移动]</string>
         <string name="msgs_mirror_task_file_replaced">[文件被覆盖]</string>
+        <string name="msgs_mirror_archive_source_retained">副本已存入归档。由于无法确认删除结果，原文件按已保留处理。</string>
         <string name="msgs_mirror_direct_write_incomplete">直接写入未完成。目标文件可能不完整。</string>
         <string name="msgs_mirror_task_file_failed">[同步​​失败]</string>
         <string name="msgs_mirror_task_file_ignored">[跳过]</string>

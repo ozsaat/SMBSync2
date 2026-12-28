@@ -27,9 +27,11 @@ OTHER DEALINGS IN THE SOFTWARE.
 */
 
 import android.content.ContentResolver;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
 
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.jcifs.JcifsException;
@@ -51,11 +53,15 @@ import jcifs.smb.SmbException;
 import static com.sentaroh.android.SMBSync2.Constants.APP_SPECIFIC_DIRECTORY;
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_IO_AREA_SIZE;
 
-/** Storage bindings for ordinary file tasks. Conflict selection stays with the caller. */
+/** Storage bindings for ordinary file and archive tasks. Conflict selection stays with the caller. */
 final class SyncThreadCopyFile {
     enum Target { INTERNAL, EXTERNAL, SMB }
 
     static Source local(SyncThreadWorkArea work, File file, boolean external) {
+        return local(work, file, external, !external);
+    }
+
+    static Source local(SyncThreadWorkArea work, File file, boolean external, boolean scanOnDelete) {
         return new Source() {
             @Override public Stamp stat() throws IOException {
                 if (!file.isFile()) throw new IOException(file.getPath());
@@ -70,7 +76,7 @@ final class SyncThreadCopyFile {
                         throw new IOException(file.getPath());
                 } else {
                     if (!file.delete()) throw new IOException(file.getPath());
-                    SyncThread.scanMediaFile(work, file.getPath());
+                    if (scanOnDelete) SyncThread.scanMediaFile(work, file.getPath());
                 }
             }
 
@@ -90,7 +96,44 @@ final class SyncThreadCopyFile {
         };
     }
 
+    // On removable media the mounted File can still report zero bytes after
+    // a provider write. Bind archive stat, EXIF, copy and delete to one document.
+    static Source archiveSaf(SyncThreadWorkArea work, File file, SafFile doc) throws IOException {
+        if (doc == null || !matches(work, doc.getUri(), file)) throw new IOException(file.getPath());
+        ContentResolver resolver = work.context.getContentResolver();
+        Uri uri = doc.getUri();
+        return new Source() {
+            @Override public Stamp stat() throws IOException {
+                return documentStamp(resolver, uri);
+            }
+
+            @Override public InputStream open() throws IOException {
+                return resolver.openInputStream(uri);
+            }
+
+            @Override public void remove() throws IOException {
+                if (!DocumentsContract.deleteDocument(resolver, uri)) throw new IOException(file.getPath());
+            }
+        };
+    }
+
+    private static Stamp documentStamp(ContentResolver resolver, Uri uri) throws IOException {
+        // SafFile.length() returns zero on query failure. Never mistake that for
+        // a verified empty file, or a directory for a removable original.
+        String[] columns = {Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_MIME_TYPE};
+        try (Cursor row = resolver.query(uri, columns, null, null, null)) {
+            if (row == null || !row.moveToFirst() || row.isNull(0) || row.isNull(1) || row.isNull(2)
+                    || row.getLong(0) < 0 || Document.MIME_TYPE_DIR.equals(row.getString(2)))
+                throw new IOException(Document.COLUMN_SIZE);
+            return new Stamp(row.getLong(0), row.getLong(1));
+        }
+    }
+
     static Source remote(SyncThreadWorkArea work, JcifsFile file) {
+        return remote(work, file, null);
+    }
+
+    static Source remote(SyncThreadWorkArea work, JcifsFile file, Stamp archiveStamp) {
         return new Source() {
             @Override public Stamp stat() throws IOException, JcifsException {
                 // A directory listing's cached size and time cannot detect an in-flight change.
@@ -102,6 +145,13 @@ final class SyncThreadCopyFile {
             @Override public void remove() throws IOException, JcifsException {
                 JcifsFile fresh = new JcifsFile(file.getPath(), work.masterAuth);
                 if (!fresh.exists() || !fresh.isFile()) throw new IOException(file.getName());
+                // This handle was opened after finishMove checked the source.
+                // Check its own metadata too before issuing the SMB delete.
+                if (archiveStamp != null) {
+                    Stamp current = new Stamp(fresh.length(), fresh.getLastModified());
+                    archiveStamp.verify(current, current.size);
+                    if (!work.gp.syncThreadCtrl.isEnabled()) throw new IOException(file.getName());
+                }
                 fresh.delete();
             }
 
@@ -225,24 +275,83 @@ final class SyncThreadCopyFile {
         return SyncTaskItem.SYNC_STATUS_SUCCESS;
     }
 
-    private boolean attempt(Source source, Stamp initial, String original, boolean replace, boolean move) throws IOException, JcifsException {
-        TransferCommit.Files files;
+    private TransferCommit.Files destination() throws IOException, JcifsException {
         if (target == Target.SMB) {
             SyncThread.createDirectoryToSmb(work, task, parent, work.targetAuth);
-            files = new SmbFiles();
+            return new SmbFiles();
         } else if (target == Target.EXTERNAL) {
-            files = new SafFiles();
+            return new SafFiles();
         } else {
             // Stage on the destination filesystem, including phase26's API 21 tier
             // where the guessed volume Android/data cache cannot be created.
             File dir = new File(parent);
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(parent);
-            files = new TransferCommit.LocalFiles(dir) {
+            return new TransferCommit.LocalFiles(dir) {
                 @Override public void prepare(String leaf, long modified) {
-                    if (work.lastModifiedIsFunctional) setTime(file(leaf), modified);
+                    if (isArchive() || work.lastModifiedIsFunctional) setTime(file(leaf), modified);
                 }
             };
         }
+    }
+
+    int archive(Source source, Stamp listed, String from, boolean scanSource) throws IOException {
+        long start = System.currentTimeMillis();
+        try {
+            int attempts = Math.max(1, work.syncTaskRetryCount);
+            while (true) {
+                try {
+                    boolean moved = ArchiveCommit.move(source, listed, destination(), name, direct,
+                            task.isSyncOptionUseSmallIoBuffer() ? 16 * 1024 - 1 : 2 * 1024 * 1024,
+                            work.gp.syncThreadCtrl::isEnabled,
+                            (count, size) -> {
+                                if (size > 512 && count < size)
+                                    SyncThread.showProgressMsg(work, task.getSyncTaskName(), name + " " +
+                                            String.format(work.msgs_mirror_task_file_copying, count * 100 / size));
+                            },
+                            (bytes, deleted) -> {
+                                directStarted = false;
+                                work.totalCopyCount++;
+                                work.totalTransferByte += bytes;
+                                work.totalTransferTime += System.currentTimeMillis() - start;
+                                if (deleted) work.totalDeleteCount++;
+                                if (target != Target.SMB) scanArchive(path);
+                                if (deleted && scanSource) scanArchive(from);
+                            });
+                    return moved ? SyncTaskItem.SYNC_STATUS_SUCCESS : SyncTaskItem.SYNC_STATUS_CANCEL;
+                } catch (JcifsException e) {
+                    // Only pre-publication failures can be retried. A direct create
+                    // may already have left a partial file at the final name.
+                    if (directStarted || --attempts == 0 || !SyncThread.isRetryRequiredError(e.getNtStatus()))
+                        throw new IOException(path, e);
+                    if (SyncThreadSyncFile.waitRetryInterval(work) == SyncTaskItem.SYNC_STATUS_CANCEL)
+                        return SyncTaskItem.SYNC_STATUS_CANCEL;
+                    work.totalRetryCount++;
+                }
+            }
+        } catch (ArchiveCommit.Retained e) {
+            throw new IOException(work.context.getString(R.string.msgs_mirror_archive_source_retained)
+                    + " " + from + " → " + path, e);
+        } catch (IOException | RuntimeException e) {
+            throw new IOException(work.context.getString(R.string.msgs_mirror_task_file_failed)
+                    + " " + from + " → " + path, e);
+        } finally {
+            if (directStarted)
+                SyncThread.showMsg(work, true, task.getSyncTaskName(), "W", path, name,
+                        work.context.getString(R.string.msgs_mirror_direct_write_incomplete));
+        }
+    }
+
+    private void scanArchive(String file) {
+        try {
+            SyncThread.scanMediaFile(work, file);
+        } catch (IllegalStateException e) {
+            // Scanner disconnection after isConnected must not mask a retained source.
+            work.util.addDebugMsg(1, "W", e.toString());
+        }
+    }
+
+    private boolean attempt(Source source, Stamp initial, String original, boolean replace, boolean move) throws IOException, JcifsException {
+        TransferCommit.Files files = destination();
         boolean small = target == Target.SMB && task.isSyncOptionUseSmallIoBuffer();
         long start = System.currentTimeMillis();
         long bytes = TransferCommit.copy(source, initial, files, name, direct, replace,
@@ -291,8 +400,14 @@ final class SyncThreadCopyFile {
         }
     }
 
+    // Archive has always attempted to preserve capture-file timestamps,
+    // independently of ordinary sync's comparison and timestamp options.
+    private boolean isArchive() {
+        return SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE.equals(task.getSyncTaskType());
+    }
+
     private void setTime(File file, long modified) {
-        if (!task.isSyncDoNotResetFileLastModified() && !file.setLastModified(modified)) warnTime();
+        if ((isArchive() || !task.isSyncDoNotResetFileLastModified()) && !file.setLastModified(modified)) warnTime();
     }
 
     private void warnTime() {
@@ -332,7 +447,7 @@ final class SyncThreadCopyFile {
         }
 
         @Override public void prepare(String leaf, long modified) throws IOException {
-            if (!task.isSyncDoNotResetFileLastModified()) {
+            if (isArchive() || !task.isSyncDoNotResetFileLastModified()) {
                 try {
                     file(leaf).setLastModified(modified);
                 } catch (JcifsException e) {
@@ -379,7 +494,7 @@ final class SyncThreadCopyFile {
 
         @Override public void create(String leaf) throws IOException {
             if (exists(leaf)) throw new IOException(leaf);
-            if (Build.VERSION.SDK_INT >= 24 && work.lastModifiedIsFunctional) {
+            if (Build.VERSION.SDK_INT >= 24 && (isArchive() || work.lastModifiedIsFunctional)) {
                 // The app-specific cache is writable by File, so it can preserve
                 // mtime. Move only the unique staging name, before touching target.
                 File cache = new File(volume(work, dir), APP_SPECIFIC_DIRECTORY + "/cache");
@@ -406,6 +521,11 @@ final class SyncThreadCopyFile {
                 if (!matches(work, moved, file(leaf))) throw new IOException(leaf);
                 cached = null;
             }
+        }
+
+        @Override public long length(String leaf) throws IOException {
+            if (!isArchive()) return super.length(leaf);
+            return documentStamp(resolver, document(file(leaf)).getUri()).size;
         }
 
         @Override public boolean rename(String from, String to) throws IOException {

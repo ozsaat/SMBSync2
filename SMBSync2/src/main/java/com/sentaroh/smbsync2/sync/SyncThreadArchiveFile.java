@@ -1,7 +1,6 @@
 package com.sentaroh.smbsync2.sync;
 
 import com.sentaroh.android.SMBSync2.CommonUtilities;
-import com.sentaroh.android.SMBSync2.Constants;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.SMBSync2.SyncTaskItem;
 import com.sentaroh.android.SMBSync2.SyncTaskUtil;
@@ -37,23 +36,19 @@ import com.drew.imaging.ImageProcessingException;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.mp4.Mp4Directory;
 import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
+import com.sentaroh.smbsync2.sync.SyncThreadCopyFile.Target;
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.jcifs.JcifsException;
 import com.sentaroh.jcifs.JcifsFile;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.MalformedURLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -63,7 +58,6 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.TimeZone;
 
-import static com.sentaroh.android.SMBSync2.Constants.APP_SPECIFIC_DIRECTORY;
 import static com.sentaroh.android.SMBSync2.Constants.ARCHIVE_FILE_TYPE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_MOVE;
@@ -72,7 +66,6 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWO
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER;
 
 public class SyncThreadArchiveFile {
-    private static final Logger log= LoggerFactory.getLogger(SyncThreadArchiveFile.class);
 
     static public int syncArchiveInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                    String from_path, String to_path) {
@@ -81,137 +74,66 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private String getTempFilePath(SyncThreadWorkArea stwa, SyncTaskItem sti, String to_path) {
-        String tmp_path="";
-        if (to_path.startsWith("/storage/emulated/0")) tmp_path=stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/files/temp_file.tmp";
-        else {
-            String[] dir_parts=to_path.split("/");
-            if (dir_parts.length>=3) {
-                tmp_path="/"+dir_parts[1]+"/"+dir_parts[2]+"/"+APP_SPECIFIC_DIRECTORY+"/files/temp_file.tmp";
-            }
-        }
-        return tmp_path;
-    }
-
-    static private int moveFileInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                             File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-                if (!sti.isSyncTestMode()) {
-                    String dir=tf.getParent();
-                    File lf_dir=new File(dir);
-                    if (!lf_dir.exists()) lf_dir.mkdirs();
-
-                    String tmp_path="";
-                    if (Build.VERSION.SDK_INT<=29) {
-                        tmp_path=stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/files/temp_file.tmp";
-                    } else {
-                        tmp_path=getTempFilePath(stwa, sti, to_path);
-                    }
-                    File temp_file=new File(tmp_path);
-                    sync_result= copyFile(stwa, sti, new FileInputStream(mf),
-                            new FileOutputStream(temp_file), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                    if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                        temp_file.setLastModified(mf.lastModified());
-                        temp_file.renameTo(tf);
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    stwa.totalCopyCount++;
-                    SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                            "", stwa.msgs_mirror_task_file_archived);
-                    if (!sti.isSyncTestMode()) {
-                        tf.setLastModified(mf.lastModified());
-                        mf.delete();
-                        stwa.totalDeleteCount++;
-                        SyncThread.scanMediaFile(stwa, mf.getPath());
-                        SyncThread.scanMediaFile(stwa, tf.getPath());
-                    }
-                }
-            } else {
-                stwa.totalIgnoreCount++;
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                        "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-            }
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                     String from_path, String to_path) throws IOException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildLocalFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
+    // All nine storage pairs share selection, confirmation and commit ordering.
+    private static int archiveFiles(SyncThreadWorkArea work, SyncTaskItem task,
+                                    ArrayList<ArchiveFileListItem> items, String directory,
+                                    Target target) throws IOException {
+        int sequence = 0;
+        for (ArchiveFileListItem item : items) {
+            if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+            if (task.isSyncOptionIgnoreFileSize0ByteFile() && item.listed.size == 0) continue;
+            String from = item.full_path;
+            if (!item.date_from_exif && task.isSyncOptionConfirmNotExistsExifDate()
+                    && !SyncThread.sendArchiveConfirmRequest(work, task, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, from)) {
+                if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+                work.totalIgnoreCount++;
+                SyncThread.showMsg(work, false, task.getSyncTaskName(), "I", from, item.file_name,
+                        "", work.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
                 continue;
             }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
+            if (!item.remote && !SyncThread.isValidFileDirectoryName(work, task, from))
+                return task.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()
+                        ? SyncTaskItem.SYNC_STATUS_SUCCESS : SyncTaskItem.SYNC_STATUS_ERROR;
 
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
+            sequence++;
+            int dot = item.file_name.lastIndexOf('.');
+            String stem = item.file_name.substring(0, dot);
+            String extension = item.file_name.substring(dot);
+            String parent = buildArchiveTargetDirectoryName(work, task, directory, item) + "/";
+            if (task.isArchiveUseRename()) {
+                parent += buildArchiveSubDirectoryName(work, task, item);
+                stem = buildArchiveFileName(work, task, item, stem) + getFileSeqNumber(work, task, sequence);
+            }
+            String path;
+            try {
+                path = ArchiveCommit.availableName(parent + stem, extension, candidate -> target == Target.SMB
+                        ? new JcifsFile(candidate, work.targetAuth).exists() : new File(candidate).exists());
+            } catch (JcifsException e) {
+                work.jcifsNtStatusCode = e.getNtStatus();
+                throw new IOException(parent + stem + extension, e);
+            }
+            if (target != Target.SMB) path = new File(path).getPath();
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            if (!SyncThread.isValidFileNameLength(work, task, name)) continue;
+            if (!SyncThread.sendConfirmRequest(work, task, SMBSYNC2_CONFIRM_REQUEST_MOVE, from)) {
+                if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+                work.totalIgnoreCount++;
+                SyncThread.showMsg(work, true, task.getSyncTaskName(), "I", path, item.file_name,
+                        "", work.context.getString(R.string.msgs_mirror_confirm_move_cancel));
+                continue;
+            }
+            if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+            if (task.isSyncTestMode()) {
+                work.totalCopyCount++;
             } else {
-                to_file_name=item.file_name;
+                SyncThreadCopyFile transfer = new SyncThreadCopyFile(work, task, target, path);
+                int status = transfer.archive(item.source, item.listed, from, !item.remote);
+                if (status != SyncTaskItem.SYNC_STATUS_SUCCESS) return status;
             }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileInternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileInternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
+            SyncThread.showArchiveMsg(work, false, task.getSyncTaskName(), "I", from, path, item.file_name, name,
+                    "", work.msgs_mirror_task_file_archived);
         }
-        return sync_result;
+        return SyncTaskItem.SYNC_STATUS_SUCCESS;
     }
 
     static private int buildArchiveListInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
@@ -232,7 +154,7 @@ public class SyncThreadArchiveFile {
 //                          }
                             File[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileInternalToInternal(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -291,184 +213,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                  File mf, File tf, String to_path, String file_name) throws IOException {
-        int result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (Build.VERSION.SDK_INT>=24) result= moveFileInternalToExternalSetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-            else result= moveFileInternalToExternalUnsetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-        }
-        return result;
-    }
-
-    static private int moveFileInternalToExternalUnsetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                              File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-                SafFile t_df = SyncThread.createSafFile(stwa, sti, to_path, false);
-                if (t_df == null) {
-                    return SyncTaskItem.SYNC_STATUS_ERROR;
-                }
-                sync_result= copyFile(stwa, sti, new FileInputStream(mf),
-                        stwa.context.getContentResolver().openOutputStream(t_df.getUri()), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    mf.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, mf.getPath());
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-        return sync_result;
-    }
-
-    static private boolean isSdcardPath(SyncThreadWorkArea stwa,String fp) {
-        if (fp.startsWith(stwa.gp.safMgr.getSdcardRootPath())) return true;
-        else return false;
-    }
-
-    static private int moveFileInternalToExternalSetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                            File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-
-                String temp_path=isSdcardPath(stwa,to_path)?
-                        stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp":
-                        stwa.gp.safMgr.getUsbRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp";
-                File temp_file=new File(temp_path);
-                OutputStream os=null;
-                try {
-                    os=new FileOutputStream(temp_file);
-                } catch (Exception e) {
-                    SafFile sf=SyncThread.createSafFile(stwa, sti, temp_file.getPath(), false);
-                    os=stwa.context.getContentResolver().openOutputStream(sf.getUri());
-                }
-
-                SafFile to_saf=SyncThread.createSafFile(stwa, sti, tf.getPath());
-                if (to_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-                to_saf.deleteIfExists();
-
-                sync_result= copyFile(stwa, sti, new FileInputStream(mf), os, from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-
-                temp_file.setLastModified(mf.lastModified());
-
-//                SyncThread.deleteTempMediaStoreItem(stwa, temp_file);
-
-                SafFile from_saf = SyncThread.createSafFile(stwa, sti, temp_file.getPath());
-                if (from_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-
-                from_saf.moveTo(to_saf);
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    mf.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, mf.getPath());
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                     String from_path, String to_path) throws IOException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildLocalFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileInternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileInternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
-
     static private int buildArchiveListInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
@@ -490,9 +234,9 @@ public class SyncThreadArchiveFile {
 //                              SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
 //                          }
                             File[] children = mf.listFiles();
-                            sync_result=archiveFileInternalToExternal(stwa, sti, children, from_path, to_path);
-                            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                if (children != null) {
+                            if (children != null) {
+                                sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.EXTERNAL);
+                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                             if (!element.getName().equals(".android_secure")) {
@@ -514,9 +258,9 @@ public class SyncThreadArchiveFile {
                                             break;
                                         }
                                     }
-                                } else {
-                                    stwa.util.addDebugMsg(1, "I", "Directory was null, dir=" + mf.getPath());
                                 }
+                            } else {
+                                throw new IOException(from_path);
                             }
                         } else {
                             stwa.totalIgnoreCount++;
@@ -544,81 +288,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int archiveFileInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                String from_path, String to_path) throws IOException, JcifsException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildLocalFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;//Archive cancelled
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);            
-
-            if (!sti.isArchiveUseRename()) {//Renameしない
-                JcifsFile jf=new JcifsFile(converted_to_path+"/"+item.file_name, stwa.targetAuth);
-                if (jf.exists()) {
-                    String new_name=createArchiveSmbNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        jf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileInternalToSmb(stwa, sti, item.full_path, (File)item.file, jf, jf.getPath(), to_file_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToSmb(stwa, sti, item.full_path, (File)item.file, jf, jf.getPath(), to_file_name);
-                }
-            } else {//Renameする
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                JcifsFile jf=new JcifsFile(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext, stwa.targetAuth);
-                if (jf.exists()) {
-                    String new_name=createArchiveSmbNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        jf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileInternalToSmb(stwa, sti, item.full_path, (File)item.file, jf, jf.getPath(), to_file_name);
-                    }
-                } else {
-                    sync_result= moveFileInternalToSmb(stwa, sti, item.full_path, (File)item.file, jf, jf.getPath(), to_file_name);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, File mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
@@ -642,7 +311,7 @@ public class SyncThreadArchiveFile {
 //                          }
                             File[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileInternalToSmb(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (element.isDirectory()) {
@@ -691,9 +360,6 @@ public class SyncThreadArchiveFile {
         } catch (IOException e) {
             putExceptionMsg(stwa, sti, from_path, to_path, e);
             return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (JcifsException e) {
-            putExceptionMsg(stwa, sti, from_path, to_path, e);
-            return SyncTaskItem.SYNC_STATUS_ERROR;
         }
 
         return sync_result;
@@ -711,203 +377,9 @@ public class SyncThreadArchiveFile {
         stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
     }
 
-    static private String createArchiveSmbNewFilePath(SyncThreadWorkArea stwa, SyncTaskItem sti, String path, String fn, String fe)
-            throws MalformedURLException, JcifsException {
-        String result="";
-
-        for (int i=1;i<100000;i++) {
-            String suffix_base=String.format("_%d", i);
-            JcifsFile jf=new JcifsFile(fn+suffix_base+fe, stwa.targetAuth);
-            if (!jf.exists()) {
-                result=fn+suffix_base+fe;
-                break;
-            }
-        }
-
-        return result;
-    }
-
-    static private String createArchiveLocalNewFilePath(SyncThreadWorkArea stwa, SyncTaskItem sti, String path, String fn, String fe) {
-        String result="";
-
-        for (int i=1;i<100000;i++) {
-            String suffix_base=String.format("_%d", i);
-            File jf=new File(fn+suffix_base+fe);
-            if (!jf.exists()) {
-                result=fn+suffix_base+fe;
-                break;
-            }
-        }
-
-        return result;
-    }
-
-    static private int moveFileInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                             File mf, JcifsFile tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-                if (!sti.isSyncTestMode()) {
-                    String dir=tf.getParent();
-                    JcifsFile jf_dir=new JcifsFile(dir,stwa.targetAuth);
-                    if (!jf_dir.exists()) jf_dir.mkdirs();
-                    while (stwa.syncTaskRetryCount > 0) {
-                        sync_result= copyFile(stwa, sti, new FileInputStream(mf), tf.getOutputStream(), from_path, to_path,
-                                tf.getName(), sti.isSyncOptionUseSmallIoBuffer());
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                            stwa.syncTaskRetryCount--;
-                            if (stwa.syncTaskRetryCount > 0)
-                                sync_result = waitRetryInterval(stwa);
-                            if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                break;
-                        } else {
-                            stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                            break;
-                        }
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    stwa.totalCopyCount++;
-                    SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                            "", stwa.msgs_mirror_task_file_archived);
-                    if (!sti.isSyncTestMode()) {
-                        try {
-                            tf.setLastModified(mf.lastModified());
-                        } catch(JcifsException e) {
-                            // nop
-                        }
-                        mf.delete();
-                        stwa.totalDeleteCount++;
-                        SyncThread.scanMediaFile(stwa, mf.getPath());
-                    }
-                }
-            } else {
-                stwa.totalIgnoreCount++;
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                        "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-            }
-        }
-        return sync_result;
-    }
-
     static public int syncArchiveExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String to_path) {
         File mf = new File(from_path);
         int sync_result = buildArchiveListExternalToInternal(stwa, sti, from_path, from_path, mf, to_path, to_path);
-        return sync_result;
-    }
-
-    static private int moveFileExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                  File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-                SafFile m_df =SyncThread.createSafFile(stwa, sti, from_path, false);
-                if (!sti.isSyncTestMode()) {
-                    SyncThread.createDirectoryToInternalStorage(stwa, sti, tf.getParent());
-                    String temp_path=isSdcardPath(stwa,to_path)?
-                            stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/temp_file.tmp":
-                            stwa.gp.safMgr.getUsbRootPath()+   "/"+APP_SPECIFIC_DIRECTORY+"/cache/temp_file.tmp";
-                    File temp_file=new File(temp_path);
-                    sync_result= copyFile(stwa, sti,  stwa.context.getContentResolver().openInputStream(m_df.getUri()),
-                            new FileOutputStream(temp_file), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                    if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                        temp_file.setLastModified(mf.lastModified());
-                        temp_file.renameTo(tf);
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    stwa.totalCopyCount++;
-                    SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                            "", stwa.msgs_mirror_task_file_archived);
-                    if (!sti.isSyncTestMode()) {
-                        m_df.delete();
-                        stwa.totalDeleteCount++;
-                        SyncThread.scanMediaFile(stwa, from_path);
-                        SyncThread.scanMediaFile(stwa, tf.getPath());
-                    }
-                }
-            } else {
-                stwa.totalIgnoreCount++;
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                        "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-            }
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                     String from_path, String to_path) throws IOException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl= buildSafFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileExternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileExternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToInternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
         return sync_result;
     }
 
@@ -929,7 +401,7 @@ public class SyncThreadArchiveFile {
                             }
                             File[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileExternalToInternal(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -982,179 +454,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                  File mf, File tf, String to_path, String file_name) throws IOException {
-        int result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (Build.VERSION.SDK_INT>=24) result= moveFileExternalToExternalSetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-            else result= moveFileExternalToExternalUnsetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-        }
-        return result;
-    }
-
-    static private int moveFileExternalToExternalUnsetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                              File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            SafFile m_df =SyncThread.createSafFile(stwa, sti, from_path, false);
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-                SafFile t_df =SyncThread.createSafFile(stwa, sti, to_path, false);
-                if (t_df == null) {
-                    return SyncTaskItem.SYNC_STATUS_ERROR;
-                }
-                sync_result= copyFile(stwa, sti, stwa.context.getContentResolver().openInputStream(m_df.getUri()),
-                        stwa.context.getContentResolver().openOutputStream(t_df.getUri()), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    m_df.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, from_path);
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-        return sync_result;
-    }
-
-    static private int moveFileExternalToExternalSetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                            File mf, File tf, String to_path, String file_name) throws IOException {
-        int sync_result=0;
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            SafFile m_df = SyncThread.createSafFile(stwa, sti, from_path);
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-
-                String temp_path=isSdcardPath(stwa,to_path)?
-                        stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp":
-                        stwa.gp.safMgr.getUsbRootPath()+   "/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp";
-                File temp_file=new File(temp_path);
-                OutputStream os=null;
-                try {
-                    os=new FileOutputStream(temp_file);
-                } catch (Exception e) {
-                    SafFile sf=SyncThread.createSafFile(stwa, sti, temp_file.getPath(), false);
-                    os=stwa.context.getContentResolver().openOutputStream(sf.getUri());
-                }
-
-                sync_result= copyFile(stwa, sti, stwa.context.getContentResolver().openInputStream(m_df.getUri()),
-                        os, from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-
-                temp_file.setLastModified(mf.lastModified());
-
-//                SyncThread.deleteTempMediaStoreItem(stwa, temp_file);
-
-                SafFile from_saf = SyncThread.createSafFile(stwa, sti, temp_file.getPath());
-                if (from_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-                SafFile to_saf = SyncThread.createSafFile(stwa, sti, tf.getPath());
-                if (to_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-
-                from_saf.moveTo(to_saf);
-
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    m_df.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, from_path);
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                     String from_path, String to_path) throws IOException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl= buildSafFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileExternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileExternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToExternal(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=" + to_path);
@@ -1172,9 +471,9 @@ public class SyncThreadArchiveFile {
     //                          SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
     //                      }
                             File[] children = mf.listFiles();
-                            sync_result=archiveFileExternalToExternal(stwa, sti, children, from_path, to_path);
-                            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                if (children != null) {
+                            if (children != null) {
+                                sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.EXTERNAL);
+                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                             if (!element.getName().equals(".android_secure")) {
@@ -1201,9 +500,9 @@ public class SyncThreadArchiveFile {
                                             break;
                                         }
                                     }
-                                } else {
-                                    stwa.util.addDebugMsg(1, "I", "Directory was null, dir=" + mf.getPath());
                                 }
+                            } else {
+                                throw new IOException(from_path);
                             }
                         } else {
                             stwa.totalIgnoreCount++;
@@ -1231,134 +530,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                             File mf, JcifsFile tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-                SafFile m_df =SyncThread.createSafFile(stwa, sti, from_path, false);
-                if (!sti.isSyncTestMode()) {
-                    String dir=tf.getParent();
-                    JcifsFile jf_dir=new JcifsFile(dir,stwa.targetAuth);
-                    if (!jf_dir.exists()) jf_dir.mkdirs();
-                    while (stwa.syncTaskRetryCount > 0) {
-                        sync_result= copyFile(stwa, sti, stwa.context.getContentResolver().openInputStream(m_df.getUri()),
-                                tf.getOutputStream(), from_path, to_path,
-                                tf.getName(), sti.isSyncOptionUseSmallIoBuffer());
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                            stwa.syncTaskRetryCount--;
-                            if (stwa.syncTaskRetryCount > 0)
-                                sync_result = waitRetryInterval(stwa);
-                            if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                break;
-                        } else {
-                            stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                            break;
-                        }
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    stwa.totalCopyCount++;
-                    SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                            "", stwa.msgs_mirror_task_file_archived);
-                    if (!sti.isSyncTestMode()) {
-                        try {
-                            tf.setLastModified(mf.lastModified());
-                        } catch(JcifsException e) {
-                            // nop
-                        }
-                        if (!sti.isSyncTestMode()) {
-                            stwa.totalDeleteCount++;
-                            m_df.delete();
-                            SyncThread.scanMediaFile(stwa, from_path);
-                        }
-                    }
-                }
-            } else {
-                stwa.totalIgnoreCount++;
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                        "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-            }
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children,
-                                                String from_path, String to_path) throws IOException, JcifsException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl= buildSafFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            if (!SyncThread.isValidFileDirectoryName(stwa, sti, item.full_path)) {
-                if (sti.isSyncOptionIgnoreDirectoriesOrFilesThatContainUnusableCharacters()) return sync_result;
-                else return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                JcifsFile tf=new JcifsFile(converted_to_path+"/"+item.file_name, stwa.targetAuth);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileExternalToSmb(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToSmb(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                JcifsFile tf=new JcifsFile(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext, stwa.targetAuth);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileExternalToSmb(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileExternalToSmb(stwa, sti, item.full_path, (File)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, File mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
@@ -1377,7 +548,7 @@ public class SyncThreadArchiveFile {
     //                      }
                             File[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileExternalToSmb(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (File element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -1433,9 +604,6 @@ public class SyncThreadArchiveFile {
         } catch (IOException e) {
             putExceptionMsg(stwa, sti, from_path, to_path, e);
             return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (JcifsException e) {
-            putExceptionMsg(stwa, sti, from_path, to_path, e);
-            return SyncTaskItem.SYNC_STATUS_ERROR;
         }
 
         return sync_result;
@@ -1462,129 +630,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                             JcifsFile mf, File tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            if (!sti.isSyncTestMode()) {
-                String dir=tf.getParent();
-                File lf_dir=new File(dir);
-                if (!lf_dir.exists()) lf_dir.mkdirs();
-                File temp_file=new File(stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/cache/temp_file.tmp");
-                while (stwa.syncTaskRetryCount > 0) {
-                    sync_result= copyFile(stwa, sti, mf.getInputStream(), new FileOutputStream(temp_file), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                    if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                        temp_file.setLastModified(mf.getLastModified());
-                        temp_file.renameTo(tf);
-                    }
-                    if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                        stwa.syncTaskRetryCount--;
-                        if (stwa.syncTaskRetryCount > 0)
-                            sync_result = waitRetryInterval(stwa);
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                            break;
-                    } else {
-                        stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                        break;
-                    }
-                }
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    try {
-                        tf.setLastModified(mf.getLastModified());
-                    } catch(JcifsException e) {
-                        // nop
-                    }
-                    mf.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-
-        return sync_result;
-    }
-
-    static private int archiveFileSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, JcifsFile[] children,
-                                                String from_path, String to_path) throws IOException, JcifsException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildSmbFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileSmbToInternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToInternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileSmbToInternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToInternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
         if (stwa.gp.settingDebugLevel >= 2)
@@ -1603,7 +648,7 @@ public class SyncThreadArchiveFile {
     //                      }
                             JcifsFile[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileSmbToInternal(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (JcifsFile element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -1686,207 +731,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileSmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                             JcifsFile mf, File tf, String to_path, String file_name) throws IOException, JcifsException {
-        int result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (Build.VERSION.SDK_INT>=24) result= moveFileSmbToExternalSetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-            else result= moveFileSmbToExternalUnsetLastMod(stwa, sti, from_path, mf, tf, to_path, file_name);
-        }
-        return result;
-    }
-
-    static private int moveFileSmbToExternalUnsetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                         JcifsFile mf, File tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-                SafFile t_df =SyncThread.createSafFile(stwa, sti, to_path, false);
-                if (t_df == null) {
-                    return SyncTaskItem.SYNC_STATUS_ERROR;
-                }
-                while (stwa.syncTaskRetryCount > 0) {
-                    sync_result= copyFile(stwa, sti, mf.getInputStream(), stwa.context.getContentResolver().openOutputStream(t_df.getUri()),
-                            from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                    if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                        stwa.syncTaskRetryCount--;
-                        if (stwa.syncTaskRetryCount > 0)
-                            sync_result = waitRetryInterval(stwa);
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                            break;
-                    } else {
-                        stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                        break;
-                    }
-                }
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    try {
-                        tf.setLastModified(mf.getLastModified());
-                    } catch(JcifsException e) {
-                        // nop
-                    }
-                    mf.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-
-        return sync_result;
-    }
-
-    static private int moveFileSmbToExternalSetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                       JcifsFile mf, File tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-
-        if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-            if (!sti.isSyncTestMode()) {
-                SyncThread.createDirectoryToExternalStorage(stwa, sti, tf.getParent());
-
-                OutputStream os=null;
-                String temp_path=isSdcardPath(stwa,to_path)?
-                        stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp":
-                        stwa.gp.safMgr.getUsbRootPath()+   "/"+APP_SPECIFIC_DIRECTORY+"/cache/archive_temp.tmp";
-                File temp_file=new File(temp_path);
-                try {
-                    os=new FileOutputStream(temp_file);
-                } catch (Exception e) {
-                    SafFile sf=SyncThread.createSafFile(stwa, sti, temp_file.getPath(), false);
-                    os=stwa.context.getContentResolver().openOutputStream(sf.getUri());
-                }
-
-                while (stwa.syncTaskRetryCount > 0) {
-                    sync_result= copyFile(stwa, sti, mf.getInputStream(), os, from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                    if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                        stwa.syncTaskRetryCount--;
-                        if (stwa.syncTaskRetryCount > 0)
-                            sync_result = waitRetryInterval(stwa);
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                            break;
-                    } else {
-                        stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                        break;
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    temp_file.setLastModified(mf.getLastModified());
-
-//                    SyncThread.deleteTempMediaStoreItem(stwa, temp_file);
-
-                    SafFile from_saf = SyncThread.createSafFile(stwa, sti, temp_file.getPath());
-                    if (from_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-                    SafFile to_saf = SyncThread.createSafFile(stwa, sti, tf.getPath());
-                    if (to_saf == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-
-                    from_saf.moveTo(to_saf);
-                }
-            }
-            if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                stwa.totalCopyCount++;
-                SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                        "", stwa.msgs_mirror_task_file_archived);
-                if (!sti.isSyncTestMode()) {
-                    try {
-                        tf.setLastModified(mf.getLastModified());
-                    } catch(JcifsException e) {
-                        // nop
-                    }
-                    mf.delete();
-                    stwa.totalDeleteCount++;
-                    SyncThread.scanMediaFile(stwa, tf.getPath());
-                }
-            }
-        } else {
-            stwa.totalIgnoreCount++;
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-        }
-
-        return sync_result;
-    }
-
-    static private int archiveFileSmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, JcifsFile[] children,
-                                                String from_path, String to_path) throws IOException, JcifsException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildSmbFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                File tf=new File(converted_to_path+"/"+item.file_name);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileSmbToExternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToExternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                File tf=new File(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                if (tf.exists()) {
-                    String new_name=createArchiveLocalNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new File(new_name);
-                        sync_result= moveFileSmbToExternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToExternal(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListSmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path + ", to=", to_path);
@@ -1905,7 +749,7 @@ public class SyncThreadArchiveFile {
     //                      }
                             JcifsFile[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileSmbToExternal(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.EXTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (JcifsFile element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -1988,123 +832,6 @@ public class SyncThreadArchiveFile {
         return sync_result;
     }
 
-    static private int moveFileSmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                        JcifsFile mf, JcifsFile tf, String to_path, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-        if (SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
-            if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, from_path)) {
-                if (!sti.isSyncTestMode()) {
-                    String dir=tf.getParent();
-                    JcifsFile jf_dir=new JcifsFile(dir,stwa.targetAuth);
-                    if (!jf_dir.exists()) jf_dir.mkdirs();
-                    while (stwa.syncTaskRetryCount > 0) {
-                        sync_result= copyFile(stwa, sti, mf.getInputStream(), tf.getOutputStream(), from_path, to_path, file_name, sti.isSyncOptionUseSmallIoBuffer());
-                        if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                            stwa.syncTaskRetryCount--;
-                            if (stwa.syncTaskRetryCount > 0)
-                                sync_result = waitRetryInterval(stwa);
-                            if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                break;
-                        } else {
-                            stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                            break;
-                        }
-                    }
-                }
-                if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    stwa.totalCopyCount++;
-                    SyncThread.showArchiveMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, to_path, mf.getName(), tf.getName(),
-                            "", stwa.msgs_mirror_task_file_archived);
-                    if (!sti.isSyncTestMode()) {
-                        try {
-                            tf.setLastModified(mf.getLastModified());
-                        } catch(JcifsException e) {
-                            // nop
-                        }
-                        mf.delete();
-                        stwa.totalDeleteCount++;
-                    }
-                }
-            } else {
-                stwa.totalIgnoreCount++;
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", to_path, mf.getName(),
-                        "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
-            }
-        }
-        return sync_result;
-    }
-
-    static private int archiveFileSmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, JcifsFile[] children,
-                                           String from_path, String to_path) throws IOException, JcifsException {
-        int file_seq_no=0, sync_result=0;
-        ArrayList<ArchiveFileListItem>fl=buildSmbFileList(stwa, sti, children);
-        for(ArchiveFileListItem item:fl) {
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                break;
-            }
-            if (sti.isSyncOptionIgnoreFileSize0ByteFile() && item.file_size==0) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName()+" File was ignored, Reason=(File size equals 0), FP="+item.full_path);
-                continue;
-            }
-            if (!item.date_from_exif && sti.isSyncOptionConfirmNotExistsExifDate()) {
-                if (!SyncThread.sendArchiveConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE, item.full_path)) {
-                    stwa.totalIgnoreCount++;
-                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", item.full_path, item.file_name,
-                            "", stwa.context.getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_cancel));
-                    continue;
-                }
-            }
-            file_seq_no++;
-            String to_file_name="", to_file_ext="", to_file_seqno="";
-            if (item.file_name.lastIndexOf(".")>=0) {
-                to_file_ext=item.file_name.substring(item.file_name.lastIndexOf("."));
-                to_file_name=item.file_name.substring(0,item.file_name.lastIndexOf("."));
-            } else {
-                to_file_name=item.file_name;
-            }
-            to_file_seqno=getFileSeqNumber(stwa, sti, file_seq_no);
-            String converted_to_path=buildArchiveTargetDirectoryName(stwa, sti, to_path, item);
-
-            if (!sti.isArchiveUseRename()) {
-                JcifsFile tf=new JcifsFile(converted_to_path+"/"+item.file_name, stwa.targetAuth);
-                if (tf.exists()) {
-                    String new_name=createArchiveSmbNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+to_file_name, to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileSmbToSmb(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToSmb(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), to_file_name);
-                }
-            } else {
-                to_file_name=buildArchiveFileName(stwa, sti, item, to_file_name);
-                String temp_dir= buildArchiveSubDirectoryName(stwa, sti, item);
-
-                JcifsFile tf=new JcifsFile(converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext, stwa.targetAuth);
-                if (tf.exists()) {
-                    String new_name=createArchiveSmbNewFilePath(stwa, sti, converted_to_path, converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno,to_file_ext) ;
-                    if (new_name.equals("")) {
-                        stwa.util.addLogMsg("E","Archive sequence number overflow error.");
-                        sync_result=SyncTaskItem.SYNC_STATUS_ERROR;
-                        break;
-                    } else {
-                        tf=new JcifsFile(new_name, stwa.targetAuth);
-                        sync_result= moveFileSmbToSmb(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(), new_name);
-                    }
-                } else {
-                    sync_result= moveFileSmbToSmb(stwa, sti, item.full_path, (JcifsFile)item.file, tf, tf.getPath(),
-                            converted_to_path+"/"+temp_dir+to_file_name+to_file_seqno+to_file_ext);
-                }
-            }
-        }
-        return sync_result;
-    }
-
     static private int buildArchiveListSmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                 String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
@@ -2123,7 +850,7 @@ public class SyncThreadArchiveFile {
     //                      }
                             JcifsFile[] children = mf.listFiles();
                             if (children != null) {
-                                sync_result=archiveFileSmbToSmb(stwa, sti, children, from_path, to_path);
+                                sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                     for (JcifsFile element : children) {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -2201,66 +928,14 @@ public class SyncThreadArchiveFile {
         return result;
     }
 
-    final static int SHOW_PROGRESS_THRESHOLD_VALUE=512;
-
-    static private int copyFile(SyncThreadWorkArea stwa, SyncTaskItem sti, InputStream ifs, OutputStream ofs, String from_path,
-                                String to_path, String file_name, boolean small_buffer) throws IOException {
-        stwa.util.addDebugMsg(2, "I", "copyFile from=", from_path, ", to=", to_path);
-
-        int buff_size=0, io_area_size=0;
-        if (small_buffer) {
-            buff_size=1024*16-1;
-            io_area_size=buff_size;
-        } else {
-            buff_size=1024*1024*4;
-            io_area_size=1024*1024*2;
-        }
-
-        long read_begin_time = System.currentTimeMillis();
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        int buffer_read_bytes = 0;
-        long file_read_bytes = 0;
-        long file_size = ifs.available();
-        boolean show_prog = (file_size > SHOW_PROGRESS_THRESHOLD_VALUE);
-        byte[] buffer = new byte[io_area_size];
-        while ((buffer_read_bytes = ifs.read(buffer)) > 0) {
-            ofs.write(buffer, 0, buffer_read_bytes);
-            file_read_bytes += buffer_read_bytes;
-            if (show_prog && file_size > file_read_bytes) {
-                SyncThread.showProgressMsg(stwa, sti.getSyncTaskName(), file_name + " " +
-                        String.format(stwa.msgs_mirror_task_file_copying, (file_read_bytes * 100) / file_size));
-            }
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                ifs.close();
-                ofs.flush();
-                ofs.close();
-                return SyncTaskItem.SYNC_STATUS_CANCEL;
-            }
-        }
-        ifs.close();
-        ofs.flush();
-        ofs.close();
-
-        long file_read_time = System.currentTimeMillis() - read_begin_time;
-
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1, "I", to_path + " " + file_read_bytes + " bytes transfered in ",
-                    file_read_time + " mili seconds at " +
-                            SyncThread.calTransferRate(file_read_bytes, file_read_time));
-        stwa.totalTransferByte += file_read_bytes;
-        stwa.totalTransferTime += file_read_time;
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
     static private class ArchiveFileListItem {
-        Object file=null;
+        TransferCommit.Source source;
+        TransferCommit.Stamp listed;
+        boolean remote;
         String shoot_date="", shoot_time="";
         String shoot_week_number="", shoot_week_day="", shoot_week_day_long="";
         String file_name="";
         String full_path="";
-        long file_size=0L;
         boolean date_from_exif=true;
     }
 
@@ -2268,18 +943,19 @@ public class SyncThreadArchiveFile {
         ArrayList<ArchiveFileListItem>fl=new ArrayList<ArchiveFileListItem>();
         for(File element:children) {
             if (element.isFile() && isFileTypeArchiveTarget(element.getName())) {
+                TransferCommit.Stamp listed = new TransferCommit.Stamp(element.length(), element.lastModified());
                 String[] date_time=getFileExifDateTime(stwa, sti, element);
                 ArchiveFileListItem afli=new ArchiveFileListItem();
-                afli.file=element;
+                afli.source = SyncThreadCopyFile.local(stwa, element, false, false);
                 afli.file_name=element.getName();
                 afli.full_path=element.getPath();
-                afli.file_size=element.length();
+                afli.listed = listed;
                 Date date=null;
                 if (date_time==null || date_time[0]==null) {
-                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(element.lastModified()).split(" ");
+                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(listed.modified).split(" ");
                     afli.shoot_date=dt[0].replace("/","-");
                     afli.shoot_time=dt[1].replace(":","-");
-                    date=new Date(element.lastModified());
+                    date=new Date(listed.modified);
                     afli.date_from_exif=false;
                 } else {
 //                    Log.v("SMBSync2","name="+afli.file_name+", 0="+date_time[0]+", 1="+date_time[1]);
@@ -2305,20 +981,27 @@ public class SyncThreadArchiveFile {
         return fl;
     }
 
-    static private ArrayList<ArchiveFileListItem> buildSafFileList(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children) {
+    static private ArrayList<ArchiveFileListItem> buildSafFileList(SyncThreadWorkArea stwa, SyncTaskItem sti, File[] children) throws IOException {
         ArrayList<ArchiveFileListItem>fl=new ArrayList<ArchiveFileListItem>();
         for(File element:children) {
             if (element.isFile() && isFileTypeArchiveTarget(element.getName())) {
-                SafFile m_df = SyncThread.createSafFile(stwa, sti, element.getPath(), false);
-                String[] date_time=getFileExifDateTime(stwa, sti, m_df);
-                ArchiveFileListItem afli=new ArchiveFileListItem();
-                afli.file=element;
+                ArchiveFileListItem afli = new ArchiveFileListItem();
+                TransferCommit.Stamp listed;
+                String[] date_time;
+                try {
+                    SafFile m_df = SyncThread.findSafFile(stwa, element.getPath());
+                    afli.source = SyncThreadCopyFile.archiveSaf(stwa, element, m_df);
+                    listed = afli.source.stat();
+                    date_time = getFileExifDateTime(stwa, sti, m_df);
+                } catch (JcifsException | RuntimeException e) {
+                    throw new IOException(element.getPath(), e);
+                }
                 afli.file_name=element.getName();
                 afli.full_path=element.getPath();
-                afli.file_size=element.length();
+                afli.listed = listed;
                 Date date=null;
                 if (date_time==null || date_time[0]==null) {
-                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(element.lastModified()).split(" ");
+                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(listed.modified).split(" ");
                     date=new Date(dt[0]+" "+dt[1]);
                     afli.shoot_date=dt[0].replace("/","-");
                     afli.shoot_time=dt[1].replace(":","-");
@@ -2359,15 +1042,17 @@ public class SyncThreadArchiveFile {
         ArrayList<ArchiveFileListItem>fl=new ArrayList<ArchiveFileListItem>();
         for(JcifsFile element:children) {
             if (element.isFile() && isFileTypeArchiveTarget(element.getName())) {
+                TransferCommit.Stamp listed = new TransferCommit.Stamp(element.length(), element.getLastModified());
                 String[] date_time=getFileExifDateTime(stwa, sti, element);
                 ArchiveFileListItem afli=new ArchiveFileListItem();
-                afli.file=element;
+                afli.source = SyncThreadCopyFile.remote(stwa, element, listed);
+                afli.remote = true;
                 afli.file_name=element.getName();
                 afli.full_path=element.getPath();
-                afli.file_size=element.length();
+                afli.listed = listed;
                 Date date=null;
                 if (date_time==null || date_time[0]==null) {
-                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(element.getLastModified()).split(" ");
+                    String[] dt= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(listed.modified).split(" ");
                     date=new Date(dt[0]+" "+dt[1]);
                     afli.shoot_date=dt[0].replace("/","-");
                     afli.shoot_time=dt[1].replace(":","-");

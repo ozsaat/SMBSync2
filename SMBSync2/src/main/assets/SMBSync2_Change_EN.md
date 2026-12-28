@@ -1,5 +1,6 @@
 #### 2026-12-27 (unreleased)
 
+- Archive checks the final file and the original before deletion. If deletion cannot be confirmed, it reports the original as retained.
 - Ordinary file transfers now report short copies and failed replacements as errors. MOVE keeps the source in either case.
 - History and cleanup can open or delete only result logs with app-generated names directly inside the current management folder’s `result_log` directory. History entries remain visible even if their logs are missing or stored elsewhere.
 - For Tasker and other automation apps, ACTION_START_SYNC now accepts only a single SyncProfile string of comma-separated task names. An empty, repeated or unknown name rejects the entire list. With no extras, ACTION_START_SYNC and ACTION_AUTO_SYNC still run automatic tasks.

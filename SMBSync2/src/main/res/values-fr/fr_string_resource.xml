@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[Fichier effacé]</string>
         <string name="msgs_mirror_task_file_moved">[Fichier déplacé]</string>
         <string name="msgs_mirror_task_file_replaced">[Fichier remplacé]</string>
+        <string name="msgs_mirror_archive_source_retained">Copie archivée. Considérez que le fichier source est conservé, car sa suppression n’a pas pu être confirmée.</string>
         <string name="msgs_mirror_direct_write_incomplete">Écriture directe interrompue. Le fichier de destination peut être incomplet.</string>
         <string name="msgs_mirror_task_file_failed">[Echec]</string>
         <string name="msgs_mirror_task_file_ignored">[Ignoré]</string>

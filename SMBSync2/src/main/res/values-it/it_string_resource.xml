@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[File eliminati]</string>
         <string name="msgs_mirror_task_file_moved">[File copiati]</string>
         <string name="msgs_mirror_task_file_replaced">[File sovrascritti]</string>
+        <string name="msgs_mirror_archive_source_retained">Copia salvata in archivio. Considera l’originale conservato perché la sua eliminazione non è stata confermata.</string>
         <string name="msgs_mirror_direct_write_incomplete">Scrittura diretta interrotta. Il file di destinazione potrebbe essere incompleto.</string>
         <string name="msgs_mirror_task_file_failed">[Sync Fallito]</string>
         <string name="msgs_mirror_task_file_ignored">[Saltati]</string>

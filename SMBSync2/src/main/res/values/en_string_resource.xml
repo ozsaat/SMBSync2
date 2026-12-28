@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[File deleted]</string>
         <string name="msgs_mirror_task_file_moved">[File moved]</string>
         <string name="msgs_mirror_task_file_replaced">[File overwritten]</string>
+        <string name="msgs_mirror_archive_source_retained">Archive copy saved. Treat the original as retained because deletion could not be confirmed.</string>
         <string name="msgs_mirror_direct_write_incomplete">Direct write did not finish. The destination file may be incomplete.</string>
         <string name="msgs_mirror_task_file_failed">[Sync Failed]</string>
         <string name="msgs_mirror_task_file_ignored">[Skipped]</string>

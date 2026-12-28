@@ -26,6 +26,7 @@ Si un fichier est différent entre le master et la cible, le fichier du master �
 Seuls les fichiers modifiés (par la taille et/ou la date/heure) sont copiés vers la cible. Les fichiers identiques, sur la base des critères de comparaison sélectionnés, sont ignorés et ne sont pas copiés à nouveau.  
 - Archiver  
 Archivez des photos et des vidéos en les déplaçant du dossier principal au dossier cible. Des critères spécifiques aux médias peuvent être spécifiés pour l'archivage : date/heure de tournage, date et heure de la dernière exécution de l'archive (par exemple 7 jours ou plus tôt ou 30 jours ou plus tôt). Le ZIP ne peut pas être spécifié comme cible pour les opérations d'archivage.   
+Avant de supprimer le fichier source, l’application vérifie le nombre d’octets de la copie finale et contrôle à nouveau la taille et la date de modification du fichier source. Si la suppression ne peut être confirmée, la copie reste dans l’archive. Vérifiez les deux dossiers avant de réessayer pour éviter un doublon numéroté.
 
 **Comparer les critères:**
 Sur la base de ces critères, les dossiers sont considérés comme différents :  

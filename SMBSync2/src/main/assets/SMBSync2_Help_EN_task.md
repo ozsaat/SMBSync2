@@ -26,6 +26,7 @@ If a file is different between the master and the target, the file on the master
 Only modified files (by size and/or date/time) are copied to the target. Identical files, based on the selected compare criteria, are ignored and not copied again.  
 - Archive  
 Archive photos and videos by Moving them from the master to the target folder. Specific medias criteria can be specified for archiving: shooting date/time, date and time of last archive execution (such as 7 days or earlier or 30 days or earlier). ZIP cannot be specified as a target for Archive operations.   
+Archive checks the final file’s byte count and rechecks the original’s size and modification time before deleting it. If deletion cannot be confirmed, the copy stays in the archive. Check both folders before retrying to avoid a numbered duplicate.
 
 **Compare criteria:** 
 Files are considered different based on these criteria:  

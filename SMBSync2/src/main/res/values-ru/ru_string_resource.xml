@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[Файл удален]</string>
         <string name="msgs_mirror_task_file_moved">[Файл перемещен]</string>
         <string name="msgs_mirror_task_file_replaced">[Файл перезаписан]</string>
+        <string name="msgs_mirror_archive_source_retained">Копия сохранена в архиве. Удаление не подтверждено, поэтому исходный файл считается сохранённым.</string>
         <string name="msgs_mirror_direct_write_incomplete">Прямая запись не завершена. Целевой файл может быть неполным.</string>
         <string name="msgs_mirror_task_file_failed">[Не смогли]</string>
         <string name="msgs_mirror_task_file_ignored">[игнорируются]</string>
