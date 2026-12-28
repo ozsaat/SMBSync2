@@ -39,6 +39,8 @@ Lorsque l'enregistrement est activé, les données d'activité seront stockées 
 
 ### 1.4 Écriture de données en dehors de SMBSync2
 
+Pendant la synchronisation, le dossier de destination peut contenir des copies temporaires (.tmp) ou la version précédente d’un fichier (.bak). Des fichiers commençant par .smbsync2- peuvent subsister après une interruption. Les personnes ayant accès au dossier peuvent parfois les lire.
+
 SMBSync2 n'envoie pas les journaux, l'historique, les informations système ni d'autres données de diagnostic aux développeurs ou à des destinations externes. Les journaux, l'historique et les informations système sont consultés et gérés localement sur l'appareil. L'accès réseau est limité aux serveurs SMB que vous configurez sur votre réseau local.
 
 - En exécutant "Exporter la configuration" à partir du menu, "1.1.Données fournies par l'utilisateur à SMBSync2" sera exporté.  

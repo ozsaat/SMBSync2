@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[Файл удален]</string>
         <string name="msgs_mirror_task_file_moved">[Файл перемещен]</string>
         <string name="msgs_mirror_task_file_replaced">[Файл перезаписан]</string>
+        <string name="msgs_mirror_direct_write_incomplete">Прямая запись не завершена. Целевой файл может быть неполным.</string>
         <string name="msgs_mirror_task_file_failed">[Не смогли]</string>
         <string name="msgs_mirror_task_file_ignored">[игнорируются]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">Файл пропущен: файл назначения с тем же именем имеет тот же размер и не записан в журнале синхронизации этой задачи</string>

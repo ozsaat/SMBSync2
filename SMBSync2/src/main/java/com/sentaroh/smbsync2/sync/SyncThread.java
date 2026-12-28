@@ -2760,6 +2760,7 @@ public class SyncThread extends Thread {
         /** Non-empty => copy/move to THIS path instead of the original
          *  (the resolved " (n)" candidate). */
         public String renamedTo = "";
+        public boolean candidateExists;
         /** Skip classification: SIZE / RETRY_EXHAUSTED / BULK / ASK —
          *  selects the log row + stwa tally. Empty when proceed.
          *  (phase34-review: the never-read skipReason field was
@@ -2823,7 +2824,7 @@ public class SyncThread extends Thread {
      * - on PROCEED_AS renamedTo: caller redirects the copy to that
      *   path (candidates re-validated via isValidFileNameLength
      *   inside this helper) and performs the post-copy bookkeeping
-     *   for the NEW path; stwa.conflictKeptBothCount++ happens here.
+     *   for the NEW path. Ordinary copies record placement after publication.
      * - on skip: tallies + console/history rows happen here; the
      *   caller returns its current sync_result (a skip is not an
      *   error).
@@ -2961,9 +2962,9 @@ public class SyncThread extends Thread {
             if (cand == SyncConflictPolicyResolver.Candidate.PLACE) {
                 outcome.proceed = true;
                 outcome.renamedTo = candidatePath;
-                stwa.conflictKeptBothCount++;
-                foldConflictBulkGuard(stwa, destParentPath);
-                showConflictKeptBothMsg(stwa, sti, destBasePath, masterName, candidatePath);
+                outcome.candidateExists = candidateExists;
+                if (SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(sti.getTargetFolderType()))
+                    recordKeptBoth(stwa, sti, destBasePath, destParentPath, masterName, candidatePath);
                 return outcome;
             } else if (cand == SyncConflictPolicyResolver.Candidate.SKIP_SIZE_MATCH) {
                 stwa.conflictSkippedSizeMatchCount++;
@@ -3077,6 +3078,13 @@ public class SyncThread extends Thread {
             msg = stwa.context.getString(R.string.msgs_mirror_conflict_skipped_by_ask);
         showMsg(stwa, true, sti.getSyncTaskName(), "I", destPath, fileName,
                 msg, stwa.context.getString(R.string.msgs_mirror_task_file_ignored));
+    }
+
+    static void recordKeptBoth(SyncThreadWorkArea stwa, SyncTaskItem sti, String original,
+                               String parent, String name, String path) {
+        stwa.conflictKeptBothCount++;
+        foldConflictBulkGuard(stwa, parent);
+        showConflictKeptBothMsg(stwa, sti, original, name, path);
     }
 
     static final private void showConflictKeptBothMsg(SyncThreadWorkArea stwa, SyncTaskItem sti,
@@ -3314,14 +3322,7 @@ public class SyncThread extends Thread {
             } else {
                 diff = true;
             }
-            if (diff && !stwa.lastModifiedIsFunctional) {//Update SMBSync2 Filelist
-                if (tf_exists) {
-                    updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, tf_path, tf_time, mf_time);
-                } else {
-                    boolean updated = updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, tf_path, tf_time, mf_time);
-                    if (!updated) addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, tf_path, tf_time, mf_time);
-                }
-            }
+            // A differing pair is not a sync record. Only publication can seed it.
         } else if (sti.isSyncOptionDifferentFileByTime()) {//Check lastModified(). Compare by size_diff is disabled or length_diff == 0 --> compare same size files by time
             if (stwa.lastModifiedIsFunctional) {//Use lastModified
                 if (time_diff > stwa.syncDifferentFileAllowableTime) { //LastModified was changed
@@ -3353,7 +3354,7 @@ public class SyncThread extends Thread {
                     } else {
                         diff = false;
                     }
-                    addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, tf_path, tf_time, mf_time );
+                    if (!diff) addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, tf_path, tf_time, mf_time);
                 } else {
                     diff = isLocalFileLastModifiedWasDifferent(stwa, sti,
                             stwa.currLastModifiedList,

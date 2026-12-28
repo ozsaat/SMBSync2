@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[文件已删除]</string>
         <string name="msgs_mirror_task_file_moved">[文件已移动]</string>
         <string name="msgs_mirror_task_file_replaced">[文件被覆盖]</string>
+        <string name="msgs_mirror_direct_write_incomplete">直接写入未完成。目标文件可能不完整。</string>
         <string name="msgs_mirror_task_file_failed">[同步​​失败]</string>
         <string name="msgs_mirror_task_file_ignored">[跳过]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">已跳过该文件：同名目标文件大小相同，且未记录在此任务的同步记录中</string>

@@ -167,7 +167,9 @@ When checked, it will limit I/O buffer to 16KB for writing operations to the SMB
 
 ### Write files directly to the SMB folder without using temporary files  
 
-Checked by default (recommended). When copied to the SMB host, the file will be copied to a temporary folder on the host. Once the copy operation is succeeded, the temporary file is moved to its final destination overwriting the target file. If unchecked, the target file on the host is immediately overwritten on the start of the copy. If a connection error occurs, <span style="color: red; "><u>the file on the host remains corrupted until the next sync.</u></span>  
+Ordinary file transfers now report short copies and failed replacements as errors. MOVE keeps the source in either case.
+
+Leave this option off to copy to a temporary file in the destination folder and check its byte count before replacement. If restoring the previous file fails, look for a hidden .smbsync2-….bak file in that folder. With direct writing on, an error or cancellation can leave the destination incomplete. Check the file before retrying a MOVE.
 
 ### Do not set last modified time of destination file to match source file  
 

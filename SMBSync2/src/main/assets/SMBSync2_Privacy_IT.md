@@ -39,6 +39,8 @@ Quando la registrazione è abilitata, i dati dell'attività saranno memorizzati 
 
 ### 1.4.Scrittura di dati al di fuori di SMBSync2
 
+Durante la sincronizzazione, la cartella di destinazione può contenere copie temporanee (.tmp) o la versione precedente di un file (.bak). I file con prefisso .smbsync2- possono rimanere dopo un’interruzione. Chi ha accesso alla cartella potrebbe leggerli.
+
 SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. L'accesso alla rete è limitato ai server SMB configurati sulla rete locale.
 
 - Eseguendo "Impostazioni di esportazione" dal menu, "1.1.Dati forniti dall'utente a SMBSync2" saranno esportati.  

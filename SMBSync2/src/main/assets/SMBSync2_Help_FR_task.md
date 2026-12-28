@@ -168,7 +168,9 @@ Lorsqu'il est vérifié, il limite le tampon d'entrée/sortie à 16KB pour l'éc
 
 ### Ne pas créer de fichier temporaire avant l\'écriture dans le dossier SMB  
 
-Si elle n'est pas cochée, elle réécrira directement le fichier sur le serveur SMB de destination, ce qui brisera le fichier si la mise à jour est interrompue par <span style="color : red ;"><u>une erreur ou une annulation.</u></span>  
+Les copies incomplètes et les échecs de remplacement sont signalés comme des erreurs lors des transferts ordinaires. En cas de déplacement, le fichier source est alors conservé.
+
+Laissez cette option désactivée pour copier les données dans un fichier temporaire du dossier de destination et vérifier le nombre d’octets avant le remplacement. Si la restauration échoue, cherchez le fichier caché .smbsync2-….bak dans ce dossier. Avec l’écriture directe, une erreur ou une annulation peut laisser le fichier de destination incomplet. Vérifiez-le avant de relancer un déplacement.
 
 ### Ne pas changer la date de dernière modification du fichier destination pour qu'elle soit identique à la source  
 

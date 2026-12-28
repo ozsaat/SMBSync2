@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[ファイルを削除しました]</string>
         <string name="msgs_mirror_task_file_moved">[ファイルを移動しました]</string>
         <string name="msgs_mirror_task_file_replaced">[ファイルを上書きコピーしました]</string>
+        <string name="msgs_mirror_direct_write_incomplete">直接書き込みが完了しませんでした。同期先のファイルは不完全な可能性があります。</string>
         <string name="msgs_mirror_task_file_failed">[失敗]</string>
         <string name="msgs_mirror_task_file_ignored">[無視された]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">同名で同じサイズのターゲットファイルがこのタスクの同期記録に登録されていないため、ファイルをスキップしました</string>

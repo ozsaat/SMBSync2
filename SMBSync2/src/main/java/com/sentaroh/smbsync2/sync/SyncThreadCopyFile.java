@@ -1,7 +1,5 @@
 package com.sentaroh.smbsync2.sync;
 
-import com.sentaroh.android.SMBSync2.CommonUtilities;
-import com.sentaroh.android.SMBSync2.Constants;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.SMBSync2.SyncTaskItem;
 
@@ -28,14 +26,17 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 */
 
-import android.content.ContentProviderClient;
+import android.content.ContentResolver;
+import android.net.Uri;
 import android.os.Build;
-import android.os.Bundle;
+import android.provider.DocumentsContract;
 
-import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.jcifs.JcifsException;
 import com.sentaroh.jcifs.JcifsFile;
+import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
+import com.sentaroh.smbsync2.sync.TransferCommit.Source;
+import com.sentaroh.smbsync2.sync.TransferCommit.Stamp;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -44,951 +45,382 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
+import jcifs.SmbConstants;
+import jcifs.smb.SmbException;
+
 import static com.sentaroh.android.SMBSync2.Constants.APP_SPECIFIC_DIRECTORY;
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_IO_AREA_SIZE;
 
-public class SyncThreadCopyFile {
+/** Storage bindings for ordinary file tasks. Conflict selection stays with the caller. */
+final class SyncThreadCopyFile {
+    enum Target { INTERNAL, EXTERNAL, SMB }
 
+    static Source local(SyncThreadWorkArea work, File file, boolean external) {
+        return new Source() {
+            @Override public Stamp stat() throws IOException {
+                if (!file.isFile()) throw new IOException(file.getPath());
+                return new Stamp(file.length(), file.lastModified());
+            }
 
-    static public int copyFileExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                 File mf, String to_dir, String file_name) throws IOException {
-        int sync_result=0;
-        if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) sync_result= copyFileExternalToExternalSetLastMod(stwa, sti, from_dir, mf, to_dir, file_name);
-            else sync_result= copyFileExternalToExternalUnsetLastMod(stwa, sti, from_dir, mf, to_dir, file_name);
-            return sync_result;
-    }
-
-    static private int copyFileExternalToExternalUnsetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                              File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2) stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+System.currentTimeMillis();
-
-        File out_file = new File(to_file_temp);
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        InputStream is =null;
-        long m_saf_length=-1;
-        if (mf.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath()+"/"+"Android/data/")) {
-            is=new FileInputStream(mf);
-        } else {
-            SafFile m_saf = SyncThread.createSafFile(stwa, sti, mf.getPath());//stwa.gp.safMgr.SyncThread.getSafFileBySdcardPath(stwa.gp.safMgr.getSdcardSafFile(), mf.getPath(), false);
-            if (m_saf == null) {
-                is=new FileInputStream(mf);
-            } else {
-                m_saf_length=m_saf.length();
-                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());
-                else {
-                    is=new FileInputStream(mf);
-                    stwa.util.addLogMsg("W", CommonUtilities.getExecutedMethodName()+" " +stwa.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
+            @Override public void remove() throws IOException {
+                if (external) {
+                    SafFile doc = SyncThread.findSafFile(work, file.getPath());
+                    if (doc == null || !matches(work, doc.getUri(), file) || !doc.isFile() ||
+                            !DocumentsContract.deleteDocument(work.context.getContentResolver(), doc.getUri()))
+                        throw new IOException(file.getPath());
+                } else {
+                    if (!file.delete()) throw new IOException(file.getPath());
+                    SyncThread.scanMediaFile(work, file.getPath());
                 }
             }
-        }
 
-        OutputStream os =null;
-        File t_file=new File(to_file_temp);
-        SafFile t_df=null;
-        t_df = SyncThread.createSafFile(stwa, sti, to_file_temp);
-        if (t_df == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-        os = stwa.context.getContentResolver().openOutputStream(t_df.getUri());
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            t_df.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+t_df.lastModified()+", master="+mf.lastModified()+", target_size="+t_df.length()+", master_size="+mf.length()+", m_saf_size="+m_saf_length);
-
-        File out_dest = new File(to_file_dest);
-
-        SafFile o_df =null;
-        if (to_file_dest.startsWith(stwa.gp.safMgr.getSdcardRootPath())) o_df=stwa.gp.safMgr.createSdcardItem(to_file_dest, false);
-        else o_df=stwa.gp.safMgr.createUsbItem(to_file_dest, false);
-
-        if (out_dest.exists()) o_df.delete();
-        t_df.renameTo(file_name);
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
+            @Override public InputStream open() throws IOException {
+                if (external && !file.getPath().startsWith(volume(work, file) + "/Android/data/")) {
+                    // MediaStore can lag the mounted volume. Never create a missing source.
+                    SafFile doc = SyncThread.findSafFile(work, file.getPath());
+                    if (doc != null && !matches(work, doc.getUri(), file)) throw new IOException(file.getPath());
+                    if (doc != null && doc.isFile()) {
+                        if (doc.length() == file.length())
+                            return work.context.getContentResolver().openInputStream(doc.getUri());
+                        work.util.addLogMsg("W", work.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
+                    }
+                }
+                return new FileInputStream(file);
+            }
+        };
     }
 
-    static private int copyFileExternalToExternalSetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                            File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-        String to_file_temp = null, to_file_dir_tmp="";
-
-        if (to_dir.startsWith(stwa.gp.safMgr.getSdcardRootPath())) to_file_dir_tmp = stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        else to_file_dir_tmp = stwa.gp.safMgr.getUsbRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        to_file_temp=to_file_dir_tmp+System.currentTimeMillis();//file_name;
-
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        InputStream is =null;
-        long m_saf_length=-1;
-        if (mf.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath()+"/"+"Android/data/")) {
-            is=new FileInputStream(mf);
-        } else {
-            SafFile m_saf = SyncThread.createSafFile(stwa, sti, mf.getPath());
-            if (m_saf == null) {
-                is=new FileInputStream(mf);
-//            return SyncTaskItem.SYNC_STATUS_ERROR;
-            } else {
-                m_saf_length=m_saf.length();
-                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());
-                else {
-                    is=new FileInputStream(mf);
-                    stwa.util.addLogMsg("W", CommonUtilities.getExecutedMethodName()+" " +stwa.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
-                }
+    static Source remote(SyncThreadWorkArea work, JcifsFile file) {
+        return new Source() {
+            @Override public Stamp stat() throws IOException, JcifsException {
+                // A directory listing's cached size and time cannot detect an in-flight change.
+                JcifsFile fresh = new JcifsFile(file.getPath(), work.masterAuth);
+                if (!fresh.exists() || !fresh.isFile()) throw new IOException(file.getName());
+                return new Stamp(fresh.length(), fresh.getLastModified());
             }
-        }
 
-        OutputStream os =null;
-        File temp_file=new File(to_file_temp);
-        SafFile temp_sf=SyncThread.createSafFile(stwa, sti, temp_file.getPath());
-        os=new FileOutputStream(temp_file);//stwa.context.getContentResolver().openOutputStream(temp_sf.getUri());
+            @Override public void remove() throws IOException, JcifsException {
+                JcifsFile fresh = new JcifsFile(file.getPath(), work.masterAuth);
+                if (!fresh.exists() || !fresh.isFile()) throw new IOException(file.getName());
+                fresh.delete();
+            }
 
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) temp_file.setLastModified(mf.lastModified());
-        } catch(Exception e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_temp+
-                ", target="+temp_sf.lastModified()+", master="+mf.lastModified()+", target_size="+temp_sf.length()+", master_size="+mf.length()+", m_saf_size="+m_saf_length);
-
-//        SyncThread.deleteTempMediaStoreItem(stwa,temp_file);
-
-        SafFile to_sf=SyncThread.createSafFile(stwa, sti, to_file_dest);
-        if (to_sf==null) {
-            temp_file.delete();
-            stwa.util.addLogMsg("E", "createSafFile error. to_file_dest="+to_file_dest);
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        deleteSafIfExists(stwa, sti, from_dir, to_dir, to_file_dest, file_name, to_sf);
-        if (!temp_sf.moveTo(to_sf)) {
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "SafFile moveTo Error="+temp_sf.getLastErrorMessage());
-            if (temp_file.exists()) temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
+            @Override public InputStream open() throws JcifsException {
+                return file.getInputStream();
+            }
+        };
     }
 
-    static public int copyFileExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                 File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
+    private static String volume(SyncThreadWorkArea work, File file) {
+        String sd = work.gp.safMgr.getSdcardRootPath();
+        return file.getPath().startsWith(sd + "/") || file.getPath().equals(sd)
+                ? sd : work.gp.safMgr.getUsbRootPath();
+    }
 
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
+    // SafManager can return a partial ancestor or strip a repeated mount
+    // prefix inside a directory name. Bind reads and mutations to the exact
+    // tree-relative document, including when the API 21 mount is an alias.
+    static boolean matchesDocument(String root, String path, String rootId, String id) {
+        if (path.equals(root)) return id.equals(rootId);
+        return path.startsWith(root + "/") && id.equals(rootId + path.substring(root.length() + 1));
+    }
 
-        String to_file_dest = to_dir + "/" + file_name;
-        String to_dir_tmp=getTempFileDirectory(to_dir);;//to_dir_tmp = stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/cache";
-        File tmp_dir=new File(to_dir_tmp);
-        if (!tmp_dir.exists()) tmp_dir.mkdirs();
-        String to_file_path = to_dir_tmp+"/"+"temp_file.tmp";
+    private static boolean matches(SyncThreadWorkArea work, Uri uri, File file) {
+        if (uri == null) return false;
+        String root = volume(work, file);
+        SafFile tree = root.equals(work.gp.safMgr.getSdcardRootPath())
+                ? work.gp.safMgr.getSdcardRootSafFile() : work.gp.safMgr.getUsbRootSafFile();
+        return tree != null && tree.getUri().getAuthority().equals(uri.getAuthority())
+                && matchesDocument(root, file.getPath(), DocumentsContract.getDocumentId(tree.getUri()),
+                        DocumentsContract.getDocumentId(uri));
+    }
 
-        File out_file = new File(to_file_path);
-        File t_dir = new File(to_dir);
-        if (!t_dir.exists()) t_dir.mkdirs();
+    private final SyncThreadWorkArea work;
+    private final SyncTaskItem task;
+    private final Target target;
+    private final String path, parent, name;
+    private final boolean direct;
+    private boolean directStarted;
 
-        InputStream is =null;
-        long m_saf_length=-1;
-        if (mf.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath()+"/"+"Android/data/") ||
-                mf.getPath().startsWith(stwa.gp.safMgr.getUsbRootPath()+"/"+"Android/data/")) {
-            is=new FileInputStream(mf);
-        } else {
-            SafFile m_saf = SyncThread.createSafFile(stwa, sti, mf.getPath());//stwa.gp.safMgr.getSafFileBySdcardPath(stwa.gp.safMgr.getSdcardSafFile(), mf.getPath(), false);
-            if (m_saf == null) {
-                is=new FileInputStream(mf);
-            } else {
-                m_saf_length=-m_saf.length();
-                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());
-                else {
-                    is=new FileInputStream(mf);
-                    stwa.util.addLogMsg("W", CommonUtilities.getExecutedMethodName()+" " +stwa.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
-                }
-            }
-        }
+    SyncThreadCopyFile(SyncThreadWorkArea work, SyncTaskItem task, Target target, String path) {
+        this.work = work;
+        this.task = task;
+        this.target = target;
+        this.path = path;
+        parent = path.substring(0, path.lastIndexOf('/'));
+        name = path.substring(path.lastIndexOf('/') + 1);
+        direct = target == Target.SMB && task.isSyncOptionDoNotUseRenameWhenSmbFileWrite();
+    }
 
-        FileOutputStream os = new FileOutputStream(out_file);
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        if (stwa.lastModifiedIsFunctional) {
+    int copy(Source source, String original, boolean replace, boolean move, String from) throws IOException {
+        if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+        if (!task.isSyncTestMode()) {
+            boolean success = false;
             try {
-                if (!sti.isSyncDoNotResetFileLastModified()) out_file.setLastModified(mf.lastModified());
-            } catch(Exception e) {
-                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                        stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-                stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
+                int attempts = Math.max(1, work.syncTaskRetryCount);
+                Stamp initial = null;
+                while (true) {
+                    try {
+                        if (initial == null) initial = source.stat();
+                        success = attempt(source, initial, original, replace, move);
+                        if (!success) return SyncTaskItem.SYNC_STATUS_CANCEL;
+                        break;
+                    } catch (JcifsException e) {
+                        // Retry this transfer, never the enclosing MOVE comparison: a direct
+                        // write may already have left a same-size but incomplete destination.
+                        if (--attempts == 0 || !SyncThread.isRetryRequiredError(e.getNtStatus()))
+                            throw new IOException(path, e);
+                        if (SyncThreadSyncFile.waitRetryInterval(work) == SyncTaskItem.SYNC_STATUS_CANCEL)
+                            return SyncTaskItem.SYNC_STATUS_CANCEL;
+                        work.totalRetryCount++;
+                    }
+                }
+            } catch (IOException e) {
+                throw new IOException(work.context.getString(R.string.msgs_mirror_task_file_failed)
+                        + " " + (e.getMessage() == null ? path : e.getMessage()), e);
+            } catch (RuntimeException e) {
+                // Providers may throw SecurityException or IllegalStateException on revoked grants.
+                throw new IOException(path, e);
+            } finally {
+                if (!success && directStarted)
+                    SyncThread.showMsg(work, true, task.getSyncTaskName(), "W", path, name,
+                            work.context.getString(R.string.msgs_mirror_direct_write_incomplete));
             }
         }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+out_file.lastModified()+", master="+mf.lastModified()+", target_size="+out_file.length()+", master_size="+mf.length()+", m_saf_size="+m_saf_length);
-
-        File out_dest = new File(to_file_dest);
-        if (out_dest.exists()) out_dest.delete();
-        out_file.renameTo(out_dest);
-
+        String sourceName = from.substring(from.lastIndexOf('/') + 1);
+        if (move) recordDeletion(from, sourceName);
+        if (!path.equals(original)) SyncThread.recordKeptBoth(work, task, original, parent, sourceName, path);
+        work.totalCopyCount++;
         return SyncTaskItem.SYNC_STATUS_SUCCESS;
     }
 
-    static public int copyFileExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                            String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        int sync_result=0;
-        if (sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite()) {
-            sync_result=copyFileExternalToSmbDirectWrite(stwa, sti, from_dir, mf, to_dir, file_name);
-        } else {
-            sync_result=copyFileExternalToSmbUseTempName(stwa, sti, from_dir, mf, to_dir, file_name);
-        }
-
-        return sync_result;
+    private void recordDeletion(String from, String sourceName) {
+        work.totalDeleteCount++;
+        SyncThread.showMsg(work, false, task.getSyncTaskName(), "I", from, sourceName,
+                "", work.context.getString(R.string.msgs_mirror_task_file_deleted));
     }
 
-    static public int copyFileExternalToSmbUseTempName(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                            String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
+    // MOVE also removes an unchanged source. A task may compare by time
+    // alone, so "unchanged" is insufficient evidence after a partial write.
+    int moveUnchanged(Source source, String from) throws IOException {
+        if (!work.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+        if (!task.isSyncTestMode()) {
+            try {
+                Stamp initial = source.stat();
+                long bytes = target == Target.SMB ? new SmbFiles().length(name)
+                        : new TransferCommit.LocalFiles(new File(parent)).length(name);
+                if (target == Target.EXTERNAL) {
+                    SafFile doc = SyncThread.findSafFile(work, path);
+                    if (doc == null || !matches(work, doc.getUri(), new File(path)) || !doc.isFile())
+                        throw new IOException(path);
+                }
+                if (initial.size == TransferCommit.UNKNOWN || bytes < 0) throw new IOException(path);
+                if (!TransferCommit.finishMove(source, initial, bytes, work.gp.syncThreadCtrl::isEnabled))
+                    return SyncTaskItem.SYNC_STATUS_CANCEL;
+            } catch (JcifsException | RuntimeException e) {
+                throw new IOException(path, e);
+            }
+        }
+        recordDeletion(from, from.substring(from.lastIndexOf('/') + 1));
+        return SyncTaskItem.SYNC_STATUS_SUCCESS;
+    }
 
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+file_name+"."+System.currentTimeMillis();//"/temp.tmp";
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
-
-        JcifsFile out_file = new JcifsFile(to_file_temp, stwa.targetAuth);
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        InputStream is =null;
-        long m_saf_length=-1;
-        if (mf.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath()+"/"+"Android/data/") ||
-                mf.getPath().startsWith(stwa.gp.safMgr.getUsbRootPath()+"/"+"Android/data/")) {
-            is=new FileInputStream(mf);
+    private boolean attempt(Source source, Stamp initial, String original, boolean replace, boolean move) throws IOException, JcifsException {
+        TransferCommit.Files files;
+        if (target == Target.SMB) {
+            SyncThread.createDirectoryToSmb(work, task, parent, work.targetAuth);
+            files = new SmbFiles();
+        } else if (target == Target.EXTERNAL) {
+            files = new SafFiles();
         } else {
-            SafFile m_saf = SyncThread.createSafFile(stwa, sti, mf.getPath());
-            if (m_saf == null) {
-                is=new FileInputStream(mf);
-            } else {
-                m_saf_length=m_saf.length();
-                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());
-                else {
-                    is=new FileInputStream(mf);
-                    stwa.util.addLogMsg("W", CommonUtilities.getExecutedMethodName()+" " +stwa.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
+            // Stage on the destination filesystem, including phase26's API 21 tier
+            // where the guessed volume Android/data cache cannot be created.
+            File dir = new File(parent);
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(parent);
+            files = new TransferCommit.LocalFiles(dir) {
+                @Override public void prepare(String leaf, long modified) {
+                    if (work.lastModifiedIsFunctional) setTime(file(leaf), modified);
+                }
+            };
+        }
+        boolean small = target == Target.SMB && task.isSyncOptionUseSmallIoBuffer();
+        long start = System.currentTimeMillis();
+        long bytes = TransferCommit.copy(source, initial, files, name, direct, replace,
+                small ? 16 * 1024 - 1 : SYNC_IO_AREA_SIZE, work.gp.syncThreadCtrl::isEnabled,
+                (count, size) -> {
+                    if (size > (small ? 64 * 1024 : 4 * 1024 * 1024) && count < size)
+                        SyncThread.showProgressMsg(work, task.getSyncTaskName(), name + " " +
+                                String.format(work.msgs_mirror_task_file_copying, count * 100 / size));
+                });
+        if (bytes == TransferCommit.CANCELLED) return false;
+        directStarted = false;
+        // No retry of a committed publication on a subsequent metadata error.
+        try {
+            long modified = target == Target.SMB ? new JcifsFile(path, work.targetAuth).getLastModified()
+                    : new File(path).lastModified();
+            long sourceTime = initial.modified;
+            SafFile published = target == Target.EXTERNAL ? ((SafFiles) files).document(new File(path)) : null;
+            if (!work.gp.syncThreadCtrl.isEnabled()) return false;
+            if (move && !TransferCommit.finishMove(source, initial, bytes, work.gp.syncThreadCtrl::isEnabled))
+                return false;
+            if (target == Target.EXTERNAL) {
+                work.lastWriteSafFile = published;
+                work.lastWriteFile = new File(path);
+            }
+            if (work.lastModifiedIsFunctional) {
+                if (target != Target.SMB)
+                    SyncThread.deleteLocalFileLastModifiedEntry(work, work.currLastModifiedList, work.newLastModifiedList, path);
+                // phase34: seed the kept slot even on functional targets so the
+                // next change updates that slot instead of forking another copy.
+                if (!path.equals(original)) {
+                    SyncThread.addLastModifiedItem(work, work.currLastModifiedList, work.newLastModifiedList,
+                            path, modified, sourceTime);
+                    work.localFileLastModListModified = true;
+                }
+            } else if (!SyncThread.updateLocalFileLastModifiedList(work, work.currLastModifiedList,
+                    work.newLastModifiedList, path, modified, sourceTime)) {
+                SyncThread.addLastModifiedItem(work, work.currLastModifiedList, work.newLastModifiedList,
+                        path, modified, sourceTime);
+            }
+            if (target != Target.SMB) SyncThread.scanMediaFile(work, path);
+            work.totalTransferByte += bytes;
+            work.totalTransferTime += System.currentTimeMillis() - start;
+            return true;
+        } catch (JcifsException e) {
+            throw new IOException(path, e);
+        }
+    }
+
+    private void setTime(File file, long modified) {
+        if (!task.isSyncDoNotResetFileLastModified() && !file.setLastModified(modified)) warnTime();
+    }
+
+    private void warnTime() {
+        SyncThread.showMsg(work, false, task.getSyncTaskName(), "W", path, name,
+                work.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
+    }
+
+    private final class SmbFiles implements TransferCommit.Files {
+        private JcifsFile file(String leaf) throws IOException, JcifsException {
+            return new JcifsFile(parent + "/" + leaf, work.targetAuth);
+        }
+
+        @Override public boolean exists(String leaf) throws IOException, JcifsException {
+            JcifsFile f = file(leaf);
+            if (!f.exists()) return false;
+            if (!f.isFile()) throw new IOException(leaf);
+            return true;
+        }
+
+        @Override public OutputStream openNew(String leaf) throws IOException, JcifsException {
+            // jcifs 2.1.39 createNewFile uses FILE_OPEN_IF on SMB2. Acquire the
+            // stream with FILE_CREATE instead, using the same auth and read sharing.
+            // O_TRUNC would override O_EXCL in SmbFile.openUnshared.
+            try {
+                directStarted = direct;
+                return file(leaf).getSmb214File().openOutputStream(false,
+                        SmbConstants.O_CREAT | SmbConstants.O_EXCL | SmbConstants.O_WRONLY,
+                        0, SmbConstants.FILE_SHARE_READ);
+            } catch (SmbException e) {
+                throw new JcifsException(e, e.getNtStatus(), e.getCause());
+            }
+        }
+
+        @Override public OutputStream open(String leaf) throws IOException, JcifsException {
+            directStarted = direct;
+            return file(leaf).getOutputStream();
+        }
+
+        @Override public void prepare(String leaf, long modified) throws IOException {
+            if (!task.isSyncDoNotResetFileLastModified()) {
+                try {
+                    file(leaf).setLastModified(modified);
+                } catch (JcifsException e) {
+                    warnTime();
                 }
             }
         }
 
-        OutputStream os = out_file.getOutputStream();
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
+        @Override public long length(String leaf) throws IOException, JcifsException {
+            JcifsFile f = file(leaf);
+            if (!f.exists() || !f.isFile()) throw new IOException(leaf);
+            return f.length();
         }
 
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_file.setLastModified(mf.lastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
+        @Override public boolean rename(String from, String to) throws IOException, JcifsException {
+            file(from).renameTo(file(to)); // void, throws on refusal
+            return true;
         }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp=",to_file_dest,
-                ", target="+out_file.getLastModified(), ", master="+mf.lastModified(), ", target_size="+out_file.length(), ", master_size="+mf.length(), ", m_saf_size="+m_saf_length);
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " temp="+out_file.getPath());
-        if (out_dest.exists()) out_dest.delete();
-        out_file.renameTo(out_dest);
 
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
+        @Override public void remove(String leaf) throws IOException, JcifsException {
+            JcifsFile f = file(leaf);
+            if (!f.exists() || !f.isFile()) throw new IOException(leaf);
+            f.delete();
+        }
     }
 
-    static public int copyFileExternalToSmbDirectWrite(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                                       String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
+    private final class SafFiles extends TransferCommit.LocalFiles {
+        private final ContentResolver resolver = work.context.getContentResolver();
+        private final SafFile directory;
+        private File cached;
 
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
+        SafFiles() throws IOException {
+            super(new File(parent));
+            SyncThread.createDirectoryToExternalStorage(work, task, parent);
+            directory = document(dir);
+            if (!directory.isDirectory()) throw new IOException(parent);
+        }
 
-        String to_file_dest = to_dir + "/" + file_name;
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
+        private SafFile document(File f) throws IOException {
+            SafFile doc = SyncThread.findSafFile(work, f.getPath());
+            if (doc == null || !matches(work, doc.getUri(), f)) throw new IOException(f.getPath());
+            return doc;
+        }
 
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        InputStream is =null;
-        long m_saf_length=-1;
-        if (mf.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath()+"/"+"Android/data/") ||
-                mf.getPath().startsWith(stwa.gp.safMgr.getUsbRootPath()+"/"+"Android/data/")) {
-            is=new FileInputStream(mf);
-        } else {
-            SafFile m_saf = SyncThread.createSafFile(stwa, sti, mf.getPath());
-            if (m_saf == null) {
-                is=new FileInputStream(mf);
+        @Override public void create(String leaf) throws IOException {
+            if (exists(leaf)) throw new IOException(leaf);
+            if (Build.VERSION.SDK_INT >= 24 && work.lastModifiedIsFunctional) {
+                // The app-specific cache is writable by File, so it can preserve
+                // mtime. Move only the unique staging name, before touching target.
+                File cache = new File(volume(work, dir), APP_SPECIFIC_DIRECTORY + "/cache");
+                if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException(cache.getPath());
+                cached = new File(cache, leaf);
+                if (!cached.createNewFile()) throw new IOException(leaf);
             } else {
-                m_saf_length=m_saf.length();
-                if (m_saf.length()==mf.length()) is = stwa.context.getContentResolver().openInputStream(m_saf.getUri());
-                else {
-                    is=new FileInputStream(mf);
-                    stwa.util.addLogMsg("W", CommonUtilities.getExecutedMethodName()+" " +stwa.context.getString(R.string.msgs_mirror_file_sdcard_info_not_reflect_media_store));
-                }
+                Uri created = DocumentsContract.createDocument(resolver, directory.getUri(), "", leaf);
+                if (!matches(work, created, file(leaf))) throw new IOException(leaf);
             }
         }
 
-        OutputStream os = out_dest.getOutputStream();
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_dest.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
+        @Override public OutputStream open(String leaf) throws IOException {
+            if (cached != null) return new FileOutputStream(cached);
+            return resolver.openOutputStream(document(file(leaf)).getUri());
         }
 
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_dest.setLastModified(mf.lastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp=", to_file_dest,
-                ", target="+out_dest.getLastModified(), ", master="+mf.lastModified(), ", target_size="+out_dest.length(), ", master_size="+mf.length(), ", m_saf_size="+m_saf_length);
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileInternalToInternal(SyncThreadWorkArea stwa,
-                                                 SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-
-        String to_dir_tmp = "";
-        if (Build.VERSION.SDK_INT>=30) {
-            to_dir_tmp=getTempFileDirectory(to_dir);
-        } else {
-            to_dir_tmp=getTempFileDirectory(to_dir);
-//            to_dir_tmp = stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/cache";
-        }
-
-        File tmp_dir=new File(to_dir_tmp);
-        if (!tmp_dir.exists()) tmp_dir.mkdirs();
-        String temp_path = to_dir_tmp+"/"+"temp_file.tmp";
-
-        File temp_file = new File(temp_path);
-        File t_dir = new File(to_dir);
-        if (!t_dir.exists()) t_dir.mkdirs();
-
-        FileInputStream is = new FileInputStream(mf);
-        FileOutputStream os = new FileOutputStream(temp_file);
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        if (stwa.lastModifiedIsFunctional) {
-            try {
-                if (!sti.isSyncDoNotResetFileLastModified()) temp_file.setLastModified(mf.lastModified());
-            } catch(Exception e) {
-                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                        stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-                stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
+        @Override public void prepare(String leaf, long modified) throws IOException {
+            if (Build.VERSION.SDK_INT >= 24 && cached != null) {
+                setTime(cached, modified);
+                if (exists(leaf)) throw new IOException(leaf);
+                Uri moved = DocumentsContract.moveDocument(resolver, document(cached).getUri(),
+                        document(cached.getParentFile()).getUri(), directory.getUri());
+                if (!matches(work, moved, file(leaf))) throw new IOException(leaf);
+                cached = null;
             }
         }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                    ", target="+temp_file.lastModified()+", master="+mf.lastModified()+", target_size="+temp_file.length()+", master_size="+mf.length());
-        File out_dest = new File(to_file_dest);
-        if (out_dest.exists()) out_dest.delete();
-        temp_file.renameTo(out_dest);
 
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileInternalToExternal(SyncThreadWorkArea stwa,
-                                                       SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException {
-        int result=0;
-        if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) result= copyFileInternalToExternalSetLastMod(stwa,sti,from_dir, mf, to_dir, file_name);
-        else result= copyFileInternalToExternalUnsetLastMod(stwa,sti,from_dir, mf, to_dir, file_name);
-
-        return result;
-    }
-
-    static private int copyFileInternalToExternalUnsetLastMod(SyncThreadWorkArea stwa,
-                                                              SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        File tlf = new File(to_dir + "/" + file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+System.currentTimeMillis();
-
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        FileInputStream is = new FileInputStream(mf);
-        OutputStream os =null;
-//        File t_file=new File(to_file_path);
-        SafFile t_df=null;
-        t_df = SyncThread.createSafFile(stwa, sti, to_file_temp);
-        if (t_df == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-        os = stwa.context.getContentResolver().openOutputStream(t_df.getUri());
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            t_df.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+t_df.lastModified()+", master="+mf.lastModified()+", target_size="+t_df.length()+", master_size="+mf.length());
-
-        SafFile o_df =null;
-        if (to_file_dest.startsWith(stwa.gp.safMgr.getSdcardRootPath())) o_df=stwa.gp.safMgr.createSdcardItem(to_file_dest, false);
-        else o_df=stwa.gp.safMgr.createUsbItem(to_file_dest, false);
-
-        boolean rc=false;
-        if (o_df.exists()) rc=o_df.delete();
-        t_df.renameTo(file_name);
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public String getTempFileDirectory(String to_dir) {
-        String result="";
-        if (to_dir.startsWith("/storage/emulated/0")) {
-            result="/storage/emulated/0/"+APP_SPECIFIC_DIRECTORY+"/cache";
-        } else {
-            String[] dir_parts=to_dir.split("/");
-            result="/"+dir_parts[1]+"/"+dir_parts[2]+"/"+APP_SPECIFIC_DIRECTORY+"/cache";
-        }
-        // phase26 rider (tier-matrix root cause): the derived dir is a
-        // GUESS at the app's Android/data cache on the target's volume.
-        // It exists only when a storage volume is actually mounted at
-        // that prefix — a raw API-21 emulator image mounts none (Vold:
-        // "Failed to find mounted volume"), and an INT target under
-        // /data/data derives /data/data/Android/data/..., which the app
-        // uid can never create. When the guess is uncreatable, stage
-        // the temp file inside the target directory itself: the target
-        // is writable by definition of the copy, and the temp->dest
-        // rename stays on one filesystem. Healthy tiers (derived dir
-        // exists or is creatable) get the previous path unchanged.
-        File lf_tmp=new File(result);
-        if (!lf_tmp.exists() && !lf_tmp.mkdirs()) return to_dir;
-        return result;
-    }
-
-    static private int copyFileInternalToExternalSetLastMod(SyncThreadWorkArea stwa,
-                                                            SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-        String to_file_temp = null, to_file_dir_tmp="";
-
-        if (to_dir.startsWith(stwa.gp.safMgr.getSdcardRootPath())) to_file_dir_tmp = stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        else to_file_dir_tmp = stwa.gp.safMgr.getUsbRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        to_file_temp=to_file_dir_tmp+System.currentTimeMillis();//file_name;
-
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        FileInputStream is = new FileInputStream(mf);
-        OutputStream os =null;
-
-        File temp_file=new File(to_file_temp);
-        SafFile from_sf=SyncThread.createSafFile(stwa, sti, to_file_temp);
-        os=new FileOutputStream(temp_file);//stwa.context.getContentResolver().openOutputStream(from_sf.getUri());
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
+        @Override public boolean rename(String from, String to) throws IOException {
+            // SafFile.moveTo can swallow an inner rename failure. Check the actual
+            // returned document URI as providers may disambiguate names.
+            Uri renamed = DocumentsContract.renameDocument(resolver, document(file(from)).getUri(), to);
+            return matches(work, renamed, file(to)) && exists(to) && !exists(from);
         }
 
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) temp_file.setLastModified(mf.lastModified());
-        } catch(Exception e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_temp+
-                ", target="+from_sf.lastModified()+", master="+mf.lastModified()+", target_size="+from_sf.length()+", master_size="+mf.length());
-
-//        SyncThread.deleteTempMediaStoreItem(stwa,temp_file);
-
-        SafFile to_sf=SyncThread.createSafFile(stwa, sti, to_file_dest);
-        if (to_sf==null) {
-            temp_file.delete();
-            stwa.util.addLogMsg("E", "createSafFile error. to_file_dest="+to_file_dest);
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        deleteSafIfExists(stwa, sti, from_dir, to_dir, to_file_dest, file_name, to_sf);
-        if (!from_sf.moveTo(to_sf)) {
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "SafFile moveTo Error="+from_sf.getLastErrorMessage());
-            if (temp_file.exists()) temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileInternalToSmb(SyncThreadWorkArea stwa,
-                             SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        int sync_result=0;
-        if (sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite()) {
-            sync_result=copyFileInternalToSmbDirectWrite(stwa, sti, from_dir, mf, to_dir, file_name);
-        } else {
-            sync_result=copyFileInternalToSmbUseTempName(stwa, sti, from_dir, mf, to_dir, file_name);
-        }
-
-        return sync_result;
-    }
-
-    static public int copyFileInternalToSmbUseTempName(SyncThreadWorkArea stwa,
-                                            SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+file_name+"."+System.currentTimeMillis();//"/temp.tmp";
-
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
-
-        JcifsFile out_file = new JcifsFile(to_file_temp, stwa.targetAuth);
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        FileInputStream is = new FileInputStream(mf);
-        OutputStream os = out_file.getOutputStream();
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_file.setLastModified(mf.lastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+out_file.getLastModified()+", master="+mf.lastModified()+", target_size="+out_file.length()+", master_size="+mf.length());
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " temp="+out_file.getPath());
-
-        if (out_dest.exists()) out_dest.delete();
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " Rename issued. From="+out_file.getPath()+", To="+out_dest.getPath());
-
-        out_file.renameTo(out_dest);
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileInternalToSmbDirectWrite(SyncThreadWorkArea stwa,
-                                                       SyncTaskItem sti, String from_dir, File mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
-
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        FileInputStream is = new FileInputStream(mf);
-        OutputStream os = out_dest.getOutputStream();
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_dest.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_dest.setLastModified(mf.lastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+out_dest.getLastModified()+", master="+mf.lastModified()+", target_size="+out_dest.length()+", master_size="+mf.length());
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileSmbToSmb(SyncThreadWorkArea stwa,
-                                       SyncTaskItem sti, String from_dir, String to_dir, String file_name) throws IOException, JcifsException {
-        return copyFileSmbToSmb(stwa, sti, from_dir, to_dir, file_name, file_name);
-    }
-
-    /** phase34d: destination-name variant — the source stays
-     *  from_dir/file_name while the copy lands at to_dir/dest_file_name
-     *  (KEEP_BOTH " (n)" placements rename within one folder). */
-    static public int copyFileSmbToSmb(SyncThreadWorkArea stwa,
-                                       SyncTaskItem sti, String from_dir, String to_dir, String file_name,
-                                       String dest_file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        int sync_result=0;
-        if (sti.isSyncOptionDoNotUseRenameWhenSmbFileWrite()) {
-            sync_result=copyFileSmbToSmbDirectWrite(stwa, sti, from_dir, to_dir, file_name, dest_file_name);
-        } else {
-            sync_result=copyFileSmbToSmbUseTempName(stwa, sti, from_dir, to_dir, file_name, dest_file_name);
-        }
-
-        return sync_result;
-    }
-
-    static public int copyFileSmbToSmbUseTempName(SyncThreadWorkArea stwa,
-                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name,
-                                                  String dest_file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + dest_file_name, to_file_temp = to_dir + "/"+dest_file_name+"."+System.currentTimeMillis();//"/temp.tmp";
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
-
-        JcifsFile out_file = new JcifsFile(to_file_temp, stwa.targetAuth);
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        String in_file_path = from_dir + "/" + file_name;
-        JcifsFile mf = new JcifsFile(in_file_path, stwa.masterAuth);
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, dest_file_name, mf.length(), mf.getInputStream(), out_file.getOutputStream());
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_file.setLastModified(mf.getLastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+out_file.getLastModified()+", master="+mf.getLastModified()+", target_size="+out_file.length()+", master_size="+mf.length());
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " temp="+out_file.getPath());
-        if (out_dest.exists()) out_dest.delete();
-        out_file.renameTo(out_dest);
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileSmbToSmbDirectWrite(SyncThreadWorkArea stwa,
-                                                  SyncTaskItem sti, String from_dir, String to_dir, String file_name,
-                                                  String dest_file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + dest_file_name;
-        JcifsFile out_dest = new JcifsFile(to_file_dest, stwa.targetAuth);
-
-        SyncThread.createDirectoryToSmb(stwa, sti, to_dir, stwa.targetAuth);
-
-        String in_file_path = from_dir + "/" + file_name;
-        JcifsFile mf = new JcifsFile(in_file_path, stwa.masterAuth);
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, dest_file_name, mf.length(), mf.getInputStream(), out_dest.getOutputStream());
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_dest.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) out_dest.setLastModified(mf.getLastModified());
-        } catch(JcifsException e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+out_dest.getLastModified()+", master="+mf.getLastModified()+", target_size="+out_dest.length()+", master_size="+mf.length());
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                            JcifsFile mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        long read_begin_time = System.currentTimeMillis();
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-
-        String to_dir_tmp = "";
-        if (Build.VERSION.SDK_INT>=30) {
-            to_dir_tmp=getTempFileDirectory(to_dir);
-        } else {
-            to_dir_tmp=getTempFileDirectory(to_dir);
-//            to_dir_tmp = stwa.gp.internalRootDirectory+"/"+APP_SPECIFIC_DIRECTORY+"/cache";
-        }
-
-        File tmp_dir=new File(to_dir_tmp);
-        if (!tmp_dir.exists()) tmp_dir.mkdirs();
-        String to_file_temp = to_dir_tmp+"/"+"temp_file.tmp";
-
-        File out_file = new File(to_file_temp);
-        File t_dir = new File(to_dir);
-        if (!t_dir.exists()) t_dir.mkdirs();
-
-        InputStream is = mf.getInputStream();
-        OutputStream os = new FileOutputStream(out_file);
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            out_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-
-        if (stwa.lastModifiedIsFunctional) {
-            try {
-                if (!sti.isSyncDoNotResetFileLastModified()) out_file.setLastModified(mf.getLastModified());
-            } catch(Exception e) {
-                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                        stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-                stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-            }
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+out_file.getPath()+
-                ", target="+out_file.lastModified()+", master="+mf.getLastModified()+", target_size="+out_file.length()+", master_size="+mf.length());
-
-        File out_dest = new File(to_file_dest);
-        if (out_dest.exists()) out_dest.delete();
-        boolean rc=out_file.renameTo(out_dest);
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " rename result="+rc+", dest path="+file_name);
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " rename result="+rc+", dest path lenth="+file_name.length()+", temp path length="+out_file.getPath().length());
-//        stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " rename result="+rc+", dest path lenth="+file_name.getBytes().length+", temp path length="+out_file.getPath().getBytes().length);
-        if (!rc) {
-            stwa.util.addLogMsg("E", sti.getSyncTaskName(), " ", "rename error detected, from="+out_file.getPath()+", to="+out_dest.getPath());
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static public int copyFileSmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                            JcifsFile mf, String to_dir, String file_name) throws IOException, JcifsException {
-        int sync_result=0;
-        if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) sync_result= copyFileSmbToExternalSetLastMod(stwa, sti, from_dir, mf, to_dir, file_name);
-        else sync_result= copyFileSmbToExternalUnsetLastMod(stwa, sti, from_dir, mf, to_dir, file_name);
-        return sync_result;
-    }
-
-    static private int copyFileSmbToExternalUnsetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                         JcifsFile mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-        String to_file_dest = to_dir + "/" + file_name, to_file_temp = to_dir + "/"+System.currentTimeMillis();
-
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        InputStream is = mf.getInputStream();
-        OutputStream os =null;
-        SafFile t_df = SyncThread.createSafFile(stwa, sti, to_file_temp);
-        if (t_df == null) return SyncTaskItem.SYNC_STATUS_ERROR;
-        os = stwa.context.getContentResolver().openOutputStream(t_df.getUri());
-
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            t_df.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_dest+
-                ", target="+t_df.lastModified()+", master="+mf.getLastModified()+", target_size="+t_df.length()+", master_size="+mf.length());
-
-        SafFile o_df =null;
-        if (to_file_dest.startsWith(stwa.gp.safMgr.getSdcardRootPath())) o_df=stwa.gp.safMgr.createSdcardItem(to_file_dest, false);
-        else o_df=stwa.gp.safMgr.createUsbItem(to_file_dest, false);
-
-        if (o_df.exists()) o_df.delete();
-        boolean rc=t_df.renameTo(file_name);
-        if (!rc) {
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "SafFile renameTo Error="+t_df.getLastErrorMessage());
-            if (t_df.exists()) t_df.delete();
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static private int copyFileSmbToExternalSetLastMod(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir,
-                                                       JcifsFile mf, String to_dir, String file_name) throws IOException, JcifsException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-
-        String to_file_dest = to_dir + "/" + file_name;
-        String to_file_temp = null, to_file_dir_tmp="";
-
-        if (to_dir.startsWith(stwa.gp.safMgr.getSdcardRootPath())) to_file_dir_tmp = stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        else to_file_dir_tmp = stwa.gp.safMgr.getUsbRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/";//+file_name;
-        to_file_temp=to_file_dir_tmp+System.currentTimeMillis();//file_name;
-
-        SyncThread.createDirectoryToExternalStorage(stwa, sti, to_dir);
-
-        InputStream is = mf.getInputStream();
-        OutputStream os =null;
-        File temp_file=new File(to_file_temp);
-        SafFile from_sf=SyncThread.createSafFile(stwa, sti, temp_file.getPath());
-        os =new FileOutputStream(temp_file);//stwa.context.getContentResolver().openOutputStream(from_sf.getUri());
-        int result=copyFile(stwa, sti, from_dir, to_dir, file_name, mf.length(), is, os);
-        if (result==SyncTaskItem.SYNC_STATUS_CANCEL) {
-            temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_CANCEL;
-        }
-        try {
-            if (!sti.isSyncDoNotResetFileLastModified()) temp_file.setLastModified(mf.getLastModified());
-        } catch(Exception e) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "W", to_file_dest, mf.getName(),
-                    stwa.context.getString(R.string.msgs_mirror_file_set_last_modified_failed));
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "Error="+e.getMessage());
-        }
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1,"I", CommonUtilities.getExecutedMethodName(), " After copy fp="+to_file_temp+
-                ", target="+from_sf.lastModified()+", master="+mf.getLastModified()+", target_size="+from_sf.length()+", master_size="+mf.length());
-
-//        SyncThread.deleteTempMediaStoreItem(stwa,temp_file);
-
-        SafFile to_sf=SyncThread.createSafFile(stwa, sti, to_file_dest);
-        if (to_sf==null) {
-            temp_file.delete();
-            stwa.util.addLogMsg("E", "createSafFile error. to_file_dest="+to_file_dest);
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        deleteSafIfExists(stwa, sti, from_dir, to_dir, to_file_dest, file_name, to_sf);
-        if (!from_sf.moveTo(to_sf)) {
-            stwa.util.addLogMsg("W", sti.getSyncTaskName(), " ", "SafFile moveTo Error="+from_sf.getLastErrorMessage());
-            if (temp_file.exists()) temp_file.delete();
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        }
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
-    static private void deleteSafIfExists(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir, String to_dir, String to_file_dest, String file_name, SafFile to_sf) {
-        if (to_sf.exists()) {
-            try {
-                final String EXTRA_URI = "uri";
-                final String METHOD_DELETE_DOCUMENT = "android:deleteDocument";
-                ContentProviderClient client=stwa.context.getContentResolver().acquireContentProviderClient(to_sf.getUri().getAuthority());
-                final Bundle in = new Bundle();
-                in.putParcelable(EXTRA_URI, to_sf.getUri());
-                client.call(METHOD_DELETE_DOCUMENT, null, in);
-            } catch (Exception e) {
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
-                        CommonUtilities.getExecutedMethodName() + " From=" + from_dir+"/"+file_name + ", To=" + to_file_dest);
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
-                if (e.getCause()!=null) SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getCause().toString());
-
-                SyncThread.printStackTraceElement(stwa, e.getStackTrace());
+        @Override public void remove(String leaf) throws IOException {
+            if (cached != null && cached.getName().equals(leaf)) {
+                if (!cached.delete()) throw new IOException(leaf);
+            } else if (!DocumentsContract.deleteDocument(resolver, document(file(leaf)).getUri())) {
+                throw new IOException(leaf);
             }
         }
     }
-
-    private final static int SHOW_PROGRESS_THRESHOLD_VALUE = 1024 * 1024 * 4;
-
-    static public int copyFile(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_dir, String to_dir,
-                                String file_name, long file_size, InputStream ifs, OutputStream ofs) throws IOException {
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName()+" from_dir=", from_dir, ", to_dir=", to_dir, ", name=", file_name);
-
-        long read_begin_time = System.currentTimeMillis();
-
-        int io_area_size= SYNC_IO_AREA_SIZE;
-        boolean show_prog = (file_size > SHOW_PROGRESS_THRESHOLD_VALUE);
-        if (sti.isSyncOptionUseSmallIoBuffer() && sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-            io_area_size=1024*16-1;
-            show_prog=(file_size > 1024*64);
-        }
-
-        int buffer_read_bytes = 0;
-        long file_read_bytes = 0;
-        byte[] buffer = new byte[io_area_size];
-        while ((buffer_read_bytes = ifs.read(buffer)) > 0) {
-            ofs.write(buffer, 0, buffer_read_bytes);
-            file_read_bytes += buffer_read_bytes;
-            if (show_prog && file_size > file_read_bytes) {
-                SyncThread.showProgressMsg(stwa, sti.getSyncTaskName(), file_name + " " +
-                        String.format(stwa.msgs_mirror_task_file_copying, (file_read_bytes * 100) / file_size));
-            }
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) {
-                ifs.close();
-                ofs.flush();
-                ofs.close();
-                return SyncTaskItem.SYNC_STATUS_CANCEL;
-            }
-        }
-        ifs.close();
-        ofs.flush();
-        ofs.close();
-
-        long file_read_time = System.currentTimeMillis() - read_begin_time;
-
-        if (stwa.gp.settingDebugLevel >= 1)
-            stwa.util.addDebugMsg(1, "I", to_dir+"/"+file_name + " " + file_read_bytes + " bytes transfered in ",file_read_time + " mili seconds at " +
-                    SyncThread.calTransferRate(file_read_bytes, file_read_time));
-        stwa.totalTransferByte += file_read_bytes;
-        stwa.totalTransferTime += file_read_time;
-
-        return SyncTaskItem.SYNC_STATUS_SUCCESS;
-    }
-
 }

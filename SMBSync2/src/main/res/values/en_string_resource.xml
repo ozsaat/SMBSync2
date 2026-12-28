@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[File deleted]</string>
         <string name="msgs_mirror_task_file_moved">[File moved]</string>
         <string name="msgs_mirror_task_file_replaced">[File overwritten]</string>
+        <string name="msgs_mirror_direct_write_incomplete">Direct write did not finish. The destination file may be incomplete.</string>
         <string name="msgs_mirror_task_file_failed">[Sync Failed]</string>
         <string name="msgs_mirror_task_file_ignored">[Skipped]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">Skipped the file because a destination file with the same name has the same size and is not recorded in the sync bookkeeping of this task</string>

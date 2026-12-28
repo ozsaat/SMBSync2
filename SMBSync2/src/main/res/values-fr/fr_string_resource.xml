@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[Fichier effacé]</string>
         <string name="msgs_mirror_task_file_moved">[Fichier déplacé]</string>
         <string name="msgs_mirror_task_file_replaced">[Fichier remplacé]</string>
+        <string name="msgs_mirror_direct_write_incomplete">Écriture directe interrompue. Le fichier de destination peut être incomplet.</string>
         <string name="msgs_mirror_task_file_failed">[Echec]</string>
         <string name="msgs_mirror_task_file_ignored">[Ignoré]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">Fichier ignoré car un fichier de destination portant le même nom a la même taille et n\'est pas enregistré dans le suivi de synchronisation de cette tâche</string>

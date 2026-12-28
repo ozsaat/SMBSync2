@@ -29,7 +29,6 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 */
 
-import android.os.Build;
 import android.os.SystemClock;
 
 import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
@@ -807,6 +806,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -860,11 +860,13 @@ public class SyncThreadSyncFile {
                                 } else {
                                     if (move_file) {
                                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                    SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
+                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                                if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified()))
+                                                    return sync_result;
                                                 // phase34d: conflict gate (MOVE variant) — see the
                                                 // copy variant below for the contract.
                                                 String conflict_to_path = parsed_to_path;
+                                                boolean replace = tf_exists;
                                                 if (tf_exists) {
                                                     SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                             from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -872,37 +874,20 @@ public class SyncThreadSyncFile {
                                                             tf_exists, tf.length(), tf.lastModified(),
                                                             SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                                     if (!co.proceed) return sync_result;
-                                                    if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                                }
-                                                sync_result = SyncThreadCopyFile.copyFileInternalToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    if (stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding (see copy variant).
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        if (conflict_to_path.equals(parsed_to_path)) {
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, tf.lastModified(), mf.lastModified());
-                                                        } else {
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                        }
+                                                    if (!co.renamedTo.isEmpty()) {
+                                                        conflict_to_path = co.renamedTo;
+                                                        replace = co.candidateExists;
                                                     }
-//                                            tf.setLastModified(mf.lastModified());
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                    stwa.totalCopyCount++;
-                                                    SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                            "", stwa.msgs_mirror_task_file_moved);
                                                 }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                        "", stwa.msgs_mirror_task_file_moved);
                                             } else {
-                                                SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, parsed_to_path)
+                                                        .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, false), from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                                 SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                         "", stwa.msgs_mirror_task_file_moved);
                                             }
@@ -919,6 +904,7 @@ public class SyncThreadSyncFile {
                                             // ORIGINAL path stays (proceed/overwrite or ASK-yes),
                                             // a " (n)" candidate takes the copy, or the item skips.
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -926,41 +912,17 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
+                                                }
                                             }
                                             if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                                sync_result = SyncThreadCopyFile.copyFileInternalToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                    if (stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding — a renamed placement on a
-                                                            // functional target is otherwise untracked (steady state
-                                                            // keeps NO entries here), which would fork a new " (n)"
-                                                            // copy on every later master change. Seed the candidate
-                                                            // AFTER the copy (fresh stat — the copy may preserve the
-                                                            // master mtime) so future updates flow into the kept slot.
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        if (conflict_to_path.equals(parsed_to_path)) {
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, tf.lastModified(), mf.lastModified());
-                                                        } else {
-                                                            // renamed placement: stat the FILE WE JUST CREATED
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                        }
-                                                    }
-//                                            tf.setLastModified(mf.lastModified());
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                    stwa.totalCopyCount++;
-                                                }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                             } else {
                                                 stwa.totalIgnoreCount++;
                                                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -1142,6 +1104,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -1193,10 +1156,12 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path) ) {
-                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
+                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, EXT target).
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1204,39 +1169,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            sync_result = SyncThreadCopyFile.copyFileInternalToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                    mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (!sti.isSyncTestMode()) {
-                                                    SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                    sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                    if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                            // copy variant); sf is the FRESH stat of the copy.
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                    }
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                    stwa.lastWriteSafFile=sf;
-                                                    stwa.lastWriteFile=tf;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
                                             }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, false), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -1252,6 +1198,7 @@ public class SyncThreadSyncFile {
                                         // copy variant for the contract. The EXT adapter probes
                                         // through SafFile; seeding re-stats the SAF copy.
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1259,37 +1206,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.lastModified(),
                                                     SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            sync_result = SyncThreadCopyFile.copyFileInternalToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                    mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (!sti.isSyncTestMode()) {
-                                                    SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                    sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                    if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                            // copy variant); sf is the FRESH stat of the copy.
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                    }
-                                                    stwa.lastWriteSafFile=sf;
-                                                    stwa.lastWriteFile=tf;
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                }
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -1433,6 +1360,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -1487,15 +1415,17 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                        if (SyncThread.isFileChangedForLocalToRemote(stwa, sti, from_path, mf, tf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.getLastModified())) {
+                                        if (SyncThread.isFileChangedForLocalToRemote(stwa, sti, from_path, mf, tf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.getLastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, SMB target).
                                             // NB: updateLocalFileLastModifiedList NO-OPS for
                                             // functional targets — SMB is always functional, so
                                             // upstream never tracks these; the KEPT-BOTH seeding
-                                            // below uses addLastModifiedItem (which always adds)
+                                            // in SyncThreadCopyFile uses addLastModifiedItem (which always adds)
                                             // or the ladder would fork a copy per master change.
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1503,40 +1433,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.getLastModified(),
                                                         SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileInternalToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
                                             }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (!conflict_to_path.equals(parsed_to_path)) {
-                                                    // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                    SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.lastModified());
-                                                    stwa.localFileLastModListModified = true;
-                                                } else {
-                                                    SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            parsed_to_path, tf.getLastModified(), mf.lastModified());
-                                                }
-//											SyncThread.scanMediaFile(stwa, parsed_to_path);
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, false), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -1551,6 +1461,7 @@ public class SyncThreadSyncFile {
                                         // phase34d: conflict gate (COPY variant, SMB target — see
                                         // the MOVE variant above for the seeding rationale).
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1558,38 +1469,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.getLastModified(),
                                                     SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileInternalToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
-                                                }
-                                            }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (!conflict_to_path.equals(parsed_to_path)) {
-                                                    // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                    SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.lastModified());
-                                                    stwa.localFileLastModListModified = true;
-                                                } else {
-                                                    SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            parsed_to_path, tf.getLastModified(), mf.lastModified());
-                                                }
-//											SyncThread.scanMediaFile(stwa, parsed_to_path);
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, false), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -1704,6 +1594,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -1755,11 +1646,13 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
+                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, INT target) — see
                                             // the InternalToInternal variants for the contract.
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1767,38 +1660,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            sync_result = SyncThreadCopyFile.copyFileExternalToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                    mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (stwa.lastModifiedIsFunctional) {
-                                                    SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                        // copy variant).
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    }
-                                                } else {
-                                                    if (conflict_to_path.equals(parsed_to_path)) {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, tf.lastModified(), mf.lastModified());
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                    }
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
-//                                            tf.setLastModified(mf.lastModified());
-                                                SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
                                             }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, true), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -1812,6 +1687,7 @@ public class SyncThreadSyncFile {
                                             SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
                                         // phase34d: conflict gate (COPY variant, INT target).
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -1819,36 +1695,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.lastModified(),
                                                     SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            sync_result = SyncThreadCopyFile.copyFileExternalToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                    mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (stwa.lastModifiedIsFunctional) {
-                                                    SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                        // copy variant).
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    }
-                                                } else {
-                                                    if (conflict_to_path.equals(parsed_to_path)) {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, tf.lastModified(), mf.lastModified());
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.lastModified());
-                                                    }
-                                                }
-//                                            tf.setLastModified(mf.lastModified());
-                                                SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -1981,6 +1838,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -2036,10 +1894,12 @@ public class SyncThreadSyncFile {
                                 } else {
                                     if (move_file) {
                                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)  &&
-                                                    SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
+                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                                if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified()))
+                                                    return sync_result;
                                                 // phase34d: conflict gate (MOVE variant, EXT target).
                                                 String conflict_to_path = parsed_to_path;
+                                                boolean replace = tf_exists;
                                                 if (tf_exists) {
                                                     SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                             from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -2047,39 +1907,20 @@ public class SyncThreadSyncFile {
                                                             tf_exists, tf.length(), tf.lastModified(),
                                                             SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                                     if (!co.proceed) return sync_result;
-                                                    if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                                }
-                                                sync_result = SyncThreadCopyFile.copyFileExternalToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    if (!sti.isSyncTestMode()) {
-                                                        SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                        sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                        if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                            SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                            if (!conflict_to_path.equals(parsed_to_path)) {
-                                                                // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                                // copy variant); sf is the FRESH stat of the copy.
-                                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                        conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                                stwa.localFileLastModListModified = true;
-                                                            }
-                                                        } else {
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                        }
-                                                        SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                        stwa.lastWriteSafFile=sf;
-                                                        stwa.lastWriteFile=tf;
+                                                    if (!co.renamedTo.isEmpty()) {
+                                                        conflict_to_path = co.renamedTo;
+                                                        replace = co.candidateExists;
                                                     }
-                                                    stwa.totalCopyCount++;
-                                                    SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                            "", stwa.msgs_mirror_task_file_moved);
                                                 }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                        "", stwa.msgs_mirror_task_file_moved);
                                             } else {
-                                                SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, parsed_to_path)
+                                                        .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, true), from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                                 SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                         "", stwa.msgs_mirror_task_file_moved);
                                             }
@@ -2093,6 +1934,7 @@ public class SyncThreadSyncFile {
                                                 SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.lastModified())) {
                                             // phase34d: conflict gate (COPY variant, EXT target).
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -2100,37 +1942,17 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
+                                                }
                                             }
                                             if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                                sync_result = SyncThreadCopyFile.copyFileExternalToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                    if (!sti.isSyncTestMode()) {
-                                                        SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                        sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                        if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                            SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                            if (!conflict_to_path.equals(parsed_to_path)) {
-                                                                // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                                // copy variant); sf is the FRESH stat of the copy.
-                                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                        conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                                stwa.localFileLastModListModified = true;
-                                                            }
-                                                        } else {
-                                                            SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.lastModified());
-                                                        }
-                                                        SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                        stwa.lastWriteSafFile=sf;
-                                                        stwa.lastWriteFile=tf;
-                                                    }
-                                                    stwa.totalCopyCount++;
-                                                }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                             } else {
                                                 stwa.totalIgnoreCount++;
                                                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -2271,6 +2093,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -2321,11 +2144,13 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                        if (SyncThread.isFileChangedForLocalToRemote(stwa, sti, from_path, mf, tf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.getLastModified())) {
+                                        if (SyncThread.isFileChangedForLocalToRemote(stwa, sti, from_path, mf, tf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.getLastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, SMB target — see
                                             // the InternalToSmb MOVE variant for the seeding rationale).
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -2333,40 +2158,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.getLastModified(),
                                                         SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileExternalToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
                                             }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (!conflict_to_path.equals(parsed_to_path)) {
-                                                    // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                    SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.lastModified());
-                                                    stwa.localFileLastModListModified = true;
-                                                } else {
-                                                    SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            parsed_to_path, tf.getLastModified(), mf.lastModified());
-                                                }
-//											SyncThread.scanMediaFile(stwa, parsed_to_path);
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteExternalStorageItem(stwa, false, sti, from_path);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.local(stwa, mf, true), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -2380,6 +2185,7 @@ public class SyncThreadSyncFile {
                                             SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.lastModified(), tf.getLastModified())) {
                                         // phase34d: conflict gate (COPY variant, SMB target).
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.lastModified(),
@@ -2387,38 +2193,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.getLastModified(),
                                                     SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileExternalToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR  && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
-                                                }
-                                            }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (!conflict_to_path.equals(parsed_to_path)) {
-                                                    // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                    SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.lastModified());
-                                                    stwa.localFileLastModListModified = true;
-                                                } else {
-                                                    SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                            parsed_to_path, tf.getLastModified(), mf.lastModified());
-                                                }
-//											SyncThread.scanMediaFile(stwa, parsed_to_path);
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.local(stwa, mf, true), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -2595,6 +2380,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -2645,11 +2431,13 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified())) {
+                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, INT target) — see
                                             // the InternalToInternal variants for the contract.
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -2657,49 +2445,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileSmbToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
                                             }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (stwa.lastModifiedIsFunctional) {
-                                                    SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                        // copy variant).
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.getLastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    }
-                                                } else {
-                                                    if (conflict_to_path.equals(parsed_to_path)) {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, tf.lastModified(), mf.getLastModified());
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.getLastModified());
-                                                    }
-                                                }
-                                                SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.remote(stwa, mf), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -2713,6 +2472,7 @@ public class SyncThreadSyncFile {
                                             SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified())) {
                                         // phase34d: conflict gate (COPY variant, INT target).
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -2720,47 +2480,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.lastModified(),
                                                     SyncThreadSyncFile.newInternalAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileSmbToInternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
-                                                }
-                                            }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (stwa.lastModifiedIsFunctional) {
-                                                    SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                        // copy variant).
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.getLastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    }
-                                                } else {
-                                                    if (conflict_to_path.equals(parsed_to_path)) {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, tf.lastModified(), mf.getLastModified());
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new File(conflict_to_path).lastModified(), mf.getLastModified());
-                                                    }
-                                                }
-                                                SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.INTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -2981,6 +2711,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -3031,10 +2762,12 @@ public class SyncThreadSyncFile {
                             } else {
                                 if (move_file) {
                                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified())) {
+                                        if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                            if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified()))
+                                                return sync_result;
                                             // phase34d: conflict gate (MOVE variant, EXT target).
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -3042,51 +2775,20 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.lastModified(),
                                                         SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                            }
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileSmbToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
                                                 }
                                             }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                if (!sti.isSyncTestMode()) {
-                                                    SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                    sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                    if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                            // copy variant); sf is the FRESH stat of the copy.
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.getLastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, sf.lastModified(), mf.getLastModified());
-                                                    }
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                    stwa.lastWriteSafFile=sf;
-                                                    stwa.lastWriteFile=tf;
-                                                }
-                                                stwa.totalCopyCount++;
-                                                SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                        "", stwa.msgs_mirror_task_file_moved);
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                    "", stwa.msgs_mirror_task_file_moved);
                                         } else {
-                                            SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, parsed_to_path)
+                                                    .moveUnchanged(SyncThreadCopyFile.remote(stwa, mf), from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                     "", stwa.msgs_mirror_task_file_moved);
                                         }
@@ -3100,6 +2802,7 @@ public class SyncThreadSyncFile {
                                             SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.lastModified())) {
                                         // phase34d: conflict gate (COPY variant, EXT target).
                                         String conflict_to_path = parsed_to_path;
+                                        boolean replace = tf_exists;
                                         if (tf_exists) {
                                             SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                     from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -3107,49 +2810,17 @@ public class SyncThreadSyncFile {
                                                     tf_exists, tf.length(), tf.lastModified(),
                                                     SyncThreadSyncFile.newExternalAdapter(stwa, sti));
                                             if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                            if (!co.renamedTo.isEmpty()) {
+                                                conflict_to_path = co.renamedTo;
+                                                replace = co.candidateExists;
+                                            }
                                         }
                                         if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                            while (stwa.syncTaskRetryCount > 0) {
-                                                sync_result = SyncThreadCopyFile.copyFileSmbToExternal(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                        mf, conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                    stwa.syncTaskRetryCount--;
-                                                    if (stwa.syncTaskRetryCount > 0)
-                                                        sync_result = waitRetryInterval(stwa);
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                        break;
-                                                } else {
-                                                    stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                    break;
-                                                }
-                                            }
-                                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                if (!sti.isSyncTestMode()) {
-                                                    SafFile sf = null;
-//                                                sf = stwa.gp.safMgr.createSdcardItem(parsed_to_path, false);
-                                                    sf=SyncThread.createSafFile(stwa, sti, conflict_to_path, false);
-                                                    if (Build.VERSION.SDK_INT>=24 && stwa.lastModifiedIsFunctional) {
-                                                        SyncThread.deleteLocalFileLastModifiedEntry(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList, conflict_to_path);
-                                                        if (!conflict_to_path.equals(parsed_to_path)) {
-                                                            // phase34d: KEPT-BOTH seeding (see the InternalToInternal
-                                                            // copy variant); sf is the FRESH stat of the copy.
-                                                            SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                    conflict_to_path, sf.lastModified(), mf.getLastModified());
-                                                            stwa.localFileLastModListModified = true;
-                                                        }
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, sf.lastModified(), mf.getLastModified());
-                                                    }
-                                                    SyncThread.scanMediaFile(stwa, conflict_to_path);
-                                                    stwa.lastWriteSafFile=sf;
-                                                    stwa.lastWriteFile=tf;
-                                                }
-                                                stwa.totalCopyCount++;
-                                            }
+                                            sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.EXTERNAL, conflict_to_path)
+                                                    .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                            if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                            String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                         } else {
                                             stwa.totalIgnoreCount++;
                                             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
@@ -3340,6 +3011,7 @@ public class SyncThreadSyncFile {
                                         break;
                                     }
                                 }
+                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                 if (sti.isSyncOptionMoveOnlyRemoveMasterDirectoryIfEmpty()) {
                                     String[] fl=mf.list();
                                     if (fl==null) {
@@ -3395,11 +3067,13 @@ public class SyncThreadSyncFile {
                                 } else {
                                     if (move_file) {
                                         if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, parsed_to_path)) {
-                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY) &&
-                                                    SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.getLastModified())) {
+                                            if (SyncThread.isFileChanged(stwa, sti, parsed_to_path, tf, mf, stwa.ALL_COPY)) {
+                                                if (!SyncThread.checkMasterFileNewerThanTargetFile(stwa, sti, parsed_to_path, mf.getLastModified(), tf.getLastModified()))
+                                                    return sync_result;
                                                 // phase34d: conflict gate (MOVE variant, SMB target — see
                                                 // the InternalToSmb MOVE variant for the seeding rationale).
                                                 String conflict_to_path = parsed_to_path;
+                                                boolean replace = tf_exists;
                                                 if (tf_exists) {
                                                     SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                             from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -3407,40 +3081,20 @@ public class SyncThreadSyncFile {
                                                             tf_exists, tf.length(), tf.getLastModified(),
                                                             SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                                     if (!co.proceed) return sync_result;
-                                                    if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
-                                                }
-                                                while (stwa.syncTaskRetryCount > 0) {
-                                                    sync_result = SyncThreadCopyFile.copyFileSmbToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                            conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), mf.getName(),
-                                                            conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                        stwa.syncTaskRetryCount--;
-                                                        if (stwa.syncTaskRetryCount > 0)
-                                                            sync_result = waitRetryInterval(stwa);
-                                                        if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                            break;
-                                                    } else {
-                                                        stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                        break;
+                                                    if (!co.renamedTo.isEmpty()) {
+                                                        conflict_to_path = co.renamedTo;
+                                                        replace = co.candidateExists;
                                                     }
                                                 }
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.getLastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                parsed_to_path, tf.getLastModified(), mf.getLastModified());
-                                                    }
-                                                    stwa.totalCopyCount++;
-                                                    SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
-                                                            "", stwa.msgs_mirror_task_file_moved);
-                                                }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
+                                                        "", stwa.msgs_mirror_task_file_moved);
                                             } else {
-                                                SyncThread.deleteSmbItem(stwa, false, sti, to_base, from_path, stwa.masterAuth);
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, parsed_to_path)
+                                                        .moveUnchanged(SyncThreadCopyFile.remote(stwa, mf), from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
                                                 SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", parsed_to_path, mf.getName(),
                                                         "", stwa.msgs_mirror_task_file_moved);
                                             }
@@ -3455,6 +3109,7 @@ public class SyncThreadSyncFile {
                                             // phase34d: conflict gate (COPY variant, SMB target — see
                                             // the InternalToSmb MOVE variant for the seeding rationale).
                                             String conflict_to_path = parsed_to_path;
+                                            boolean replace = tf_exists;
                                             if (tf_exists) {
                                                 SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
                                                         from_path, mf.getName(), mf.length(), mf.getLastModified(),
@@ -3462,38 +3117,17 @@ public class SyncThreadSyncFile {
                                                         tf_exists, tf.length(), tf.getLastModified(),
                                                         SyncThreadSyncFile.newSmbAdapter(stwa, sti));
                                                 if (!co.proceed) return sync_result;
-                                                if (!co.renamedTo.equals("")) conflict_to_path = co.renamedTo;
+                                                if (!co.renamedTo.isEmpty()) {
+                                                    conflict_to_path = co.renamedTo;
+                                                    replace = co.candidateExists;
+                                                }
                                             }
                                             if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, conflict_to_path)) {
-                                                while (stwa.syncTaskRetryCount > 0) {
-                                                    sync_result = SyncThreadCopyFile.copyFileSmbToSmb(stwa, sti, from_path.substring(0, from_path.lastIndexOf("/")),
-                                                            conflict_to_path.substring(0, conflict_to_path.lastIndexOf("/")), mf.getName(),
-                                                            conflict_to_path.equals(parsed_to_path) ? mf.getName() : conflict_to_path.substring(conflict_to_path.lastIndexOf("/") + 1));
-                                                    if (sync_result == SyncTaskItem.SYNC_STATUS_ERROR && SyncThread.isRetryRequiredError(stwa.jcifsNtStatusCode)) {
-                                                        stwa.syncTaskRetryCount--;
-                                                        if (stwa.syncTaskRetryCount > 0)
-                                                            sync_result = waitRetryInterval(stwa);
-                                                        if (sync_result == SyncTaskItem.SYNC_STATUS_CANCEL)
-                                                            break;
-                                                    } else {
-                                                        stwa.syncTaskRetryCount = stwa.syncTaskRetryCountOriginal;
-                                                        break;
-                                                    }
-                                                }
-                                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                                    String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
-                                                    SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
-                                                    if (!conflict_to_path.equals(parsed_to_path)) {
-                                                        // phase34d: KEPT-BOTH seeding on the fresh SMB copy.
-                                                        SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                conflict_to_path, new JcifsFile(conflict_to_path, stwa.targetAuth).getLastModified(), mf.getLastModified());
-                                                        stwa.localFileLastModListModified = true;
-                                                    } else {
-                                                        SyncThread.updateLocalFileLastModifiedList(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                                parsed_to_path, tf.getLastModified(), mf.getLastModified());
-                                                    }
-                                                    stwa.totalCopyCount++;
-                                                }
+                                                sync_result = new SyncThreadCopyFile(stwa, sti, SyncThreadCopyFile.Target.SMB, conflict_to_path)
+                                                        .copy(SyncThreadCopyFile.remote(stwa, mf), parsed_to_path, replace, move_file, from_path);
+                                                if (sync_result != SyncTaskItem.SYNC_STATUS_SUCCESS) return sync_result;
+                                                String tmsg = tf_exists && conflict_to_path.equals(parsed_to_path) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
+                                                SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(), "", tmsg);
                                             } else {
                                                 stwa.totalIgnoreCount++;
                                                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", conflict_to_path, mf.getName(),
@@ -3525,7 +3159,7 @@ public class SyncThreadSyncFile {
         return sync_result;
     }
 
-    static private int waitRetryInterval(SyncThreadWorkArea stwa) {
+    static int waitRetryInterval(SyncThreadWorkArea stwa) {
         int result = 0;
         if (!stwa.gp.syncThreadCtrl.isEnabled()) {
             result = SyncTaskItem.SYNC_STATUS_CANCEL;

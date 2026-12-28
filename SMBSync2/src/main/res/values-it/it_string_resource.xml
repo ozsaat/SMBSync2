@@ -698,6 +698,7 @@
         <string name="msgs_mirror_task_file_deleted">[File eliminati]</string>
         <string name="msgs_mirror_task_file_moved">[File copiati]</string>
         <string name="msgs_mirror_task_file_replaced">[File sovrascritti]</string>
+        <string name="msgs_mirror_direct_write_incomplete">Scrittura diretta interrotta. Il file di destinazione potrebbe essere incompleto.</string>
         <string name="msgs_mirror_task_file_failed">[Sync Fallito]</string>
         <string name="msgs_mirror_task_file_ignored">[Saltati]</string>
         <string name="msgs_mirror_conflict_skipped_size_match">File ignorato perché un file di destinazione con lo stesso nome ha la stessa dimensione e non risulta registrato nel registro di sincronizzazione di questa attività</string>

@@ -39,6 +39,8 @@ When logging is enabled, activity data will be stored in the app's memory area f
 
 ### 1.4.Writing data outside SMBSync2
 
+During a sync, the destination folder may contain temporary copies (.tmp) or the previous version of a file (.bak). Files with the .smbsync2- prefix may remain after an interruption. Anyone with access to the folder may be able to read them.
+
 SMBSync2 does not send logs, history, system information or other diagnostic data to developers or external destinations. Log files, history and system information are viewed and managed locally on the device. Network access is limited to the SMB servers you configure on your local network.
 
 - By executing "Export settings" from the menu, "1.1. Data provided to SMBSync2 from users" will be exported.  

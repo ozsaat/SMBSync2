@@ -168,7 +168,9 @@ Quando spuntata, limiterà il buffer di I/O a 16KB per le operazioni di scrittur
 
 ### Scrivi file direttamente sulla cartella SMB senza usare file temporanei  
 
-Se deselezionato, riscriverà direttamente il file sul server SMB di destinazione, il che romperà il file se l'aggiornamento viene interrotto da <span style="color: red;"><u>errore o cancellazione.</u></span>  
+Nei trasferimenti ordinari le copie incomplete e le sostituzioni non riuscite vengono segnalate come errori. In entrambi i casi lo spostamento conserva il file di origine.
+
+Lascia disattivata questa opzione per copiare i dati in un file temporaneo nella cartella di destinazione e verificare il numero di byte prima della sostituzione. Se il ripristino non riesce, cerca il file nascosto .smbsync2-….bak nella stessa cartella. Con la scrittura diretta un errore o un annullamento può lasciare incompleto il file di destinazione. Verificalo prima di riprovare lo spostamento.
 
 ### Non settare l'ultima volta di modifica del file destinazione per trovare il file sorgente  
 
