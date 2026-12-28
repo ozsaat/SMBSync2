@@ -1,7 +1,6 @@
 package com.sentaroh.smbsync2.sync;
 
 import com.sentaroh.android.SMBSync2.CommonUtilities;
-import com.sentaroh.android.SMBSync2.Constants;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.SMBSync2.SyncTaskItem;
 
@@ -31,9 +30,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 import android.os.Build;
 import android.os.SystemClock;
 
+import com.sentaroh.jcifs.JcifsException;
+
 import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
 import com.sentaroh.android.Utilities.BufferedZipFile;
-import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.ZipFileListItem;
 import com.sentaroh.android.Utilities.ZipUtil;
@@ -49,11 +49,7 @@ import net.lingala.zip4j.model.enums.EncryptionMethod;
 import net.lingala.zip4j.progress.ProgressMonitor;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,382 +57,143 @@ import static com.sentaroh.android.SMBSync2.Constants.APP_SPECIFIC_DIRECTORY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_COPY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_MOVE;
-import static com.sentaroh.android.SMBSync2.Constants.SYNC_IO_AREA_SIZE;
 
 public class SyncThreadSyncZip {
 
-    static private ZipFile setZipEnvironment(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                             String from_path, String dest_path, ZipParameters zp) {
-        File lf = new File(dest_path);
-        stwa.zipFileNameEncoding = ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING;
-        if (lf.exists()) {
-//			stwa.zipFileNameEncoding=ZipUtil.getFileNameEncoding(dest_path);
-            stwa.zipFileList = ZipUtil.buildZipFileList(dest_path, ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING);
-            if (stwa.zipFileList.size() == 0) {
-                lf.delete();
-            }
-        } else {
-            stwa.zipFileList = new ArrayList<ZipFileListItem>();
-        }
-
-        ZipFile zf = null;
+    private static void configure(SyncThreadWorkArea stwa, SyncTaskItem sti, String from, ZipFile zf, ZipParameters zp) {
         String zip_password = null;
+        zp.setDefaultFolderPath(from.startsWith(stwa.gp.internalRootDirectory)
+                ? stwa.gp.internalRootDirectory : stwa.gp.safMgr.getSdcardRootPath());
+        zp.setRootFolderNameInZip("");
+
+        if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FASTEST))
+            zp.setCompressionLevel(CompressionLevel.FASTEST);
+        else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FAST))
+            zp.setCompressionLevel(CompressionLevel.FAST);
+        else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_NORMAL))
+            zp.setCompressionLevel(CompressionLevel.NORMAL);
+        else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_MAXIMUM))
+            zp.setCompressionLevel(CompressionLevel.MAXIMUM);
+        else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_ULTRA))
+            zp.setCompressionLevel(CompressionLevel.ULTRA);
+
+        zp.setCompressionMethod(CompressionMethod.DEFLATE);
+
+        if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_STANDARD)) {
+            zp.setEncryptionMethod(EncryptionMethod.ZIP_STANDARD);
+            zp.setEncryptFiles(true);
+            zip_password = sti.getTargetZipPassword();
+        } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES128)) {
+            zp.setEncryptionMethod(EncryptionMethod.AES);
+            zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_128);
+            zp.setEncryptFiles(true);
+            zip_password = sti.getTargetZipPassword();
+        } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES256)) {
+            zp.setEncryptionMethod(EncryptionMethod.AES);
+            zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256);
+            zp.setEncryptFiles(true);
+            zip_password = sti.getTargetZipPassword();
+        }
+        if (zip_password != null) {
+            // 2.x: password lives on the ZipFile (1.x carried it in
+            // ZipParameters); addFile picks it up from there.
+            zf.setPassword(zip_password.toCharArray());
+        }
+
+    }
+
+    public static int syncMirrorInternalToInternalZip(SyncThreadWorkArea work, SyncTaskItem task, String from, String path) {
+        return syncZip(work, task, from, path, false, true);
+    }
+
+    public static int syncCopyInternalToInternalZip(SyncThreadWorkArea work, SyncTaskItem task, String from, String path) {
+        return syncZip(work, task, from, path, false, false);
+    }
+
+    public static int syncMoveInternalToInternalZip(SyncThreadWorkArea work, SyncTaskItem task, String from, String path) {
+        return syncZip(work, task, from, path, true, false);
+    }
+
+    private static int syncZip(SyncThreadWorkArea w, SyncTaskItem task, String from, String path,
+                               boolean move, boolean mirror) {
+        if (!w.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+        boolean external = task.isTargetZipUseExternalSdcard();
+        boolean saf = external && Build.VERSION.SDK_INT <= 29;
+        boolean copyBack = saf && Build.VERSION.SDK_INT < 24;
+        File root = new File(external ? w.gp.safMgr.getSdcardRootPath() : w.gp.internalRootDirectory);
+        File target = new File(root, path);
+        File parent = target.getParentFile();
+        boolean simulate = task.isSyncTestMode();
         try {
-            zf = new ZipFile(dest_path);
-            zf.setCharset(java.nio.charset.Charset.forName(ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING));
-//			stwa.zipFileNameEncoding=ZipUtil.getFileNameEncoding(dest_path);
-            if (from_path.startsWith(stwa.gp.internalRootDirectory)) zp.setDefaultFolderPath(stwa.gp.internalRootDirectory);
-            else zp.setDefaultFolderPath(stwa.gp.safMgr.getSdcardRootPath());
-            zp.setRootFolderNameInZip("");
-
-            if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FASTEST))
-                zp.setCompressionLevel(CompressionLevel.FASTEST);
-            else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FAST))
-                zp.setCompressionLevel(CompressionLevel.FAST);
-            else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_NORMAL))
-                zp.setCompressionLevel(CompressionLevel.NORMAL);
-            else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_MAXIMUM))
-                zp.setCompressionLevel(CompressionLevel.MAXIMUM);
-            else if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_ULTRA))
-                zp.setCompressionLevel(CompressionLevel.ULTRA);
-
-            zp.setCompressionMethod(CompressionMethod.DEFLATE);
-
-            if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_STANDARD)) {
-                zp.setEncryptionMethod(EncryptionMethod.ZIP_STANDARD);
-                zp.setEncryptFiles(true);
-                zip_password = sti.getTargetZipPassword();
-            } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES128)) {
-                zp.setEncryptionMethod(EncryptionMethod.AES);
-                zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_128);
-                zp.setEncryptFiles(true);
-                zip_password = sti.getTargetZipPassword();
-            } else if (sti.getTargetZipEncryptMethod().equals(SyncTaskItem.ZIP_OPTION_ENCRYPT_AES256)) {
-                zp.setEncryptionMethod(EncryptionMethod.AES);
-                zp.setAesKeyStrength(AesKeyStrength.KEY_STRENGTH_256);
-                zp.setEncryptFiles(true);
-                zip_password = sti.getTargetZipPassword();
-            }
-            if (zip_password != null) {
-                // 2.x: password lives on the ZipFile (1.x carried it in
-                // ZipParameters); addFile picks it up from there.
-                zf.setPassword(zip_password.toCharArray());
-            }
-
-        } catch (RuntimeException e) {
-            // 1.x: setFileNameCharset threw checked ZipException here
-            // (unsupported charset); 2.x surfaces IllegalArgumentException
-            // from setCharset — same degradation path, unchecked now.
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
-                    CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + dest_path);
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-        }
-        return zf;
-    }
-
-    private static boolean copyZipFileToWorkDirectory(SyncThreadWorkArea stwa, String from_dir, String file_path) {
-        stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_dir + file_path);
-        File in = new File(from_dir + file_path);
-        if (!in.exists()) return true;//No iput file
-
-        File out = new File(stwa.zipWorkFileName);
-        stwa.zipFileCopyBackRequired = false;
-        try {
-            FileInputStream fis = new FileInputStream(in);
-            FileOutputStream fos = new FileOutputStream(out);
-            byte[] buff = new byte[SYNC_IO_AREA_SIZE];
-            int rc = fis.read(buff);
-            long read_byte=0, tot_byte=in.length();
-            while (rc > 0) {
-                if (!stwa.gp.syncThreadCtrl.isEnabled()) break;
-                fos.write(buff, 0, rc);
-                read_byte+=rc;
-                SyncThread.showProgressMsg(stwa, stwa.currentSTI.getSyncTaskName(),
-                        String.format(stwa.context.getString(R.string.msgs_mirror_file_zip_copy_to_work),(read_byte*100/tot_byte)));
-                rc = fis.read(buff);
-            }
-            fis.close();
-            fos.flush();
-            fos.close();
-            if (!stwa.gp.syncThreadCtrl.isEnabled()) out.delete();
-            stwa.zipFileCopyBackRequired = false;
-            return true;
-        } catch (FileNotFoundException e) {
-            SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "",
-                    CommonUtilities.getExecutedMethodName() + " from=" + from_dir + file_path);
-            SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "", e.getMessage());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return false;
-        } catch (IOException e) {
-            SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "",
-                    CommonUtilities.getExecutedMethodName() + " from=" + from_dir + file_path);
-            SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "", e.getMessage());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return false;
-        }
-    }
-
-    private static boolean copyZipFileToDestination(SyncThreadWorkArea stwa, String to_dir, String file_path) {
-        boolean result=false;
-        if (Build.VERSION.SDK_INT<=29) {
-            if (Build.VERSION.SDK_INT>=24) result=copyZipFileToDestinationMoveMode(stwa, to_dir, file_path);
-            else result=copyZipFileToDestinationCopyMode(stwa, to_dir, file_path);
-        } else {
-            File work_file=new File(stwa.zipWorkFileName);
-            File dest_file=new File(to_dir+file_path);
-            result=work_file.renameTo(dest_file);
-        }
-        return result;
-    }
-
-    private static boolean copyZipFileToDestinationCopyMode(SyncThreadWorkArea stwa, String to_dir, String file_path) {
-        stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, to=" + to_dir + file_path);
-        boolean result=false;
-        File in = new File(stwa.zipWorkFileName);
-        if ((stwa.totalCopyCount > 0 || stwa.totalDeleteCount > 0) || stwa.zipFileCopyBackRequired) {
-            SafFile out = stwa.gp.safMgr.createSdcardItem(to_dir + file_path + ".tmp", false);
-            SafFile dest = stwa.gp.safMgr.createSdcardItem(to_dir + file_path, false);
-            String dest_file_name = file_path.lastIndexOf("/") >= 0 ? file_path.substring(file_path.lastIndexOf("/") + 1) : file_path;
-            try {
-                long tot_byte=in.length();
-                FileInputStream fis = new FileInputStream(in);
-                OutputStream fos = stwa.context.getContentResolver().openOutputStream(out.getUri());
-                byte[] buff = new byte[SYNC_IO_AREA_SIZE];
-                int rc = fis.read(buff);
-                long read_byte=0;
-                while (rc > 0) {
-                    if (!stwa.gp.syncThreadCtrl.isEnabled()) break;
-                    read_byte+=rc;
-                    fos.write(buff, 0, rc);
-                    rc = fis.read(buff);
-                    SyncThread.showProgressMsg(stwa, stwa.currentSTI.getSyncTaskName(),
-                            String.format(stwa.context.getString(R.string.msgs_mirror_file_zip_copy_back_from_work),(read_byte*100/tot_byte)));
+            if (!target.getCanonicalPath().startsWith(root.getCanonicalPath() + "/")
+                    || !target.getCanonicalFile().equals(new File(parent.getCanonicalFile(), target.getName())))
+                throw new IOException(path);
+            if (!simulate && !saf && !parent.isDirectory() && !parent.mkdirs()) throw new IOException(path);
+            // Direct MOVE works beside the destination so a failed add cannot damage the old ZIP.
+            // API 21 does not guarantee a writable app-specific cache on removable storage.
+            File scratch = !saf ? parent : copyBack ? w.context.getCacheDir() : new File(root, APP_SPECIFIC_DIRECTORY + "/cache");
+            if (!simulate && !scratch.isDirectory() && !scratch.mkdirs()) throw new IOException(scratch.getPath());
+            try (ZipMoveCommit batch = !simulate && (move || saf)
+                    ? new ZipMoveCommit(target, scratch, w.gp.syncThreadCtrl::isEnabled) : null) {
+                if (batch != null) {
+                    TransferCommit.Source existing = saf && target.exists()
+                            ? SyncThreadCopyFile.archiveSaf(w, target, SyncThread.findSafFile(w, target.getPath()))
+                            : SyncThreadCopyFile.local(w, target, false);
+                    batch.prepare(existing, progress(w, task, R.string.msgs_mirror_file_zip_copy_to_work));
                 }
-                fis.close();
-                fos.flush();
-                fos.close();
-                if (stwa.gp.syncThreadCtrl.isEnabled()) {
-                    dest.delete();
-                    out.renameTo(dest_file_name);
-                } else {
-                    out.delete();
-                }
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " copy was completed");
-                result=true;
-            } catch (FileNotFoundException e) {
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "",
-                        CommonUtilities.getExecutedMethodName() + " to=" + to_dir + file_path);
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "", e.getMessage());
-                SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-                stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            } catch (IOException e) {
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "",
-                        CommonUtilities.getExecutedMethodName() + " to=" + to_dir + file_path);
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "", e.getMessage());
-                SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-                stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            }
-        } else {
-            stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " copy was ignored, because file was not modififed.");
-            result=true;
-        }
-        in.delete();
-        return result;
-    }
-
-    private static boolean copyZipFileToDestinationMoveMode(SyncThreadWorkArea stwa, String to_dir, String file_path) {
-        stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, to=" + to_dir + file_path);
-        boolean result=false;
-        File in = new File(stwa.zipWorkFileName);
-        if ((stwa.totalCopyCount > 0 || stwa.totalDeleteCount > 0) || stwa.zipFileCopyBackRequired) {
-            SafFile out  = stwa.gp.safMgr.createSdcardItem(stwa.zipWorkFileName, false);
-            SafFile dest = stwa.gp.safMgr.createSdcardItem(to_dir + file_path, false);
-            if (dest.exists()) dest.delete();
-            boolean mv=out.moveTo(dest);
-            if (!mv) {
-                String emsg="SafFile moveTo() error\n"+out.getLastErrorMessage();
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "",
-                        CommonUtilities.getExecutedMethodName() + " to=" + to_dir + file_path);
-                SyncThread.showMsg(stwa, true, stwa.currentSTI.getSyncTaskName(), "I", "", "", emsg);
-                stwa.gp.syncThreadCtrl.setThreadMessage(emsg);
-            } else {
-                result=true;
-            }
-        } else {
-            stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " copy was ignored, because file was not modififed.");
-            result=true;
-        }
-        in.delete();
-        return result;
-    }
-
-    static public int syncMirrorInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String dest_file) {
-        int sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-        ZipParameters zp = new ZipParameters();
-        ZipFile zf = null;
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (Build.VERSION.SDK_INT<=29) {
-                if (!df.exists()) {
-                    SafFile sf=stwa.gp.safMgr.createSdcardDirectory(df.getPath());
-                }
-            } else {
-                if (!df.exists()) df.mkdirs();
-            }
-        } else {
-            File lf=new File(stwa.gp.internalRootDirectory+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (!df.exists()) {
-                df.mkdirs();
-            }
-        }
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache");
-            lf.mkdirs();
-            stwa.zipWorkFileName=stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache"+dest_file;
-            if (Build.VERSION.SDK_INT<=29) {
-                if (!copyZipFileToWorkDirectory(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.zipWorkFileName, zp);
-            } else {
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.safMgr.getSdcardRootPath() + dest_file, zp);
-            }
-        } else {
-            zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.internalRootDirectory + dest_file, zp);
-        }
-        if (stwa.gp.syncThreadCtrl.isEnabled() && zf != null) {
-            File mf = new File(from_path);
-            sync_result = moveCopyInternalToInternalZip(stwa, sti, false, from_path, from_path, mf, zf, zp);
-            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                sync_result = syncDeleteInternalToInternalZip(stwa, sti, from_path, zf, zp);
-                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                    if (sti.isTargetZipUseExternalSdcard()) {
-                        if (Build.VERSION.SDK_INT<=29) {
-                            if (!copyZipFileToDestination(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                        }
+                File archive = batch == null ? target : batch.work;
+                ZipParameters params = new ZipParameters();
+                w.zipFileNameEncoding = ZipUtil.DEFAULT_ZIP_FILENAME_ENCODING;
+                w.zipFileCopyBackRequired = false;
+                try (ZipFile zip = new ZipFile(archive)) {
+                    zip.setCharset(java.nio.charset.Charset.forName(w.zipFileNameEncoding));
+                    configure(w, task, from, zip, params);
+                    if (archive.exists() && zip.isSplitArchive()) {
+                        SyncThread.showMsg(w, false, task.getSyncTaskName(), "I", from, target.getName(), "",
+                                w.context.getString(R.string.msgs_mirror_file_zip_split_archive_can_not_be_used));
+                        return SyncTaskItem.SYNC_STATUS_ERROR;
                     }
+                    w.zipFileList = archive.exists()
+                            ? ZipUtil.buildZipFileList(archive.getPath(), w.zipFileNameEncoding) : new ArrayList<>();
+                    int result = moveCopyInternalToInternalZip(w, task, move, from, from, new File(from), zip, params, batch, target);
+                    if (result == SyncTaskItem.SYNC_STATUS_SUCCESS && mirror)
+                        result = syncDeleteInternalToInternalZip(w, task, from, zip, params);
+                    if (result != SyncTaskItem.SYNC_STATUS_SUCCESS) return result;
                 }
-            }
-
-        }
-        return sync_result;
-    }
-
-    static private boolean isSplitArchiveFile(SyncThreadWorkArea stwa, SyncTaskItem sti, ZipFile zf) {
-        try {
-            if (zf.isSplitArchive()) {
-                return true;
-            }
-        } catch (ZipException e) {
-            e.printStackTrace();
-        }
-        return false;
-    }
-
-    static public int syncCopyInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String dest_file) {
-        int sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-        ZipParameters zp = new ZipParameters();
-        ZipFile zf = null;
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (!df.exists()) {
-                if (Build.VERSION.SDK_INT<=29) {
-                    SafFile sf=stwa.gp.safMgr.createSdcardDirectory(df.getPath());
-                } else {
-                    if (!df.exists()) df.mkdirs();
+                if (batch != null) {
+                    if (w.zipFileCopyBackRequired) batch.modified();
+                    char[] password = params.isEncryptFiles() ? task.getTargetZipPassword().toCharArray() : null;
+                    batch.finish(password, verify -> {
+                        TransferCommit.Progress report = progress(w, task, R.string.msgs_mirror_file_zip_copy_back_from_work);
+                        if (saf) {
+                            SyncThreadCopyFile.SafFiles files = new SyncThreadCopyFile(w, task,
+                                    SyncThreadCopyFile.Target.EXTERNAL, target.getPath()).new SafFiles();
+                            batch.publish(files, copyBack, files::moveCached, report, verify);
+                        } else {
+                            TransferCommit.LocalFiles files = new TransferCommit.LocalFiles(parent);
+                            batch.publish(files, false, file -> {
+                                if (!file.renameTo(files.file(file.getName()))) throw new IOException(file.getPath());
+                            }, report, verify);
+                        }
+                    });
                 }
+                return w.gp.syncThreadCtrl.isEnabled() ? SyncTaskItem.SYNC_STATUS_SUCCESS : SyncTaskItem.SYNC_STATUS_CANCEL;
             }
-        } else {
-            File lf=new File(stwa.gp.internalRootDirectory+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (!df.exists()) {
-                df.mkdirs();
-            }
-        }
-
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache");
-            lf.mkdirs();
-            stwa.zipWorkFileName=stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/zip_work_file.zip";
-            if (Build.VERSION.SDK_INT<=29) {
-                if (!copyZipFileToWorkDirectory(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.zipWorkFileName, zp);
-            } else {
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.safMgr.getSdcardRootPath() + dest_file, zp);
-            }
-        } else {
-            zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.internalRootDirectory + dest_file, zp);
-        }
-
-        if (isSplitArchiveFile(stwa, sti, zf)) {
-            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, zf.getFile().getName(),
-                    "", stwa.context.getString(R.string.msgs_mirror_file_zip_split_archive_can_not_be_used));
+        } catch (IOException | JcifsException | RuntimeException failure) {
+            if (!w.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+            String message = w.context.getString(R.string.msgs_mirror_task_file_failed) + " " + failure.getMessage();
+            w.gp.syncThreadCtrl.setThreadMessage(message);
+            SyncThread.showMsg(w, true, task.getSyncTaskName(), "E", path, target.getName(), message);
+            SyncThread.printStackTraceElement(w, failure.getStackTrace());
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
-
-        if (stwa.gp.syncThreadCtrl.isEnabled() && zf != null) {
-            File mf = new File(from_path);
-            sync_result = moveCopyInternalToInternalZip(stwa, sti, false, from_path, from_path, mf, zf, zp);
-            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                if (sti.isTargetZipUseExternalSdcard() && Build.VERSION.SDK_INT<=29) {
-                    if (!copyZipFileToDestination(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                }
-            }
-        }
-        return sync_result;
     }
 
-    static public int syncMoveInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                                    String from_path, String dest_file) {
-        int sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-        ZipParameters zp = new ZipParameters();
-        ZipFile zf = null;
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (Build.VERSION.SDK_INT<=29) {
-                if (!df.exists()) {
-                    SafFile sf=stwa.gp.safMgr.createSdcardDirectory(df.getPath());
-                }
-            } else {
-                if (!df.exists()) df.mkdirs();
-            }
-        } else {
-            File lf=new File(stwa.gp.internalRootDirectory+"/"+dest_file);
-            File df=new File(lf.getParent());
-            if (!df.exists()) {
-                df.mkdirs();
-            }
-        }
-
-        if (sti.isTargetZipUseExternalSdcard()) {
-            File lf=new File(stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache");
-            lf.mkdirs();
-            stwa.zipWorkFileName=stwa.gp.safMgr.getSdcardRootPath()+"/"+APP_SPECIFIC_DIRECTORY+"/cache/zip_work_file.zip";
-            if (Build.VERSION.SDK_INT<=29) {
-                if (!copyZipFileToWorkDirectory(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.zipWorkFileName, zp);
-            } else {
-                zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.safMgr.getSdcardRootPath() + dest_file, zp);
-            }
-        } else {
-            zf = setZipEnvironment(stwa, sti, from_path, stwa.gp.internalRootDirectory + dest_file, zp);
-        }
-        if (stwa.gp.syncThreadCtrl.isEnabled() && zf != null) {
-            File mf = new File(from_path);
-            sync_result = moveCopyInternalToInternalZip(stwa, sti, true, from_path, from_path, mf, zf, zp);
-            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                if (sti.isTargetZipUseExternalSdcard() && Build.VERSION.SDK_INT<=29) {
-                    if (!copyZipFileToDestination(stwa, stwa.gp.safMgr.getSdcardRootPath(), dest_file)) return SyncTaskItem.SYNC_STATUS_ERROR;
-                }
-            }
-        }
-        return sync_result;
+    private static TransferCommit.Progress progress(SyncThreadWorkArea w, SyncTaskItem task, int text) {
+        return (bytes, size) -> {
+            if (size > 0) SyncThread.showProgressMsg(w, task.getSyncTaskName(),
+                    w.context.getString(text, bytes * 100 / size));
+        };
     }
 
     static private ZipFileListItem getZipFileListItem(SyncThreadWorkArea stwa, String fp) {
@@ -524,56 +281,22 @@ public class SyncThreadSyncZip {
         return diff;
     }
 
-    static private boolean createDirectoryToZip(SyncThreadWorkArea stwa, SyncTaskItem sti, String to_dir, ZipFile zf, ZipParameters zp) {
-        boolean result = false;
-        if (!sti.isSyncTestMode()) {
-            File mf = new File(to_dir);
-            if (zp.getDefaultFolderPath().equals(to_dir)) {
-                stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory not created, Directory=" + to_dir +
-                        ", Base=" + zp.getDefaultFolderPath());
-            } else {
-                try {
-                    FileHeader fh = null;
-                    boolean error = false;
-                    String zip_dir_name = to_dir.replace(zp.getDefaultFolderPath() + "/", "");
-                    try {
-                        fh = zf.getFileHeader(zip_dir_name + "/");
-                    } catch (ZipException e) {
-						e.printStackTrace();
-                        error = true;
-                    }
-
-                    if (!error) {
-                        if (fh == null) {
-                            zf.addFile(mf, zp);
-                            stwa.zipFileCopyBackRequired = true;
-                            stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory created, dir=" + to_dir);
-                        } else {
-                            stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory was already exist, dir=" + to_dir);
-                        }
-                    } else {
-                        zf.getFile().delete();
-                        zf.addFile(mf, zp);
-                        stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " directory created, dir=" + to_dir);
-                    }
-                    result=true;
-                } catch (ZipException e) {
-                    SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
-                            CommonUtilities.getExecutedMethodName() + " directory=" + to_dir + ", Zip=" + zf.getFile().getPath());
-                    SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
-                    SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-                    stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-                    result=false;
-                }
-            }
-        } else {
-            result = true;
+    private static void createDirectoryToZip(SyncThreadWorkArea w, SyncTaskItem task, String path,
+                                             ZipFile zip, ZipParameters params) throws IOException {
+        if (task.isSyncTestMode() || params.getDefaultFolderPath().equals(path)) return;
+        String entry = path.replace(params.getDefaultFolderPath() + "/", "") + "/";
+        if (zip.getFileHeader(entry) == null) {
+            zip.addFile(new File(path), params);
+            w.zipFileCopyBackRequired = true;
         }
-        return result;
     }
 
     static private int moveCopyInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
-                                                     String from_base, String from_path, File mf, ZipFile zf, ZipParameters zp) {
+                                                     String from_base, String from_path, File mf, ZipFile zf, ZipParameters zp,
+                                                     ZipMoveCommit batch, File target) {
+        if (!stwa.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+        if (mf.equals(target) || (batch != null && mf.equals(batch.work.getParentFile())))
+            return SyncTaskItem.SYNC_STATUS_SUCCESS;
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path +
                     ", dest=" + zf.getFile().getPath() + ", move=" + move_file);
@@ -594,11 +317,11 @@ public class SyncThreadSyncZip {
                                         if (!element.getName().equals(".android_secure")) {
                                             if (element.isFile()) {
                                                 sync_result = moveCopyInternalToInternalZip(stwa, sti, move_file, from_base, from_path + "/" + element.getName(),
-                                                        element, zf, zp);
+                                                        element, zf, zp, batch, target);
                                             } else {
                                                 if (sti.isSyncOptionSyncSubDirectory()) {
                                                     sync_result = moveCopyInternalToInternalZip(stwa, sti, move_file, from_base, from_path + "/" + element.getName(),
-                                                            element, zf, zp);
+                                                            element, zf, zp, batch, target);
                                                 } else {
                                                     if (stwa.gp.settingDebugLevel >= 1)
                                                         stwa.util.addDebugMsg(1, "I", "Sub directory was not sync, dir=" + from_path);
@@ -614,7 +337,7 @@ public class SyncThreadSyncZip {
                                     }
                                 }
                             } else {
-                                stwa.util.addDebugMsg(1, "I", "Directory was null, dir=" + mf.getPath());
+                                throw new IOException(mf.getPath());
                             }
                         } else {
                             stwa.totalIgnoreCount++;
@@ -626,32 +349,20 @@ public class SyncThreadSyncZip {
                     if (SyncThread.isDirectorySelectedByFileName(stwa, t_from_path) &&
                             !SyncThread.isHiddenFile(stwa, sti, mf) &&
                             SyncThread.isFileSelected(stwa, sti, t_from_path, from_path, mf.length(), mf.lastModified())) {
-                        boolean tf_exists = false;
-                        try {
-                            FileHeader fh = zf.getFileHeader(t_from_path.substring(1));
-                            tf_exists = fh == null ? false : true;
-                        } catch (ZipException e) {
-							e.printStackTrace();
-                        }
+                        boolean tf_exists = zf.getFileHeader(t_from_path.substring(1)) != null;
                         // phase34d: LIVE collision probe in the ZIP ENTRY
                         // namespace (= from_path relative to the internal
                         // root — the same key isFileChanged/zipFileList
                         // address; the stock tf_exists probe above keys a
                         // different, upstream-vintage namespace and is
                         // deliberately left as-is).
-                        String conflict_entry = from_path.replace(stwa.gp.internalRootDirectory + "/", "");
-                        boolean conflict_exists = false;
-                        long conflict_length = 0L, conflict_lastmod = 0L;
-                        try {
-                            FileHeader cfh = zf.getFileHeader(conflict_entry);
-                            if (cfh != null) {
-                                conflict_exists = true;
-                                conflict_length = cfh.getUncompressedSize();
-                                conflict_lastmod = ZipUtil.dosToJavaTme((int) cfh.getLastModifiedTime());
-                            }
-                        } catch (ZipException e) {
-                            e.printStackTrace();
-                        }
+                        String prefix = zp.getDefaultFolderPath() + "/";
+                        if (!mf.getPath().startsWith(prefix)) throw new IOException(from_path);
+                        String conflict_entry = mf.getPath().substring(prefix.length());
+                        FileHeader cfh = zf.getFileHeader(conflict_entry);
+                        boolean conflict_exists = cfh != null;
+                        long conflict_length = cfh == null ? 0 : cfh.getUncompressedSize();
+                        long conflict_lastmod = cfh == null ? 0 : ZipUtil.dosToJavaTme((int) cfh.getLastModifiedTime());
                         if (tf_exists && !sti.isSyncOverrideCopyMoveFile()) {
                             //Ignore override the file
                             if (move_file)
@@ -661,67 +372,18 @@ public class SyncThreadSyncZip {
                         } else {
                             if (move_file) {
                                 if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_MOVE, t_from_path)) {
-                                    if (isFileChanged(stwa, sti, from_path.replace(stwa.gp.internalRootDirectory + "/", ""), mf, stwa.ALL_COPY)) {
-                                        // phase34d: conflict gate (MOVE variant, ZIP target) —
-                                        // dest paths are ZIP ENTRY paths (the conflict_entry
-                                        // namespace above); the adapter probes zf live and
-                                        // keys the task's FLMT bookkeeping by entry name.
-                                        String conflict_dest_name = mf.getName();
-                                        String conflict_renamed_entry = "";
-                                        if (conflict_exists) {
-                                            int sep = conflict_entry.lastIndexOf("/");
-                                            SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
-                                                    from_path, mf.getName(), mf.length(), mf.lastModified(),
-                                                    conflict_entry, sep < 0 ? "/" : conflict_entry.substring(0, sep),
-                                                    conflict_exists, conflict_length, conflict_lastmod,
-                                                    newZipAdapter(stwa, sti, zf));
-                                            if (!co.proceed) return sync_result;
-                                            if (!co.renamedTo.equals("")) {
-                                                conflict_dest_name = co.renamedTo.substring(co.renamedTo.lastIndexOf("/") + 1);
-                                                conflict_renamed_entry = zipEntryName(co.renamedTo);
-                                            }
-                                        }
-                                        sync_result = copyFileInternalToInternalZip(stwa, sti, from_path.replace("/" + mf.getName(), ""),
-                                                mf, t_from_path, conflict_dest_name, zf, zp);
-                                        if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                            if (!conflict_renamed_entry.equals("")) {
-                                                // phase34d: KEPT-BOTH seeding (ZIP) — FLMT keyed on
-                                                // the zip ENTRY name; addLastModifiedItem records it
-                                                // referenced so it survives the save of THIS run.
-                                                // Quiet-run caveat (inherited FLMT lifecycle, same
-                                                // for the SMB/SAF arms): loaded entries are
-                                                // unreferenced and the next save prunes keys whose
-                                                // File.exists() is false — a run that neither
-                                                // re-probes nor re-seeds the slot loses it, and a
-                                                // LATER master change can then fork " (2)". The
-                                                // device ledger witnesses the primary back-to-back
-                                                // no-churn arc; recorded in the 34d commit body.
-                                                // phase34-review (R1): the MIRROR-sweep kept-both
-                                                // guard consumes this SAME seed as its tracked-
-                                                // ness evidence — after a pruning save the sweep
-                                                // would delete the kept slot while its master
-                                                // lives. Every guard HIT re-references the entry
-                                                // in place (SyncThread.keptBothSlotBaseName →
-                                                // FileLastModifiedTime.referenceLastModifiedItem),
-                                                // so a visited slot never decays; see that kdoc
-                                                // for the honest residual (a SAVING copy-mode run
-                                                // between two quiet ones can still prune an
-                                                // unvisited slot).
-                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                        conflict_renamed_entry,
-                                                        zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
-                                                stwa.localFileLastModListModified = true;
-                                            }
-                                            stwa.totalCopyCount++;
-                                            SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
-                                            SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(),
-                                                    "", stwa.msgs_mirror_task_file_moved);
-                                        }
-                                    } else {
-                                        SyncThread.deleteInternalStorageItem(stwa, false, sti, from_path);
-                                        SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(),
-                                                "", stwa.msgs_mirror_task_file_moved);
+                                    boolean changed = isFileChanged(stwa, sti, conflict_entry, mf, stwa.ALL_COPY);
+                                    String placement = conflict_entry;
+                                    if (changed && conflict_exists) {
+                                        int sep = conflict_entry.lastIndexOf("/");
+                                        SyncThread.ConflictOutcome co = SyncThread.resolveConflictPlacement(stwa, sti,
+                                                from_path, mf.getName(), mf.length(), mf.lastModified(),
+                                                conflict_entry, sep < 0 ? "/" : conflict_entry.substring(0, sep),
+                                                true, conflict_length, conflict_lastmod, newZipAdapter(stwa, sti, zf));
+                                        if (!co.proceed) return sync_result;
+                                        if (!co.renamedTo.isEmpty()) placement = zipEntryName(co.renamedTo);
                                     }
+                                    sync_result = stageMove(stwa, sti, mf, conflict_entry, placement, changed, zf, zp, batch);
                                 } else {
                                     stwa.totalIgnoreCount++;
                                     SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", t_from_path, mf.getName(),
@@ -747,14 +409,14 @@ public class SyncThreadSyncZip {
                                         }
                                     }
                                     if (!tf_exists || SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_COPY, t_from_path)) {
-                                        sync_result = copyFileInternalToInternalZip(stwa, sti, from_path.replace("/" + mf.getName(), ""),
-                                                mf, t_from_path, conflict_dest_name, zf, zp);
+                                        sync_result = copyFileInternalToInternalZip(stwa, sti, mf,
+                                                conflict_renamed_entry.isEmpty() ? conflict_entry : conflict_renamed_entry, zf, zp, false);
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                             String tmsg = tf_exists && conflict_dest_name.equals(mf.getName()) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(), "", tmsg);
                                             if (!conflict_renamed_entry.equals("")) {
-                                                // phase34d: KEPT-BOTH seeding (ZIP) — see the
-                                                // MOVE variant for the seed + quiet-run caveat.
+                                                // phase34d: seed by entry name. A quiet run can
+                                                // still prune unvisited slots (see keptBothSlotBaseName).
                                                 SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
                                                         conflict_renamed_entry,
                                                         zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
@@ -780,6 +442,7 @@ public class SyncThreadSyncZip {
                 return SyncTaskItem.SYNC_STATUS_ERROR;
             }
         } catch (IOException e) {
+            if (!stwa.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " From=" + from_path);
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
@@ -789,6 +452,49 @@ public class SyncThreadSyncZip {
         }
 
         return sync_result;
+    }
+
+    private static int stageMove(SyncThreadWorkArea w, SyncTaskItem task, File file, String original,
+                                 String entry, boolean changed, ZipFile zip, ZipParameters params,
+                                 ZipMoveCommit batch) throws IOException {
+        long modified = file.lastModified(), bytes = file.length();
+        long[] elapsed = {0};
+        Runnable copied = () -> {
+            w.totalCopyCount++;
+            if (!task.isSyncTestMode()) {
+                w.totalTransferByte += bytes;
+                w.totalTransferTime += elapsed[0];
+            }
+            if (!original.equals(entry)) {
+                SyncThread.reportKeptBoth(w, task, original, file.getName(), entry);
+                if (!task.isSyncTestMode()) {
+                    // Seed only a published numbered entry. Unvisited slots can still be
+                    // pruned on quiet runs (see keptBothSlotBaseName and phase34d).
+                    SyncThread.addLastModifiedItem(w, w.currLastModifiedList, w.newLastModifiedList, entry,
+                            zipEntryLastModified(zip, entry, modified), modified);
+                    w.localFileLastModListModified = true;
+                }
+            }
+        };
+        Runnable moved = () -> {
+            w.totalDeleteCount++;
+            if (!task.isSyncTestMode()) SyncThread.scanMediaFile(w, file.getPath());
+            SyncThread.showMsg(w, false, task.getSyncTaskName(), "I", file.getPath(), file.getName(),
+                    "", w.context.getString(R.string.msgs_mirror_task_file_deleted));
+            SyncThread.showMsg(w, false, task.getSyncTaskName(), "I", file.getPath(), file.getName(),
+                    "", w.msgs_mirror_task_file_moved);
+        };
+        if (task.isSyncTestMode()) {
+            if (changed) copied.run();
+            moved.run();
+            return SyncTaskItem.SYNC_STATUS_SUCCESS;
+        }
+        batch.queue(file, entry, changed ? copied : null, moved);
+        if (!changed) return SyncTaskItem.SYNC_STATUS_SUCCESS;
+        long start = System.currentTimeMillis();
+        int result = copyFileInternalToInternalZip(w, task, file, entry, zip, params, true);
+        elapsed[0] = System.currentTimeMillis() - start;
+        return result;
     }
 
     static final private int syncDeleteInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
@@ -863,6 +569,7 @@ public class SyncThreadSyncZip {
                         stwa.gp.settingDebugLevel > 1);
                 bzf.removeItem(remove_list);
                 bzf.close();
+                stwa.zipFileCopyBackRequired = true;
             }
         } catch (ZipException e) {
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
@@ -882,19 +589,15 @@ public class SyncThreadSyncZip {
         return sync_result;
     }
 
-    static private int copyFileInternalToInternalZip(SyncThreadWorkArea stwa,
-                                                     SyncTaskItem sti, String from_dir, File mf, String to_dirx, String dest_path, ZipFile zf, ZipParameters zp) throws IOException {
-        int sync_result=0;
-        String to_dir = from_dir.replace(stwa.gp.internalRootDirectory + "/", "");
+    private static int copyFileInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, File mf,
+                                                     String to_name, ZipFile zf, ZipParameters zp, boolean move) {
+        int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
+        String dest_path = to_name.substring(to_name.lastIndexOf('/') + 1);
+        String from_dir = mf.getParent(), to_dir = zf.getFile().getPath();
         long read_begin_time = System.currentTimeMillis();
         long file_read_bytes = mf.length();
         if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
-//		ZipModel zipModel=null;
-//        FileInputStream is = new FileInputStream(mf);
-//        BufferedInputStream ifs = new BufferedInputStream(is, IO_AREA_SIZE);
         try {
-            String to_name = to_dir + "/" + dest_path;
-
             ZipParameters n_zp = new ZipParameters(zp); // 2.x copy ctor replaces 1.x clone()
             n_zp.setFileNameInZip(to_name);
             if (stwa.gp.settingNoCompressFileType.length() > 0) {
@@ -912,7 +615,6 @@ public class SyncThreadSyncZip {
             zf.setRunInThread(true);
             zf.addFile(mf, n_zp);
 
-            int rx=zf.getProgressMonitor().getState().ordinal();
             while (zf.getProgressMonitor().getState() == ProgressMonitor.State.BUSY) {
                 if (!stwa.gp.syncThreadCtrl.isEnabled()) {
                     zf.getProgressMonitor().setCancelAllTasks(true);
@@ -928,8 +630,10 @@ public class SyncThreadSyncZip {
             }
             zf.setRunInThread(false);
 
-            if (zf.getProgressMonitor().getResult()==ProgressMonitor.Result.ERROR) {//Check ZIP result
-                Throwable e=zf.getProgressMonitor().getException();
+            if (!stwa.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
+            if (zf.getProgressMonitor().getResult() != ProgressMonitor.Result.SUCCESS) {
+                Throwable e = zf.getProgressMonitor().getException();
+                if (e == null) throw new ZipException(to_name);
                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                         CommonUtilities.getExecutedMethodName() + " master=" + from_dir + ", target=" + to_dir);
                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
@@ -943,8 +647,11 @@ public class SyncThreadSyncZip {
                     stwa.util.addDebugMsg(1, "I", to_dir + "/" + dest_path + " " + file_read_bytes + " bytes transfered in ",
                             file_read_time + " mili seconds at " +
                                     SyncThread.calTransferRate(file_read_bytes, file_read_time));
-                stwa.totalTransferByte += file_read_bytes;
-                stwa.totalTransferTime += file_read_time;
+                stwa.zipFileCopyBackRequired = true;
+                if (!move) {
+                    stwa.totalTransferByte += file_read_bytes;
+                    stwa.totalTransferTime += file_read_time;
+                }
             } else {
                 return SyncTaskItem.SYNC_STATUS_CANCEL;
             }

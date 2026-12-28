@@ -20,6 +20,7 @@ Le dossier cible est conservé comme une copie exacte du dossier principal. Si u
 - Déplacer  
 Si un fichier est différent entre le maître et la cible, le fichier sur le maître écrase le fichier sur la cible. Une fois copiés sur la cible, les fichiers et les dossiers sont supprimés du master (comme la commande move).
 Seuls les fichiers modifiés (par la taille et/ou la date/heure) sont copiés dans la cible. Les fichiers identiques, sur la base des critères de comparaison sélectionnés, sont supprimés du fichier maître sans être copiés. Les fichiers et dossiers de la cible, non présents sur le master, sont évidemment préservés.  
+Pour un déplacement vers un ZIP, prévoyez de la place pour une archive temporaire. L’application rouvre le ZIP final et vérifie le contenu de chaque fichier, même ceux considérés comme inchangés. Elle revérifie chaque original avant de le supprimer. Si la tâche s’arrête pendant la suppression, vérifiez les deux emplacements avant de réessayer.
 - Copier  
 Même chose que pour Move, mais les fichiers ne sont pas supprimés du master après avoir été copiés.
 Si un fichier est différent entre le master et la cible, le fichier du master écrase le fichier de la cible. Une fois copiés sur la cible, les fichiers et les dossiers sont conservés sur le master (comme une commande de copie).

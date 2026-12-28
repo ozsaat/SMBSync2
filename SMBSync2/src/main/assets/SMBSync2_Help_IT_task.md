@@ -20,6 +20,7 @@ La cartella di destinazione viene conservata come copia esatta del master. Se un
 - Sposta  
 Se un file è diverso tra il master e il target, il file sul master sovrascrive il file sul target. Una volta copiati nella destinazione, i file e le cartelle vengono cancellati dal master (come il comando sposta).
 Solo i file modificati (per dimensione e/o data/ora) vengono copiati nella destinazione. I file identici, in base ai criteri di confronto selezionati, vengono cancellati dal master senza essere copiati. I file e le cartelle sul target, non presenti sul master, vengono ovviamente conservati.   
+Per spostare i file in uno ZIP, lascia spazio per un archivio temporaneo. L’app riapre lo ZIP finale e verifica il contenuto di ogni file, anche di quelli considerati invariati. Ricontrolla ogni originale prima di eliminarlo. Se l’operazione si interrompe durante l’eliminazione, controlla entrambe le posizioni prima di riprovare.
 - Copia  
 Come per permeti, ma i file non vengono cancellati dal master dopo essere stati copiati.
 Se un file è diverso tra il master e la destinazione, il file sul master sovrascrive il file sulla destinazione. Una volta copiati nella destinazione, i file e le cartelle vengono mantenuti sul master (come un comando di copia).

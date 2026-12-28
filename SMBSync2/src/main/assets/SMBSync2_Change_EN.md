@@ -1,5 +1,6 @@
 #### 2026-12-27 (unreleased)
 
+- Move to ZIP now verifies the saved archive before deleting any originals. A failed ZIP update keeps the source files.
 - Archive checks the final file and the original before deletion. If deletion cannot be confirmed, it reports the original as retained.
 - Ordinary file transfers now report short copies and failed replacements as errors. MOVE keeps the source in either case.
 - History and cleanup can open or delete only result logs with app-generated names directly inside the current management folder’s `result_log` directory. History entries remain visible even if their logs are missing or stored elsewhere.

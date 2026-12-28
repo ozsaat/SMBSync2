@@ -20,6 +20,7 @@ The target folder is kept as an exact copy of the master. If a file is different
 - Move  
 If a file is different between the master and the target, the file on the master overwrites the file on the target. Once copied to the target, files and folders are deleted from the master (like move command).
 Only modified files (by size and/or date/time) are copied to the target. Identical files, based on the selected compare criteria, are deleted from the master without being copied. Files and folders on the target, not present on the master, are obviously preserved.  
+When moving files to a ZIP, allow space for a temporary archive. The app reopens the final ZIP and checks the contents of each file, even those marked unchanged. It rechecks each original before deleting it. If the task stops during cleanup, check both locations before retrying.
 - Copy  
 Same as Move, but files are not deleted from the master after being copied.
 If a file is different between the master and the target, the file on the master overwrites the file on the target. Once copied to the target, files and folders are kept on the master (like a copy command).

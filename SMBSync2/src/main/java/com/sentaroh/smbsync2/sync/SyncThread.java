@@ -250,7 +250,6 @@ public class SyncThread extends Thread {
         public ArrayList<ZipFileListItem> zipFileList = new ArrayList<ZipFileListItem>();
         public String zipFileNameEncoding = "";
         public boolean zipFileCopyBackRequired = false;
-        public String zipWorkFileName = null;
 
         public SafFile lastWriteSafFile=null;
         public File lastWriteFile=null;
@@ -281,7 +280,6 @@ public class SyncThread extends Thread {
         mStwa.msgs_mirror_task_file_archived = c.getString(R.string.msgs_mirror_task_file_archived);
 
         mStwa.sdfUTCTime.setTimeZone(TimeZone.getTimeZone("UTC"));
-//        mStwa.zipWorkFileName = gp.appContext.getCacheDir().toString() + "/zip_work_file";
 
         printSafDebugInfo();
 
@@ -2963,8 +2961,12 @@ public class SyncThread extends Thread {
                 outcome.proceed = true;
                 outcome.renamedTo = candidatePath;
                 outcome.candidateExists = candidateExists;
-                if (SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(sti.getTargetFolderType()))
-                    recordKeptBoth(stwa, sti, destBasePath, destParentPath, masterName, candidatePath);
+                if (SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(sti.getTargetFolderType())) {
+                    // Charge the live folder limit now. ZIP MOVE reports only after publication.
+                    foldConflictBulkGuard(stwa, destParentPath);
+                    if (!SyncTaskItem.SYNC_TASK_TYPE_MOVE.equals(sti.getSyncTaskType()))
+                        reportKeptBoth(stwa, sti, destBasePath, masterName, candidatePath);
+                }
                 return outcome;
             } else if (cand == SyncConflictPolicyResolver.Candidate.SKIP_SIZE_MATCH) {
                 stwa.conflictSkippedSizeMatchCount++;
@@ -3082,8 +3084,12 @@ public class SyncThread extends Thread {
 
     static void recordKeptBoth(SyncThreadWorkArea stwa, SyncTaskItem sti, String original,
                                String parent, String name, String path) {
-        stwa.conflictKeptBothCount++;
         foldConflictBulkGuard(stwa, parent);
+        reportKeptBoth(stwa, sti, original, name, path);
+    }
+
+    static void reportKeptBoth(SyncThreadWorkArea stwa, SyncTaskItem sti, String original, String name, String path) {
+        stwa.conflictKeptBothCount++;
         showConflictKeptBothMsg(stwa, sti, original, name, path);
     }
 

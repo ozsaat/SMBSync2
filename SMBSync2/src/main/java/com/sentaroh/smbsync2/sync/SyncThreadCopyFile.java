@@ -474,7 +474,7 @@ final class SyncThreadCopyFile {
         }
     }
 
-    private final class SafFiles extends TransferCommit.LocalFiles {
+    final class SafFiles extends TransferCommit.LocalFiles {
         private final ContentResolver resolver = work.context.getContentResolver();
         private final SafFile directory;
         private File cached;
@@ -515,16 +515,22 @@ final class SyncThreadCopyFile {
         @Override public void prepare(String leaf, long modified) throws IOException {
             if (Build.VERSION.SDK_INT >= 24 && cached != null) {
                 setTime(cached, modified);
-                if (exists(leaf)) throw new IOException(leaf);
-                Uri moved = DocumentsContract.moveDocument(resolver, document(cached).getUri(),
-                        document(cached.getParentFile()).getUri(), directory.getUri());
-                if (!matches(work, moved, file(leaf))) throw new IOException(leaf);
+                moveCached(cached);
                 cached = null;
             }
         }
 
+        void moveCached(File stage) throws IOException {
+            String leaf = stage.getName();
+            if (Build.VERSION.SDK_INT < 24 || exists(leaf)) throw new IOException(leaf);
+            Uri moved = DocumentsContract.moveDocument(resolver, document(stage).getUri(),
+                    document(stage.getParentFile()).getUri(), directory.getUri());
+            if (!matches(work, moved, file(leaf))) throw new IOException(leaf);
+        }
+
         @Override public long length(String leaf) throws IOException {
-            if (!isArchive()) return super.length(leaf);
+            if (!isArchive() && !SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(task.getTargetFolderType()))
+                return super.length(leaf);
             return documentStamp(resolver, document(file(leaf)).getUri()).size;
         }
 

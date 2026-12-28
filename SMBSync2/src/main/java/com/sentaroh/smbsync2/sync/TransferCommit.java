@@ -36,6 +36,11 @@ final class TransferCommit {
     }
 
     interface Control { boolean enabled(); }
+    interface Verification {
+        default void beforeReplace() throws IOException, JcifsException {}
+        void check() throws IOException, JcifsException;
+        default void beforeRollback() throws IOException {}
+    }
     interface Progress { void report(long bytes, long size); }
 
     // All names are siblings. openNew must acquire a new file or fail without claiming ownership.
@@ -128,6 +133,11 @@ final class TransferCommit {
 
     static long copy(Source source, Stamp initial, Files files, String target, boolean direct, boolean replace,
                      int bufferSize, Control control, Progress progress) throws IOException, JcifsException {
+        return copy(source, initial, files, target, direct, replace, bufferSize, control, progress, () -> {});
+    }
+
+    static long copy(Source source, Stamp initial, Files files, String target, boolean direct, boolean replace,
+                     int bufferSize, Control control, Progress progress, Verification verify) throws IOException, JcifsException {
         if (!control.enabled()) return CANCELLED;
 
         try (Stage stage = new Stage(files, target, direct)) {
@@ -159,7 +169,9 @@ final class TransferCommit {
                 return control.enabled() ? bytes : CANCELLED;
             }
             try {
-                return publish(stage, target, replace, bytes, source, initial, control);
+                long transferred = bytes;
+                return publish(stage, target, replace, bytes, control, verify,
+                        () -> initial.verify(source.stat(), transferred));
             } catch (JcifsException e) {
                 // A lost rename response may mean the server already published.
                 // Never retry an ambiguous commit as a fresh transfer.
@@ -191,9 +203,20 @@ final class TransferCommit {
         if (files.exists(to) || !files.rename(from, to)) throw new IOException(from + " → " + to);
     }
 
+    // ZIP can hand us a closed, owned sibling after a same-volume move.
+    static long publishPrepared(Files files, String sibling, String target, boolean replace, long bytes,
+                                Control control, Verification verify) throws IOException, JcifsException {
+        try (Stage stage = new Stage(files, sibling, true)) {
+            stage.owned = true;
+            verifyLength(files, sibling, bytes);
+            return publish(stage, target, replace, bytes, control, verify, () -> {});
+        }
+    }
+
     private static long publish(Stage stage, String target, boolean replace, long bytes,
-                                Source source, Stamp initial, Control control) throws IOException, JcifsException {
+                                Control control, Verification verify, Verification checkSource) throws IOException, JcifsException {
         Files files = stage.files;
+        verify.beforeReplace();
         String backup = null;
         if (files.exists(target)) {
             if (!control.enabled()) return CANCELLED;
@@ -207,7 +230,8 @@ final class TransferCommit {
             move(files, stage.name, target);
             stage.owned = false;
             verifyLength(files, target, bytes);
-            initial.verify(source.stat(), bytes);
+            checkSource.check();
+            verify.check();
             if (!control.enabled()) return CANCELLED;
             committed = true;
         } finally {
@@ -215,6 +239,7 @@ final class TransferCommit {
                 // Never remove a competing file on a failed or ambiguous rename.
                 try {
                     if (!stage.owned) {
+                        verify.beforeRollback();
                         move(files, target, stage.name);
                         stage.owned = true;
                     }

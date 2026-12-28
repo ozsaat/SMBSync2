@@ -658,7 +658,7 @@
         <string name="msgs_mirror_file_sdcard_info_not_reflect_media_store">似乎SDCARD内容未反映在媒体存储中。执行媒体扫描以更新SDCARD的内容。</string>
         <string name="msgs_mirror_file_set_last_modified_failed">setLastModified（）失败。在同步任务选项中启用\"不将目标文件的最后修改时间设置为与源文件匹配\"。</string>
         <string name="msgs_mirror_file_zip_copy_back_from_work">将ZIP文件复制到目标文件...%s %%完成。</string>
-        <string name="msgs_mirror_file_zip_copy_to_work">将ZIP文件复制到缓存临时文件...%s %%完成。</string>
+        <string name="msgs_mirror_file_zip_copy_to_work">正在将 ZIP 文件复制到临时文件...已完成 %s%%。</string>
         <string name="msgs_mirror_file_zip_split_archive_can_not_be_used">分割存档是不能使用的。</string>
         <string name="msgs_mirror_ignore_override_copy_file">文件复制被忽略，因为为此任务禁用了"覆盖目标文件"选项。</string>
         <string name="msgs_mirror_ignore_override_move_file">文件移动被忽略，因为为此任务禁用了"覆盖目标文件"选项。</string>

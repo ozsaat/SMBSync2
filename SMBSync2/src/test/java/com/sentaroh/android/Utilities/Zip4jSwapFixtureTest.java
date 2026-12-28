@@ -66,6 +66,25 @@ public class Zip4jSwapFixtureTest {
     // =================================================================
 
     @Test
+    public void stagedUpdatePreservesPreviousEncryptedEntryAndNumberedName() throws Exception {
+        File target = writeAesZip(256, "right-pw");
+        File work = new File(target.getParentFile(), "scratch.tmp");
+        Files.copy(target.toPath(), work.toPath());
+        File incoming = new File(target.getParentFile(), "incoming");
+        write(incoming, "new payload");
+        try (net.lingala.zip4j.ZipFile zip = new net.lingala.zip4j.ZipFile(work, "right-pw".toCharArray())) {
+            net.lingala.zip4j.model.ZipParameters params = new net.lingala.zip4j.model.ZipParameters();
+            params.setEncryptFiles(true);
+            params.setEncryptionMethod(net.lingala.zip4j.model.enums.EncryptionMethod.AES);
+            params.setFileNameInZip("aes (1).txt");
+            zip.addFile(incoming, params);
+        }
+        assertEquals(1, ZipUtil.buildZipFileList(target.getPath(), "UTF-8").size());
+        assertEquals("aes payload", oldReaderExtract(work, "aes.txt", "right-pw"));
+        assertEquals("new payload", oldReaderExtract(work, "aes (1).txt", "right-pw"));
+    }
+
+    @Test
     public void stdWriteReadRoundTripAcrossBothTools() throws Exception {
         File zip = writeStdZip();
         // java.util.zip read-back (cross-tool #1)
