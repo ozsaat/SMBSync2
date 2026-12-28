@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">选择SMB目录</string>
         <string name="msgs_select_remote_share">选择SMB共享</string>
         <string name="msgs_share_list_not_obtained">无法获取SMB共享列表。请检查：\n- SMB服务器端的共享配置\n-提供了服务器所需的正确用户名/密码</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">无法保存加密密钥。请重启应用后再试。</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">内部加密密钥错误</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">由于内部加密密钥无效，因此无法保存同步设置。\n重新创建内部加密密钥吗？</string>
         <string name="msgs_smbsync_main_no_external_storage">未安装外部存储。某些功能将不可用。</string>

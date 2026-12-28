@@ -414,16 +414,18 @@ public class ActivityMain extends AppCompatActivity {
                 ntfy_priv_key.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
-                        KeyStoreUtil.resetSavedKey(mContext);
-                        // phase26: the v10 wrapped blob is sealed under
-                        // the SAME key pair — after recreation it can
-                        // never unwrap again, so reset it too, or every
-                        // v10-era save would throw forever. Fresh
-                        // material is minted on the next save (the
-                        // rotation's stranding check tolerates the
-                        // absent v9 blob).
-                        KeyStoreUtil.resetSavedKeyV10(mContext);
-                        processOnResumeForStart();
+                        new Thread(() -> {
+                            try {
+                                KeyStoreUtil.recreateAfterConfirmation(mContext, SMBSYNC2_KEY_STORE_ALIAS);
+                            } catch (Exception e) {
+                                mUtil.addDebugMsg(1, "E", MiscUtil.getStackTraceString(e));
+                                mUiHandler.post(() -> CommonUtilities.showToastMessageLong(mActivity,
+                                        getString(KeyStoreUtil.persistenceFailed()
+                                                ? R.string.msgs_smbsync_main_key_persistence_failed
+                                                : R.string.msgs_smbsync_main_private_key_corrupted_title)));
+                            }
+                            mUiHandler.post(ActivityMain.this::processOnResumeForStart);
+                        }).start();
                     }
 
                     @Override
@@ -439,7 +441,12 @@ public class ActivityMain extends AppCompatActivity {
                         mUiHandler.post(new Runnable(){
                             @Override
                             public void run() {
-                                if (corrupted) {
+                                if (corrupted && KeyStoreUtil.persistenceFailed()) {
+                                    // A failed preference write is not permission to reset credentials.
+                                    CommonUtilities.showToastMessageLong(mActivity,
+                                            getString(R.string.msgs_smbsync_main_key_persistence_failed));
+                                    processOnResumeForStart();
+                                } else if (corrupted) {
                                     mCommonDlg.showCommonDialog(true, "E",mContext.getString(R.string.msgs_smbsync_main_private_key_corrupted_title),
                                             mContext.getString(R.string.msgs_smbsync_main_private_key_corrupted_msg), ntfy_priv_key);
                                 } else {

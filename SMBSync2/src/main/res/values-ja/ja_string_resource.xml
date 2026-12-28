@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">SMBディレクトリの選択</string>
         <string name="msgs_select_remote_share">SMB共有の選択</string>
         <string name="msgs_share_list_not_obtained">SMB共有の一覧を取得できませんでした。下記を確認してください。\n-SMBサーバー側で共有されている\n-アカウント/パスワードを指定していない場合はアカウント/パスワードを指定する</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">暗号化キーを保存できませんでした。アプリを再起動してから、もう一度お試しください。</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">内部暗号化キーエラー</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">内部暗号化キーが無効のため同期タスクリストを保存できません。\n内部暗号化キーを再作成しますか？</string>
         <string name="msgs_smbsync_main_no_external_storage">外部メディアが使用できないため、いくつかの機能が使用できません。</string>

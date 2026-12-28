@@ -29,25 +29,24 @@ import android.preference.PreferenceManager;
 import android.security.KeyPairGeneratorSpec;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import android.util.Base64;
-import android.util.Log;
 
-import com.drew.lang.Charsets;
-import com.sentaroh.android.Utilities.SafFile;
+import com.sentaroh.android.Utilities.EncryptUtilV10;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.PrivateKey;
-import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.spec.MGF1ParameterSpec;
 import java.util.Calendar;
+import java.util.Map;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.OAEPParameterSpec;
@@ -81,319 +80,110 @@ public class KeyStoreUtil {
     }
 
 
-    static final private String SAVED_KEY_ID="settings_key_store_util_save_key";
-    static final private String KEY_PARE_CREATE_VERSION_KEY="settings_key_store_util_key_pare_version";
-    static final private String KEY_PARE_CREATE_VERSION_API28="28";
-
-    public static boolean isSavedKeyExists(Context c) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        String saved_key=prefs.getString(SAVED_KEY_ID, "");
-        if (saved_key.equals("")) return false;
-        else return true;
-    }
-
-    public static void resetSavedKey(Context c) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        prefs.edit().remove(SAVED_KEY_ID).commit();
-    }
+    private static final KeyMaterialPersistence MATERIAL = new KeyMaterialPersistence();
 
     public static String getGeneratedPasswordOldVersion(Context context, String alias) throws Exception {
-//        Thread.dumpStack();
-        slf4jLog.info("getGeneratedPasswordOldVersion entered");
-        KeyStore keyStore = null;
-        byte[] bytes = null;
-        String saved_key="";
-        String generated_password="";
-        keyStore = KeyStore.getInstance(PROVIDER);
-        keyStore.load(null);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        saved_key=prefs.getString(SAVED_KEY_ID, "");
-        if (!keyStore.containsAlias(alias) || saved_key.equals("")) {
-            if (!keyStore.containsAlias(alias)) {
-                KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(ALGORITHM, PROVIDER);
-                keyPairGenerator.initialize(createKeyPairGeneratorSpecBelowApi27(context, alias));
-                keyPairGenerator.generateKeyPair();
-            }
-
-            PublicKey publicKey = keyStore.getCertificate(alias).getPublicKey();
-//            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
-
-            generated_password=generateRandomPassword(32, true, true, true, true);
-
-            Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-            bytes = cipher.doFinal(generated_password.getBytes(Charsets.UTF_8));
-
-            saved_key=Base64.encodeToString(bytes, Base64.NO_WRAP);
-
-            prefs.edit().putString(SAVED_KEY_ID, saved_key).commit();
-        } else {
-//            PublicKey publicKey = keyStore.getCertificate(alias).getPublicKey();
-            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
-
-            Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-            cipher.init(Cipher.DECRYPT_MODE, privateKey);
-            bytes = Base64.decode(saved_key, Base64.NO_WRAP);
-
-            byte[] b = cipher.doFinal(bytes);
-            generated_password=new String(b);
-        }
-        slf4jLog.info("getGeneratedPasswordOldVersion ended");
-        return generated_password;
+        return password(context, alias, false);
     }
 
     public static String getGeneratedPasswordNewVersion(Context context, String alias) throws Exception {
-        slf4jLog.info("getGeneratedPasswordNewVersion entered");
-//        Thread.dumpStack();
-        KeyStore keyStore = null;
-        byte[] bytes = null;
-        String saved_key="";
-        String generated_password="";
-        keyStore = KeyStore.getInstance(PROVIDER);
-        keyStore.load(null);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        saved_key=prefs.getString(SAVED_KEY_ID, "");
-        OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
-        if (!keyStore.containsAlias(alias) || saved_key.equals("")) {
-            if (!keyStore.containsAlias(alias)) {
-                KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(ALGORITHM, PROVIDER);
-                if (Build.VERSION.SDK_INT>=28) {
-                    prefs.edit().putString(KEY_PARE_CREATE_VERSION_KEY,KEY_PARE_CREATE_VERSION_API28).commit();
-                    keyPairGenerator.initialize(createKeyGenParameterSpecAboveApi28(context, alias));
-                } else {
-                    keyPairGenerator.initialize(createKeyPairGeneratorSpecBelowApi27(context, alias));
-                }
-                keyPairGenerator.generateKeyPair();
-            }
-
-            String key_pare_version=prefs.getString(KEY_PARE_CREATE_VERSION_KEY,"0");
-            PublicKey publicKey = keyStore.getCertificate(alias).getPublicKey();
-
-            generated_password=generateRandomPassword(32, true, true, true, true);
-
-            Cipher cipher = null;
-            if (Build.VERSION.SDK_INT>=28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28)) {
-                cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
-                cipher.init(Cipher.ENCRYPT_MODE, publicKey, spec);
-            } else {
-                cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-                cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-            }
-
-            bytes = cipher.doFinal(generated_password.getBytes(Charsets.UTF_8));
-
-            saved_key=Base64.encodeToString(bytes, Base64.NO_WRAP);
-
-            prefs.edit().putString(SAVED_KEY_ID, saved_key).commit();
-        } else {
-            String key_pare_version=prefs.getString(KEY_PARE_CREATE_VERSION_KEY,"0");
-            PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
-
-            Cipher cipher = null;
-            if (Build.VERSION.SDK_INT>=28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28)) {
-                cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
-                cipher.init(Cipher.DECRYPT_MODE, privateKey, spec);
-            } else {
-                cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-                cipher.init(Cipher.DECRYPT_MODE, privateKey);
-            }
-
-            bytes = Base64.decode(saved_key, Base64.NO_WRAP);
-
-            byte[] b = cipher.doFinal(bytes);
-            generated_password=new String(b);
-        }
-        slf4jLog.info("getGeneratedPasswordNewVersion ended");
-        return generated_password;
+        return password(context, alias, Build.VERSION.SDK_INT >= 28);
     }
 
-    // -------------------------------------------------------------------------
-    // phase26: the v10 credential-store key material (MISSION_V2 phase26
-    // "Key re-wrap: existing keystore-wrapped random passwords decrypted
-    // once and re-wrapped under a freshly SecureRandom-generated key").
-    //
-    // Storage model: SharedPreferences key SAVED_KEY_ID_V10 holds a
-    // VERSION-TAGGED blob: "10|" + Base64(RSA-wrapped 32-byte AES key
-    // material). Routing is by the recognised tag, never by ciphertext
-    // sniffing. The v9 SAVED_KEY_ID blob is NEVER deleted here — the
-    // v9-format safety copy + the untouched v9 read paths keep a
-    // downgrade losing nothing (old binaries silently skip unknown
-    // versions; profile_v9.txt keeps decrypting under the v9 blob).
-    //
-    // AndroidKeyStore tiering (the plan's riskiest axis, probed BEFORE
-    // this code landed — see the phase26 commit message for probe
-    // transcripts): the re-wrap DECRYPTS with the OLD key in the OLD
-    // padding mode selected by the RECORDED KEY_PARE_CREATE_VERSION
-    // marker (PKCS1 for pre-28-marked keys even on newer devices), and
-    // WRAPS the fresh material with the marker-selected mode of the
-    // CURRENT device tier. An unconditional-OAEP rotation would strand
-    // every pre-28 device; an unconditional-PKCS1 one wastes the
-    // strong-padding tier — the marker routing avoids both traps.
-    // -------------------------------------------------------------------------
+    private static String password(Context context, String alias, boolean modern) throws Exception {
+        return new String(MATERIAL.get(new AndroidStore(context, alias), false, modern), StandardCharsets.UTF_8);
+    }
 
-    static final private String SAVED_KEY_ID_V10 = "settings_key_store_util_save_key_v10";
-    static final private String SAVED_KEY_TAG_V10 = "10";
-    static final private int V10_KEY_MATERIAL_BYTES = 32;
-
-    /**
-     * Obtain the v10 AES-256 key material, transparently creating or
-     * migrating it on first use. Migration path ("decrypted once and
-     * re-wrapped"): proves the v9 wrapped password still opens with
-     * the OLD padding mode chosen by the recorded version marker (the
-     * phase17 CleanAccess stranding check), then switches the app's
-     * credential store over to fresh SecureRandom AES-256 material
-     * WITHOUT deleting the v9 blob (which
-     * the v9-format safety copy downgrade drill still needs).
-     * Failures THROW (checked Exception) — callers in the reader/save
-     * paths catch, log the stack to the debug log, and treat the
-     * store as unreadable (credential writes abort; no null key
-     * material is ever cached or persisted).
-     */
     public static byte[] getGeneratedKeyMaterialV10(Context context, String alias) throws Exception {
-        slf4jLog.info("getGeneratedKeyMaterialV10 entered");
-        byte[] material = null;
-        KeyStore keyStore = KeyStore.getInstance(PROVIDER);
-        keyStore.load(null);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String tagged = prefs.getString(SAVED_KEY_ID_V10, "");
-        if (!tagged.equals("") && tagged.startsWith(SAVED_KEY_TAG_V10 + "|")) {
-            material = unwrapV10Material(keyStore, alias, prefs, tagged);
-        } else {
-            material = rotateOrCreateV10Material(keyStore, context, alias, prefs);
-        }
-        slf4jLog.info("getGeneratedKeyMaterialV10 ended");
-        return material;
+        return MATERIAL.get(new AndroidStore(context, alias), true, Build.VERSION.SDK_INT >= 28);
     }
 
-    public static boolean isSavedKeyV10Exists(Context c) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        String tagged = prefs.getString(SAVED_KEY_ID_V10, "");
-        return !tagged.equals("") && tagged.startsWith(SAVED_KEY_TAG_V10 + "|");
+    static byte[] existingMaterial(Context context, String alias, boolean v10) throws Exception {
+        return MATERIAL.get(new AndroidStore(context, alias), v10, Build.VERSION.SDK_INT >= 28, false);
     }
 
-    /** Remove ONLY the v10 material (the recovery path — v9 blob survives). */
-    public static void resetSavedKeyV10(Context c) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
-        prefs.edit().remove(SAVED_KEY_ID_V10).commit();
+    static boolean persistenceFailed() {
+        return MATERIAL.isUncertain();
     }
 
-    private static byte[] unwrapV10Material(KeyStore keyStore, String alias,
-                                             SharedPreferences prefs, String tagged) throws Exception {
-        String b64 = tagged.substring(SAVED_KEY_TAG_V10.length() + 1);
-        byte[] wrapped = Base64.decode(b64, Base64.NO_WRAP);
-        PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
-        Cipher cipher = rsaCipherForStoredBlob(prefs, Cipher.DECRYPT_MODE);
-        if (isOaepMode(prefs)) {
-            // phase26-review: pass the explicit OAEPParameterSpec on
-            // DECRYPT too — the encrypt side passes it, and relying on
-            // the provider default for the parameter pair is a
-            // latent cross-implementation trap (the untouched v9
-            // decrypt path passes the spec explicitly).
-            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
-                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
-            cipher.init(Cipher.DECRYPT_MODE, privateKey, spec);
-        } else {
-            cipher.init(Cipher.DECRYPT_MODE, privateKey);
-        }
-        byte[] material = cipher.doFinal(wrapped);
-        if (material == null || material.length != V10_KEY_MATERIAL_BYTES) {
-            throw new IllegalStateException("v10 key material has wrong length");
-        }
-        return material;
+    static void recreateAfterConfirmation(Context context, String alias) throws Exception {
+        MATERIAL.recreate(new AndroidStore(context, alias), Build.VERSION.SDK_INT >= 28);
     }
 
-    /**
-     * Create the v10 material, or migrate it from a v9 store. The
-     * migration decrypts the EXISTING v9 wrapped password ONCE under
-     * the OLD padding mode (marker-routed) purely as a STRANDING CHECK
-     * — proof the alias/key still opens before we commit to the new
-     * material — then proceeds with fresh SecureRandom material.
-     */
-    private static byte[] rotateOrCreateV10Material(KeyStore keyStore, Context context,
-                                                    String alias, SharedPreferences prefs) throws Exception {
-        ensureKeyPairExists(keyStore, context, alias, prefs);
+    private static final class AndroidStore implements KeyMaterialPersistence.Backend {
+        private final Context context;
+        private final String alias;
+        private final SharedPreferences prefs;
+        private KeyStore keyStore;
 
-        // Stranding check + old-data proof: if a v9 blob exists it MUST
-        // still decrypt under the OLD padding mode. Failure propagates
-        // (null-returning callers abort) — a stranded v9 store must not
-        // be papered over by minting unrelated v10 material.
-        String saved_key_v9 = prefs.getString(SAVED_KEY_ID, "");
-        if (!saved_key_v9.equals("")) {
-            decryptLegacySavedPassword(keyStore, alias, prefs, saved_key_v9);
+        AndroidStore(Context context, String alias) {
+            this.context = context;
+            this.alias = alias;
+            prefs = PreferenceManager.getDefaultSharedPreferences(context);
         }
 
-        byte[] material = com.sentaroh.android.Utilities.EncryptUtilV10.generateKeyMaterial();
-        PublicKey publicKey = keyStore.getCertificate(alias).getPublicKey();
-        Cipher cipher = rsaCipherForStoredBlob(prefs, Cipher.ENCRYPT_MODE);
-        if (isOaepMode(prefs)) {
-            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
-                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey, spec);
-        } else {
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey);
+        @Override public String read(String key) {
+            return prefs.getString(key, null);
         }
-        byte[] wrapped = cipher.doFinal(material);
-        String tagged = SAVED_KEY_TAG_V10 + "|" + Base64.encodeToString(wrapped, Base64.NO_WRAP);
-        prefs.edit().putString(SAVED_KEY_ID_V10, tagged).commit();
-        return material;
-    }
 
-    /**
-     * Marker-routed RSA cipher for OUR stored blobs (v10 + stranding
-     * check): the transformation matches the padding mode the EXISTING
-     * alias key was created under — an API28+ device whose key was
-     * CREATED pre-28 keeps PKCS1 for that key (the recorded marker says
-     * so), keys created on 28+ use OAEP. This is the exact predicate
-     * the untouched v9 paths use for THEIR blobs.
-     */
-    private static Cipher rsaCipherForStoredBlob(SharedPreferences prefs, int opmode) throws Exception {
-        if (isOaepMode(prefs)) {
-            return Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
-        } else {
-            return Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-        }
-    }
-
-    /** True when the CURRENT device + recorded creation marker select OAEP. */
-    private static boolean isOaepMode(SharedPreferences prefs) {
-        String key_pare_version = prefs.getString(KEY_PARE_CREATE_VERSION_KEY, "0");
-        return Build.VERSION.SDK_INT >= 28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28);
-    }
-
-    /** The stranding-check decrypt of the v9 blob (OLD padding mode). */
-    private static void decryptLegacySavedPassword(KeyStore keyStore, String alias,
-                                                    SharedPreferences prefs, String saved_key_v9) throws Exception {
-        String key_pare_version = prefs.getString(KEY_PARE_CREATE_VERSION_KEY, "0");
-        PrivateKey privateKey = (PrivateKey) keyStore.getKey(alias, null);
-        byte[] wrapped = Base64.decode(saved_key_v9, Base64.NO_WRAP);
-        Cipher cipher;
-        if (Build.VERSION.SDK_INT >= 28 && key_pare_version.equals(KEY_PARE_CREATE_VERSION_API28)) {
-            OAEPParameterSpec spec = new OAEPParameterSpec("SHA-256", "MGF1",
-                    MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
-            cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_ABOVE_API28);
-            cipher.init(Cipher.DECRYPT_MODE, privateKey, spec);
-        } else {
-            cipher = Cipher.getInstance(CIPHER_TRANSFORMATION_BELOW_API27);
-            cipher.init(Cipher.DECRYPT_MODE, privateKey);
-        }
-        byte[] opened = cipher.doFinal(wrapped);
-        if (opened == null || opened.length == 0) {
-            throw new IllegalStateException("legacy saved key failed to open");
-        }
-    }
-
-    /** Key-pair existence + marker bookkeeping shared by both v10 paths. */
-    private static void ensureKeyPairExists(KeyStore keyStore, Context context,
-                                            String alias, SharedPreferences prefs) throws Exception {
-        if (!keyStore.containsAlias(alias)) {
-            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(ALGORITHM, PROVIDER);
-            if (Build.VERSION.SDK_INT >= 28) {
-                prefs.edit().putString(KEY_PARE_CREATE_VERSION_KEY, KEY_PARE_CREATE_VERSION_API28).commit();
-                keyPairGenerator.initialize(createKeyGenParameterSpecAboveApi28(context, alias));
-            } else {
-                keyPairGenerator.initialize(createKeyPairGeneratorSpecBelowApi27(context, alias));
+        @Override public boolean commit(Map<String, String> changes) {
+            SharedPreferences.Editor editor = prefs.edit();
+            for (Map.Entry<String, String> entry : changes.entrySet()) {
+                editor.putString(entry.getKey(), entry.getValue());
             }
-            keyPairGenerator.generateKeyPair();
+            return editor.commit();
+        }
+
+        @Override public boolean protects(boolean v10) {
+            File root = context.getFilesDir();
+            if (root == null) throw new IllegalStateException("Profile directory unavailable");
+            if (v10) return new File(root, Constants.SMBSYNC2_PROFILE_FILE_NAME_V10).exists();
+            return new File(root, Constants.SMBSYNC2_PROFILE_FILE_NAME_V9).exists()
+                    || new File(root, Constants.SMBSYNC2_PROFILE_FILE_NAME_V8).exists()
+                    || new File(root, Constants.SMBSYNC2_PROFILE_FILE_NAME_V7).exists()
+                    || !ApplicationPasswordUtil.getApplicationPasswordHashValue(prefs).isEmpty();
+        }
+
+        @Override public boolean hasAlias() throws Exception {
+            keyStore = KeyStore.getInstance(PROVIDER);
+            keyStore.load(null);
+            return keyStore.containsAlias(alias);
+        }
+
+        @Override public void createAlias(boolean oaep) throws Exception {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance(ALGORITHM, PROVIDER);
+            if (oaep && Build.VERSION.SDK_INT >= 28) {
+                generator.initialize(createKeyGenParameterSpecAboveApi28(context, alias));
+            } else {
+                generator.initialize(createKeyPairGeneratorSpecBelowApi27(context, alias));
+            }
+            generator.generateKeyPair();
+        }
+
+        @Override public byte[] generate(boolean v10) {
+            if (v10) return EncryptUtilV10.generateKeyMaterial();
+            return generateRandomPassword(32, true, true, true, true).getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override public byte[] wrap(byte[] plain, boolean oaep) throws Exception {
+            return cipher(Cipher.ENCRYPT_MODE, keyStore.getCertificate(alias).getPublicKey(), oaep).doFinal(plain);
+        }
+
+        @Override public byte[] unwrap(byte[] wrapped, boolean oaep) throws Exception {
+            return cipher(Cipher.DECRYPT_MODE, keyStore.getKey(alias, null), oaep).doFinal(wrapped);
+        }
+
+        private Cipher cipher(int mode, Key key, boolean oaep) throws Exception {
+            Cipher cipher = Cipher.getInstance(oaep ? CIPHER_TRANSFORMATION_ABOVE_API28
+                    : CIPHER_TRANSFORMATION_BELOW_API27);
+            if (oaep) {
+                // phase26: specify the same digest pair on both paths. Provider defaults differ.
+                cipher.init(mode, key, new OAEPParameterSpec("SHA-256", "MGF1",
+                        MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT));
+            } else {
+                cipher.init(mode, key);
+            }
+            return cipher;
         }
     }
 

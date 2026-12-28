@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">Выберите каталог SMB</string>
         <string name="msgs_select_remote_share">Выберите общий ресурс SMB</string>
         <string name="msgs_share_list_not_obtained">Could not get the list of SMB shares. Please check below.\n-Shared on the SMB server side\n-Specify account/password if you do not specify an account/password</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">Не удалось сохранить ключ шифрования. Перезапустите приложение перед повторной попыткой.</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">Внутренняя ошибка ключа шифрования</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">Невозможно сохранить список задач синхронизации, поскольку внутренний ключ шифрования недействителен. \n Создать внутренний ключ шифрования?</string>
         <string name="msgs_smbsync_main_no_external_storage">Внешнее хранилище не было установлено. Некоторые функции недоступны.</string>

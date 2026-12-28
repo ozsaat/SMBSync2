@@ -5746,7 +5746,8 @@ public class SyncTaskUtil {
                     // GCM key. The dispatcher routes by PROF version.
                     String priv_key= null;
                     try {
-                        priv_key = KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
+                        priv_key = new String(KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, false),
+                                java.nio.charset.StandardCharsets.UTF_8);
                     } catch (Exception e) {
                         String stm= MiscUtil.getStackTraceString(e);
                         util.addDebugMsg(1,"W","createSyncTaskListFromFile decrypt password obtain error="+e.getMessage()+"\n"+stm);
@@ -5754,7 +5755,7 @@ public class SyncTaskUtil {
                     }
                     if (priv_key!=null) cp_autosave= EncryptUtil.initDecryptEnv(priv_key);
                     try {
-                        v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(context, SMBSYNC2_KEY_STORE_ALIAS);
+                        v10_material = KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, true);
                     } catch (Exception e) {
                         String stm= MiscUtil.getStackTraceString(e);
                         util.addDebugMsg(1,"W","createSyncTaskListFromFile v10 key material obtain error="+e.getMessage()+"\n"+stm);
@@ -5798,7 +5799,6 @@ public class SyncTaskUtil {
                 util.addLogMsg("E", String.format(context.getString(R.string.msgs_create_profile_not_found), fp));
             }
         } else {
-            BufferedReader br;
             String pf = CURRENT_SMBSYNC2_PROFILE_FILE_NAME;
             try {
 
@@ -5856,55 +5856,53 @@ public class SyncTaskUtil {
                     } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V9)) {
                         priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
                     } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V10)) {
-                        // phase26: FIRST v10-era unlock of the internal
-                        // store. Obtaining the material performs the
-                        // Commit-C rotation when no v10 blob exists yet
-                        // (decrypt OLD v9 blob in the marker-recorded
-                        // OLD padding — stranding check — then mint +
-                        // wrap fresh SecureRandom material). v9 blob is
-                        // NEVER deleted (downgrade safety).
-                        priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
-                        v10_material=KeyStoreUtil.getGeneratedKeyMaterialV10(context, SMBSYNC2_KEY_STORE_ALIAS);
+                        // A damaged legacy preference must not strand a readable v10 profile.
+                        v10_material=KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, true);
                     } else {
                         priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
                     }
-                    cp_int= EncryptUtil.initDecryptEnv(priv_key);
-                    br = new BufferedReader(new FileReader(gp.applicationRootDirectory + "/" + pf), 8192);
-                    util.addDebugMsg(1,"I","createSyncTaskListFromFile profile="+lf.getPath());
-                    String pl;
-                    while ((pl = br.readLine()) != null) {
-                        if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
-                            String prof_pre = SMBSYNC2_PROF_VER10;
-                            String enc_str = stripProfilePayload(pl);
-                            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                            String dec_str = EncryptUtilV10.decrypt(dec_array, v10_material);
-                            addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, v10_material, auto_save);
-                        } else if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
-                            String prof_pre = "";
-                            if (pl.startsWith(SMBSYNC2_PROF_VER7)) prof_pre = SMBSYNC2_PROF_VER7;
-                            String enc_str = stripProfilePayload(pl);
-                            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                            String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, null, auto_save);
-                        } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
-                            String prof_pre="";
-                            if (pl.startsWith(SMBSYNC2_PROF_VER8)) prof_pre= SMBSYNC2_PROF_VER8;
-                            String enc_str=stripProfilePayload(pl);
-                            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                            String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
-                        } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
-                            String prof_pre="";
-                            if (pl.startsWith(SMBSYNC2_PROF_VER9)) prof_pre=SMBSYNC2_PROF_VER9;
-                            String enc_str=stripProfilePayload(pl);
-                            byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                            String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                            addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
-                        } else {
-                            addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, null, null, auto_save);
+                    if (priv_key != null) cp_int= EncryptUtil.initDecryptEnv(priv_key);
+                    try (BufferedReader br = new BufferedReader(new FileReader(lf), 8192)) {
+                        util.addDebugMsg(1,"I","createSyncTaskListFromFile profile="+lf.getPath());
+                        String pl;
+                        while ((pl = br.readLine()) != null) {
+                            if (cp_int == null && (pl.startsWith(SMBSYNC2_PROF_VER7)
+                                    || pl.startsWith(SMBSYNC2_PROF_VER8) || pl.startsWith(SMBSYNC2_PROF_VER9))) {
+                                byte[] old = KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, false);
+                                cp_int = EncryptUtil.initDecryptEnv(new String(old, java.nio.charset.StandardCharsets.UTF_8));
+                            }
+                            if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
+                                String prof_pre = SMBSYNC2_PROF_VER10;
+                                String enc_str = stripProfilePayload(pl);
+                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+                                String dec_str = EncryptUtilV10.decrypt(dec_array, v10_material);
+                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, v10_material, auto_save);
+                            } else if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
+                                String prof_pre = "";
+                                if (pl.startsWith(SMBSYNC2_PROF_VER7)) prof_pre = SMBSYNC2_PROF_VER7;
+                                String enc_str = stripProfilePayload(pl);
+                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
+                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, null, auto_save);
+                            } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
+                                String prof_pre="";
+                                if (pl.startsWith(SMBSYNC2_PROF_VER8)) prof_pre= SMBSYNC2_PROF_VER8;
+                                String enc_str=stripProfilePayload(pl);
+                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
+                                addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
+                            } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
+                                String prof_pre="";
+                                if (pl.startsWith(SMBSYNC2_PROF_VER9)) prof_pre=SMBSYNC2_PROF_VER9;
+                                String enc_str=stripProfilePayload(pl);
+                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
+                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
+                                addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
+                            } else {
+                                addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, null, null, auto_save);
+                            }
                         }
                     }
-                    br.close();
                     if (!lf7.exists()) saveSyncTaskList(gp, context, util, sync);
                 } else {
                     util.addDebugMsg(1, "W", "profile not found, empty profile list created. fn=" +
@@ -8157,7 +8155,7 @@ public class SyncTaskUtil {
     public static boolean saveSyncTaskListToFile(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
                                                  ArrayList<SyncTaskItem> pfl, boolean encrypt_required) {
-        return saveSyncTaskListToFileWithAutosave(mGp, c, util, sdcard, fd, fp, pfl, encrypt_required, false);
+        return saveSyncTaskListToFileWithAutosave(mGp, c, util, sdcard, fd, fp, pfl, encrypt_required, null);
     }
 
 
@@ -8195,6 +8193,16 @@ public class SyncTaskUtil {
             util.addDebugMsg(1,"I","Sync task auto save was bypassed because empty sync task list");
 //            result=true;
         } else {
+            // Resolve keys before retention or touching autosave_temp.
+            ProfileKeys keys;
+            try {
+                keys = new ProfileKeys(c);
+            } catch (Exception e) {
+                String message = c.getString(R.string.msgs_import_autosave_dlg_autosave_failed);
+                util.addLogMsg("W", message);
+                cd.showCommonDialog(false, "E", message, "", null);
+                return false;
+            }
             SimpleDateFormat sdf =new SimpleDateFormat("yyyyMMdd_HHmmss");
             String fd=getAutosaveDirectory(mGp, util);
             String fp="autosave_"+sdf.format(System.currentTimeMillis())+".stf";
@@ -8232,7 +8240,7 @@ public class SyncTaskUtil {
                 }
             }
 
-            result=saveSyncTaskListToFileWithAutosave(mGp, c, util, true, fd, fd+"/autosave_temp", pfl, false, true);
+            result=saveSyncTaskListToFileWithAutosave(mGp, c, util, true, fd, fd+"/autosave_temp", pfl, false, keys);
             if (result) {
                 File tmp_file=new File(fd+"/autosave_temp");
                 File out_file=new File(fd+"/"+fp);
@@ -8310,9 +8318,21 @@ public class SyncTaskUtil {
         return convertToCodeChar(credential);
     }
 
+    private static final class ProfileKeys {
+        final CipherParms legacy;
+        final byte[] current;
+
+        ProfileKeys(Context context) throws Exception {
+            String password = KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
+            legacy = EncryptUtil.initDecryptEnv(password);
+            current = KeyStoreUtil.getGeneratedKeyMaterialV10(context, SMBSYNC2_KEY_STORE_ALIAS);
+        }
+    }
+
     synchronized private static boolean saveSyncTaskListToFileWithAutosave(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
-                                                 ArrayList<SyncTaskItem> pfl, boolean encrypt_required, boolean auto_save) {
+                                                 ArrayList<SyncTaskItem> pfl, boolean encrypt_required, ProfileKeys autosaveKeys) {
+        boolean auto_save = autosaveKeys != null;
         boolean result = true;
         String ofp = "";
         PrintWriter pw=null;
@@ -8323,6 +8343,12 @@ public class SyncTaskUtil {
             CipherParms cp_sdcard = null;
             CipherParms cp_int = null;
             byte[] v10_material = null;
+            // Neither internal writer may open until both keys are durable.
+            ProfileKeys keys = sdcard ? autosaveKeys : new ProfileKeys(c);
+            if (keys != null) {
+                cp_int = keys.legacy;
+                v10_material = keys.current;
+            }
             if (sdcard) {
                 OutputStream pos=null;
                 if (fd.startsWith(mGp.safMgr.getSdcardRootPath())) {
@@ -8358,15 +8384,6 @@ public class SyncTaskUtil {
                 } else {
                     pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_DEC);
                 }
-                if (auto_save) {
-                    // phase26: v10 autosave files seal credential fields
-                    // with AES-256-GCM under the new material; the v9
-                    // PBE env stays threaded for same-file v9-era lines.
-                    String priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(c, SMBSYNC2_KEY_STORE_ALIAS);
-                    cp_int = EncryptUtil.initDecryptEnv(priv_key);
-                    v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(c, SMBSYNC2_KEY_STORE_ALIAS);
-                    if (v10_material == null) throw new IllegalStateException("v10 key material unavailable");
-                }
             } else {
                 // phase26: internal saves write the v10 envelope
                 // (AES-256-GCM whole-line under the wrapped SecureRandom
@@ -8375,11 +8392,6 @@ public class SyncTaskUtil {
                 // profile_v9.txt FIRST — old binaries silently skip
                 // unknown versions, so a downgrade loses nothing (the
                 // file is never rewritten or deleted afterwards).
-                String priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(c, SMBSYNC2_KEY_STORE_ALIAS);
-                cp_int = EncryptUtil.initDecryptEnv(priv_key);
-                v10_material = KeyStoreUtil.getGeneratedKeyMaterialV10(c, SMBSYNC2_KEY_STORE_ALIAS);
-                if (v10_material == null) throw new IllegalStateException("v10 key material unavailable");
-
                 File v9_copy = new File(mGp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
                 if (!v9_copy.exists()) {
                     // Open the safety-copy writer — each task line is
@@ -8790,7 +8802,9 @@ public class SyncTaskUtil {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            util.addLogMsg("E", "Sync task list encryption failed");
+            util.addLogMsg("E", KeyStoreUtil.persistenceFailed()
+                    ? c.getString(R.string.msgs_smbsync_main_key_persistence_failed)
+                    : "Sync task list encryption failed");
             util.addLogMsg("E", e.toString());
             String stm= MiscUtil.getStackTraceString(e);
             util.addLogMsg("E", stm);

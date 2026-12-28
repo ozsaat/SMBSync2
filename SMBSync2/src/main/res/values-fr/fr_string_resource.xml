@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">Choisir le dossier SMB</string>
         <string name="msgs_select_remote_share">Choisir le dossier de partage SMB</string>
         <string name="msgs_share_list_not_obtained">Impossible d\'obtenir la liste des dossiers partagés. Vérifier ces points :\n- la configuration des dossiers partagés sur le serveur\n- spécifier le nom d\'utilisateur/mot de passe si exigé par le serveur</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">Impossible d’enregistrer la clé de chiffrement. Redémarrez l’application avant de réessayer.</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">Erreur dans la clé de cryptage interne</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">Les paramètres de synchronisation n\'ont pas pu être sauvegardés. La clé de cryptage interne n\'est plus valide.\n En créer une nouvelle?</string>
         <string name="msgs_smbsync_main_no_external_storage">Le stockage externe n\'a pas pu être monté. Certaines fonctions ne seront pas disponibles.</string>

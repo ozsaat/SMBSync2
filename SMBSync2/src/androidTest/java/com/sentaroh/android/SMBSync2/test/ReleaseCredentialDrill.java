@@ -261,6 +261,10 @@ public class ReleaseCredentialDrill {
         v10File.delete();
         //noinspection ResultOfMethodCallIgnored
         v9File.delete();
+        android.content.SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(c);
+        String slot = "settings_key_store_util_save_key_v10";
+        assertTrue(prefs.edit().remove(slot).commit());
 
         // Seed a v9-era internal store (app-root profile_v9.txt with the
         // v9 writer's exact envelope shape, containing our task).
@@ -313,19 +317,52 @@ public class ReleaseCredentialDrill {
 
         // The v10 file must round-trip through the app's REAL reader
         // (which picks profile_v10.txt over the safety copy).
-        File v9Before = v9File;
+
         ArrayList<SyncTaskItem> reloaded = SyncTaskUtil.createSyncTaskList(
                 c, g, util(c), false);
         SyncTaskItem ours2 = SyncTaskUtil.getSyncTaskByName(reloaded, TASK_NAME);
         assertNotNull("v10 reload lost the task", ours2);
         assertEquals(TASK_NAME, ours2.getSyncTaskName());
 
-        // Safety copy untouched by the v10-era save (same object, still
-        // present, and the store still reloads after a second save).
-        assertEquals(v9Before, v9File);
+        // Safety copy untouched by the v10-era save.
         boolean saved2 = SyncTaskUtil.saveSyncTaskList(g, c, util(c), reloaded);
         assertTrue("second v10-era save failed", saved2);
-        assertTrue("safety copy deleted by a later save", v9File.exists());
+        String wrapped = prefs.getString(slot, null);
+        assertNotNull(wrapped);
+        byte[] savedProfile = contents(v10File);
+        try {
+            for (String broken : new String[]{"11|invalid", "", null}) {
+                assertTrue(prefs.edit().putString(slot, broken).commit());
+                assertFalse(SyncTaskUtil.saveSyncTaskList(g, c, util(c), new ArrayList<>()));
+                assertEquals(broken, prefs.getString(slot, null));
+                assertTrue(java.util.Arrays.equals(savedProfile, contents(v10File)));
+            }
+        } finally {
+            assertTrue(prefs.edit().putString(slot, wrapped).commit());
+        }
+        String legacySlot = "settings_key_store_util_save_key";
+        String legacy = prefs.getString(legacySlot, null);
+        assertNotNull(legacy);
+        try {
+            assertTrue(prefs.edit().remove(legacySlot).commit());
+            assertNotNull(SyncTaskUtil.getSyncTaskByName(
+                    SyncTaskUtil.createSyncTaskList(c, g, util(c), false), TASK_NAME));
+            assertFalse(prefs.contains(legacySlot));
+            assertEquals(wrapped, prefs.getString(slot, null));
+            assertTrue(java.util.Arrays.equals(savedProfile, contents(v10File)));
+        } finally {
+            assertTrue(prefs.edit().putString(legacySlot, legacy).commit());
+        }
+        assertTrue(java.util.Arrays.equals((seededLine + "\n").getBytes(StandardCharsets.UTF_8),
+                contents(v9File)));
+    }
+
+    private static byte[] contents(File file) throws Exception {
+        byte[] data = new byte[(int) file.length()];
+        try (java.io.DataInputStream stream = new java.io.DataInputStream(new java.io.FileInputStream(file))) {
+            stream.readFully(data);
+        }
+        return data;
     }
 
     @Test
@@ -333,13 +370,17 @@ public class ReleaseCredentialDrill {
         final Context c = ctx();
         final String alias = Constants.SMBSYNC2_KEY_STORE_ALIAS;
 
-        // Fresh key pair + fresh v9 blob (this tier's real behaviour):
-        // this exercises exactly the tier's creation path —
-        // KeyPairGeneratorSpec(<27)/KeyGenParameterSpec(>=28) inside
-        // KeyStoreUtil.ensureKeyPairExists — followed by the Commit-C
-        // rotation machinery.
-        KeyStoreUtil.resetSavedKey(c);
-        KeyStoreUtil.resetSavedKeyV10(c);
+        // Discard only synthetic drill fixtures. A surviving encrypted file with
+        // missing preferences is deliberately not considered a fresh install.
+        for (String name : new String[]{Constants.SMBSYNC2_PROFILE_FILE_NAME_V9,
+                Constants.SMBSYNC2_PROFILE_FILE_NAME_V10}) {
+            File profile = new File(c.getFilesDir(), name);
+            assertTrue(!profile.exists() || profile.delete());
+        }
+        assertTrue(android.preference.PreferenceManager.getDefaultSharedPreferences(c).edit()
+                .remove("settings_key_store_util_save_key")
+                .remove("settings_key_store_util_save_key_v10")
+                .remove("settings_key_store_util_key_pare_version").commit());
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
         //noinspection ResultOfMethodCallIgnored

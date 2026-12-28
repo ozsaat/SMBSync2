@@ -194,6 +194,14 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **Credential wrapping (phase59)**: keep legacy, app-password and v10
+  initialization under the single process-wide `KeyMaterialPersistence`
+  lock. A failed preference commit can still change the in-memory value.
+  Do not use uncertain material until a process restart. Preserve v9 reads
+  after a v10-only failure. Check the tier marker before creating an OAEP
+  alias and obtain both durable keys before internal writes or autosave
+  retention. Never infer first use from an invalid blob or a missing
+  preference beside an encrypted profile.
 - **History result logs (phase55)**: treat history column 15 as untrusted.
   Use `ResultLogFiles` at open and deletion time, including retention and
   maintenance. Only regular files with generated names directly under

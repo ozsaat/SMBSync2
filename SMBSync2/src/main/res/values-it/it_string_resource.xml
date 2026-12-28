@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">Seleziona cartella SMB</string>
         <string name="msgs_select_remote_share">Seleziona condivisione SMB</string>
         <string name="msgs_share_list_not_obtained">Impossibile ottenere la lista delle condivisioni SMB. Per favore verifica:\n- le configurazioni condivisione dal lato server SMB\n- lo specifico user-name/password necessarie fornite dal server</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">Impossibile salvare la chiave di crittografia. Riavvia l’app prima di riprovare.</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">Errore chiave encriptazione interna</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">Le impostazioni di sync non possono essere salvate a causa della chiave di encriptazione interna non valida.\nRicreare la chiave encriptazione interna?</string>
         <string name="msgs_smbsync_main_no_external_storage">La Memoria esterna non è stata montata. Alcune funzioni non saranno disponibili.</string>

@@ -563,6 +563,7 @@
         <string name="msgs_select_remote_dir">Select SMB directory</string>
         <string name="msgs_select_remote_share">Select SMB share</string>
         <string name="msgs_share_list_not_obtained">Could not get the list of SMB shares. Please check:\n- the shares configuration on the SMB server side\n- the proper user-name/password needed by the server is provided</string>
+        <string name="msgs_smbsync_main_key_persistence_failed">The encryption key could not be saved. Restart the app before trying again.</string>
         <string name="msgs_smbsync_main_private_key_corrupted_title">Internal encrypt key error</string>
         <string name="msgs_smbsync_main_private_key_corrupted_msg">The sync settings cannot be saved because the internal encryption key is invalid.\nRecreate internal encryption key?</string>
         <string name="msgs_smbsync_main_no_external_storage">External storage was not mounted. Some functions will not be available.</string>
