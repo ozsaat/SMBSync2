@@ -12,6 +12,8 @@ The following data will be saved in the application.
 
 **<u>\*1</u>**Data is encrypted and stored.  
 
+When you replace an unreadable task list by importing a backup, the app keeps the previous encrypted v10 file, if present, in private app storage. The app never restores it automatically.
+
 #### 1.1.2.Data not to be saved  
 The following data will not be saved.  
 

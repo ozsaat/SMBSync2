@@ -201,6 +201,9 @@ public class ReleaseSyncDrill {
         item.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);
         item.setSyncTaskPosition(0);
 
+        SyncTaskUtil.createSyncTaskList(c, GlobalWorkArea.getGlobalParameters(c),
+                new com.sentaroh.android.SMBSync2.CommonUtilities(
+                        c, "Phase25Drill", GlobalWorkArea.getGlobalParameters(c), null), false);
         GlobalWorkArea.getGlobalParameters(c).syncTaskList = new java.util.ArrayList<>();
         GlobalWorkArea.getGlobalParameters(c).syncTaskList.add(item);
         // settingExitClean defaults TRUE: with no UI bound, the service

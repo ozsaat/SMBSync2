@@ -1290,4 +1290,8 @@
         <string name="msgs_profile_sync_task_section_advanced">Avanzate</string>
         <string name="msgs_profile_sync_task_expand_advanced">Espandi le opzioni avanzate</string>
         <string name="msgs_profile_sync_task_collapse_advanced">Comprimi le opzioni avanzate</string>
+        <string name="msgs_profile_load_failed">Impossibile leggere l’intero elenco delle attività. Le attività e i backup automatici sono sospesi. Riavvia l’app per riprovare o usa Importa impostazioni per ripristinare un backup.</string>
+        <string name="msgs_profile_unsupported">Questa versione non può leggere l’elenco delle attività. Aggiorna l’app prima di eseguire o salvare le attività.</string>
+        <string name="msgs_profile_save_failed">Impossibile confermare il salvataggio dell’elenco delle attività. Riavvia l’app per verificare le modifiche.</string>
+        <string name="msgs_profile_recover">Sostituire l’elenco illeggibile con le attività selezionate? Seleziona almeno un’attività da un backup affidabile.</string>
 </resources>

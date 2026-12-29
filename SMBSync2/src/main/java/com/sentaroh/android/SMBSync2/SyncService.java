@@ -161,7 +161,7 @@ public class SyncService extends Service {
 
         boolean timer = intent != null && SCHEDULER_INTENT_TIMER_EXPIRED.equals(intent.getAction());
         TriggerParser.Trigger trigger = timer ? TriggerIntents.readTimer(intent) : TriggerIntents.readPublic(intent);
-        boolean accepted = trigger != null && mGp.syncThreadEnabled && (!timer || mGp.settingScheduleSyncEnabled);
+        boolean accepted = profileReady() && trigger != null && mGp.syncThreadEnabled && (!timer || mGp.settingScheduleSyncEnabled);
         if (accepted) {
             if (timer) {
                 mUtil.addLogMsg("I", mContext.getString(R.string.msgs_svc_received_start_request_from_scheduler));
@@ -314,7 +314,14 @@ public class SyncService extends Service {
         return null;
     }
 
+    private boolean profileReady() {
+        synchronized (SyncTaskUtil.class) {
+            return mGp.profileStatus.usable();
+        }
+    }
+
     private boolean startSyncByScheduler(String[] schedule_list) {
+        if (!profileReady()) return false;
         boolean task_queued=false;
         ArrayList<ScheduleItem> scheduleInfoList = ScheduleUtil.loadScheduleData(mContext, mGp);
         for(String schedule_name:schedule_list) {
@@ -504,6 +511,7 @@ public class SyncService extends Service {
     }
 
     private boolean queueSpecificSyncTask(String job_name[], String req_id, ScheduleItem si) {
+        if (!profileReady()) return false;
         boolean task_queued=false;
         SyncRequestItem sri = new SyncRequestItem();
         sri.schedule_name=si.scheduleName;
@@ -575,6 +583,7 @@ public class SyncService extends Service {
     }
 
     private boolean queueAutoSyncTask(String req_id, ScheduleItem si) {
+        if (!profileReady()) return false;
         boolean task_queued=false;
         int cnt = 0;
         SyncRequestItem sri = new SyncRequestItem();
@@ -639,6 +648,10 @@ public class SyncService extends Service {
     }
 
     private void startSyncThread() {
+        if (!profileReady()) {
+            mGp.syncRequestQueue.clear();
+            return;
+        }
 //		final Handler hndl=new Handler();
 //        Thread.dumpStack();
         if (!mGp.syncThreadEnabled) {

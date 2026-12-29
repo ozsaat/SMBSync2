@@ -912,6 +912,14 @@ public class SyncTaskEditor extends Fragment {
         ntfy_target_dir_not_specified.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
+                ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+                if (mOpType.equals("EDIT")) {
+                    candidate.set(candidate.indexOf(mCurrentSyncTaskItem), new_stli);
+                } else {
+                    new_stli.setSyncTaskPosition(candidate.size());
+                    candidate.add(new_stli);
+                }
+                if (!mTaskUtil.saveTaskChanges(candidate)) return;
                 if (mOpType.equals("EDIT")) {
                     mGp.ui.syncTaskAdapter.remove(mCurrentSyncTaskItem);
                     mGp.ui.syncTaskAdapter.add(new_stli);
@@ -933,7 +941,6 @@ public class SyncTaskEditor extends Fragment {
                     mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
                 }
                 if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
-                SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
                 SyncTaskUtil.autosaveSyncTaskList(mGp, getActivity(), mUtil, mCommonDlg, mGp.syncTaskList);
                 closeEditorScreen();
                 mUtil.addDebugMsg(1, "I", "editSyncTask edit saved, type=" + mOpType + ", task=" + new_stli.getSyncTaskName());

@@ -22,6 +22,7 @@ import com.sentaroh.android.Utilities.EncryptUtilV10;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
@@ -277,8 +278,7 @@ public class ReleaseCredentialDrill {
 
         // Drive the app's REAL v10-era path: read (loads v9 tasks
         // through the v9 ladder), then SAVE (rotates key material,
-        // writes profile_v10.txt under GCM, and writes the v9 SAFETY
-        // COPY because it is the first v10-era save on this store).
+        // writes profile_v10.txt under GCM, and retains the seeded v9).
         // (Sibling drills in the same instrumentation process — e.g.
         // ReleaseSyncDrill's PHASE25-LOCAL-DRILL — may contribute
         // tasks to the on-disk store; order across classes is not
@@ -289,6 +289,7 @@ public class ReleaseCredentialDrill {
         assertNotNull("seeded v9 task did not load through the v9 ladder", ours);
         assertEquals(TASK_NAME, ours.getSyncTaskName());
 
+        assertTrue("automatic v9 upgrade failed", v10File.length() > 0);
         boolean saved = SyncTaskUtil.saveSyncTaskList(g, c, util(c), loaded);
         assertTrue("saveSyncTaskList (v10 envelope + safety copy) failed", saved);
 
@@ -353,8 +354,60 @@ public class ReleaseCredentialDrill {
         } finally {
             assertTrue(prefs.edit().putString(legacySlot, legacy).commit());
         }
-        assertTrue(java.util.Arrays.equals((seededLine + "\n").getBytes(StandardCharsets.UTF_8),
-                contents(v9File)));
+        byte[] original = (seededLine + "\n").getBytes(StandardCharsets.UTF_8);
+        assertTrue(java.util.Arrays.equals(original, contents(v9File)));
+
+        // A good prefix and a readable, older v9 must not mask a bad middle row.
+        for (String row : new String[]{"PROF 10broken", "PROF 11future"}) {
+            try (FileOutputStream out = new FileOutputStream(v10File)) {
+                out.write(savedProfile);
+                out.write((row + "\n").getBytes(StandardCharsets.UTF_8));
+                out.write(savedProfile);
+            }
+            byte[] damaged = contents(v10File);
+            File backup = new File(g.applicationRootDirectory, "phase60-backup.stf");
+            try (FileOutputStream out = new FileOutputStream(backup)) {
+                out.write(savedProfile);
+            }
+            for (int attempt = 0; attempt < 2; attempt++) {
+                assertTrue(SyncTaskUtil.createSyncTaskList(c, g, util(c), false).isEmpty());
+                assertFalse(SyncTaskUtil.saveSyncTaskList(g, c, util(c), reloaded));
+                assertFalse(SyncTaskUtil.saveSyncTaskList(g, c, util(c), new ArrayList<>()));
+                assertFalse(SyncTaskUtil.saveSyncTaskListToFile(g, c, util(c), true,
+                        backup.getParent(), backup.getAbsolutePath(), new ArrayList<>(), false));
+                assertTrue(java.util.Arrays.equals(savedProfile, contents(backup)));
+                assertTrue(java.util.Arrays.equals(damaged, contents(v10File)));
+                assertTrue(java.util.Arrays.equals(original, contents(v9File)));
+            }
+        }
+
+        // Exercise real create-only publication on a fresh private directory,
+        // then delete all tasks deliberately. An empty v10 still outranks v9.
+        assertTrue(v10File.delete());
+        assertTrue(v9File.delete());
+        assertTrue(SyncTaskUtil.createSyncTaskList(c, g, util(c), false).isEmpty());
+        // Version markers are legal inside task names. Only the line prefix
+        // may be stripped, including when a downgrade edit makes v9 newest.
+        reloaded.add(new SyncTaskItem("PROF 10", false, false));
+        reloaded.add(new SyncTaskItem("PROF 9", false, false));
+        assertTrue(SyncTaskUtil.saveSyncTaskList(g, c, util(c), reloaded));
+        byte[] safety = contents(v9File);
+        assertTrue(new String(safety, StandardCharsets.UTF_8).startsWith(Constants.SMBSYNC2_PROF_VER9));
+        byte[] current = contents(v10File);
+        ArrayList<SyncTaskItem> fresh = SyncTaskUtil.createSyncTaskList(c, g, util(c), false);
+        assertNotNull(SyncTaskUtil.getSyncTaskByName(fresh, TASK_NAME));
+        assertNotNull(SyncTaskUtil.getSyncTaskByName(fresh, "PROF 10"));
+        assertTrue(java.util.Arrays.equals(current, contents(v10File)));
+        assertTrue(v9File.setLastModified(v10File.lastModified() + 60000L));
+        assertTrue(v9File.lastModified() > v10File.lastModified());
+        fresh = SyncTaskUtil.createSyncTaskList(c, g, util(c), false);
+        assertNotNull(SyncTaskUtil.getSyncTaskByName(fresh, "PROF 9"));
+        assertTrue(v10File.lastModified() >= v9File.lastModified());
+        assertTrue(SyncTaskUtil.saveSyncTaskList(g, c, util(c), new ArrayList<>()));
+        assertTrue(v10File.isFile());
+        assertEquals(0L, v10File.length());
+        assertTrue(SyncTaskUtil.createSyncTaskList(c, g, util(c), false).isEmpty());
+        assertTrue(java.util.Arrays.equals(safety, contents(v9File)));
     }
 
     private static byte[] contents(File file) throws Exception {
@@ -482,6 +535,7 @@ public class ReleaseCredentialDrill {
     private static void exportImportFlowOnMainThread(Context c) throws Exception {
         final com.sentaroh.android.SMBSync2.GlobalParameters g = gp(c);
 
+        SyncTaskUtil.createSyncTaskList(c, g, util(c), false);
         // Build a task WITH SMB credentials + a zip password so the
         // export-closure semantics are exercised for real: encrypted
         // export keeps them, plaintext export strips them.

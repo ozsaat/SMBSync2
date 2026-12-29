@@ -7,3 +7,11 @@ Appuyez longuement sur une tâche pour entrer en mode sélection, puis appuyez s
 
 ### Ajouter à la liste  
 Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches, ou sur Créer tâche de sync lorsque la liste est vide.  
+
+### Récupérer la liste des tâches
+Impossible de lire toute la liste des tâches. Les tâches et les sauvegardes automatiques sont suspendues. Redémarrez l’application pour réessayer ou utilisez Importer la configuration pour restaurer une sauvegarde.
+
+Si vous remplacez une liste de tâches illisible en important une sauvegarde, l’application conserve le fichier chiffré v10 précédent, s’il existe, dans son espace de stockage privé. Elle ne le restaure jamais automatiquement.
+
+### Version non prise en charge
+Cette version ne peut pas lire la liste des tâches. Mettez à jour l’application avant d’exécuter ou d’enregistrer des tâches.

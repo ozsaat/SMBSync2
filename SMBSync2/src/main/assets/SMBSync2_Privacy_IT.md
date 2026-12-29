@@ -12,6 +12,8 @@ I seguenti dati saranno salvati nell'applicazione.
 
 **<u>\*1</u>**I dati sono criptati e conservati.  
 
+Quando sostituisci un elenco di attività illeggibile importando un backup, l’app conserva il precedente file v10 crittografato, se presente, nella memoria privata dell’app. Non lo ripristina mai automaticamente.
+
 #### 1.1.2.Dati da non salvare  
 I seguenti dati non saranno salvati.  
 

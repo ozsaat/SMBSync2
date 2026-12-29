@@ -330,7 +330,7 @@ public class ActivityMain extends AppCompatActivity {
             mGp.syncTaskList=new ArrayList<SyncTaskItem>();
             mGp.ui.syncTaskAdapter = createSyncTaskAdapter(mGp.syncTaskList);
         } else {
-            mSyncTaskListCreateRequired=false;
+            mSyncTaskListCreateRequired = !mGp.profileStatus.usable();
             mGp.ui.syncTaskAdapter = createSyncTaskAdapter(mGp.syncTaskList);
         }
 
@@ -484,14 +484,10 @@ public class ActivityMain extends AppCompatActivity {
                 if (mSyncTaskListCreateRequired) {
                     mSyncTaskListCreateRequired=false;
                     mUtil.addDebugMsg(1, "I", "Sync task list creation started.");
-                    synchronized (mGp.syncTaskList) {
-                        ArrayList<SyncTaskItem> task_list = SyncTaskUtil.createSyncTaskList(mContext, mGp, mUtil, false);
-                        for(SyncTaskItem sti:task_list) {
-                            mGp.syncTaskList.add(sti);
-                            mUtil.addDebugMsg(1, "I", "Sync task list added, name="+sti.getSyncTaskName());
-                        }
-                    }
-                    if (mGp.debuggable) {
+                    synchronized (SyncTaskUtil.class) {
+                        ArrayList<SyncTaskItem> tasks = SyncTaskUtil.createSyncTaskList(mContext, mGp, mUtil, false);
+                        mGp.syncTaskList.clear();
+                        mGp.syncTaskList.addAll(tasks);
                     }
                     mUtil.addDebugMsg(1, "I", "Sync task list creation ended.");
                 } else {
@@ -521,6 +517,7 @@ public class ActivityMain extends AppCompatActivity {
                                                     selectMainDestinationByName(mTabNameMessages);
                                                 }
                                                 pd.dismiss();
+                                                if (!mGp.profileStatus.usable()) showProfileProblem();
                                             }
                                             @Override
                                             public void negativeResponse(Context c, Object[] o) {
@@ -1497,6 +1494,10 @@ public class ActivityMain extends AppCompatActivity {
                 setContextButtonNormalMode();
                 break;
             case EXPORT:
+                if (!mGp.profileStatus.usable()) {
+                    showProfileProblem();
+                    break;
+                }
                 NotifyEvent ntfy=new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
@@ -2007,7 +2008,17 @@ public class ActivityMain extends AppCompatActivity {
         lfm.showDialog(getSupportFragmentManager(), lfm, mGp, ntfy);
     }
 
+    private void showProfileProblem() {
+        int message = mGp.profileStatus == ProfileCommit.Status.UNSUPPORTED
+                ? R.string.msgs_profile_unsupported : R.string.msgs_profile_load_failed;
+        mUtil.showCommonDialog(false, "E", getString(R.string.msgs_common_dialog_error), getString(message), null);
+    }
+
     private void importSyncTaskAndParms() {
+        if (!mGp.profileStatus.usable() && mGp.profileStatus != ProfileCommit.Status.FAILED) {
+            showProfileProblem();
+            return;
+        }
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(new NotifyEventListener() {
             @Override
@@ -4148,6 +4159,9 @@ public class ActivityMain extends AppCompatActivity {
             if (item.isChecked()) deleted.add(item);
         }
         if (deleted.isEmpty()) return;
+        ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+        candidate.removeAll(deleted);
+        if (!mTaskUtil.saveTaskChanges(candidate)) return;
         ArrayList<ScheduleItem> schedule_snapshot = new ArrayList<ScheduleItem>();
         for (ScheduleItem si : mGp.syncScheduleList) schedule_snapshot.add(si.clone());
         int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
@@ -4161,7 +4175,6 @@ public class ActivityMain extends AppCompatActivity {
         ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
         mGp.ui.syncTaskAdapter.sort();
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-        SyncTaskUtil.saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
         mGp.ui.tasksScrollController.requestScrollTo(pos, 0);
         if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) {
             mGp.ui.syncTaskAdapter.setShowCheckBox(false);
@@ -4184,6 +4197,11 @@ public class ActivityMain extends AppCompatActivity {
     private void undoTaskDelete(int id) {
         if (mPendingTaskDeleteUndo == null || mPendingTaskDeleteUndo.id != id) return;
         TaskDeleteUndo undo = mPendingTaskDeleteUndo;
+        ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+        for (SyncTaskItem item : undo.deleted_tasks) {
+            if (!candidate.contains(item)) candidate.add(item);
+        }
+        if (!mTaskUtil.saveTaskChanges(candidate)) return;
         mPendingTaskDeleteUndo = null;
         for (SyncTaskItem item : undo.deleted_tasks) {
             item.setChecked(false);
@@ -4191,7 +4209,6 @@ public class ActivityMain extends AppCompatActivity {
         }
         mGp.ui.syncTaskAdapter.sort();
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-        SyncTaskUtil.saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
         mGp.syncScheduleList.clear();
         mGp.syncScheduleList.addAll(undo.schedules);
         mGp.ui.syncScheduleAdapter.sort();
@@ -4213,38 +4230,25 @@ public class ActivityMain extends AppCompatActivity {
     // visible and no-op at bounds (guards below); visibility rule is
     // sel_cnt==1, set in setSyncTaskContextButtonSelectMode.
     private void taskActionMove(int direction) {
-        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
-            if (item.isChecked()) {
-                int c_pos = item.getSyncTaskPosition();
-                if (direction == SYNC_TASK_MOVE_UP && c_pos > 0) {
-                    for (int j = 0; j < mGp.ui.syncTaskAdapter.getCount(); j++) {
-                        if (mGp.ui.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos - 1)) {
-                            mGp.ui.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
-                        }
-                    }
-                    item.setSyncTaskPosition(c_pos - 1);
-                    mGp.ui.syncTaskAdapter.sort();
-                    SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                    int set_pos = c_pos < 3 ? c_pos:c_pos-3;//show the 2 items before (moved item is set at c_pos-1)
-                    mGp.ui.tasksScrollController.smoothScrollTo(set_pos);
-                } else if (direction == SYNC_TASK_MOVE_DOWN && c_pos < (mGp.ui.syncTaskAdapter.getCount() - 1)) {
-                    for (int j = 0; j < mGp.ui.syncTaskAdapter.getCount(); j++) {
-                        if (mGp.ui.syncTaskAdapter.getItem(j).getSyncTaskPosition() == (c_pos + 1)) {
-                            mGp.ui.syncTaskAdapter.getItem(j).setSyncTaskPosition(c_pos);
-                        }
-                    }
-                    item.setSyncTaskPosition(c_pos + 1);
-                    mGp.ui.syncTaskAdapter.sort();
-                    SyncTaskUtil.saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.syncTaskList, false);
-                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-                    int last_pos = mGp.ui.syncTaskAdapter.getCount() - 1;
-                    int set_pos = c_pos > (last_pos - 3) ? c_pos:c_pos+3;//show next 2 items (moved item is set at c_pos+1)
-                    mGp.ui.tasksScrollController.smoothScrollTo(set_pos);
-                }
-                break;
-            }
+        int last = mGp.syncTaskList.size() - 1;
+        for (int i = 0; i <= last; i++) {
+            SyncTaskItem item = mGp.syncTaskList.get(i);
+            if (!item.isChecked()) continue;
+            int next = direction == SYNC_TASK_MOVE_UP ? i - 1 : i + 1;
+            if (next < 0 || next > last) break;
+            ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+            candidate.set(i, item.clone());
+            candidate.set(next, candidate.get(next).clone());
+            candidate.get(i).setSyncTaskPosition(next);
+            candidate.get(next).setSyncTaskPosition(i);
+            if (!mTaskUtil.saveTaskChanges(candidate)) return;
+            item.setSyncTaskPosition(next);
+            mGp.syncTaskList.get(next).setSyncTaskPosition(i);
+            mGp.ui.syncTaskAdapter.sort();
+            mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+            int scroll = direction == SYNC_TASK_MOVE_UP ? (i < 3 ? i : i - 3) : (i > last - 3 ? i : i + 3);
+            mGp.ui.tasksScrollController.smoothScrollTo(scroll);
+            break;
         }
         setSyncTaskContextButtonSelectMode();
     }
@@ -4273,6 +4277,10 @@ public class ActivityMain extends AppCompatActivity {
     // The strip-era Add button click handler, re-homed as the overflow
     // "Add sync task" action (single entry point for adding tasks).
     private void taskActionAdd() {
+        if (!mGp.profileStatus.usable()) {
+            showProfileProblem();
+            return;
+        }
         if (!isUiEnabled()) return;
         NotifyEvent ntfy = new NotifyEvent(mContext);
         ntfy.setListener(taskListChangedListener());
@@ -4311,7 +4319,7 @@ public class ActivityMain extends AppCompatActivity {
                     mUtil.addLogMsg("E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error));
                     mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error, e_msg), "", null);
                 } else {
-                    mTaskUtil.setSyncTaskToAuto(mGp);
+                    if (!mTaskUtil.setSelectedAutomatic(true)) return;
                     SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                     refreshOptionMenu();
@@ -4353,7 +4361,7 @@ public class ActivityMain extends AppCompatActivity {
                     mUtil.addLogMsg("E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error));
                     mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_prof_cont_to_activate_inactivate_profile_error, e_msg), "", null);
                 } else {
-                    mTaskUtil.setSyncTaskToManual();
+                    if (!mTaskUtil.setSelectedAutomatic(false)) return;
                     SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
                     mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
                     refreshOptionMenu();

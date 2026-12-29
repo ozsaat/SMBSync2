@@ -202,6 +202,14 @@ update the AGENTS.md text in the same commit.
   alias and obtain both durable keys before internal writes or autosave
   retention. Never infer first use from an invalid blob or a missing
   preference beside an encrypted profile.
+- **Internal task lists (phase60)** use checked, same-directory stages.
+  Publish the first v9 copy without replacement before publishing v10.
+  Select by newest modification time, with v10 winning ties. A failed or
+  unsupported load blocks sync and automatic saves. Never substitute an
+  older list silently. Explicit import recovery preserves the previous
+  v10 privately. Historical formats have no record count or trailer, so
+  clean truncation at a record boundary can look like a valid shorter
+  list, including a real delete-all.
 - **History result logs (phase55)**: treat history column 15 as untrusted.
   Use `ResultLogFiles` at open and deletion time, including retention and
   maintenance. Only regular files with generated names directly under

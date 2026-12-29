@@ -43,7 +43,6 @@ msgs_audit_share_not_spec
 msgs_clear_log_message
 msgs_common_dialog_canceling
 msgs_common_dialog_danger
-msgs_common_dialog_error
 msgs_common_dialog_information
 msgs_common_dialog_search
 msgs_common_dialog_warning

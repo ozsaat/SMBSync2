@@ -1290,4 +1290,8 @@
         <string name="msgs_profile_sync_task_section_advanced">Дополнительно</string>
         <string name="msgs_profile_sync_task_expand_advanced">Показать дополнительные параметры</string>
         <string name="msgs_profile_sync_task_collapse_advanced">Скрыть дополнительные параметры</string>
+        <string name="msgs_profile_load_failed">Не удалось прочитать весь список задач. Выполнение задач и автоматическое резервное копирование приостановлены. Перезапустите приложение или восстановите резервную копию через меню «Импортировать список задач».</string>
+        <string name="msgs_profile_unsupported">Эта версия не может прочитать список задач. Обновите приложение перед запуском или сохранением задач.</string>
+        <string name="msgs_profile_save_failed">Не удалось подтвердить сохранение списка задач. Перезапустите приложение и проверьте изменения.</string>
+        <string name="msgs_profile_recover">Заменить нечитаемый список выбранными задачами? Выберите хотя бы одну задачу из надёжной резервной копии.</string>
 </resources>

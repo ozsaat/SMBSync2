@@ -1,5 +1,6 @@
 #### 2026-12-27 (unreleased)
 
+- If the task list cannot be read in full, the app pauses sync and automatic backups. Restart to retry or import a trusted backup.
 - If the app cannot save its encryption keys, it leaves existing sync settings and automatic backups untouched. Restart the app before trying again.
 - Move to ZIP now verifies the saved archive before deleting any originals. A failed ZIP update keeps the source files.
 - Archive checks the final file and the original before deletion. If deletion cannot be confirmed, it reports the original as retained.

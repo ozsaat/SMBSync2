@@ -116,19 +116,8 @@ import static com.sentaroh.android.SMBSync2.AdapterNetworkScanResult.NetworkScan
 import static com.sentaroh.android.SMBSync2.AdapterNetworkScanResult.NetworkScanListItem.SMB_STATUS_UNKNOWN_ACCOUNT;
 import static com.sentaroh.android.SMBSync2.AdapterNetworkScanResult.NetworkScanListItem.SMB_STATUS_UNSUCCESSFULL;
 import static com.sentaroh.android.SMBSync2.Constants.APPLICATION_TAG;
-import static com.sentaroh.android.SMBSync2.Constants.CURRENT_SMBSYNC2_PROFILE_FILE_NAME;
 import static com.sentaroh.android.SMBSync2.Constants.CURRENT_SMBSYNC2_PROFILE_VERSION;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_KEY_STORE_ALIAS;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V1;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V2;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V3;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V4;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V5;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V6;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V7;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V8;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V9;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROFILE_FILE_NAME_V10;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_DEC;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_ENC;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_PROF_FILTER_DIR;
@@ -938,7 +927,7 @@ public class SyncTaskUtil {
             @Override
             public void onClick(View v) {
                 ((CheckedTextView) v).toggle();
-                setImportOkBtnEnabled(ctv_reset_profile, ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
         });
 
@@ -946,7 +935,7 @@ public class SyncTaskUtil {
             @Override
             public void onClick(View v) {
                 ((CheckedTextView) v).toggle();
-                setImportOkBtnEnabled(ctv_reset_profile, ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
         });
 
@@ -954,7 +943,7 @@ public class SyncTaskUtil {
             @Override
             public void onClick(View v) {
                 ((CheckedTextView) v).toggle();
-                setImportOkBtnEnabled(ctv_reset_profile, ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
         });
 
@@ -965,7 +954,7 @@ public class SyncTaskUtil {
             @Override
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
                                     long arg3) {
-                setImportOkBtnEnabled(ctv_reset_profile, ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
         });
 
@@ -977,7 +966,7 @@ public class SyncTaskUtil {
                 ctv_import_settings.setChecked(true);
                 ctv_import_schedule.setChecked(true);
                 imp_list_adapt.notifyDataSetChanged();
-                CommonDialog.setViewEnabled(mActivity, ok_btn, true);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
         });
         rb_unselect_all.setOnClickListener(new OnClickListener() {
@@ -996,7 +985,7 @@ public class SyncTaskUtil {
         ntfy_ctv_listener.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                setImportOkBtnEnabled(ctv_reset_profile, ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
+                setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
             }
 
             @Override
@@ -1004,13 +993,12 @@ public class SyncTaskUtil {
             }
         });
         imp_list_adapt.setCheckButtonListener(ntfy_ctv_listener);
-
+        setImportOkBtnEnabled(ctv_import_settings, ctv_import_schedule, imp_list_adapt, ok_btn);
 
         ok_btn.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View arg0) {
-                if (ctv_reset_profile.isChecked()) mGp.ui.syncTaskAdapter.clear();
-                importSelectedSyncTaskItem(imp_list_adapt, tfl,
+                importSelectedSyncTaskItem(imp_list_adapt, tfl, ctv_reset_profile.isChecked(),
                         ctv_import_settings.isChecked(),
                         ctv_import_schedule.isChecked(),
                         p_ntfy, from_auto_save);
@@ -1029,26 +1017,26 @@ public class SyncTaskUtil {
     }
 
     private void setImportOkBtnEnabled(
-            final CheckedTextView ctv_reset_profile,
             final CheckedTextView ctv_import_settings,
             final CheckedTextView ctv_import_schedule,
             final AdapterExportImportTask imp_list_adapt,
             final Button ok_btn) {
-        if (ctv_import_settings.isChecked() || ctv_import_schedule.isChecked() || imp_list_adapt.isItemSelected())
-            CommonDialog.setViewEnabled(mActivity, ok_btn, true);
-        else CommonDialog.setViewEnabled(mActivity, ok_btn, false);
+        boolean settingsOnly = mGp.profileStatus.usable()
+                && (ctv_import_settings.isChecked() || ctv_import_schedule.isChecked());
+        CommonDialog.setViewEnabled(mActivity, ok_btn, imp_list_adapt.isItemSelected() || settingsOnly);
     }
 
     private void importSelectedSyncTaskItem(
             final AdapterExportImportTask imp_list_adapt,
             final AdapterSyncTask tfl,
-            final boolean import_settings_required,
+            final boolean reset, final boolean import_settings_required,
             final boolean import_schedule_required,
             final NotifyEvent p_ntfy, final boolean from_auto_save) {
+        final boolean recovery = mGp.profileStatus == ProfileCommit.Status.FAILED;
         String repl_list = "";
         for (int i = 0; i < imp_list_adapt.getCount(); i++) {
             AdapterExportImportTask.ExportImportListItem eipli = imp_list_adapt.getItem(i);
-            if (eipli.isChecked &&
+            if (!reset && eipli.isChecked &&
                     getSyncTaskByName(mGp.ui.syncTaskAdapter, eipli.item_name) != null) {
                 repl_list += eipli.item_name + "\n";
             }
@@ -1058,6 +1046,8 @@ public class SyncTaskUtil {
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
+                final ArrayList<SyncTaskItem> candidate = reset || recovery
+                        ? new ArrayList<>() : new ArrayList<>(mGp.syncTaskList);
                 String imp_list_temp = "";
                 String imp_error_temp = "";
                 for (int i = 0; i < tfl.getCount(); i++) {
@@ -1065,47 +1055,49 @@ public class SyncTaskUtil {
                     AdapterExportImportTask.ExportImportListItem eipli = imp_list_adapt.getItem(i);
                     if (eipli.isChecked) {
                         imp_list_temp += ipfli.getSyncTaskName() + "\n";
-                        SyncTaskItem mpfli = getSyncTaskByName(mGp.ui.syncTaskAdapter, ipfli.getSyncTaskName());
-                        if (mpfli != null) {
-                            mGp.ui.syncTaskAdapter.remove(mpfli);
-                            ipfli.setSyncTaskPosition(mpfli.getSyncTaskPosition());
-                            mGp.ui.syncTaskAdapter.add(ipfli);
-                        } else {
-                            ipfli.setSyncTaskPosition(mGp.ui.syncTaskAdapter.getCount());
-                            mGp.ui.syncTaskAdapter.add(ipfli);
-                        }
+                        SyncTaskItem previous = getSyncTaskByName(candidate, ipfli.getSyncTaskName());
+                        if (previous != null) candidate.remove(previous);
+                        ipfli.setSyncTaskPosition(previous == null ? candidate.size() : previous.getSyncTaskPosition());
+                        candidate.add(ipfli);
                         if (ipfli.isSyncTaskError()) {
                             imp_error_temp+=ipfli.getSyncTaskName()+"\n";
                         }
                     }
                 }
-                restoreImportedSystemOption();
-                boolean import_setting_restored_temp=false;
-                boolean import_schedule_restored_temp=false;
-                if (import_settings_required) {
-                    import_setting_restored_temp=restoreImportedSettingParms();
-                    if (import_setting_restored_temp) imp_list_temp += mContext.getString(R.string.msgs_export_import_profile_setting_parms) + "\n";
-                }
-                if (import_schedule_required) {
-                    import_schedule_restored_temp=restoreImportedScheduleParms();
-                    if (import_schedule_restored_temp) imp_list_temp += mContext.getString(R.string.msgs_export_import_profile_schedule_parms) + "\n";
-                }
-                if (imp_list_temp.length() > 0) imp_list_temp += " ";
-                final String imp_list=imp_list_temp;
-                final String imp_smb=imp_error_temp;
-                mGp.ui.syncTaskAdapter.sort();
-                mGp.ui.tasksScrollController.requestScrollTo(0, 0);
+                final String importedTasks = imp_list_temp;
+                final String imp_smb = imp_error_temp;
                 final Dialog pd=CommonDialog.showProgressSpinIndicator(mActivity);
                 pd.show();
                 final Handler hndl=new Handler();
                 Thread th=new Thread(){
                     @Override
                     public void run(){
-                        final boolean save_success=saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
+                        final boolean save_success;
+                        synchronized (SyncTaskUtil.class) {
+                            save_success = saveSyncTaskListToFileWithAutosave(mGp, mContext, mUtil,
+                                    false, "", "", candidate, false, null, recovery);
+                            // Block service requests until the UI has installed the committed list.
+                            if (save_success) mGp.profileStatus = ProfileCommit.Status.NOT_LOADED;
+                        }
                         hndl.post(new Runnable(){
                             @Override
                             public void run() {
                                 if (save_success) {
+                                    mGp.syncTaskList.clear();
+                                    mGp.syncTaskList.addAll(candidate);
+                                    mGp.ui.syncTaskAdapter.sort();
+                                    mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+                                    mGp.ui.tasksScrollController.requestScrollTo(0, 0);
+                                    mGp.profileStatus = candidate.isEmpty()
+                                            ? ProfileCommit.Status.EMPTY : ProfileCommit.Status.READY;
+                                    restoreImportedSystemOption();
+                                    String imp_list = importedTasks;
+                                    if (import_settings_required && restoreImportedSettingParms()) {
+                                        imp_list += mContext.getString(R.string.msgs_export_import_profile_setting_parms) + "\n";
+                                    }
+                                    if (import_schedule_required && restoreImportedScheduleParms()) {
+                                        imp_list += mContext.getString(R.string.msgs_export_import_profile_schedule_parms) + "\n";
+                                    }
                                     NotifyEvent ntfy_success=new NotifyEvent(mContext);
                                     ntfy_success.setListener(new NotifyEventListener() {
                                         @Override
@@ -1141,7 +1133,7 @@ public class SyncTaskUtil {
                                     mUtil.showCommonDialog(false, "E",mContext.getString(R.string.msgs_import_autosave_dlg_title),
                                             mContext.getString(R.string.msgs_export_import_profile_import_failed), null);
                                     mUtil.addLogMsg("E",mContext.getString(R.string.msgs_export_import_profile_import_failed));
-                                    p_ntfy.notifyToListener(true, null);
+                                    p_ntfy.notifyToListener(false, null);
                                     pd.dismiss();
                                 }
                             }
@@ -1155,7 +1147,10 @@ public class SyncTaskUtil {
             public void negativeResponse(Context c, Object[] o) {
             }
         });
-        if (!repl_list.equals("")) {
+        if (recovery) {
+            mUtil.showCommonDialog(true, "W", mContext.getString(R.string.msgs_import_autosave_dlg_title),
+                    mContext.getString(R.string.msgs_profile_recover), ntfy);
+        } else if (!repl_list.equals("")) {
             //Confirm
             mUtil.showCommonDialog(true, "W",
                     mContext.getString(R.string.msgs_export_import_profile_confirm_override),
@@ -1459,38 +1454,32 @@ public class SyncTaskUtil {
         pa.notifyDataSetChanged();
     }
 
-    public void setSyncTaskToAuto(GlobalParameters gp) {
-        SyncTaskItem item;
-
-        for (int i = 0; i < gp.ui.syncTaskAdapter.getCount(); i++) {
-            item = gp.ui.syncTaskAdapter.getItem(i);
-            if (item.isChecked()) {
-                item.setSyncTaskAuto(true);
-            }
-        }
-
-        saveSyncTaskList(mGp, mContext, mUtil, gp.ui.syncTaskAdapter.getArrayList());
-        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-        gp.ui.syncTaskAdapter.setNotifyOnChange(true);
-//		gp.profileListView.setSelectionFromTop(pos,posTop);
+    boolean saveTaskChanges(ArrayList<SyncTaskItem> candidate) {
+        if (saveSyncTaskList(mGp, mContext, mUtil, candidate)) return true;
+        mUtil.showCommonDialog(false, "E", mContext.getString(R.string.msgs_common_dialog_error),
+                mContext.getString(R.string.msgs_profile_save_failed), null);
+        return false;
     }
 
-    public void setSyncTaskToManual() {
-        SyncTaskItem item;
-
+    boolean setSelectedAutomatic(boolean automatic) {
+        ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
         int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
-        int posTop = mGp.ui.tasksScrollController.getFirstVisibleScrollOffset();
-        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
-            item = mGp.ui.syncTaskAdapter.getItem(i);
-            if (item.isChecked()) {
-                item.setSyncTaskAuto(false);
+        int offset = mGp.ui.tasksScrollController.getFirstVisibleScrollOffset();
+        for (int i = 0; i < candidate.size(); i++) {
+            if (candidate.get(i).isChecked()) {
+                SyncTaskItem changed = candidate.get(i).clone();
+                changed.setSyncTaskAuto(automatic);
+                candidate.set(i, changed);
             }
         }
-
-        saveSyncTaskListToFile(mGp, mContext, mUtil, false, "", "", mGp.ui.syncTaskAdapter.getArrayList(), false);
+        if (!saveTaskChanges(candidate)) return false;
+        for (SyncTaskItem item : mGp.syncTaskList) {
+            if (item.isChecked()) item.setSyncTaskAuto(automatic);
+        }
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         mGp.ui.syncTaskAdapter.setNotifyOnChange(true);
-        mGp.ui.tasksScrollController.requestScrollTo(pos, posTop);
+        if (!automatic) mGp.ui.tasksScrollController.requestScrollTo(pos, offset);
+        return true;
     }
 
     public void deleteSyncTask(final NotifyEvent p_ntfy) {
@@ -1515,6 +1504,12 @@ public class SyncTaskUtil {
                     if (dpnum[i] != -1)
                         dpItemList.add(mGp.ui.syncTaskAdapter.getItem(dpnum[i]));
                 }
+                ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+                candidate.removeAll(dpItemList);
+                if (!saveTaskChanges(candidate)) {
+                    p_ntfy.notifyToListener(false, null);
+                    return;
+                }
                 for (int i = 0; i < dpItemList.size(); i++) {
                     mGp.ui.syncTaskAdapter.remove(dpItemList.get(i));
                     mUtil.addDebugMsg(1,"I","Sync task deleted, name="+dpItemList.get(i).getSyncTaskName());
@@ -1525,8 +1520,6 @@ public class SyncTaskUtil {
 
                 mGp.ui.syncTaskAdapter.sort();
                 mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-
-                saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
 
                 mGp.ui.tasksScrollController.requestScrollTo(pos, 0);
 
@@ -1972,11 +1965,14 @@ public class SyncTaskUtil {
         //OK button
         btn_ok.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                dialog.dismiss();
-//                ArrayList<ScheduleItem>sl=ScheduleUtil.loadScheduleData(mActivity, mGp);
-
                 String new_name = etInput.getText().toString();
-                String prev_name=pli.getSyncTaskName();
+                String prev_name = pli.getSyncTaskName();
+                ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
+                SyncTaskItem renamed = pli.clone();
+                renamed.setSyncTaskName(new_name);
+                candidate.set(candidate.indexOf(pli), renamed);
+                if (!saveTaskChanges(candidate)) return;
+                dialog.dismiss();
                 pli.setSyncTaskName(new_name);
                 mUtil.addDebugMsg(1,"I","Sync task renamed, from="+prev_name+", new="+new_name);
                 ScheduleUtil.renameSyncTaskFromSchedule(mGp, mUtil, mGp.syncScheduleList, prev_name, new_name);
@@ -1985,8 +1981,6 @@ public class SyncTaskUtil {
 
                 mGp.ui.syncTaskAdapter.sort();
                 mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-
-                saveSyncTaskList(mGp, mContext, mUtil, mGp.ui.syncTaskAdapter.getArrayList());
 
                 SyncTaskUtil.setAllSyncTaskToUnchecked(true, mGp.ui.syncTaskAdapter);
 
@@ -5720,6 +5714,46 @@ public class SyncTaskUtil {
         }
     }
 
+    private static ProfileCommit profiles(GlobalParameters gp) {
+        return new ProfileCommit(new File(gp.applicationRootDirectory), new AndroidProfileIO());
+    }
+
+    // Decode exactly one internal row. The historical parsers can silently ignore
+    // input, so completing without an exception is not enough to accept a record.
+    private static ProfileCommit.Load<SyncTaskItem> readInternal(Context context, GlobalParameters gp,
+                                                                  CommonUtilities util) {
+        return profiles(gp).load(new ProfileCommit.Decoder<SyncTaskItem>() {
+            private CipherParms legacy;
+            private byte[] current;
+
+            @Override public SyncTaskItem decode(String prefix, String payload) throws Exception {
+                String plain = payload;
+                if (prefix.equals(SMBSYNC2_PROF_VER10) || prefix.equals(SMBSYNC2_PROF_VER9)
+                        || prefix.equals(SMBSYNC2_PROF_VER8) || prefix.equals(SMBSYNC2_PROF_VER7)) {
+                    byte[] encrypted = Base64Compat.decode(payload, Base64Compat.NO_WRAP);
+                    if (!payload.equals(Base64Compat.encodeToString(encrypted, Base64Compat.NO_WRAP))) return null;
+                    if (prefix.equals(SMBSYNC2_PROF_VER10)) {
+                        // A missing legacy password must not strand a readable v10 profile.
+                        if (current == null) current = KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, true);
+                        plain = EncryptUtilV10.decrypt(encrypted, current);
+                    } else {
+                        if (legacy == null) {
+                            byte[] password = KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, false);
+                            legacy = EncryptUtil.initDecryptEnv(new String(password, java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        plain = EncryptUtil.decrypt(encrypted, legacy);
+                    }
+                }
+                if (plain == null || !plain.startsWith(SMBSYNC2_PROF_TYPE_SYNC + "\t")
+                        || !plain.endsWith("\tend")) return null;
+                ArrayList<SyncTaskItem> row = new ArrayList<>(1);
+                addSyncTaskList(context, gp, false, prefix + plain, row, null, util, null, current, false);
+                if (row.size() != 1 || row.get(0).getSyncTaskName().isEmpty()) return null;
+                return row.get(0);
+            }
+        });
+    }
+
     synchronized public static ArrayList<SyncTaskItem> createSyncTaskList(Context context, GlobalParameters gp, CommonUtilities util, boolean auto_save) {
         return createSyncTaskListFromFile(context, gp, util, false, "", null, auto_save);
     }
@@ -5799,136 +5833,21 @@ public class SyncTaskUtil {
                 util.addLogMsg("E", String.format(context.getString(R.string.msgs_create_profile_not_found), fp));
             }
         } else {
-            String pf = CURRENT_SMBSYNC2_PROFILE_FILE_NAME;
-            try {
-
-//				File lf1= new File(gp.applicationRootDirectory+"/"+ SMBSYNC2_PROFILE_FILE_NAME_V1);
-                File lf2 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V2);
-                File lf3 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V3);
-                File lf4 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V4);
-                File lf5 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V5);
-                File lf6 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V6);
-                File lf7 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V7);
-                File lf8 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V8);
-                File lf9 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
-                File lf10 = new File(gp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V10);
-                // NEWEST first (phase26), RECENCY-AWARE (phase26-review):
-                // profile_v10.txt is the phase26 writer's file;
-                // profile_v9.txt on disk is the DOWNGRADE SAFETY COPY —
-                // but after a REAL downgrade the old binary treats v9 as
-                // its live store and resaves it, so an existence-only
-                // pick would resurrect a STALE pre-downgrade v10 file on
-                // re-upgrade and silently drop the downgrade-era edits.
-                // Newest mtime wins on both sides; missing file (mtime
-                // <= 0) never wins. Pure logic pinned in
-                // ProfileLineCodecRouterTest.selectInternalProfileFile_rows.
-                String sel = ProfileLineCodec.selectInternalProfileFile(
-                        lf10.exists() ? lf10.lastModified() : 0L,
-                        lf9.exists() ? lf9.lastModified() : 0L);
-                if (sel.equals(SMBSYNC2_PROFILE_FILE_NAME_V10)) pf = SMBSYNC2_PROFILE_FILE_NAME_V10;
-                else if (sel.equals(SMBSYNC2_PROFILE_FILE_NAME_V9)) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
-                else if (lf9.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V9;
-                else if (lf8.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V8;
-                else if (lf7.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V7;
-                else if (lf6.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V6;
-                else if (lf5.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V5;
-                else if (lf4.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V4;
-                else if (lf3.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V3;
-                else if (lf2.exists()) pf = SMBSYNC2_PROFILE_FILE_NAME_V2;
-                else pf = SMBSYNC2_PROFILE_FILE_NAME_V1;
-
-                File lf=new File(gp.applicationRootDirectory + "/" + pf);
-
-                File pd=new File(gp.applicationRootDirectory);
-                File[] pd_list=pd.listFiles();
-                if (pd_list!=null && pd_list.length>0) {
-                    for(File item:pd_list) util.addDebugMsg(1,"I","createSyncTaskListFromFile list files="+item.getName());
-                }
-
-                if (lf.exists()) {
-                    String priv_key=null;
-                    CipherParms cp_int=null;
-                    byte[] v10_material=null;
-                    if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V7)) {
-                        priv_key=KeyStoreUtil.getGeneratedPasswordOldVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
-                    } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V8)) {
-                        priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
-                    } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V9)) {
-                        priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
-                    } else if (pf.equals(SMBSYNC2_PROFILE_FILE_NAME_V10)) {
-                        // A damaged legacy preference must not strand a readable v10 profile.
-                        v10_material=KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, true);
-                    } else {
-                        priv_key=KeyStoreUtil.getGeneratedPasswordNewVersion(context, SMBSYNC2_KEY_STORE_ALIAS);
-                    }
-                    if (priv_key != null) cp_int= EncryptUtil.initDecryptEnv(priv_key);
-                    try (BufferedReader br = new BufferedReader(new FileReader(lf), 8192)) {
-                        util.addDebugMsg(1,"I","createSyncTaskListFromFile profile="+lf.getPath());
-                        String pl;
-                        while ((pl = br.readLine()) != null) {
-                            if (cp_int == null && (pl.startsWith(SMBSYNC2_PROF_VER7)
-                                    || pl.startsWith(SMBSYNC2_PROF_VER8) || pl.startsWith(SMBSYNC2_PROF_VER9))) {
-                                byte[] old = KeyStoreUtil.existingMaterial(context, SMBSYNC2_KEY_STORE_ALIAS, false);
-                                cp_int = EncryptUtil.initDecryptEnv(new String(old, java.nio.charset.StandardCharsets.UTF_8));
-                            }
-                            if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
-                                String prof_pre = SMBSYNC2_PROF_VER10;
-                                String enc_str = stripProfilePayload(pl);
-                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                                String dec_str = EncryptUtilV10.decrypt(dec_array, v10_material);
-                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, v10_material, auto_save);
-                            } else if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
-                                String prof_pre = "";
-                                if (pl.startsWith(SMBSYNC2_PROF_VER7)) prof_pre = SMBSYNC2_PROF_VER7;
-                                String enc_str = stripProfilePayload(pl);
-                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                                addSyncTaskList(context, gp, sdcard, prof_pre + dec_str, sync, ispl, util, null, null, auto_save);
-                            } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
-                                String prof_pre="";
-                                if (pl.startsWith(SMBSYNC2_PROF_VER8)) prof_pre= SMBSYNC2_PROF_VER8;
-                                String enc_str=stripProfilePayload(pl);
-                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                                addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
-                            } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
-                                String prof_pre="";
-                                if (pl.startsWith(SMBSYNC2_PROF_VER9)) prof_pre=SMBSYNC2_PROF_VER9;
-                                String enc_str=stripProfilePayload(pl);
-                                byte[] dec_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                                String dec_str = EncryptUtil.decrypt(dec_array, cp_int);
-                                addSyncTaskList(context, gp, sdcard,prof_pre+dec_str , sync, ispl, util, null, null, auto_save);
-                            } else {
-                                addSyncTaskList(context, gp, sdcard, pl, sync, ispl, util, null, null, auto_save);
-                            }
-                        }
-                    }
-                    if (!lf7.exists()) saveSyncTaskList(gp, context, util, sync);
-                } else {
-                    util.addDebugMsg(1, "W", "profile not found, empty profile list created. fn=" +
-                            gp.applicationRootDirectory + "/" + pf);
-                }
-            } catch (IOException e) {
-                String stm= MiscUtil.getStackTraceString(e);
-                util.addDebugMsg(1,"I","createSyncTaskListFromFile error="+e.getMessage()+"\n"+stm);
-                e.printStackTrace();
-            } catch (Exception e) {
-                String stm= MiscUtil.getStackTraceString(e);
-                util.addDebugMsg(1,"I","createSyncTaskListFromFile error="+e.getMessage()+"\n"+stm);
-                e.printStackTrace();
+            gp.profileStatus = ProfileCommit.Status.NOT_LOADED;
+            ProfileCommit.Load<SyncTaskItem> loaded = readInternal(context, gp, util);
+            gp.profileStatus = loaded.status;
+            if (!loaded.status.usable()) {
+                int message = loaded.status == ProfileCommit.Status.UNSUPPORTED
+                        ? R.string.msgs_profile_unsupported : R.string.msgs_profile_load_failed;
+                util.addLogMsg("E", context.getString(message));
+                return loaded.tasks;
             }
-            if (sync.size() == 0) {
-//                if (BUILD_FOR_AMAZON) {
-//                    //アマゾン用はサンプルプロファイルを作成しない
-//                } else {
-//                    if (gp.sampleProfileCreateRequired) {
-//                        createSampleSyncTask(sync);
-//                        saveSyncTaskList(gp, context, util, sync);
-//                        gp.sampleProfileCreateRequired = false;
-//                    }
-//                }
+            sync = loaded.tasks;
+            // Preserve the v7 guard and v9 downgrade edits. Reading a current
+            // file, including a deliberately empty one, must never rewrite it.
+            if (loaded.migrate && !saveSyncTaskList(gp, context, util, sync)) {
+                util.addLogMsg("W", context.getString(R.string.msgs_profile_save_failed));
             }
-
         }
 
         sortSyncTaskList(sync);
@@ -6035,55 +5954,57 @@ public class SyncTaskUtil {
     // in the same file (the v9 read path stays alive for old data).
     private static void addSyncTaskList(Context c, GlobalParameters gp, boolean sdcard, String pl, ArrayList<SyncTaskItem> sync,
                                         ArrayList<PreferenceParmListIItem> ispl, CommonUtilities util, CipherParms cp_autosave, byte[] v10_material, boolean auto_save) {
+        // A version marker inside a task name, path or credential is data.
+        String payload = stripProfilePayload(pl);
         if (pl.startsWith(SMBSYNC2_PROF_VER10)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer9(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER10, ""), sync, util, cp_autosave, v10_material, true, auto_save);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER10, ""), ispl);
+                addSyncTaskListVer9(c, gp, sdcard, payload, sync, util, cp_autosave, v10_material, true, auto_save);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER1)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer1(pl.replace(SMBSYNC2_PROF_VER1, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER1, ""), ispl);
+                addSyncTaskListVer1(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER2)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer2(pl.replace(SMBSYNC2_PROF_VER2, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER2, ""), ispl);
+                addSyncTaskListVer2(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER3)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer3(pl.replace(SMBSYNC2_PROF_VER3, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER3, ""), ispl);
+                addSyncTaskListVer3(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER4)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer4(pl.replace(SMBSYNC2_PROF_VER4, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER4, ""), ispl);
+                addSyncTaskListVer4(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER5)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer5(pl.replace(SMBSYNC2_PROF_VER5, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER5, ""), ispl);
+                addSyncTaskListVer5(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER6)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer6(pl.replace(SMBSYNC2_PROF_VER6, ""), sync);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER6, ""), ispl);
+                addSyncTaskListVer6(payload, sync);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER7)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer7(sdcard, pl.replace(SMBSYNC2_PROF_VER7, ""), sync, util);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER7, ""), ispl);
+                addSyncTaskListVer7(sdcard, payload, sync, util);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER8)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer8(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER8, ""), sync, util, cp_autosave, null, auto_save);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER8, ""), ispl);
+                addSyncTaskListVer8(c, gp, sdcard, payload, sync, util, cp_autosave, null, auto_save);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         } else if (pl.startsWith(SMBSYNC2_PROF_VER9)) {
             if (pl.length() > 10) {
-                addSyncTaskListVer9(c, gp, sdcard, pl.replace(SMBSYNC2_PROF_VER9, ""), sync, util, cp_autosave, v10_material, false, auto_save);
-                if (ispl != null) addImportSettingsParm(pl.replace(SMBSYNC2_PROF_VER9, ""), ispl);
+                addSyncTaskListVer9(c, gp, sdcard, payload, sync, util, cp_autosave, v10_material, false, auto_save);
+                if (ispl != null) addImportSettingsParm(payload, ispl);
             }
         }
     }
@@ -8155,7 +8076,7 @@ public class SyncTaskUtil {
     public static boolean saveSyncTaskListToFile(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
                                                  ArrayList<SyncTaskItem> pfl, boolean encrypt_required) {
-        return saveSyncTaskListToFileWithAutosave(mGp, c, util, sdcard, fd, fp, pfl, encrypt_required, null);
+        return saveSyncTaskListToFileWithAutosave(mGp, c, util, sdcard, fd, fp, pfl, encrypt_required, null, false);
     }
 
 
@@ -8189,6 +8110,7 @@ public class SyncTaskUtil {
     public static boolean autosaveSyncTaskList(GlobalParameters mGp, Activity c, CommonUtilities util, CommonDialog cd,
                                                ArrayList<SyncTaskItem> pfl) {
         boolean result=false;
+        if (!mGp.profileStatus.usable()) return false;
         if (pfl.size()==0) {
             util.addDebugMsg(1,"I","Sync task auto save was bypassed because empty sync task list");
 //            result=true;
@@ -8240,7 +8162,7 @@ public class SyncTaskUtil {
                 }
             }
 
-            result=saveSyncTaskListToFileWithAutosave(mGp, c, util, true, fd, fd+"/autosave_temp", pfl, false, keys);
+            result=saveSyncTaskListToFileWithAutosave(mGp, c, util, true, fd, fd+"/autosave_temp", pfl, false, keys, false);
             if (result) {
                 File tmp_file=new File(fd+"/autosave_temp");
                 File out_file=new File(fd+"/"+fp);
@@ -8331,14 +8253,22 @@ public class SyncTaskUtil {
 
     synchronized private static boolean saveSyncTaskListToFileWithAutosave(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
-                                                 ArrayList<SyncTaskItem> pfl, boolean encrypt_required, ProfileKeys autosaveKeys) {
+                                                 ArrayList<SyncTaskItem> pfl, boolean encrypt_required, ProfileKeys autosaveKeys,
+                                                 boolean recovery) {
         boolean auto_save = autosaveKeys != null;
+        if (recovery) {
+            if (sdcard || mGp.profileStatus != ProfileCommit.Status.FAILED || pfl.isEmpty()) return false;
+        } else if (!mGp.profileStatus.usable()) {
+            util.addLogMsg("E", c.getString(R.string.msgs_profile_save_failed));
+            return false;
+        }
         boolean result = true;
         String ofp = "";
         PrintWriter pw=null;
         BufferedWriter bw = null;
-        PrintWriter saf_pw=null;
-        BufferedWriter saf_bw = null;
+        ProfileCommit store = sdcard ? null : profiles(mGp);
+        ArrayList<String> safety = null;
+        ArrayList<String> current = null;
         try {
             CipherParms cp_sdcard = null;
             CipherParms cp_int = null;
@@ -8385,31 +8315,8 @@ public class SyncTaskUtil {
                     pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_DEC);
                 }
             } else {
-                // phase26: internal saves write the v10 envelope
-                // (AES-256-GCM whole-line under the wrapped SecureRandom
-                // material). SAFETY COPY: on the first v10-era write, a
-                // v9-format copy of the CURRENT task list is written to
-                // profile_v9.txt FIRST — old binaries silently skip
-                // unknown versions, so a downgrade loses nothing (the
-                // file is never rewritten or deleted afterwards).
-                File v9_copy = new File(mGp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
-                if (!v9_copy.exists()) {
-                    // Open the safety-copy writer — each task line is
-                    // mirrored into it (in v9 whole-line PBE armor) as
-                    // the loop below builds it, so the copy is always
-                    // complete before the v10 file is flushed. The copy
-                    // carries NO header line: byte-faithful to the
-                    // v9-era INTERNAL writer, whose file held only
-                    // "PROF 9"+cipher lines.
-                    saf_bw = new BufferedWriter(new FileWriter(v9_copy), 8192);
-                    saf_pw = new PrintWriter(saf_bw);
-                }
-
-                ofp = mGp.applicationRootDirectory + "/" + CURRENT_SMBSYNC2_PROFILE_FILE_NAME;
-                File lf = new File(mGp.applicationRootDirectory);
-                if (!lf.exists()) lf.mkdir();
-                bw = new BufferedWriter(new FileWriter(ofp), 8192);
-                pw = new PrintWriter(bw);
+                current = new ArrayList<>(pfl.size());
+                if (store.needsSafetyCopy()) safety = new ArrayList<>(pfl.size());
             }
 
             if (pfl.size() > 0) {
@@ -8730,111 +8637,45 @@ public class SyncTaskUtil {
                             pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + pl);
                         }
                     } else {
-                        // phase26: internal whole-line envelope is v10
-                        // AES-256-GCM under the wrapped SecureRandom
-                        // material. Null-on-failure aborts the save —
-                        // a partially-written credential file must
-                        // never be reported as success.
-                        // SAFETY COPY: the same plaintext line is
-                        // mirrored to profile_v9.txt in v9 whole-line
-                        // PBE armor (the downgrade copy is only opened
-                        // on the first v10-era write and never after).
-                        if (saf_pw != null) {
-                            byte[] saf_enc = EncryptUtil.encrypt(pl, cp_int);
-                            if (saf_enc == null) {
-                                result=false;
-                                util.addLogMsg("E", "Sync task list encryption failed");
-                                break;
-                            }
-                            saf_pw.println(SMBSYNC2_PROF_VER9 + Base64Compat.encodeToString(saf_enc, Base64Compat.NO_WRAP));
+                        // Retain only sealed lines. Neither stage opens until all
+                        // rows have been encoded using the original codecs.
+                        if (safety != null) {
+                            byte[] sealed = EncryptUtil.encrypt(pl, cp_int);
+                            if (sealed == null) throw new IOException("Legacy profile encryption failed");
+                            safety.add(SMBSYNC2_PROF_VER9 + Base64Compat.encodeToString(sealed, Base64Compat.NO_WRAP));
                         }
-                        byte[] enc_bytes = EncryptUtilV10.encrypt(pl, v10_material);
-                        if (enc_bytes == null) {
-                            result=false;
-                            util.addLogMsg("E", "Sync task list encryption failed");
-                            break;
-                        }
-                        String enc = Base64Compat.encodeToString(enc_bytes, Base64Compat.NO_WRAP);
-                        pw.println(SMBSYNC2_PROF_VER10 + enc);
+                        byte[] sealed = EncryptUtilV10.encrypt(pl, v10_material);
+                        if (sealed == null) throw new IOException("Profile encryption failed");
+                        current.add(SMBSYNC2_PROF_VER10 + Base64Compat.encodeToString(sealed, Base64Compat.NO_WRAP));
                     }
-
                 }
                 if (sdcard && result) {
                     saveSettingsParmsToFile(c, pw, encrypt_required, cp_sdcard);
                 }
             }
-            // phase26-review: close the SAFETY COPY first, then the
-            // live v10 file — recency selection is mtime-based, so the
-            // copy's stamp must never land AFTER the live file's (the
-            // landed order closed the copy second, which under this
-            // fix would have made the copy win the next selection).
-            // Crash-window honesty: a crash BETWEEN the closes leaves
-            // the copy complete and the live file tail-truncated with
-            // a fresh mtime — mtime selection picks the truncated
-            // live file, whose broken lines then decrypt to null and
-            // are skipped (the same exposure the single-file writer
-            // always had; the complete copy stays on disk for the
-            // downgrade path but is not auto-recovered — never
-            // claimed otherwise).
-            if (saf_pw != null) {
-                saf_pw.flush();
-                saf_pw.close();
-            }
-            pw.flush();
-            pw.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-            util.addLogMsg("E", String.format(c.getString(R.string.msgs_save_to_profile_error), ofp));
-            util.addLogMsg("E", e.toString());
-            String stm= MiscUtil.getStackTraceString(e);
-            util.addLogMsg("E", stm);
-            result = false;
-            // close-order note: saf_pw (FileWriter-based, IOException
-            // source) before pw — but do NOT close a writer whose
-            // flush already threw inside the try; suppress the
-            // secondary exception exactly like the landed code did
-            // for pw. PrintWriter.close() declares no checked
-            // exception (it swallows IOExceptions internally).
-            try { if (saf_pw != null) saf_pw.close(); } catch (Exception ignored) { }
-            if (pw!=null) {
+            if (!sdcard) {
+                if (current.size() != pfl.size()) throw new IOException("Incomplete profile");
+                if (recovery) store.preserveForRecovery();
+                store.save(safety, current);
+                if (!recovery) mGp.profileStatus = current.isEmpty()
+                        ? ProfileCommit.Status.EMPTY : ProfileCommit.Status.READY;
+            } else {
                 pw.flush();
                 pw.close();
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            util.addLogMsg("E", KeyStoreUtil.persistenceFailed()
-                    ? c.getString(R.string.msgs_smbsync_main_key_persistence_failed)
-                    : "Sync task list encryption failed");
-            util.addLogMsg("E", e.toString());
-            String stm= MiscUtil.getStackTraceString(e);
-            util.addLogMsg("E", stm);
-            result = false;
-            // close-order note: saf_pw before pw (the same
-            // close-order constraint as the success path); wrapped
-            // because flush()/close() can rethrow inside a catch.
-            try {
-                if (saf_pw != null) {
-                    saf_pw.flush();
-                    saf_pw.close();
-                }
-            } catch (Exception ignored) { }
-            if (pw!=null) {
-                pw.flush();
-                pw.close();
+            if (!sdcard) {
+                if (e instanceof ProfileCommit.PublicationUncertain) mGp.profileStatus = ProfileCommit.Status.FAILED;
+                util.addLogMsg("E", c.getString(KeyStoreUtil.persistenceFailed()
+                        ? R.string.msgs_smbsync_main_key_persistence_failed : R.string.msgs_profile_save_failed));
+                util.addDebugMsg(1, "E", "Internal profile save failed: " + e.getClass().getSimpleName());
+            } else {
+                util.addLogMsg("E", String.format(c.getString(R.string.msgs_save_to_profile_error), ofp));
+                util.addLogMsg("E", MiscUtil.getStackTraceString(e));
+                if (pw != null) pw.close();
             }
+            result = false;
         }
-
-        // phase26 safety-copy atomicity: if the save failed midway, a
-        // PARTIAL profile_v9.txt on disk would masquerade as the full
-        // downgrade copy on the next save (the exists() check above
-        // would skip rewriting it). A failed first-copy write is
-        // deleted — the next successful save recreates it whole.
-        if (!result && saf_pw != null) {
-            File bad_copy = new File(mGp.applicationRootDirectory + "/" + SMBSYNC2_PROFILE_FILE_NAME_V9);
-            if (bad_copy.exists()) bad_copy.delete();
-            util.addLogMsg("W", "v9 safety copy was discarded because the v10 save failed");
-        }
-
         return result;
     }
 

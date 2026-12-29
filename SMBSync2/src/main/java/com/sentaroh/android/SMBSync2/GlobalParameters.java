@@ -299,6 +299,8 @@ public class GlobalParameters extends CommonGlobalParms {
     public ArrayList<ScheduleItem> syncScheduleList = null;
 
     public ArrayList<SyncTaskItem> syncTaskList = null;
+    // A non-null adapter list can be a placeholder during startup or recovery.
+    volatile ProfileCommit.Status profileStatus = ProfileCommit.Status.NOT_LOADED;
 
 
 

@@ -772,8 +772,14 @@ public class SyncThread extends Thread {
         }
 
         setSyncTaskRunning(false);
-        SyncTaskUtil.saveSyncTaskListToFile(mGp, mStwa.context, mStwa.util, false, "", "", mGp.syncTaskList, false);
+        saveTaskResults();
 
+    }
+
+    private void saveTaskResults() {
+        if (!SyncTaskUtil.saveSyncTaskList(mGp, mStwa.context, mStwa.util, mGp.syncTaskList)) {
+            showMsg(mStwa, false, "", "W", "", "", mStwa.context.getString(R.string.msgs_profile_save_failed));
+        }
     }
 
     private void loadLocalFileLastModList() {
@@ -1119,7 +1125,7 @@ public class SyncThread extends Thread {
                     mGp.ui.dialogWindowShowed = false;
                     mGp.syncRequestQueue.clear();
 
-                    SyncTaskUtil.saveSyncTaskListToFile(mGp, mStwa.context, mStwa.util, false, "", "", mGp.syncTaskList, false);
+                    saveTaskResults();
 
                     if (mStwa.mediaScanner!=null) mStwa.mediaScanner.disconnect();
 

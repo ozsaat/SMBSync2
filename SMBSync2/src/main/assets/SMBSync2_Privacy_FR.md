@@ -12,6 +12,8 @@ Les données suivantes seront sauvegardées dans l'application.
 
 **<u>\*1</u>**Les données sont cryptées et stockées.  
 
+Si vous remplacez une liste de tâches illisible en important une sauvegarde, l’application conserve le fichier chiffré v10 précédent, s’il existe, dans son espace de stockage privé. Elle ne le restaure jamais automatiquement.
+
 #### 1.1.2.Données à ne pas sauvegarder  
 Les données suivantes ne seront pas sauvegardées.  
 
