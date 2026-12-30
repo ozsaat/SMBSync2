@@ -23,11 +23,13 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileOutputStream;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.concurrent.FutureTask;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -510,6 +512,57 @@ public class ReleaseCredentialDrill {
         // Round positives stay green:
         assertEquals(secret, EncryptUtil.decrypt(v9ct, v9env));
         assertEquals(secret, EncryptUtilV10.decrypt(v10ct, v10));
+    }
+
+    // Preview only. Never install the synthetic task in the live list or launch a sync.
+    @Test
+    public void legacyMountPreviewAndCurrentExport() throws Exception {
+        FutureTask<Void> drill = new FutureTask<>(() -> {
+            Context c = ctx();
+            com.sentaroh.android.SMBSync2.GlobalParameters g = gp(c);
+            SyncTaskUtil.createSyncTaskList(c, g, util(c), false);
+            String row;
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                    ReleaseCredentialDrill.class.getResourceAsStream("/fixtures/legacy-mounts.txt"),
+                    StandardCharsets.UTF_8))) {
+                row = in.readLine();
+            }
+            for (String prefix : new String[]{"PROF 6", "PROF 7"}) {
+                File backup = File.createTempFile("mount-preview", ".txt", c.getCacheDir());
+                try {
+                    try (FileWriter out = new FileWriter(backup)) {
+                        out.write(prefix + "DEC\n" + prefix + row + "\n");
+                    }
+                    ArrayList<SyncTaskItem> preview = SyncTaskUtil.createSyncTaskListFromFile(
+                            c, g, util(c), true, backup.getPath(), null, false);
+                    assertMountPreview(preview);
+                    assertTrue(SyncTaskUtil.saveSyncTaskListToFile(g, c, util(c), true,
+                            backup.getParent(), backup.getPath(), preview, false));
+                    try (BufferedReader in = new BufferedReader(new FileReader(backup))) {
+                        assertEquals("PROF 10DEC", in.readLine());
+                        String task = in.readLine();
+                        assertTrue(task.startsWith("PROF 10S\t"));
+                        assertTrue(task.contains("\t/storage/1111-AAAA\t/storage/2222-BBBB\tMount group\t"));
+                    }
+                    assertMountPreview(SyncTaskUtil.createSyncTaskListFromFile(
+                            c, g, util(c), true, backup.getPath(), null, false));
+                } finally {
+                    assertTrue(backup.delete());
+                }
+            }
+            return null;
+        });
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(drill);
+        drill.get();
+    }
+
+    private static void assertMountPreview(ArrayList<SyncTaskItem> preview) {
+        assertEquals(1, preview.size());
+        SyncTaskItem task = preview.get(0);
+        assertFalse(task.isSyncTaskAuto());
+        assertTrue(task.isSyncTestMode());
+        assertEquals("/storage/1111-AAAA/Photos", task.getMasterLocalMountPoint() + "/" + task.getMasterDirectoryName());
+        assertEquals("/storage/2222-BBBB/Backup", task.getTargetLocalMountPoint() + "/" + task.getTargetDirectoryName());
     }
 
     @Test

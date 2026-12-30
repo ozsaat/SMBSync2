@@ -14,6 +14,8 @@ Les données suivantes seront sauvegardées dans l'application.
 
 Si vous remplacez une liste de tâches illisible en important une sauvegarde, l’application conserve le fichier chiffré v10 précédent, s’il existe, dans son espace de stockage privé. Elle ne le restaure jamais automatiquement.
 
+Lors d’une importation antérieure d’une sauvegarde v6 ou v7, le volume cible a pu être utilisé pour la source et le stockage interne pour la cible. L’application ne corrige pas automatiquement les tâches déjà importées.
+
 #### 1.1.2.Données à ne pas sauvegarder  
 Les données suivantes ne seront pas sauvegardées.  
 

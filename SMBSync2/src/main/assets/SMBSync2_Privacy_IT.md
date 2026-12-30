@@ -14,6 +14,8 @@ I seguenti dati saranno salvati nell'applicazione.
 
 Quando sostituisci un elenco di attività illeggibile importando un backup, l’app conserva il precedente file v10 crittografato, se presente, nella memoria privata dell’app. Non lo ripristina mai automaticamente.
 
+Le precedenti importazioni da backup v6 o v7 potrebbero aver usato il volume di destinazione per la sorgente e la memoria interna per la destinazione. L’app non corregge automaticamente le attività già importate.
+
 #### 1.1.2.Dati da non salvare  
 I seguenti dati non saranno salvati.  
 

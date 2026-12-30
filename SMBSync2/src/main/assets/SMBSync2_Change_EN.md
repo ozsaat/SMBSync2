@@ -1,5 +1,6 @@
 #### 2026-12-27 (unreleased)
 
+- Imports from v6 and v7 backups now keep the source and target volumes separate. For tasks imported earlier, check both folder paths before syncing. Existing tasks are unchanged.
 - If the task list cannot be read in full, the app pauses sync and automatic backups. Restart to retry or import a trusted backup.
 - If the app cannot save its encryption keys, it leaves existing sync settings and automatic backups untouched. Restart the app before trying again.
 - Move to ZIP now verifies the saved archive before deleting any originals. A failed ZIP update keeps the source files.

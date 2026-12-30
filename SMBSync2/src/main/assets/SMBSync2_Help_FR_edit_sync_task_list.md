@@ -15,3 +15,8 @@ Si vous remplacez une liste de tâches illisible en important une sauvegarde, l�
 
 ### Version non prise en charge
 Cette version ne peut pas lire la liste des tâches. Mettez à jour l’application avant d’exécuter ou d’enregistrer des tâches.
+
+### Vérifier les dossiers après l’importation d’une ancienne sauvegarde
+Lors d’une importation antérieure d’une sauvegarde v6 ou v7, le volume cible a pu être utilisé pour la source et le stockage interne pour la cible. L’application ne corrige pas automatiquement les tâches déjà importées.
+
+Avant d’exécuter une tâche ou d’activer sa planification, ouvrez-la dans Tâches. Comparez le volume de stockage et le chemin complet de chaque dossier, source et destination, avec la configuration d’origine. Corrigez les écarts et enregistrez la tâche.

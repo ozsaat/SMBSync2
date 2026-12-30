@@ -14,6 +14,8 @@ The following data will be saved in the application.
 
 When you replace an unreadable task list by importing a backup, the app keeps the previous encrypted v10 file, if present, in private app storage. The app never restores it automatically.
 
+Earlier imports from v6 or v7 backups may have used the target volume for the source and internal storage for the target. The app does not automatically correct tasks already imported.
+
 #### 1.1.2.Data not to be saved  
 The following data will not be saved.  
 

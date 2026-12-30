@@ -15,3 +15,8 @@ Quando sostituisci un elenco di attività illeggibile importando un backup, l’
 
 ### Versione non supportata
 Questa versione non può leggere l’elenco delle attività. Aggiorna l’app prima di eseguire o salvare le attività.
+
+### Controllare le cartelle dopo aver importato un vecchio backup
+Le precedenti importazioni da backup v6 o v7 potrebbero aver usato il volume di destinazione per la sorgente e la memoria interna per la destinazione. L’app non corregge automaticamente le attività già importate.
+
+Prima di eseguire un’attività o attivarne la pianificazione, aprila nella scheda «Task». Confronta il volume di archiviazione e il percorso completo delle cartelle di origine e destinazione con la configurazione originale. Correggi le differenze e salva l’attività.

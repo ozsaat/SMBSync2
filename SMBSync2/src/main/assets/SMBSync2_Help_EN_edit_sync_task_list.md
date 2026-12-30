@@ -15,3 +15,8 @@ When you replace an unreadable task list by importing a backup, the app keeps th
 
 ### Unsupported version
 This version cannot read the task list. Update the app before running or saving tasks.
+
+### Check folders after importing an older backup
+Earlier imports from v6 or v7 backups may have used the target volume for the source and internal storage for the target. The app does not automatically correct tasks already imported.
+
+Before running a task or enabling its schedule, open it in Tasks. Compare the storage volume and full folder path for both source and destination with your original setup. Correct any differences and save the task.
