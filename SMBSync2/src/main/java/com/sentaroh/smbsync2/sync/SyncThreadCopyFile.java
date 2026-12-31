@@ -167,8 +167,7 @@ final class SyncThreadCopyFile {
                 ? sd : work.gp.safMgr.getUsbRootPath();
     }
 
-    // SafManager can return a partial ancestor or strip a repeated mount
-    // prefix inside a directory name. Bind reads and mutations to the exact
+    // Independently bind transfer reads and mutations to the exact
     // tree-relative document, including when the API 21 mount is an alias.
     static boolean matchesDocument(String root, String path, String rootId, String id) {
         if (path.equals(root)) return id.equals(rootId);
@@ -181,6 +180,7 @@ final class SyncThreadCopyFile {
         SafFile tree = root.equals(work.gp.safMgr.getSdcardRootPath())
                 ? work.gp.safMgr.getSdcardRootSafFile() : work.gp.safMgr.getUsbRootSafFile();
         return tree != null && tree.getUri().getAuthority().equals(uri.getAuthority())
+                && DocumentsContract.getTreeDocumentId(tree.getUri()).equals(DocumentsContract.getTreeDocumentId(uri))
                 && matchesDocument(root, file.getPath(), DocumentsContract.getDocumentId(tree.getUri()),
                         DocumentsContract.getDocumentId(uri));
     }
@@ -196,6 +196,7 @@ final class SyncThreadCopyFile {
         this.work = work;
         this.task = task;
         this.target = target;
+        StorageBoundary.path(path);
         this.path = path;
         parent = path.substring(0, path.lastIndexOf('/'));
         name = path.substring(path.lastIndexOf('/') + 1);

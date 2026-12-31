@@ -246,6 +246,7 @@ public class SyncThread extends Thread {
         public SyncTaskItem currentSTI = null;
 
         public boolean replaceKeywordRequiredAtWhileSync=false;
+        String sourceBase, targetBase;
 
         public ArrayList<ZipFileListItem> zipFileList = new ArrayList<ZipFileListItem>();
         public String zipFileNameEncoding = "";
@@ -353,66 +354,75 @@ public class SyncThread extends Thread {
                     setSyncTaskRunning(true);
                     showMsg(mStwa, false, mStwa.currentSTI.getSyncTaskName(), "I", "", "", mStwa.context.getString(R.string.msgs_mirror_task_started));
 
-                    initSyncParms(mStwa.currentSTI);
+                    try {
+                        initSyncParms(mStwa.currentSTI);
+                        StorageBoundary.beforeSync(mStwa.context, mGp, mStwa.currentSTI);
 
-                    String wifi_msg = "";
-                    if (mStwa.currentSTI.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) ||
-                            mStwa.currentSTI.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-                        wifi_msg=isWifiConditionSatisfied(mStwa.currentSTI);
-                    } else {
-                        mStwa.util.addDebugMsg(1, "I", "WiFi ciondition check bypassed because SMB folder is not used.");
-                    }
-
-                    if (wifi_msg.equals("")) {//Continue
-                        boolean charge_status=mStwa.currentSTI.isSyncOptionSyncWhenCharging();
-                        if (sri.overrideSyncOptionCharge.equals(ScheduleItem.OVERRIDE_SYNC_OPTION_ENABLED)) {
-                            charge_status=true;
-                            if (mStwa.currentSTI.isSyncOptionSyncWhenCharging()!=charge_status) {
-                                mStwa.util.addDebugMsg(1, "I", "Charge staus option was enabled by schedule option.");
-                            }
-                        } else if (sri.overrideSyncOptionCharge.equals(ScheduleItem.OVERRIDE_SYNC_OPTION_DISABLED)) {
-                            charge_status=false;
-                            if (mStwa.currentSTI.isSyncOptionSyncWhenCharging()!=charge_status) {
-                                mStwa.util.addDebugMsg(1, "I", "Charge staus option was disabled by schedule option.");
-                            }
-                        }
-                        if ((charge_status && CommonUtilities.isCharging(mStwa.context, mStwa.util)) || !charge_status) {
-                            sync_result = compileFilter(mStwa.currentSTI, mStwa.currentSTI.getFileFilter(), mStwa.currentSTI.getDirFilter());
-                            if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
-                                sync_result = checkStorageAccess(mStwa.currentSTI);
-
-                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS)
-                                    sync_result = performSync(mStwa.currentSTI);
-                            }
+                        String wifi_msg = "";
+                        if (mStwa.currentSTI.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) ||
+                                mStwa.currentSTI.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
+                            wifi_msg=isWifiConditionSatisfied(mStwa.currentSTI);
                         } else {
-                            sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                            String be = mStwa.context.getString(R.string.msgs_mirror_sync_cancelled_battery_option_not_satisfied);
-                            showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "E", "", "", be);
-                            mGp.syncThreadCtrl.setThreadMessage(be);
+                            mStwa.util.addDebugMsg(1, "I", "WiFi ciondition check bypassed because SMB folder is not used.");
                         }
-                    } else {//Error
-                        if (wifi_msg.equals(mStwa.context.getString(R.string.msgs_mirror_sync_skipped_wifi_ap_conn_other))) {
-//                                sync_result=SyncTaskItem.SYNC_STATUS_SUCCESS;
-                            sync_result = SyncTaskItem.SYNC_STATUS_WARNING;
-                            showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "W", "", "", wifi_msg);
-                            mGp.syncThreadCtrl.setThreadMessage(wifi_msg);
-                        } else {
-                            sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                            showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName()+": ", "E", "", "", wifi_msg);
-                            mGp.syncThreadCtrl.setThreadMessage(wifi_msg);
+
+                        if (wifi_msg.equals("")) {//Continue
+                            boolean charge_status=mStwa.currentSTI.isSyncOptionSyncWhenCharging();
+                            if (sri.overrideSyncOptionCharge.equals(ScheduleItem.OVERRIDE_SYNC_OPTION_ENABLED)) {
+                                charge_status=true;
+                                if (mStwa.currentSTI.isSyncOptionSyncWhenCharging()!=charge_status) {
+                                    mStwa.util.addDebugMsg(1, "I", "Charge staus option was enabled by schedule option.");
+                                }
+                            } else if (sri.overrideSyncOptionCharge.equals(ScheduleItem.OVERRIDE_SYNC_OPTION_DISABLED)) {
+                                charge_status=false;
+                                if (mStwa.currentSTI.isSyncOptionSyncWhenCharging()!=charge_status) {
+                                    mStwa.util.addDebugMsg(1, "I", "Charge staus option was disabled by schedule option.");
+                                }
+                            }
+                            if ((charge_status && CommonUtilities.isCharging(mStwa.context, mStwa.util)) || !charge_status) {
+                                sync_result = compileFilter(mStwa.currentSTI, mStwa.currentSTI.getFileFilter(), mStwa.currentSTI.getDirFilter());
+                                if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
+                                    sync_result = checkStorageAccess(mStwa.currentSTI);
+
+                                    if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS)
+                                        sync_result = performSync(mStwa.currentSTI);
+                                }
+                            } else {
+                                sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
+                                String be = mStwa.context.getString(R.string.msgs_mirror_sync_cancelled_battery_option_not_satisfied);
+                                showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "E", "", "", be);
+                                mGp.syncThreadCtrl.setThreadMessage(be);
+                            }
+                        } else {//Error
+                            if (wifi_msg.equals(mStwa.context.getString(R.string.msgs_mirror_sync_skipped_wifi_ap_conn_other))) {
+    //                                sync_result=SyncTaskItem.SYNC_STATUS_SUCCESS;
+                                sync_result = SyncTaskItem.SYNC_STATUS_WARNING;
+                                showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "W", "", "", wifi_msg);
+                                mGp.syncThreadCtrl.setThreadMessage(wifi_msg);
+                            } else {
+                                sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
+                                showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName()+": ", "E", "", "", wifi_msg);
+                                mGp.syncThreadCtrl.setThreadMessage(wifi_msg);
+                            }
                         }
+                    } catch (StorageBoundary.Invalid invalid) {
+                        sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
+                        String reason = mStwa.context.getString(R.string.msgs_storage_boundary_invalid);
+                        showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "E", "", "", reason);
+                        mGp.syncThreadCtrl.setThreadMessage(reason);
                     }
 
                     saveLocalFileLastModList();
 
                     CommonUtilities.saveMsgList(mGp);
 
-                    postProcessSyncResult(mStwa.currentSTI, sync_result, (System.currentTimeMillis() - start_time));
+                    SyncTaskItem completed = mStwa.currentSTI;
+                    postProcessSyncResult(completed, sync_result, (System.currentTimeMillis() - start_time));
 
                     mStwa.currentSTI = sri.sync_task_list.poll();
                     if ((mStwa.currentSTI != null || mGp.syncRequestQueue.size() > 0) &&
                             mGp.settingErrorOption && sync_result == SyncHistoryItem.SYNC_STATUS_ERROR) {
-                        showMsg(mStwa, false, mStwa.currentSTI.getSyncTaskName(), "W", "", "",
+                        showMsg(mStwa, false, completed.getSyncTaskName(), "W", "", "",
                                 mStwa.context.getString(R.string.msgs_mirror_task_result_error_skipped));
                         sync_error_detected = true;
                         sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
@@ -678,6 +688,19 @@ public class SyncThread extends Thread {
         mStwa.conflictBulkGuardFolder = "";
         mStwa.conflictBulkGuardCount = 0;
 
+        mStwa.lastModifiedIsFunctional = false;
+    }
+
+    private void preparePaths(SyncTaskItem sti, String from, String to) {
+        StorageBoundary.pair(from, to);
+        if (SyncTaskItem.SYNC_TASK_TYPE_MIRROR.equals(sti.getSyncTaskType()))
+            StorageBoundary.mirrorSource(mStwa, from);
+        mStwa.sourceBase = from;
+        mStwa.targetBase = to;
+        mStwa.replaceKeywordRequiredAtWhileSync = isReplaceKeywordRequiredAtWhileSync(to);
+
+        // This capability probe writes to the volume. Run it only after
+        // resolving both endpoints and checking the actual expanded paths.
         if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
             if (sti.isSyncDetectLastModifiedBySmbsync()) mStwa.lastModifiedIsFunctional = false;
             else {
@@ -893,7 +916,7 @@ public class SyncThread extends Thread {
                     return sync_result;
                 }
             } else {
-                if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_USB_DIRECTORY)) {
+                if (mGp.safMgr.getSdcardRootPath().equals(SafManager.UNKNOWN_SDCARD_DIRECTORY)) {
                     sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
                     showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "",
                             mStwa.context.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_sdcard_not_mounted));
@@ -919,15 +942,16 @@ public class SyncThread extends Thread {
             } else {
                 addr=sti.getMasterSmbAddr();
             }
-            if (!LocalNetworkAddressGuard.isHostAllowed(addr)) {
+            InetAddress resolved = CommonUtilities.getInetAddress(addr);
+            if (!LocalNetworkAddressGuard.isHostAllowed(addr) || !LocalNetworkAddressGuard.isLocalAddress(resolved)) {
                 String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
                 showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
                 mGp.syncThreadCtrl.setThreadMessage(msg);
                 return SyncTaskItem.SYNC_STATUS_ERROR;
             }
-            InetAddress ia=CommonUtilities.getInetAddress(addr);
-            if ((ia instanceof  Inet6Address)) mStwa.masterSmbAddress="["+CommonUtilities.addScopeidToIpv6Address(addr)+"]";
-            else mStwa.masterSmbAddress=addr;
+            addr = resolved.getHostAddress();
+            mStwa.masterSmbAddress = resolved instanceof Inet6Address
+                    ? "[" + CommonUtilities.addScopeidToIpv6Address(addr) + "]" : addr;
             if (sti.getMasterSmbPort().equals("")) {
                 if (!isIpaddressConnectable(addr, 445) && !isIpaddressConnectable(addr, 139)) {
                     sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
@@ -963,14 +987,16 @@ public class SyncThread extends Thread {
             } else {
                 addr=sti.getTargetSmbAddr();
             }
-            if (!LocalNetworkAddressGuard.isHostAllowed(addr)) {
+            InetAddress resolved = CommonUtilities.getInetAddress(addr);
+            if (!LocalNetworkAddressGuard.isHostAllowed(addr) || !LocalNetworkAddressGuard.isLocalAddress(resolved)) {
                 String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
                 showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
                 mGp.syncThreadCtrl.setThreadMessage(msg);
                 return SyncTaskItem.SYNC_STATUS_ERROR;
             }
-            if (CommonUtilities.isIpAddressV6(addr)) mStwa.targetSmbAddress="["+CommonUtilities.addScopeidToIpv6Address(addr)+"]";
-            else mStwa.targetSmbAddress=addr;
+            addr = resolved.getHostAddress();
+            mStwa.targetSmbAddress = resolved instanceof Inet6Address
+                    ? "[" + CommonUtilities.addScopeidToIpv6Address(addr) + "]" : addr;
             if (sti.getTargetSmbPort().equals("")) {
                 if (!isIpaddressConnectable(addr, 445) && !isIpaddressConnectable(addr, 139)) {
                     sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
@@ -1177,7 +1203,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync Internal-To-Internal From=" + from + ", To=" + to);
 
@@ -1196,22 +1222,18 @@ public class SyncThread extends Thread {
                 sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_ZIP)) {
             from_temp = buildStorageDir(sti.getMasterLocalMountPoint(), sti.getMasterDirectoryName());
             from=replaceKeywordValue(from_temp, time_millis);
-            to_temp = sti.getTargetLocalMountPoint() + sti.getTargetZipOutputFileName();
-
-            if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
-            else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            String to_fn = replaceKeywordValue(sti.getTargetZipOutputFileName(), time_millis);
+            to = buildStorageDir(sti.isTargetZipUseExternalSdcard()
+                    ? mGp.safMgr.getSdcardRootPath() : mGp.internalRootDirectory, to_fn);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync Internal-To-ZIP From=" + from + ", To=" + to);
 
             if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_COPY)) {
-                String to_fn=replaceKeywordValue(sti.getTargetZipOutputFileName(), time_millis);
                 sync_result = SyncThreadSyncZip.syncCopyInternalToInternalZip(mStwa, sti, from, to_fn);
             } else if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MOVE)) {
-                String to_fn=replaceKeywordValue(sti.getTargetZipOutputFileName(), time_millis);
                 sync_result = SyncThreadSyncZip.syncMoveInternalToInternalZip(mStwa, sti, from, to_fn);
             } else if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR)) {
-                String to_fn=replaceKeywordValue(sti.getTargetZipOutputFileName(), time_millis);
                 sync_result = SyncThreadSyncZip.syncMirrorInternalToInternalZip(mStwa, sti, from, to_fn);
             } else if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_ARCHIVE)) {
                 showMsg(mStwa, false, sti.getSyncTaskName(), "W", "", "" ,mStwa.context.getString(R.string.msgs_sync_folder_archive_zip_folder_not_supported_error));
@@ -1224,7 +1246,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync Internal-To-SDCARD From=" + from + ", To=" + to);
 
@@ -1257,7 +1279,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync Internal-To-USB From=" + from + ", To=" + to);
 
@@ -1294,7 +1316,7 @@ public class SyncThread extends Thread {
             else to = replaceKeywordValue(to_temp, time_millis);
 
             mStwa.util.addDebugMsg(1, "I", "Sync Internal-To-SMB From=" + from + ", To=" + to);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_COPY)) {
                 sync_result = SyncThreadSyncFile.syncCopyInternalToSmb(mStwa, sti, from, to);
@@ -1316,7 +1338,7 @@ public class SyncThread extends Thread {
             else to = replaceKeywordValue(to_temp, time_millis);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SDCARD-To-Internal From=" + from + ", To=" + to);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             if (Build.VERSION.SDK_INT>=30) {
                 if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_COPY)) {
@@ -1348,7 +1370,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync USB-To-Internal From=" + from + ", To=" + to);
 
@@ -1384,7 +1406,7 @@ public class SyncThread extends Thread {
             else to = replaceKeywordValue(to_temp, time_millis);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SDCARD-To-SDCARD From=" + from + ", To=" + to);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             if (Build.VERSION.SDK_INT>=30) {
                 if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_COPY)) {
@@ -1418,7 +1440,7 @@ public class SyncThread extends Thread {
             else to = replaceKeywordValue(to_temp, time_millis);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SDCARD-To-USB From=" + from + ", To=" + to);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             if (Build.VERSION.SDK_INT>=30) {
                 if (sti.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_COPY)) {
@@ -1450,7 +1472,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync USB-To-USB From=" + from + ", To=" + to);
 
@@ -1484,7 +1506,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync USB-To-SDCARD From=" + from + ", To=" + to);
 
@@ -1519,7 +1541,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SDCARD-To-SMB From=" + from + ", To=" + to);
 
@@ -1549,12 +1571,12 @@ public class SyncThread extends Thread {
             //External to SMB
             from_temp = buildStorageDir(mGp.safMgr.getUsbRootPath(), sti.getMasterDirectoryName());
             from=replaceKeywordValue(from_temp, time_millis);
-            to_temp = buildSmbHostUrl(sti.getTargetSmbAddr(),
+            to_temp = buildSmbHostUrl(mStwa.targetSmbAddress,
                     sti.getTargetSmbPort(), sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync USB-To-SMB From=" + from + ", To=" + to);
 
@@ -1588,7 +1610,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SMB-To-Internal From=" + from + ", To=" + to);
 
@@ -1612,7 +1634,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SMB-To-SDCARD From=" + from + ", To=" + to);
 
@@ -1648,7 +1670,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SMB-To-USB From=" + from + ", To=" + to);
 
@@ -1685,7 +1707,7 @@ public class SyncThread extends Thread {
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
-            mStwa.replaceKeywordRequiredAtWhileSync= isReplaceKeywordRequiredAtWhileSync(to);
+            preparePaths(sti, from, to);
 
             mStwa.util.addDebugMsg(1, "I", "Sync SMB-To-SMB From=" + from + ", To=" + to);
 
@@ -1740,28 +1762,14 @@ public class SyncThread extends Thread {
     }
 
     private String buildStorageDir(String base, String dir) {
-        if (dir.equals("")) return base;
-        else {
-            if (dir.startsWith("/")) return base + dir;
-            else return base + "/" + dir;
-        }
+        String relative = StorageBoundary.relative(dir, false);
+        return relative.isEmpty() ? base : base + "/" + relative;
     }
 
     private String buildSmbHostUrl(String addr, String port, String share, String dir) {
-        String result = "";
-        String smb_host = "smb://";
-//        if (!addr.equals("")) smb_host = smb_host + addr;
-//        else smb_host = smb_host + hostname;
-        smb_host = smb_host + addr;
-        if (!port.equals("")) smb_host = smb_host + ":" + port;
-        smb_host = smb_host + "/" + share;
-        if (!dir.equals("")) {
-            if (dir.startsWith("/")) result = smb_host + dir;
-            else result = smb_host + "/" + dir;
-        } else {
-            result = smb_host;
-        }
-        return result;
+        String root = "smb://" + addr + (port.isEmpty() ? "" : ":" + port) + "/" + share;
+        String relative = StorageBoundary.relative(dir, true);
+        return relative.isEmpty() ? root : root + "/" + relative;
     }
 
     static public String getUnprintableCharacter(String in) {
@@ -1839,7 +1847,7 @@ public class SyncThread extends Thread {
             boolean i_exists = lf.exists();
             if (!i_exists) {
                 SafFile new_saf = null;
-                if (dir.startsWith(stwa.gp.safMgr.getSdcardRootPath())) stwa.gp.safMgr.createSdcardItem(dir, true);
+                if (stwa.gp.safMgr.isSdcardFilePath(dir)) stwa.gp.safMgr.createSdcardItem(dir, true);
                 else stwa.gp.safMgr.createUsbItem(dir, true);
                 result = (new_saf != null) ? true : false;
                 if (stwa.gp.settingDebugLevel >= 1) {
@@ -1900,14 +1908,14 @@ public class SyncThread extends Thread {
     static public void deleteExternalStorageItem(SyncThreadWorkArea stwa, boolean del_dir, SyncTaskItem sti, String tmp_target) {
         if (stwa.gp.settingDebugLevel >= 1)
             stwa.util.addDebugMsg(1, "I", "deleteExternalStorageItem entered, del=" + tmp_target);
-        if (tmp_target.startsWith(stwa.gp.safMgr.getSdcardRootPath())) {
+        if (stwa.gp.safMgr.isSdcardFilePath(tmp_target)) {
             if (!tmp_target.equals(stwa.gp.safMgr.getSdcardRootPath())) {
                 File lf_tmp = new File(tmp_target);
                 if (lf_tmp.exists()) {
                     deleteExternalStorageFile(stwa, sti, tmp_target, lf_tmp);
                 }
             }
-        } else if (tmp_target.startsWith(stwa.gp.safMgr.getUsbRootPath())) {
+        } else if (stwa.gp.safMgr.isUsbFilePath(tmp_target)) {
             if (!tmp_target.equals(stwa.gp.safMgr.getUsbRootPath())) {
                 File lf_tmp = new File(tmp_target);
                 if (lf_tmp.exists()) {
@@ -1922,7 +1930,7 @@ public class SyncThread extends Thread {
             stwa.util.addDebugMsg(2, "I", "deleteExternalStorageFile entered, del=" + fp);
 //		File df=new File(fp);
         if (df.isDirectory()) {
-            File[] fl = df.listFiles();
+            File[] fl = StorageBoundary.children(df.listFiles());
             if (fl != null && fl.length > 0) {
                 for (File c_item : fl) {
                     if (c_item.isDirectory()) {
@@ -1934,9 +1942,8 @@ public class SyncThread extends Thread {
 //								"", stwa.context.getString(R.string.msgs_mirror_task_dir_deleted));
                     } else {
                         stwa.totalDeleteCount++;
-                        SafFile sf = null;
-                        if (c_item.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath())) sf=stwa.gp.safMgr.createSdcardItem(c_item.getPath(), false);
-                        else sf=stwa.gp.safMgr.createUsbItem(c_item.getPath(), false);
+                        SafFile sf = findSafFile(stwa, c_item.getPath());
+                        if (sf == null) throw new StorageBoundary.Invalid();
                         if (!sti.isSyncTestMode()) {
                             sf.delete();
                             scanMediaFile(stwa, fp);
@@ -1949,9 +1956,8 @@ public class SyncThread extends Thread {
                     }
                 }
                 stwa.totalDeleteCount++;
-                SafFile sf = null;
-                if (df.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath())) sf=stwa.gp.safMgr.createSdcardItem(df.getPath(), false);
-                else sf=stwa.gp.safMgr.createUsbItem(df.getPath(), false);
+                SafFile sf = findSafFile(stwa, df.getPath());
+                if (sf == null) throw new StorageBoundary.Invalid();
                 if (!sti.isSyncTestMode()) {
                     sf.delete();
                     scanMediaFile(stwa, fp);
@@ -1959,9 +1965,8 @@ public class SyncThread extends Thread {
                 showMsg(stwa, false, sti.getSyncTaskName(), "I", fp, df.getName(),
                         "", stwa.context.getString(R.string.msgs_mirror_task_dir_deleted));
             } else {
-                SafFile sf = null;
-                if (df.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath())) sf=stwa.gp.safMgr.createSdcardItem(df.getPath(), false);
-                else sf=stwa.gp.safMgr.createUsbItem(df.getPath(), false);
+                SafFile sf = findSafFile(stwa, df.getPath());
+                if (sf == null) throw new StorageBoundary.Invalid();
                 if (!sti.isSyncTestMode()) {
                     sf.delete();
                     scanMediaFile(stwa, fp);
@@ -1971,9 +1976,8 @@ public class SyncThread extends Thread {
                         "", stwa.context.getString(R.string.msgs_mirror_task_dir_deleted));
             }
         } else {
-            SafFile sf = null;
-            if (df.getPath().startsWith(stwa.gp.safMgr.getSdcardRootPath())) sf=stwa.gp.safMgr.createSdcardItem(df.getPath(), false);
-            else sf=stwa.gp.safMgr.createUsbItem(df.getPath(), false);
+            SafFile sf = findSafFile(stwa, df.getPath());
+            if (sf == null) throw new StorageBoundary.Invalid();
             if (!sti.isSyncTestMode()) sf.delete();
             stwa.totalDeleteCount++;
             showMsg(stwa, false, sti.getSyncTaskName(), "I", fp, df.getName(),
@@ -2008,7 +2012,7 @@ public class SyncThread extends Thread {
             stwa.util.addDebugMsg(2, "I", "deleteSmbFile entered, del=" + fp);
 //		JcifsFile hf=new JcifsFile(fp, stwa.ntlmPasswordAuth);
         if (hf.isDirectory()) {
-            JcifsFile[] fl = hf.listFiles();
+            JcifsFile[] fl = StorageBoundary.children(hf);
             if (fl != null && fl.length > 0) {
                 for (JcifsFile c_item : fl) {
                     if (c_item.isDirectory()) {
@@ -2060,7 +2064,7 @@ public class SyncThread extends Thread {
 //		File lf=new File(fp);
 //		Log.v("","name="+fp+", dir="+lf.isDirectory()+", file="+lf.isFile());
         if (lf.isDirectory()) {
-            File[] fl = lf.listFiles();
+            File[] fl = StorageBoundary.children(lf.listFiles());
             if (fl != null && fl.length > 0) {
                 for (File c_item : fl) {
                     if (lf.isDirectory()) {
@@ -3504,18 +3508,12 @@ public class SyncThread extends Thread {
      * litter 0-byte " (n)" candidate files in the destination
      * (security-lens F1, verified against SafManager.createItem).
      *
-     * Inherited aar-parity quirk (security-lens NOTE-N1, recorded —
-     * do not "fix" silently): SafManager.findItem can return a
-     * PARTIAL ANCESTOR SafFile (not null) when a mid-descent
-     * DocumentsContract query throws — the catch leaves `document` at
-     * the last-found node. The ladder then sees a phantom "candidate
-     * exists" and skips/places onward — CONSERVATIVE directions only
-     * (never a write, never an overwrite of the pre-existing
-     * destination); createItem shares the partial-descent shape, and
-     * touching it would diverge from the staged-port aar parity.
+     * The old aar returned a partial ancestor on a failed mid-descent
+     * query. SafManager now checks the tree and each returned document
+     * ID and fails lookup instead of returning that ancestor.
      */
     static public SafFile findSafFile(SyncThreadWorkArea stwa, String fp) {
-        if (fp.startsWith(stwa.gp.safMgr.getSdcardRootPath())) {
+        if (stwa.gp.safMgr.isSdcardFilePath(fp)) {
             return stwa.gp.safMgr.findSdcardItem(fp);
         } else {
             return stwa.gp.safMgr.findUsbItem(fp);
@@ -3524,7 +3522,7 @@ public class SyncThread extends Thread {
 
     static public SafFile createSafFile(SyncThreadWorkArea stwa, SyncTaskItem sti, String fp, boolean isDirectory) {
         SafFile t_df =null;
-        if (fp.startsWith(stwa.gp.safMgr.getSdcardRootPath())) {
+        if (stwa.gp.safMgr.isSdcardFilePath(fp)) {
             t_df = stwa.gp.safMgr.createSdcardItem(fp, isDirectory);
             if (t_df == null) {
                 String saf_name = "";

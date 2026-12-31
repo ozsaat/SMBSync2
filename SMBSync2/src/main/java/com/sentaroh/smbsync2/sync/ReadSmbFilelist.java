@@ -157,9 +157,15 @@ public class ReadSmbFilelist implements Runnable {
             }
         }
         if (!error_exit) {
-            buildRemoteUrl(smb_addr);
-            if (remoteDir != null) readFileList();
-            else readShareList();
+            try {
+                buildRemoteUrl(smb_addr);
+                if (remoteDir != null) readFileList();
+                else readShareList();
+            } catch (StorageBoundary.Invalid invalid) {
+                remoteFileList.clear();
+                getFLCtrl.setThreadResultError();
+                getFLCtrl.setThreadMessage(mContext.getString(R.string.msgs_storage_boundary_invalid));
+            }
         }
 
         mUtil.addDebugMsg(1, "I", "ReadSmbFilelist ended.");
@@ -186,7 +192,7 @@ public class ReadSmbFilelist implements Runnable {
 //            if (t_rf.exists()) remoteFile=t_rf;
 //            else remoteFile=new JcifsFile(remoteUrl, auth);
             JcifsFile remoteFile = new JcifsFile(remoteUrl + remoteDir, auth);
-            JcifsFile[] fl = remoteFile.listFiles();
+            JcifsFile[] fl = StorageBoundary.children(remoteFile);
 
             for (int i = 0; i < fl.length; i++) {
                 String fn = fl[i].getName();
@@ -207,7 +213,7 @@ public class ReadSmbFilelist implements Runnable {
                                 JcifsFile[] tfl = null;
                                 try {
                                     if (fl[i].isDirectory()) {
-                                        tfl = tdf.listFiles();
+                                        tfl = StorageBoundary.children(tdf);
                                         if (readDirOnly) {
                                             for (int j = 0; j < tfl.length; j++) {
                                                 if (tfl[j].isDirectory()) dirct++;
@@ -329,7 +335,7 @@ public class ReadSmbFilelist implements Runnable {
         JcifsFile[] fl=null;
         try {
             JcifsFile remoteFile = new JcifsFile(remoteUrl, auth);
-            fl = remoteFile.listFiles();
+            fl = StorageBoundary.children(remoteFile);
         } catch (JcifsException e) {
             e.printStackTrace();
             String cause="";

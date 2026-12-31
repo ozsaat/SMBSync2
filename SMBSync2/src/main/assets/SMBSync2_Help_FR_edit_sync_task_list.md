@@ -20,3 +20,7 @@ Cette version ne peut pas lire la liste des tâches. Mettez à jour l’applicat
 Lors d’une importation antérieure d’une sauvegarde v6 ou v7, le volume cible a pu être utilisé pour la source et le stockage interne pour la cible. L’application ne corrige pas automatiquement les tâches déjà importées.
 
 Avant d’exécuter une tâche ou d’activer sa planification, ouvrez-la dans Tâches. Comparez le volume de stockage et le chemin complet de chaque dossier, source et destination, avec la configuration d’origine. Corrigez les écarts et enregistrez la tâche.
+
+L’application vérifie les sauvegardes localement avant d’afficher l’aperçu. Si un enregistrement est incorrect ou si la sauvegarde dépasse les limites d’importation, aucune tâche ni aucun paramètre ne sont importés.
+
+Si les identifiants n’ont pas pu être restaurés, saisissez-les à nouveau avant la synchronisation. Reconnectez les volumes sélectionnés et vérifiez qu’aucun dossier ne contient l’autre. Placez le ZIP de sortie hors du dossier source.

@@ -16,6 +16,8 @@ Quando sostituisci un elenco di attività illeggibile importando un backup, l’
 
 Le precedenti importazioni da backup v6 o v7 potrebbero aver usato il volume di destinazione per la sorgente e la memoria interna per la destinazione. L’app non corregge automaticamente le attività già importate.
 
+L’app verifica i backup in locale prima di mostrare l’anteprima. Se un record non è valido o il backup supera i limiti di importazione, non vengono importate attività né impostazioni.
+
 #### 1.1.2.Dati da non salvare  
 I seguenti dati non saranno salvati.  
 

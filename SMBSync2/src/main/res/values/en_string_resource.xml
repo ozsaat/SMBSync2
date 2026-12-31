@@ -1290,6 +1290,8 @@
         <string name="msgs_profile_sync_task_section_advanced">Advanced</string>
         <string name="msgs_profile_sync_task_expand_advanced">Expand advanced options</string>
         <string name="msgs_profile_sync_task_collapse_advanced">Collapse advanced options</string>
+        <string name="msgs_profile_rejected">The backup could not be read, is invalid or exceeds the import limits. No changes were made.</string>
+        <string name="msgs_storage_boundary_invalid">Check the storage volumes and paths. The source and destination must be separate.</string>
         <string name="msgs_profile_load_failed">The task list could not be read completely. Tasks and automatic backups are paused. Restart the app to retry or use Import settings to restore a backup.</string>
         <string name="msgs_profile_unsupported">This version cannot read the task list. Update the app before running or saving tasks.</string>
         <string name="msgs_profile_save_failed">Could not confirm that the task list was saved. Restart the app to check your changes.</string>

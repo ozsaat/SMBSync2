@@ -1290,6 +1290,8 @@
         <string name="msgs_profile_sync_task_section_advanced">高级</string>
         <string name="msgs_profile_sync_task_expand_advanced">展开高级选项</string>
         <string name="msgs_profile_sync_task_collapse_advanced">折叠高级选项</string>
+        <string name="msgs_profile_rejected">无法读取备份、备份无效或超出导入限制。未做任何更改。</string>
+        <string name="msgs_storage_boundary_invalid">请检查存储卷和路径。源和目标必须分开。</string>
         <string name="msgs_profile_load_failed">无法完整读取任务列表。已暂停执行任务和自动备份。请重启应用以重试，或使用“导入设置”恢复备份。</string>
         <string name="msgs_profile_unsupported">此版本无法读取任务列表。请先更新应用，再运行或保存任务。</string>
         <string name="msgs_profile_save_failed">无法确认任务列表是否已保存。请重启应用以检查更改。</string>

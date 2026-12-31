@@ -16,6 +16,8 @@ When you replace an unreadable task list by importing a backup, the app keeps th
 
 Earlier imports from v6 or v7 backups may have used the target volume for the source and internal storage for the target. The app does not automatically correct tasks already imported.
 
+The app checks backups locally before showing the import preview. If a record is malformed or the backup exceeds the import limits, no tasks or settings are imported.
+
 #### 1.1.2.Data not to be saved  
 The following data will not be saved.  
 

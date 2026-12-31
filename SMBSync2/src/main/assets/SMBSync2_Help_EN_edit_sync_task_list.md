@@ -20,3 +20,7 @@ This version cannot read the task list. Update the app before running or saving 
 Earlier imports from v6 or v7 backups may have used the target volume for the source and internal storage for the target. The app does not automatically correct tasks already imported.
 
 Before running a task or enabling its schedule, open it in Tasks. Compare the storage volume and full folder path for both source and destination with your original setup. Correct any differences and save the task.
+
+The app checks backups locally before showing the import preview. If a record is malformed or the backup exceeds the import limits, no tasks or settings are imported.
+
+If credentials could not be restored, enter them again before syncing. Reconnect the selected storage volumes and check that neither folder contains the other. Keep the output ZIP outside the source folder.

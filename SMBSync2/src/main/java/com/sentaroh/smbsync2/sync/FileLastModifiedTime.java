@@ -306,17 +306,17 @@ public class FileLastModifiedTime {
         boolean result = false;
 //        File lf = new File(lmp + "/" + "SMBSyncLastModifiedTest.temp");
 //        File dir = new File(lmp + "/");
-        File lf = new File(lmp + "/Android/data/com.sentaroh.android.SMBSync2/files/SMBSyncLastModifiedTest.temp");
-//        File dir = new File(lmp + "/Android/data/com.sentaroh.android.SMBSync2/files");
+        File directory = new File(lmp, "Android/data/com.sentaroh.android.SMBSync2/files");
+        StorageBoundary.path(directory.getPath());
         try {
-            if (lf.exists()) lf.delete();
-            lf.createNewFile();
-            result = lf.setLastModified(1000*1000);
-            lf.delete();
-//            if (dir.canWrite()) {
-//            }
-        } catch (IOException e) {
-//            e.printStackTrace();
+            File probe = File.createTempFile("SMBSyncLastModifiedTest", ".temp", directory);
+            try {
+                result = probe.setLastModified(1000 * 1000);
+            } finally {
+                probe.delete();
+            }
+        } catch (IOException ignored) {
+            // Read-only or unavailable volume.
         }
         return result;
     }

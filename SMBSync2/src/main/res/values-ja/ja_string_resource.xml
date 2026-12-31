@@ -1290,6 +1290,8 @@
         <string name="msgs_profile_sync_task_section_advanced">詳細設定</string>
         <string name="msgs_profile_sync_task_expand_advanced">詳細オプションを展開</string>
         <string name="msgs_profile_sync_task_collapse_advanced">詳細オプションを折りたたむ</string>
+        <string name="msgs_profile_rejected">バックアップを読み取れないか、形式が無効か、インポートの上限を超えています。変更はありません。</string>
+        <string name="msgs_storage_boundary_invalid">ストレージとパスを確認してください。同期元と宛先は別々の場所にしてください。</string>
         <string name="msgs_profile_load_failed">タスク一覧を最後まで読み込めませんでした。タスクの実行と自動バックアップを停止しています。アプリを再起動して再試行するか、「タスクリスト取込み」でバックアップを復元してください。</string>
         <string name="msgs_profile_unsupported">このバージョンではタスク一覧を読み込めません。タスクを実行または保存する前にアプリを更新してください。</string>
         <string name="msgs_profile_save_failed">タスク一覧が保存されたか確認できません。アプリを再起動して変更内容を確認してください。</string>

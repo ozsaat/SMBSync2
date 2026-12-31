@@ -84,10 +84,8 @@ public class ReleaseSyncDrill {
      * dead volume — probe writability with a scratch mkdir and fall
      * back to the app's private files dir, which every tier mounts.
      * The task under test still declares SYNC_FOLDER_TYPE_INTERNAL:
-     * the engine resolves INT folders by absolute path, so hosting the
-     * fixtures under the internal root exercises the same copy path a
-     * production user on that image would reach, and the assertions
-     * (copied artifact, payload equality) are unchanged.
+     * on a raw image, supply that private fixture root as this drill's
+     * primary volume. Production imports cannot select private mounts.
      */
     private static File drillRoot(Context c) {
         File ext = c.getExternalFilesDir(null);
@@ -104,6 +102,20 @@ public class ReleaseSyncDrill {
 
     @Test
     public void localToLocalSync_completesOnMinifiedBuild() throws Exception {
+        performDrill(false, false);
+    }
+
+    @Test
+    public void rejectOverlappingTargetBeforeCopy() throws Exception {
+        performDrill(true, false);
+    }
+
+    @Test
+    public void missingMirrorSourceLeavesTargetIntact() throws Exception {
+        performDrill(false, true);
+    }
+
+    private void performDrill(boolean overlap, boolean missing) throws Exception {
         // The app's init paths (CommonUtilities ctor, GlobalParameters)
         // construct Handlers; JUnit4 drills run on the instrumentation
         // thread, which has no Looper. Execute the seeding + intent-fire
@@ -115,7 +127,7 @@ public class ReleaseSyncDrill {
             @Override
             public void run() {
                 try {
-                    seedTaskAndFireIntent(stateRef.get());
+                    seedTaskAndFireIntent(overlap, missing);
                 } catch (Exception e) {
                     stateRef.get().putSerializable("seed_error", e);
                 }
@@ -153,6 +165,18 @@ public class ReleaseSyncDrill {
         File outFile = new File(targetDir, "drill-payload.txt");
         assertTrue("sync did not finish within the deadline (engine never stamped a sync time)",
                 lastResult != Integer.MIN_VALUE);
+        if (missing) {
+            assertEquals(SyncTaskItem.SYNC_STATUS_ERROR, lastResult);
+            assertTrue(new File(targetDir, "sentinel").isFile());
+            return;
+        }
+        if (overlap) {
+            assertEquals(SyncTaskItem.SYNC_STATUS_ERROR, lastResult);
+            File source = new File(drillRoot(c), "phase25-master");
+            assertTrue(new File(source, "drill-payload.txt").isFile());
+            assertTrue(!new File(source, "nested").exists());
+            return;
+        }
         assertTrue("sync ended with result=" + lastResult + " (0=SUCCESS, 2=ERROR, 3=WARNING)",
                 lastResult == SyncHistoryStatus.SUCCESS);
         assertTrue("synced file missing at target — engine did not copy", outFile.exists());
@@ -176,7 +200,7 @@ public class ReleaseSyncDrill {
      * Steps 1-3, executed on the main thread (see above). State crosses
      * back via the Bundle: seeded-task handle + target dir path.
      */
-    private static void seedTaskAndFireIntent(Bundle state) throws Exception {
+    private static void seedTaskAndFireIntent(boolean overlap, boolean missing) throws Exception {
         Context c = ctx();
         File masterDir = new File(drillRoot(c), "phase25-master");
         File targetDir = new File(drillRoot(c), "phase25-target");
@@ -192,10 +216,25 @@ public class ReleaseSyncDrill {
         // 2. persist through the app's own writer (PBE/BC encrypt path).
         SyncTaskItem item = new SyncTaskItem(TASK_NAME, true, false);
         item.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
-        item.setMasterDirectoryName(masterDir.getAbsolutePath());
+        String mount = GlobalWorkArea.getGlobalParameters(c).internalRootDirectory;
+        if (masterDir.getParentFile().equals(c.getFilesDir())) {
+            mount = c.getFilesDir().getPath();
+            GlobalWorkArea.getGlobalParameters(c).internalRootDirectory = mount;
+        }
+        assertTrue(masterDir.getPath().startsWith(mount + "/"));
+        item.setMasterLocalMountPoint(mount);
+        item.setTargetLocalMountPoint(mount);
+        item.setMasterDirectoryName(masterDir.getPath().substring(mount.length()));
         item.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
-        item.setTargetDirectoryName(targetDir.getAbsolutePath());
-        item.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_COPY);
+        item.setTargetDirectoryName(overlap ? item.getMasterDirectoryName() + "/nested"
+                : targetDir.getPath().substring(mount.length() + 1));
+        if (missing) {
+            assertTrue(new File(targetDir, "sentinel").createNewFile());
+            item.setMasterDirectoryName(item.getMasterDirectoryName() + "/missing-%YEAR%");
+            item.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_MIRROR);
+            item.setSyncOptionDeleteFirstWhenMirror(true);
+            item.setSyncConfirmOverrideOrDelete(false);
+        } else item.setSyncTaskType(SyncTaskItem.SYNC_TASK_TYPE_COPY);
         item.setSyncTestMode(false);
         // WIFI_OFF: deterministic on the emulator regardless of radio.
         item.setSyncOptionWifiStatusOption(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF);

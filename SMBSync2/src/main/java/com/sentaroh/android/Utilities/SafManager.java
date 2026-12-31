@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.UriPermission;
 import android.net.Uri;
+import android.provider.DocumentsContract;
+import com.sentaroh.smbsync2.sync.StorageBoundary;
 import android.os.Build;
 import android.os.storage.StorageManager;
 import android.preference.PreferenceManager;
@@ -366,14 +368,14 @@ public class SafManager {
     }
 
     public boolean isSdcardFilePath(String file_path) {
-        if (file_path.startsWith(getSdcardRootPath())) {
+        if (file_path.startsWith(getSdcardRootPath() + "/")) {
             return true;
         }
         return file_path.equals(getSdcardRootPath());
     }
 
     public boolean isUsbFilePath(String file_path) {
-        if (file_path.startsWith(getUsbRootPath())) {
+        if (file_path.startsWith(getUsbRootPath() + "/")) {
             return true;
         }
         return file_path.equals(getUsbRootPath());
@@ -678,6 +680,24 @@ public class SafManager {
         return createItem(getSdcardRootSafFile(), target_path, false);
     }
 
+    private String relativeToTree(SafFile tree, String path) {
+        boolean sd = tree == sdcardRootSafFile;
+        if (!sd && tree != usbRootSafFile) throw new StorageBoundary.Invalid();
+        String root = sd ? sdcardRootDirectory : usbRootDirectory;
+        StorageBoundary.safRoot(tree, sd ? sdcardRootUuid : usbRootUuid);
+        return StorageBoundary.safRelative(root, path, DocumentsContract.getTreeDocumentId(tree.getUri()),
+                DocumentsContract.getDocumentId(tree.getUri()), Build.VERSION.SDK_INT);
+    }
+
+    private static void checkChild(SafFile parent, SafFile child, String name) {
+        Uri uri = child.getUri();
+        String base = DocumentsContract.getDocumentId(parent.getUri());
+        String expected = base + (base.endsWith(":") ? "" : "/") + name;
+        if (!parent.getUri().getAuthority().equals(uri.getAuthority())
+                || !DocumentsContract.getTreeDocumentId(parent.getUri()).equals(DocumentsContract.getTreeDocumentId(uri))
+                || !expected.equals(DocumentsContract.getDocumentId(uri))) throw new StorageBoundary.Invalid();
+    }
+
     private SafFile createItem(SafFile rf, String target_path, boolean isDirectory) {
         ContentProviderClient client = null;
         SafFile saf = null;
@@ -707,14 +727,7 @@ public class SafManager {
         }
         long b_time = System.currentTimeMillis();
         SafFile document = rf;
-        String relativePath = "";
-        if (target_path.startsWith(sdcardRootDirectory)) {
-            if (!target_path.equals(sdcardRootDirectory)) {
-                relativePath = target_path.replace(sdcardRootDirectory + "/", "");
-            }
-        } else if (!target_path.equals(usbRootDirectory)) {
-            relativePath = target_path.replace(usbRootDirectory + "/", "");
-        }
+        String relativePath = relativeToTree(rf, target_path);
         if (slf4jLog.isDebugEnabled()) {
             putDebugMessage("rootUri=" + rf.getUri() + ", relativePath=" + relativePath);
         }
@@ -744,9 +757,10 @@ public class SafManager {
                             }
                         }
                     }
+                    if (nextDocument == null) return null;
+                    checkChild(document, nextDocument, parts[i]);
                     parent = document;
                     document = nextDocument;
-                    if (document == null) continue;
                     document.setParentFile(parent);
                 }
             }
@@ -757,6 +771,7 @@ public class SafManager {
                 stm = stm + "\n at " + st[i].getClassName() + "." + st[i].getMethodName() +
                         "(" + st[i].getFileName() + ":" + st[i].getLineNumber() + ")";
             }
+            document = null;
             putErrorMessage("createItem Error=" + e.getMessage() + stm);
         }
         if (slf4jLog.isDebugEnabled()) {
@@ -774,20 +789,14 @@ public class SafManager {
     }
 
     private SafFile findItem(SafFile rf, String target_path) {
+        if (rf == null) return null;
         SafFile parent = null;
         if (slf4jLog.isDebugEnabled()) {
             putDebugMessage("findItem target_path=" + target_path + ", root name=" + rf.getName());
         }
         long b_time = System.currentTimeMillis();
         SafFile document = rf;
-        String relativePath = "";
-        if (target_path.startsWith(sdcardRootDirectory)) {
-            if (!target_path.equals(sdcardRootDirectory)) {
-                relativePath = target_path.replace(sdcardRootDirectory + "/", "");
-            }
-        } else if (!target_path.equals(usbRootDirectory)) {
-            relativePath = target_path.replace(usbRootDirectory + "/", "");
-        }
+        String relativePath = relativeToTree(rf, target_path);
         if (slf4jLog.isDebugEnabled()) {
             putDebugMessage("rootUri=" + rf.getUri() + ", relativePath=" + relativePath);
         }
@@ -806,9 +815,9 @@ public class SafManager {
                         putDebugMessage("findFile=" + parts[i] + ", result=" + nextDocument);
                     }
                     if (nextDocument != null) {
+                        checkChild(document, nextDocument, parts[i]);
                         parent = document;
                         document = nextDocument;
-                        if (document == null) continue;
                         document.setParentFile(parent);
                     } else {
                         document = null;
@@ -823,6 +832,7 @@ public class SafManager {
                 stm = stm + "\n at " + st[i].getClassName() + "." + st[i].getMethodName() +
                         "(" + st[i].getFileName() + ":" + st[i].getLineNumber() + ")";
             }
+            document = null;
             putErrorMessage("findItem Error=" + e.getMessage() + stm);
         } finally {
             if (client != null) {

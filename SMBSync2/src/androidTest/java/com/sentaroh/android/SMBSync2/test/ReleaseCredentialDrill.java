@@ -546,6 +546,11 @@ public class ReleaseCredentialDrill {
                     }
                     assertMountPreview(SyncTaskUtil.createSyncTaskListFromFile(
                             c, g, util(c), true, backup.getPath(), null, false));
+                    try (FileWriter out = new FileWriter(backup, true)) {
+                        out.write(prefix + row.replace("Mount preview", "bad").replace("Photos", "../outside") + "\n");
+                    }
+                    assertTrue(SyncTaskUtil.createSyncTaskListFromFile(
+                            c, g, util(c), true, backup.getPath(), null, false).isEmpty());
                 } finally {
                     assertTrue(backup.delete());
                 }

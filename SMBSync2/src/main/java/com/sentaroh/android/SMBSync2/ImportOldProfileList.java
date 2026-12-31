@@ -25,15 +25,6 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 import android.annotation.SuppressLint;
 
-import com.sentaroh.android.Utilities.Base64Compat;
-import com.sentaroh.android.Utilities.EncryptUtil;
-import com.sentaroh.android.Utilities.EncryptUtil.CipherParms;
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -49,22 +40,12 @@ public class ImportOldProfileList {
     private final static String SMBSYNC_PROF_VER6 = "PROF 6";
     private final static String SMBSYNC_PROF_VER7 = "PROF 7";
     private final static String SMBSYNC_PROF_VER8 = "PROF 8";
-    private final static String SMBSYNC_PROF_ENC = "ENC";
-    private final static String SMBSYNC_PROF_DEC = "DEC";
-
     private final static String SMBSYNC_PROF_GROUP_DEFAULT = "Default";
 
     private final static String SMBSYNC_PROF_TYPE_SYNC = "S";
     private final static String SMBSYNC_PROF_TYPE_LOCAL = "L";
     private final static String SMBSYNC_PROF_TYPE_REMOTE = "R";
     private final static String SMBSYNC_PROF_ACTIVE = "A";
-
-    static public ArrayList<SyncTaskItem> importOldProfileList(GlobalParameters gp, final String fpath) {
-        final ArrayList<ProfileListItem> pfl = createProfileList(gp, true, fpath);
-        return convertProfile(gp, pfl);
-    }
-
-    ;
 
     @SuppressLint("SdCardPath")
     static private ArrayList<SyncTaskItem> convertProfile(GlobalParameters gp, ArrayList<ProfileListItem> pfl) {
@@ -82,6 +63,8 @@ public class ImportOldProfileList {
                 sti.setSyncOptionSyncHiddenFile(pli.isSyncHiddenFile());
                 sti.setSyncProcessRootDirFile(pli.isMasterDirFileProcess());
                 sti.setSyncOptionSyncSubDirectory(pli.isSyncSubDirectory());
+                for (String entry : pli.getDirFilter()) ProfileValidation.filter(entry);
+                for (String entry : pli.getFileFilter()) ProfileValidation.filter(entry);
                 sti.setDirFilter(pli.getDirFilter());
                 sti.setFileFilter(pli.getFileFilter());
 
@@ -91,6 +74,11 @@ public class ImportOldProfileList {
 
                 ProfileListItem m_pli = getProfile(pli.getMasterName(), pfl);
                 ProfileListItem t_pli = getProfile(pli.getTargetName(), pfl);
+                ProfileValidation.require(m_pli != null && t_pli != null
+                        && m_pli.getProfileType().equals(pli.getMasterType())
+                        && t_pli.getProfileType().equals(pli.getTargetType())
+                        && !SMBSYNC_PROF_TYPE_SYNC.equals(pli.getMasterType())
+                        && !SMBSYNC_PROF_TYPE_SYNC.equals(pli.getTargetType()));
                 if (m_pli != null) {
                     if (pli.getMasterType().equals(SMBSYNC_PROF_TYPE_REMOTE)) {
                         sti.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_SMB);
@@ -109,10 +97,10 @@ public class ImportOldProfileList {
                         } else if (m_pli.getLocalMountPoint().equals("/storage/usbdisk") ||
                                 m_pli.getLocalMountPoint().equals("/Removable/USBdisk1/Drive1") ||
                                 m_pli.getLocalMountPoint().equals("/Removable/USBdisk2/Drive1")) {
-                            sti.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
-//							sti.setMasterFolderUseInternalUsbFolder(true);
+                            sti.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_USB);
                         } else {
                             sti.setMasterFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
+                            sti.setMasterLocalMountPoint(m_pli.getLocalMountPoint());
                         }
                     }
                 }
@@ -134,10 +122,10 @@ public class ImportOldProfileList {
                         } else if (t_pli.getLocalMountPoint().equals("/storage/usbdisk") ||
                                 t_pli.getLocalMountPoint().equals("/Removable/USBdisk1/Drive1") ||
                                 t_pli.getLocalMountPoint().equals("/Removable/USBdisk2/Drive1")) {
-                            sti.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
-//							sti.setTargetFolderUseInternalUsbFolder(true);
+                            sti.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_USB);
                         } else {
                             sti.setTargetFolderType(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL);
+                            sti.setTargetLocalMountPoint(t_pli.getLocalMountPoint());
                         }
                     }
                 }
@@ -149,102 +137,13 @@ public class ImportOldProfileList {
 
     ;
 
-    static private boolean isProfileWasEncrypted(GlobalParameters gp, String fpath) {
-        boolean result = false;
-        File lf = new File(fpath);
-        if (lf.exists() && lf.canRead()) {
-            try {
-                BufferedReader br;
-                br = new BufferedReader(new FileReader(fpath), 8192);
-                String pl = br.readLine();
-                if (pl != null) {
-                    if (pl.startsWith(SMBSYNC_PROF_VER1) || pl.startsWith(SMBSYNC_PROF_VER2)) {
-                        //NOtencrypted
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER3)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER3 + SMBSYNC_PROF_ENC)) result = true;
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER4)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER4 + SMBSYNC_PROF_ENC)) result = true;
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER5)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER5 + SMBSYNC_PROF_ENC)) result = true;
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER6)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER6 + SMBSYNC_PROF_ENC)) result = true;
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER7)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER7 + SMBSYNC_PROF_ENC)) result = true;
-                    } else if (pl.startsWith(SMBSYNC_PROF_VER8)) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER8 + SMBSYNC_PROF_ENC)) result = true;
-                    }
-                }
-                br.close();
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-        return result;
-    }
-
-    ;
-
-    static private ArrayList<ProfileListItem> createProfileList(GlobalParameters gp, boolean sdcard, String fp) {
-
-        ArrayList<ProfileListItem> sync = new ArrayList<ProfileListItem>();
-        ArrayList<ProfileListItem> rem = new ArrayList<ProfileListItem>();
-        ArrayList<ProfileListItem> lcl = new ArrayList<ProfileListItem>();
-
-        if (sdcard) {
-            File sf = new File(fp);
-            if (sf.exists()) {
-                CipherParms cp = null;
-                boolean prof_encrypted = isProfileWasEncrypted(gp, fp);
-                if (prof_encrypted) {
-                    cp = EncryptUtil.initDecryptEnv(gp.profileKeyPrefixOld + gp.profilePassword);
-                }
-                try {
-                    BufferedReader br;
-                    br = new BufferedReader(new FileReader(fp), 8192);
-                    String pl;
-                    while ((pl = br.readLine()) != null) {
-                        if (pl.startsWith(SMBSYNC_PROF_VER1) || pl.startsWith(SMBSYNC_PROF_VER2)) {
-                            addProfileList(gp, pl, sync, rem, lcl);
-                        } else if (pl.startsWith(SMBSYNC_PROF_VER3) ||
-                                pl.startsWith(SMBSYNC_PROF_VER4) ||
-                                pl.startsWith(SMBSYNC_PROF_VER5) ||
-                                pl.startsWith(SMBSYNC_PROF_VER6) ||
-                                pl.startsWith(SMBSYNC_PROF_VER7) ||
-                                pl.startsWith(SMBSYNC_PROF_VER8)
-                                ) {
-                            String prof_pre = "";
-                            if (pl.startsWith(SMBSYNC_PROF_VER3)) prof_pre = SMBSYNC_PROF_VER3;
-                            else if (pl.startsWith(SMBSYNC_PROF_VER4)) prof_pre = SMBSYNC_PROF_VER4;
-                            else if (pl.startsWith(SMBSYNC_PROF_VER5)) prof_pre = SMBSYNC_PROF_VER5;
-                            else if (pl.startsWith(SMBSYNC_PROF_VER6)) prof_pre = SMBSYNC_PROF_VER6;
-                            else if (pl.startsWith(SMBSYNC_PROF_VER7)) prof_pre = SMBSYNC_PROF_VER7;
-                            else if (pl.startsWith(SMBSYNC_PROF_VER8)) prof_pre = SMBSYNC_PROF_VER8;
-                            if (!pl.startsWith(prof_pre + SMBSYNC_PROF_ENC) &&
-                                    !pl.startsWith(prof_pre + SMBSYNC_PROF_DEC)) {
-                                if (prof_encrypted) {
-                                    String enc_str = pl.replace(prof_pre, "");
-//									Log.v("","enc load="+enc_str);
-                                    byte[] enc_array = Base64Compat.decode(enc_str, Base64Compat.NO_WRAP);
-                                    String dec_str = EncryptUtil.decrypt(enc_array, cp);
-//									Log.v("","dec load="+dec_str);
-                                    addProfileList(gp, prof_pre + dec_str, sync, rem, lcl);
-                                } else {
-                                    addProfileList(gp, pl, sync, rem, lcl);
-                                }
-                            }
-                        }
-                    }
-                    br.close();
-                } catch (FileNotFoundException e) {
-                    e.printStackTrace();
-                    return sync;
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    return sync;
-                }
-            }
+    static ArrayList<SyncTaskItem> decode(GlobalParameters gp, ArrayList<String> rows) {
+        ArrayList<ProfileListItem> sync = new ArrayList<>(), rem = new ArrayList<>(), lcl = new ArrayList<>();
+        for (String row : rows) {
+            if (row.substring(6).startsWith("Default\tSETTINGS\t")) continue; // pre-SMBSync2 preferences
+            int count = sync.size() + rem.size() + lcl.size();
+            addProfileList(gp, row, sync, rem, lcl);
+            ProfileValidation.require(sync.size() + rem.size() + lcl.size() == count + 1);
         }
 
         Collections.sort(sync);
@@ -252,6 +151,10 @@ public class ImportOldProfileList {
         Collections.sort(lcl);
         sync.addAll(rem);
         sync.addAll(lcl);
+        java.util.Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (ProfileListItem item : sync) {
+            ProfileValidation.require(!item.getProfileName().isEmpty() && names.add(item.getProfileName()));
+        }
 
         for (int i = 0; i < sync.size(); i++) {
             ProfileListItem item = sync.get(i);
@@ -262,7 +165,7 @@ public class ImportOldProfileList {
             }
         }
 
-        return sync;
+        return convertProfile(gp, sync);
     }
 
     ;

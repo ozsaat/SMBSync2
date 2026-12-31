@@ -99,11 +99,17 @@ public class SyncThreadArchiveFile {
             int dot = item.file_name.lastIndexOf('.');
             String stem = item.file_name.substring(0, dot);
             String extension = item.file_name.substring(dot);
-            String parent = buildArchiveTargetDirectoryName(work, task, directory, item) + "/";
+            String base = buildArchiveTargetDirectoryName(work, task, work.targetBase, item);
+            StorageBoundary.pair(work.sourceBase, base);
+            String folder = base + directory.substring(work.targetBase.length());
+            String parent = folder.endsWith("/") ? folder : folder + "/";
             if (task.isArchiveUseRename()) {
-                parent += buildArchiveSubDirectoryName(work, task, item);
+                String subdir = StorageBoundary.relative(buildArchiveSubDirectoryName(work, task, item), true);
+                if (!subdir.isEmpty()) parent += subdir + "/";
                 stem = buildArchiveFileName(work, task, item, stem) + getFileSeqNumber(work, task, sequence);
             }
+            StorageBoundary.child(stem + extension);
+            StorageBoundary.path(parent + stem + extension);
             String path;
             try {
                 path = ArchiveCommit.availableName(parent + stem, extension, candidate -> target == Target.SMB
@@ -138,6 +144,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -152,7 +159,7 @@ public class SyncThreadArchiveFile {
 //                          if (sti.isSyncOptionSyncEmptyDirectory()) {
 //                              SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
 //                          }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -215,6 +222,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         int sync_result = 0;
         if (!SyncThread.isValidFileDirectoryName(stwa, sti, from_path)) {
@@ -233,7 +241,7 @@ public class SyncThreadArchiveFile {
 //                          if (sti.isSyncOptionSyncEmptyDirectory()) {
 //                              SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
 //                          }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.EXTERNAL);
                                 if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -290,6 +298,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         stwa.jcifsNtStatusCode=0;
         int sync_result = 0;
@@ -309,7 +318,7 @@ public class SyncThreadArchiveFile {
 //                          if (sti.isSyncOptionSyncEmptyDirectory()) {
 //                              SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
 //                          }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildLocalFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -385,6 +394,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -396,10 +406,10 @@ public class SyncThreadArchiveFile {
                 if (mf.isDirectory()) { // Directory copy
                     if (!SyncThread.isHiddenDirectory(stwa, sti, mf) && SyncThread.isDirectoryToBeProcessed(stwa, t_from_path)) {
                         if (mf.canRead()) {
-                            if (sti.isSyncOptionSyncEmptyDirectory()) {
+                            if (sti.isSyncOptionSyncEmptyDirectory() && !stwa.replaceKeywordRequiredAtWhileSync) {
                                 SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
                             }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -456,6 +466,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                           String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=" + to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -470,7 +481,7 @@ public class SyncThreadArchiveFile {
     //                      if (sti.isSyncOptionSyncEmptyDirectory()) {
     //                          SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
     //                      }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.EXTERNAL);
                                 if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -532,6 +543,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -546,7 +558,7 @@ public class SyncThreadArchiveFile {
     //                      if (sti.isSyncOptionSyncEmptyDirectory()) {
     //                          SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
     //                      }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSafFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -632,6 +644,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path);
         int sync_result = 0;
@@ -646,7 +659,7 @@ public class SyncThreadArchiveFile {
     //                      if (sti.isSyncOptionSyncEmptyDirectory()) {
     //                          SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
     //                      }
-                            JcifsFile[] children = mf.listFiles();
+                            JcifsFile[] children = StorageBoundary.children(mf);
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.INTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -733,6 +746,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListSmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                      String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path + ", to=", to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -747,7 +761,7 @@ public class SyncThreadArchiveFile {
     //                      if (sti.isSyncOptionSyncEmptyDirectory()) {
     //                          SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
     //                      }
-                            JcifsFile[] children = mf.listFiles();
+                            JcifsFile[] children = StorageBoundary.children(mf);
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.EXTERNAL);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -834,6 +848,7 @@ public class SyncThreadArchiveFile {
 
     static private int buildArchiveListSmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti,
                                                 String from_base, String from_path, JcifsFile mf, String to_base, String to_path) {
+        StorageBoundary.path(to_path);
         stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName(), " entered, from=", from_path, ", to=", to_path);
         int sync_result = 0;
         stwa.jcifsNtStatusCode=0;
@@ -848,7 +863,7 @@ public class SyncThreadArchiveFile {
     //                      if (sti.isSyncOptionSyncEmptyDirectory()) {
     //                          SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
     //                      }
-                            JcifsFile[] children = mf.listFiles();
+                            JcifsFile[] children = StorageBoundary.children(mf);
                             if (children != null) {
                                 sync_result = archiveFiles(stwa, sti, buildSmbFileList(stwa, sti, children), to_path, Target.SMB);
                                 if (sync_result==SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -1133,12 +1148,12 @@ public class SyncThreadArchiveFile {
                 String month=afli.shoot_date.substring(5,7);
                 String day=afli.shoot_date.substring(8,10);
 
-                temp_dir=sti.getArchiveCreateDirectoryTemplate().replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YEAR,year)
-                        .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_MONTH,month)
-                        .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DAY,day)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER,afli.shoot_week_number)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY,afli.shoot_week_day)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY_LONG,afli.shoot_week_day_long)
+                temp_dir=sti.getArchiveCreateDirectoryTemplate().replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YEAR,year)
+                        .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_MONTH,month)
+                        .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DAY,day)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER,afli.shoot_week_number)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY,afli.shoot_week_day)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY_LONG,afli.shoot_week_day_long)
                         +"/";
             }
         }
@@ -1154,12 +1169,12 @@ public class SyncThreadArchiveFile {
                 String month=afli.shoot_date.substring(5,7);
                 String day=afli.shoot_date.substring(8,10);
 
-                target_directory=to_path.replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YEAR,year)
-                        .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_MONTH,month)
-                        .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DAY,day)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER,afli.shoot_week_number)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY,afli.shoot_week_day)
-                        .replaceAll(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY_LONG,afli.shoot_week_day_long)
+                target_directory=to_path.replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YEAR,year)
+                        .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_MONTH,month)
+                        .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DAY,day)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_NUMBER,afli.shoot_week_number)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY,afli.shoot_week_day)
+                        .replace(SMBSYNC2_REPLACEABLE_KEYWORD_WEEK_DAY_LONG,afli.shoot_week_day_long)
                 ;
             }
         } else {
@@ -1173,11 +1188,11 @@ public class SyncThreadArchiveFile {
         String to_file_name=original_name;
         if (!sti.getArchiveRenameFileTemplate().equals("")) {
             to_file_name=sti.getArchiveRenameFileTemplate()
-                    .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_ORIGINAL_NAME, original_name)
-                    .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DATE, afli.shoot_date)
-                    .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_TIME, afli.shoot_time)
-                    .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YYYYMMDD, afli.shoot_date.replaceAll("-",""))
-                    .replaceAll(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_HHMMSS, afli.shoot_time.replaceAll("-",""))
+                    .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_ORIGINAL_NAME, original_name)
+                    .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_DATE, afli.shoot_date)
+                    .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_TIME, afli.shoot_time)
+                    .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_YYYYMMDD, afli.shoot_date.replace("-",""))
+                    .replace(SyncTaskItem.PICTURE_ARCHIVE_RENAME_KEYWORD_HHMMSS, afli.shoot_time.replace("-",""))
             ;
         }
         return to_file_name;

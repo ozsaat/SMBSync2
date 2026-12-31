@@ -70,6 +70,8 @@ public class SyncThreadSyncFile {
     static final private int syncDeleteSmbToExternal(SyncThreadWorkArea stwa,
                                                      SyncTaskItem sti, String from_base, String master_dir, String to_base, String target_dir,
                                                      File tf, ArrayList<String> smb_fl) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -90,6 +92,8 @@ public class SyncThreadSyncFile {
                     process_subdirs = !remove_tf;
                 } //target dir is excluded by filters: never remove target dir (remove_tf=false), isSmbFileExists: do not wate time checking it, process_subdirs=false (do not further recurse)
 
+                if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+                if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
                 if (remove_tf) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                         SyncThread.deleteExternalStorageItem(stwa, true, sti, target_dir);
@@ -99,7 +103,7 @@ public class SyncThreadSyncFile {
                                 "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                     }
                 } else if (process_subdirs) {
-                    File[] children = tf.listFiles();
+                    File[] children = StorageBoundary.children(tf.listFiles());
                     if (children != null) {
                         for (File element : children) {
                             String tmp = element.getName();
@@ -186,6 +190,8 @@ public class SyncThreadSyncFile {
     //called by syncMirrorSmbToInternal() before or at end of Mirror operation to delete non matching target files
     static final private int syncDeleteSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_base,
                                                      String master_dir, String to_base, String target_dir, File tf, ArrayList<String> smb_fl) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -206,6 +212,8 @@ public class SyncThreadSyncFile {
                     process_subdirs = !remove_tf;
                 } //target dir is excluded by filters: never remove target dir (remove_tf=false), isSmbFileExists: do not wate time checking it, process_subdirs=false (do not further recurse)
 
+                if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+                if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
                 if (remove_tf) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                         SyncThread.deleteInternalStorageItem(stwa, true, sti, target_dir);
@@ -215,7 +223,7 @@ public class SyncThreadSyncFile {
                                 "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                     }
                 } else if (process_subdirs) {
-                    File[] children = tf.listFiles();
+                    File[] children = StorageBoundary.children(tf.listFiles());
                     if (children != null) {
                         for (File element : children) {
                             String tmp_fname = element.getName();
@@ -293,6 +301,8 @@ public class SyncThreadSyncFile {
     //called by syncMirrorSmbToSmb() before or at end of Mirror operation to delete non matching target files
     static final private int syncDeleteSmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_base,
                                                 String master_dir, String to_base, String target_dir, JcifsFile tf, ArrayList<String> smb_fl) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -313,6 +323,8 @@ public class SyncThreadSyncFile {
                     process_subdirs = !remove_tf;
                 } //target dir is excluded by filters: never remove target dir (remove_tf=false), isSmbFileExists: do not wate time checking it, process_subdirs=false (do not further recurse)
 
+                if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+                if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
                 if (remove_tf) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                         SyncThread.deleteSmbItem(stwa, true, sti, to_base, target_dir, stwa.targetAuth);
@@ -322,7 +334,7 @@ public class SyncThreadSyncFile {
                                 "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                     }
                 } else if (process_subdirs) {
-                    JcifsFile[] children = tf.listFiles();
+                    JcifsFile[] children = StorageBoundary.children(tf);
                     if (children != null) {
                         for (JcifsFile element : children) {
                             String tmp_fname = element.getName();
@@ -419,6 +431,8 @@ public class SyncThreadSyncFile {
     //called by syncMirrorInternalToInternal() and syncMirrorExternalToInternal() before or at end of Mirror operation to delete non matching target files
     static final private int syncDeleteInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_base,
                                                           String master_dir, String to_base, String target_dir, File tf) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -441,6 +455,8 @@ public class SyncThreadSyncFile {
                 process_subdirs = !remove_tf;
             } //target dir is excluded by filters: never remove target dir (remove_tf=false), mf.exists(): do not wate time checking it, process_subdirs=false (do not further recurse)
 
+            if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+            if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
             if (remove_tf) {
                 if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                     SyncThread.deleteInternalStorageItem(stwa, true, sti, target_dir);
@@ -450,7 +466,7 @@ public class SyncThreadSyncFile {
                             "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                 }
             } else if (process_subdirs) {
-                File[] children = tf.listFiles();
+                File[] children = StorageBoundary.children(tf.listFiles());
                 if (children != null) {
                     for (File element : children) {
                         String tmp = element.getName();
@@ -520,6 +536,8 @@ public class SyncThreadSyncFile {
     //called by syncMirrorInternalToSmb() and syncMirrorExternalToSmb() before or at end of Mirror operation to delete non matching target files
     static final private int syncDeleteInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_base,
                                                      String master_dir, String to_base, String target_dir, JcifsFile tf) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -543,6 +561,8 @@ public class SyncThreadSyncFile {
                     process_subdirs = !remove_tf;
                 } //target dir is excluded by filters: never remove target dir (remove_tf=false), mf.exists(): do not wate time checking it, process_subdirs=false (do not further recurse)
 
+                if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+                if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
                 if (remove_tf) {
                     if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                         SyncThread.deleteSmbItem(stwa, true, sti, to_base, target_dir + "/", stwa.targetAuth);
@@ -552,7 +572,7 @@ public class SyncThreadSyncFile {
                                 "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                     }
                 } else if (process_subdirs) {
-                    JcifsFile[] children = tf.listFiles();
+                    JcifsFile[] children = StorageBoundary.children(tf);
                     if (children != null) {
                         for (JcifsFile element : children) {
                             String tmp = element.getName();
@@ -635,6 +655,8 @@ public class SyncThreadSyncFile {
     //called by syncMirrorInternalToExternal() and syncMirrorExternalToExternal() before or at end of Mirror operation to delete non matching target files
     static final private int syncDeleteInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_base,
                                                           String master_dir, String to_base, String target_dir, File tf) {
+        StorageBoundary.path(master_dir);
+        StorageBoundary.path(target_dir);
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
         boolean remove_tf = false;
         boolean process_subdirs = false;
@@ -643,7 +665,7 @@ public class SyncThreadSyncFile {
         File mf;
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " master=", master_dir, ", target=", target_dir);
-        String tmp_target_dir = target_dir.replace(to_base, "");
+        String tmp_target_dir = target_dir.substring(to_base.length());
         if (tmp_target_dir.startsWith("/")) tmp_target_dir = tmp_target_dir.substring(1);
         boolean is_Directory = tf.isDirectory();
         if (is_Directory && !SyncThread.isHiddenDirectory(stwa, sti, tf)) { // Directory Delete
@@ -657,6 +679,8 @@ public class SyncThreadSyncFile {
                 process_subdirs = !remove_tf;
             } //target dir is excluded by filters: never remove target dir (remove_tf=false), mf.exists(): do not wate time checking it, process_subdirs=false (do not further recurse)
 
+            if (remove_tf && target_dir.equals(to_base)) throw new StorageBoundary.Invalid();
+            if (process_subdirs) StorageBoundary.mirrorSource(stwa, master_dir);
             if (remove_tf) {
                 if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR, target_dir)) {
                     SyncThread.deleteExternalStorageItem(stwa, true, sti, target_dir);
@@ -666,7 +690,7 @@ public class SyncThreadSyncFile {
                             "", stwa.context.getString(R.string.msgs_mirror_confirm_delete_cancel));
                 }
             } else if (process_subdirs) {
-                File[] children = tf.listFiles();
+                File[] children = StorageBoundary.children(tf.listFiles());
                 if (children != null) {
                     for (File element : children) {
                         String tmp = element.getName();
@@ -755,6 +779,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyInternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                                   String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -772,7 +798,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -986,7 +1012,11 @@ public class SyncThreadSyncFile {
             } else {
                 taken_millis=file_last_modified;
             }
-            parsed_to_path=SyncThread.replaceKeywordValue(stwa.gp, to_path, taken_millis);
+            // Expand only the configured destination, never a listed child's name.
+            String base = SyncThread.replaceKeywordValue(stwa.gp, stwa.targetBase, taken_millis);
+            StorageBoundary.pair(stwa.sourceBase, base);
+            parsed_to_path = base + to_path.substring(stwa.targetBase.length());
+            StorageBoundary.path(parsed_to_path);
         }
         return parsed_to_path;
     }
@@ -1055,6 +1085,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyInternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                                   String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -1077,7 +1109,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -1297,6 +1329,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyInternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                              String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         stwa.jcifsNtStatusCode=0;
@@ -1319,7 +1353,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -1550,6 +1584,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                                   String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -1567,7 +1603,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -1787,6 +1823,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyExternalToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                                   String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -1804,7 +1842,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -2035,6 +2073,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopyExternalToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                              String from_base, String from_path, File mf, String to_base, String to_path) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -2052,7 +2092,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
                                 }
                             }
-                            File[] children_array = mf.listFiles();
+                            File[] children_array = StorageBoundary.children(mf.listFiles());
                             if (children_array != null) {
                                 ArrayList<File> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (File element : children) {
@@ -2321,6 +2361,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopySmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                              String from_base, String from_path, JcifsFile mf, String to_base, String to_path, ArrayList<String> smb_fl) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -2338,7 +2380,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToInternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            JcifsFile[] children_array = mf.listFiles();
+                            JcifsFile[] children_array = StorageBoundary.children(mf);
                             if (children_array != null) {
                                 ArrayList<JcifsFile> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (JcifsFile element : children) {
@@ -2652,6 +2694,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopySmbToExternal(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                              String from_base, String from_path, JcifsFile mf, String to_base, String to_path, ArrayList<String> smb_fl) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -2669,7 +2713,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToExternalStorage(stwa, sti, to_path);
                                 }
                             }
-                            JcifsFile[] children_array = mf.listFiles();
+                            JcifsFile[] children_array = StorageBoundary.children(mf);
                             if (children_array != null) {
                                 ArrayList<JcifsFile> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (JcifsFile element : children) {
@@ -2952,6 +2996,8 @@ public class SyncThreadSyncFile {
 
     static private int moveCopySmbToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, boolean move_file,
                                         String from_base, String from_path, JcifsFile mf, String to_base, String to_path, ArrayList<String> smb_fl) {
+        StorageBoundary.path(from_path);
+        StorageBoundary.path(to_path);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " entered, from=" + from_path + ", to=" + to_path + ", move=" + move_file);
         int sync_result = 0;
@@ -2969,7 +3015,7 @@ public class SyncThreadSyncFile {
                                     SyncThread.createDirectoryToSmb(stwa, sti, to_path, stwa.targetAuth);
                                 }
                             }
-                            JcifsFile[] children_array = mf.listFiles();
+                            JcifsFile[] children_array = StorageBoundary.children(mf);
                             if (children_array != null) {
                                 ArrayList<JcifsFile> children=SyncThread.sortFileLIst(stwa, sti, children_array);
                                 for (JcifsFile element : children) {

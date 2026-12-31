@@ -62,8 +62,7 @@ public class SyncThreadSyncZip {
 
     private static void configure(SyncThreadWorkArea stwa, SyncTaskItem sti, String from, ZipFile zf, ZipParameters zp) {
         String zip_password = null;
-        zp.setDefaultFolderPath(from.startsWith(stwa.gp.internalRootDirectory)
-                ? stwa.gp.internalRootDirectory : stwa.gp.safMgr.getSdcardRootPath());
+        zp.setDefaultFolderPath(sti.getMasterLocalMountPoint());
         zp.setRootFolderNameInZip("");
 
         if (sti.getTargetZipCompressionLevel().equals(SyncTaskItem.ZIP_OPTION_COMP_LEVEL_FASTEST))
@@ -121,7 +120,8 @@ public class SyncThreadSyncZip {
         boolean saf = external && Build.VERSION.SDK_INT <= 29;
         boolean copyBack = saf && Build.VERSION.SDK_INT < 24;
         File root = new File(external ? w.gp.safMgr.getSdcardRootPath() : w.gp.internalRootDirectory);
-        File target = new File(root, path);
+        File target = new File(root, StorageBoundary.relative(path, false));
+        StorageBoundary.pair(from, target.getPath());
         File parent = target.getParentFile();
         boolean simulate = task.isSyncTestMode();
         try {
@@ -132,6 +132,7 @@ public class SyncThreadSyncZip {
             // Direct MOVE works beside the destination so a failed add cannot damage the old ZIP.
             // API 21 does not guarantee a writable app-specific cache on removable storage.
             File scratch = !saf ? parent : copyBack ? w.context.getCacheDir() : new File(root, APP_SPECIFIC_DIRECTORY + "/cache");
+            StorageBoundary.path(scratch.getPath());
             if (!simulate && !scratch.isDirectory() && !scratch.mkdirs()) throw new IOException(scratch.getPath());
             try (ZipMoveCommit batch = !simulate && (move || saf)
                     ? new ZipMoveCommit(target, scratch, w.gp.syncThreadCtrl::isEnabled) : null) {
@@ -284,7 +285,7 @@ public class SyncThreadSyncZip {
     private static void createDirectoryToZip(SyncThreadWorkArea w, SyncTaskItem task, String path,
                                              ZipFile zip, ZipParameters params) throws IOException {
         if (task.isSyncTestMode() || params.getDefaultFolderPath().equals(path)) return;
-        String entry = path.replace(params.getDefaultFolderPath() + "/", "") + "/";
+        String entry = path.substring(params.getDefaultFolderPath().length() + 1) + "/";
         if (zip.getFileHeader(entry) == null) {
             zip.addFile(new File(path), params);
             w.zipFileCopyBackRequired = true;
@@ -310,7 +311,7 @@ public class SyncThreadSyncZip {
                             if (sti.isSyncOptionSyncEmptyDirectory()) {
                                 createDirectoryToZip(stwa, sti, from_path, zf, zp);
                             }
-                            File[] children = mf.listFiles();
+                            File[] children = StorageBoundary.children(mf.listFiles());
                             if (children != null) {
                                 for (File element : children) {
                                     if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
@@ -390,7 +391,7 @@ public class SyncThreadSyncZip {
                                             "", stwa.context.getString(R.string.msgs_mirror_confirm_move_cancel));
                                 }
                             } else {
-                                if (isFileChanged(stwa, sti, from_path.replace(stwa.gp.internalRootDirectory + "/", ""), mf, stwa.ALL_COPY)) {
+                                if (isFileChanged(stwa, sti, conflict_entry, mf, stwa.ALL_COPY)) {
                                     // phase34d: conflict gate (COPY variant, ZIP target) — see
                                     // the MOVE variant above for the namespace contract.
                                     String conflict_dest_name = mf.getName();
@@ -503,14 +504,15 @@ public class SyncThreadSyncZip {
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " master=", from_path, ", target=", zf.getFile().getPath());
         try {
-            String root_dir = from_path.replace(stwa.gp.internalRootDirectory + "/", "");
+            String root_dir = StorageBoundary.relative(from_path.substring(zp.getDefaultFolderPath().length()), false);
             ArrayList<FileHeader> remove_list = new ArrayList<FileHeader>();
             for (ZipFileListItem zfli : stwa.zipFileList) {
-                String zf_name = zfli.getPath().replace(root_dir + "/", "");//zf_name: relative file/dir path (without storage/master/ part)
-                String master_path = "";
-                if (root_dir.equals("")) master_path = from_path + "/" + zfli.getPath();//master_path = file/dir complete path in master (storage/master_dir/file-dir-path)
-                else master_path = from_path + "/" + zfli.getPath().replace(root_dir + "/", "");
-                if (!zf_name.equals(root_dir) && !zf_name.equals(root_dir + "/")) {
+                String entry = StorageBoundary.relative(zfli.getPath(), false);
+                if (!root_dir.isEmpty() && !entry.startsWith(root_dir + "/")) continue;
+                String zf_name = root_dir.isEmpty() ? entry : entry.substring(root_dir.length() + 1);
+                if (!zf_name.isEmpty()) {
+                    String master_path = from_path + "/" + zf_name;
+                    StorageBoundary.path(master_path);
                     File mf = new File(master_path);
 
                     boolean remove_zfli = false;

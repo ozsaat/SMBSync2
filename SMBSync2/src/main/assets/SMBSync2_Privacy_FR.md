@@ -16,6 +16,8 @@ Si vous remplacez une liste de tâches illisible en important une sauvegarde, l�
 
 Lors d’une importation antérieure d’une sauvegarde v6 ou v7, le volume cible a pu être utilisé pour la source et le stockage interne pour la cible. L’application ne corrige pas automatiquement les tâches déjà importées.
 
+L’application vérifie les sauvegardes localement avant d’afficher l’aperçu. Si un enregistrement est incorrect ou si la sauvegarde dépasse les limites d’importation, aucune tâche ni aucun paramètre ne sont importés.
+
 #### 1.1.2.Données à ne pas sauvegarder  
 Les données suivantes ne seront pas sauvegardées.  
 

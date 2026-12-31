@@ -210,6 +210,13 @@ update the AGENTS.md text in the same commit.
   v10 privately. Historical formats have no record count or trailer, so
   clean truncation at a record boundary can look like a valid shorter
   list, including a real delete-all.
+- **Import and storage boundaries (phase62)**: read external backups
+  through bounded `ProfileInput`, including the password probe. Validate
+  the entire preview before publishing tasks or exportable settings.
+  Keep disconnected mounts visible for review. Check current volumes,
+  tree IDs, expanded endpoints and listed children again in the engine.
+  A leading slash in a task directory is relative to its volume. Never
+  fall back to another volume or restore arbitrary preference keys.
 - **History result logs (phase55)**: treat history column 15 as untrusted.
   Use `ResultLogFiles` at open and deletion time, including retention and
   maintenance. Only regular files with generated names directly under
