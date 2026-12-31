@@ -81,7 +81,7 @@
     <!-- Log management -->
         <string name="msgs_log_management_title">Управление журналом</string>
         <string name="msgs_log_management_log_file_switched">Файл журнала переключен</string>
-        <string name="msgs_log_management_enable_log_file_warning">Следующие данные будут записаны в файл журнала, если его включить. \nВерсия Android, Имя устройства, Имя каталога, Имя файла, Имя учетной записи SMB, IP-адрес, Имя сетевого интерфейса, Настройки системы, Информация о приложении</string>
+        <string name="msgs_log_management_enable_log_file_warning">В журнал записываются версия Android, имя устройства, IP-адрес, сетевой интерфейс, системные настройки и сведения о приложении. Поле имени пользователя SMB скрыто. Имена серверов, общие ресурсы и пути к файлам по-прежнему могут указывать на вас.</string>
         <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Задача автоматической синхронизации не найдена.</string>
         <string name="msgs_add_sync_profile">Добавить задачу синхронизации</string>

@@ -1,5 +1,7 @@
 SMBSync2 connects to SMB servers only on the local network (private, loopback, link-local and IPv6 ULA addresses). Public internet addresses are rejected. Local host names continue to use the existing local name resolution.
 
+SMBSync2 blocks screenshots in the SMB server, share and remote folder pickers.
+
 ### Search SMB server  
 
 Scans the network to find available SMB server  

@@ -182,7 +182,7 @@ public class SyncThreadSyncZip {
             }
         } catch (IOException | JcifsException | RuntimeException failure) {
             if (!w.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
-            String message = w.context.getString(R.string.msgs_mirror_task_file_failed) + " " + failure.getMessage();
+            String message = w.context.getString(R.string.msgs_mirror_task_file_failed) + " " + DiagnosticPrivacy.failure(failure);
             w.gp.syncThreadCtrl.setThreadMessage(message);
             SyncThread.showMsg(w, true, task.getSyncTaskName(), "E", path, target.getName(), message);
             SyncThread.printStackTraceElement(w, failure.getStackTrace());
@@ -446,9 +446,10 @@ public class SyncThreadSyncZip {
             if (!stwa.gp.syncThreadCtrl.isEnabled()) return SyncTaskItem.SYNC_STATUS_CANCEL;
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " From=" + from_path);
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
+            String message = DiagnosticPrivacy.failure(e);
+            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", message);
             SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+            stwa.gp.syncThreadCtrl.setThreadMessage(message);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
 
@@ -576,16 +577,18 @@ public class SyncThreadSyncZip {
         } catch (ZipException e) {
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + zf.getFile().getPath());
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
+            String message = DiagnosticPrivacy.failure(e);
+            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", message);
             SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+            stwa.gp.syncThreadCtrl.setThreadMessage(message);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         } catch (Exception e) {
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + zf.getFile().getPath());
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
+            String message = DiagnosticPrivacy.failure(e);
+            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", message);
             SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+            stwa.gp.syncThreadCtrl.setThreadMessage(message);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
         return sync_result;
@@ -638,9 +641,10 @@ public class SyncThreadSyncZip {
                 if (e == null) throw new ZipException(to_name);
                 SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                         CommonUtilities.getExecutedMethodName() + " master=" + from_dir + ", target=" + to_dir);
-                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
+                String message = DiagnosticPrivacy.failure(e);
+                SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", message);
                 SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-                stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+                stwa.gp.syncThreadCtrl.setThreadMessage(message);
                 return SyncTaskItem.SYNC_STATUS_ERROR;
             }
             if (stwa.gp.syncThreadCtrl.isEnabled()) {
@@ -660,9 +664,10 @@ public class SyncThreadSyncZip {
         } catch (ZipException e) {
             SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "",
                     CommonUtilities.getExecutedMethodName() + " master=" + from_dir + ", target=" + to_dir);
-            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getMessage());
+            String message = DiagnosticPrivacy.failure(e);
+            SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", message);
             SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+            stwa.gp.syncThreadCtrl.setThreadMessage(message);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
         // (CloneNotSupportedException arm retired with 1.x ZipParameters.clone();
@@ -719,7 +724,7 @@ public class SyncThreadSyncZip {
             FileHeader fh = zf.getFileHeader(entry);
             if (fh != null) return ZipUtil.dosToJavaTme((int) fh.getLastModifiedTime());
         } catch (ZipException e) {
-            e.printStackTrace();
+            // Optional timestamp probe. Do not print the library exception.
         }
         return fallback;
     }

@@ -81,7 +81,7 @@
     <!-- Log management -->
         <string name="msgs_log_management_title">管理日志文件</string>
         <string name="msgs_log_management_log_file_switched">日志文件已切换。</string>
-        <string name="msgs_log_management_enable_log_file_warning">如果继续，则会在日志文件中记录以下数据：\nAndroid版本，设备名称，目录名称，文件名，SMB帐户名称，IP地址，网络接口名称，系统设置，应用程序信息</string>
+        <string name="msgs_log_management_enable_log_file_warning">日志会记录 Android 版本、设备名称、IP 地址、网络接口、系统设置和应用信息。SMB 用户名字段会被隐藏，但服务器名称、共享名称和文件路径仍可能透露您的身份。</string>
         <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">找不到自动同步任务。</string>
         <string name="msgs_add_sync_profile">添加同步任务</string>

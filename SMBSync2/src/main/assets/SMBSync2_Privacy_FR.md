@@ -51,6 +51,8 @@ Pendant la synchronisation, le dossier de destination peut contenir des copies t
 
 SMBSync2 n'envoie pas les journaux, l'historique, les informations système ni d'autres données de diagnostic aux développeurs ou à des destinations externes. Les journaux, l'historique et les informations système sont consultés et gérés localement sur l'appareil. L'accès réseau est limité aux serveurs SMB que vous configurez sur votre réseau local.
 
+Les nouvelles entrées de diagnostic masquent le champ du nom d’utilisateur SMB. Les noms de serveurs, les partages et les chemins de fichiers peuvent encore vous identifier. Les journaux existants restent inchangés.
+
 - En exécutant "Exporter la configuration" à partir du menu, "1.1.Données fournies par l'utilisateur à SMBSync2" sera exporté.  
  Les fichiers de sauvegarde écrits SANS protection par mot de passe ne contiennent ni noms de compte SMB, ni mots de passe de compte SMB, ni mots de passe ZIP (ils doivent être ressaisis après l'importation). Les données de tâches de synchronisation stockées dans l'application sont chiffrées avec une clé conservée dans le trousseau de l'appareil.
 

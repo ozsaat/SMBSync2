@@ -81,7 +81,7 @@
     <!-- Log management -->
         <string name="msgs_log_management_title">Manage Log Files</string>
         <string name="msgs_log_management_log_file_switched">Log file switched.</string>
-        <string name="msgs_log_management_enable_log_file_warning">If you proceed, the following data will be recorded in the log file:\nAndroid version, Device name, Directory name, File name, SMB Account name, IP address, Network interface name, System settings, App information</string>
+        <string name="msgs_log_management_enable_log_file_warning">Logs include the Android version, device name, IP address, network interface, system settings and app information. The SMB username field is masked. Server names, shares and file paths may still identify you.</string>
         <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Auto sync task not found.</string>
         <string name="msgs_add_sync_profile">Add Sync task</string>

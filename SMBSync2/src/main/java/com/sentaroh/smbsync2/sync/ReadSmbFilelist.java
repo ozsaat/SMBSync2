@@ -37,7 +37,6 @@ import com.sentaroh.android.Utilities.TreeFilelist.TreeFilelistItem;
 import com.sentaroh.jcifs.JcifsAuth;
 import com.sentaroh.jcifs.JcifsException;
 import com.sentaroh.jcifs.JcifsFile;
-import com.sentaroh.jcifs.JcifsUtil;
 
 import java.lang.Thread.UncaughtExceptionHandler;
 import java.net.Inet6Address;
@@ -65,7 +64,6 @@ public class ReadSmbFilelist implements Runnable {
     private Context mContext = null;
 
     private RemoteAuthInfo mRemoteAuthInfo=null;
-    private String mRemoteUserNameForLog="";
 
     private int mSmbLevel =JcifsAuth.JCIFS_FILE_SMB1;
 
@@ -90,12 +88,10 @@ public class ReadSmbFilelist implements Runnable {
         readDirOnly = dironly;
         readSubDirCnt = dc;
 
-        if (rauth.smb_user_name!=null) mRemoteUserNameForLog=(rauth.smb_user_name.equals(""))?"":"????????";
-        else mRemoteUserNameForLog=null;
         mSmbLevel = Integer.parseInt(rauth.smb_smb_protocol);
 
         mUtil.addDebugMsg(1, "I", "ReadSmbFilelist Hostname=" + remoteHostName + ", Hostaddr="+remoteHostAddr+", HostShare="+remoteHostshare+", Port="+remoteHostPort,
-                ", Dir=" +remoteDir+", user="+mRemoteUserNameForLog+", smb_proto="+mSmbLevel);
+                ", Dir=" +remoteDir+", user="+DiagnosticPrivacy.user(rauth.smb_user_name)+", smb_proto="+mSmbLevel);
 
     }
 
@@ -261,7 +257,7 @@ public class ReadSmbFilelist implements Runnable {
                         }
 
                     } catch (JcifsException e) {
-                        e.printStackTrace();
+                        mUtil.addDebugMsg(1, "E", DiagnosticPrivacy.failure(e));
                     }
                 } else {
                     getFLCtrl.setThreadResultCancelled();
@@ -270,36 +266,20 @@ public class ReadSmbFilelist implements Runnable {
                 }
             }
 
-        } catch (JcifsException e) {
-            e.printStackTrace();
+        } catch (JcifsException | MalformedURLException e) {
+            listingFailed(e);
+        }
+    }
 
-            String cause="";
-            String[] e_msg=JcifsUtil.analyzeNtStatusCode(e, remoteUrl + remoteDir, mRemoteUserNameForLog);
-//            e_msg[0] = e.getMessage()+"\n"+e_msg[0];
-            if (e.getCause()!=null) {
-                String tc=e.getCause().toString();
-                cause=tc.substring(tc.indexOf(":")+1);
-                mUtil.addDebugMsg(1, "E", cause.substring(cause.indexOf(":")+1));
-                e_msg[0]=cause+"\n"+e_msg[0];
-            }
-            mUtil.addDebugMsg(1, "E", e.toString());
-            getFLCtrl.setThreadMessage(e_msg[0]);
-            if (getFLCtrl.isEnabled()) {
-                getFLCtrl.setThreadResultError();
-                getFLCtrl.setDisabled();
-            } else {
-                getFLCtrl.setThreadResultCancelled();
-            }
-        } catch (MalformedURLException e) {
-            e.printStackTrace();
-            mUtil.addDebugMsg(1, "E", e.toString());
-            if (getFLCtrl.isEnabled()) {
-                getFLCtrl.setThreadResultError();
-                getFLCtrl.setThreadMessage(e.getMessage());
-                getFLCtrl.setDisabled();
-            } else {
-                getFLCtrl.setThreadResultCancelled();
-            }
+    private void listingFailed(Throwable error) {
+        String message = DiagnosticPrivacy.failure(error);
+        mUtil.addDebugMsg(1, "E", message);
+        if (getFLCtrl.isEnabled()) {
+            getFLCtrl.setThreadResultError();
+            getFLCtrl.setThreadMessage(message);
+            getFLCtrl.setDisabled();
+        } else {
+            getFLCtrl.setThreadResultCancelled();
         }
     }
 
@@ -336,24 +316,9 @@ public class ReadSmbFilelist implements Runnable {
         try {
             JcifsFile remoteFile = new JcifsFile(remoteUrl, auth);
             fl = StorageBoundary.children(remoteFile);
-        } catch (JcifsException e) {
-            e.printStackTrace();
-            String cause="";
-            if (e.getCause()!=null) {
-                cause=e.getCause().toString();
-                mUtil.addDebugMsg(1, "E", cause.substring(cause.indexOf(":")+1));
-            }
-            mUtil.addDebugMsg(1, "E", e.toString());
-            getFLCtrl.setThreadResultError();
-            String[] e_msg = JcifsUtil.analyzeNtStatusCode(e, remoteUrl, mRemoteUserNameForLog);
-            if (!cause.equals("")) getFLCtrl.setThreadMessage(cause.substring(cause.indexOf(":")+1)+"\n"+e_msg[0]);
-            else getFLCtrl.setThreadMessage(e_msg[0]);
-
-            getFLCtrl.setDisabled();
+        } catch (JcifsException | MalformedURLException e) {
+            listingFailed(e);
             return;
-
-        } catch (MalformedURLException e) {
-            e.printStackTrace();
         }
 
         if (fl!=null) {
@@ -374,7 +339,6 @@ public class ReadSmbFilelist implements Runnable {
                                 false,//fl[i].isHidden(),
                                 fp, 0);
                         remoteFileList.add(fi);
-                        mUtil.addDebugMsg(2, "I", "filelist added :" + fn);
                     }
 
                 } else {
@@ -397,18 +361,7 @@ public class ReadSmbFilelist implements Runnable {
                 @Override
                 public void uncaughtException(Thread thread, Throwable ex) {
                     Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
-                    ex.printStackTrace();
-                    StackTraceElement[] st = ex.getStackTrace();
-                    String st_msg = "";
-                    for (int i = 0; i < st.length; i++) {
-                        st_msg += "\n at " + st[i].getClassName() + "." +
-                                st[i].getMethodName() + "(" + st[i].getFileName() +
-                                ":" + st[i].getLineNumber() + ")";
-                    }
-                    getFLCtrl.setThreadResultError();
-                    String end_msg = ex.toString() + st_msg;
-                    getFLCtrl.setThreadMessage(end_msg);
-                    getFLCtrl.setDisabled();
+                    listingFailed(ex);
                     notifyEvent.notifyToListener(true, null);
                     // re-throw critical exception further to the os (important)
 //                defaultUEH.uncaughtException(thread, ex);

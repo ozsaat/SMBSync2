@@ -554,16 +554,12 @@ public class SyncThread extends Thread {
 
     private void listSyncOption(SyncTaskItem sti) {
         mStwa.util.addDebugMsg(1, "I", "Sync Task : Type=" + sti.getSyncTaskType());
-        String mst_uid="";
-//        if (mGp.settingSecurityReinitSmbAccountPasswordValue) mst_uid=sti.getMasterSmbUserName().equals("")?"":"????????";
-//        else mst_uid=sti.getMasterSmbUserName();
-        mst_uid=sti.getMasterSmbUserName().equals("")?"":"????????";
         mStwa.util.addDebugMsg(1, "I", "   Master Type=" + sti.getMasterFolderType() +
                 ", Addr=" + sti.getMasterSmbAddr() +
                 ", Hostname=" + sti.getMasterSmbHostName() +
                 ", Port=" + sti.getMasterSmbPort() +
                 ", SmbShare=" + sti.getMasterSmbShareName() +
-                ", UserID=" + mst_uid +
+                ", UserID=" + DiagnosticPrivacy.user(sti.getMasterSmbUserName()) +
                 ", Directory=" + sti.getMasterDirectoryName() +
                 ", SMB Protocol=" + sti.getMasterSmbProtocol() +
                 ", SMB IPC signing enforced=" + sti.isMasterSmbIpcSigningEnforced() +
@@ -571,16 +567,12 @@ public class SyncThread extends Thread {
                 ", RemovableID=" + sti.getMasterRemovableStorageID() +
                 ", MountPoint=" + sti.getMasterLocalMountPoint() +
                 "");
-        String tgt_uid="";
-//        if (mGp.settingSecurityReinitSmbAccountPasswordValue) tgt_uid=sti.getTargetSmbUserName().equals("")?"":"????????";
-//        else tgt_uid=sti.getTargetSmbUserName();
-        tgt_uid=sti.getTargetSmbUserName().equals("")?"":"????????";
         mStwa.util.addDebugMsg(1, "I", "   Target Type=" + sti.getTargetFolderType() +
                         ", Addr=" + sti.getTargetSmbAddr() +
                         ", Hostname=" + sti.getTargetSmbHostName() +
                         ", Port=" + sti.getTargetSmbPort() +
                         ", SmbShare=" + sti.getTargetSmbShareName() +
-                        ", UserID=" + tgt_uid +
+                        ", UserID=" + DiagnosticPrivacy.user(sti.getTargetSmbUserName()) +
                         ", Directory=" + sti.getTargetDirectoryName() +
                         ", SMB Protocol=" + sti.getTargetSmbProtocol() +
                         ", SMB IPC signing enforced=" + sti.isTargetSmbIpcSigningEnforced() +
@@ -1100,7 +1092,6 @@ public class SyncThread extends Thread {
                 public void uncaughtException(Thread thread, Throwable ex) {
                     Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
                     NotificationUtil.setNotificationIcon(mGp, mStwa.util, R.drawable.ic_48_smbsync_wait, R.drawable.ic_48_smbsync_wait);
-                    ex.printStackTrace();
                     StackTraceElement[] st = ex.getStackTrace();
                     String st_msg = "";
                     for (int i = 0; i < st.length; i++) {
@@ -1109,7 +1100,7 @@ public class SyncThread extends Thread {
                                 ":" + st[i].getLineNumber() + ")";
                     }
                     mGp.syncThreadCtrl.setThreadResultError();
-                    String end_msg = ex.toString() + st_msg;
+                    String end_msg = DiagnosticPrivacy.failure(ex) + st_msg;
                     if (mStwa.gp.safMgr != null) {
                         String saf_msg=mStwa.gp.safMgr.getLastErrorMessage();
                         if (saf_msg.length()>0) end_msg += "\n\nSafManager Messages\n" + saf_msg;
@@ -1882,8 +1873,9 @@ public class SyncThread extends Thread {
                 }
             }
         } catch(JcifsException e) {
-            String sugget_msg=SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, MiscUtil.getStackTraceString(e));
-            showMsg(stwa, false, sti.getSyncTaskName(), "E", dir, "","SMB create error, "+e.getMessage()+"\n"+sugget_msg);
+            String message = DiagnosticPrivacy.failure(e);
+            String suggestion = SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, message);
+            showMsg(stwa, false, sti.getSyncTaskName(), "E", dir, "","SMB create error, " + message + "\n" + suggestion);
             throw(e);
         }
     }
@@ -1997,11 +1989,12 @@ public class SyncThread extends Thread {
                     deleteSmbFile(stwa, sti, tmp_target, lf_tmp);
                 }
             } catch(JcifsException e) {
-                String sugget_msg=SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, MiscUtil.getStackTraceString(e));
-                showMsg(stwa, false, sti.getSyncTaskName(), "E", tmp_target, "","SMB delete error, "+e.getMessage()+"\n"+sugget_msg);
+                String message = DiagnosticPrivacy.failure(e);
+                String suggestion = SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, message);
+                showMsg(stwa, false, sti.getSyncTaskName(), "E", tmp_target, "","SMB delete error, " + message + "\n" + suggestion);
                 throw(e);
             } catch(IOException e) {
-                showMsg(stwa, false, sti.getSyncTaskName(), "E", tmp_target, "","SMB delete error, "+e.getMessage());
+                showMsg(stwa, false, sti.getSyncTaskName(), "E", tmp_target, "","SMB delete error, "+DiagnosticPrivacy.failure(e));
                 throw(e);
             }
         }
@@ -2523,6 +2516,14 @@ public class SyncThread extends Thread {
             String print_msg = stwa.util.buildPrintMsg(cat, lm);
             stwa.syncHistoryWriter.println(print_msg);
         }
+    }
+
+    static void reportSmbOpenFailure(SyncThreadWorkArea stwa, Exception error, String context) {
+        String message = DiagnosticPrivacy.failure(error);
+        stwa.util.addLogMsg("E", "", context);
+        stwa.util.addLogMsg("E", "", message);
+        printStackTraceElement(stwa, error.getStackTrace());
+        stwa.gp.syncThreadCtrl.setThreadMessage(message);
     }
 
     public static void printStackTraceElement(SyncThreadWorkArea stwa, StackTraceElement[] ste) {

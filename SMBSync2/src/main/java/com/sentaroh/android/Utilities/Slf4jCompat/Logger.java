@@ -28,12 +28,15 @@ public class Logger {
     private static final String TAG_ERROR = "[Error]";
 
     private final String mClassName;
+    private final boolean zipHelper;
     private final StringBuilder logBuilder = new StringBuilder(1024);
 
     public Logger(Class<?> clazz, LoggerOption unused) {
         // the stub took (Class, LoggerOption) and stored getClass().getName();
         // the option object was a singleton whose statics the instance read.
         this.mClassName = clazz.getName();
+        zipHelper = clazz == com.sentaroh.android.Utilities.ZipUtil.class
+                || clazz == com.sentaroh.android.Utilities.BufferedZipFile.class;
     }
 
     private synchronized void putLogMsg(Exception e, String... msgs) {
@@ -44,7 +47,10 @@ public class Logger {
         for (String msg : msgs) {
             this.logBuilder.append(msg).append(LINE_SEP);
         }
-        if (e != null) {
+        if (e != null && zipHelper) {
+            // Keep the operation and error type, never a ZIP library's raw cause chain.
+            this.logBuilder.append(e.getClass().getSimpleName());
+        } else if (e != null) {
             java.io.StringWriter sw = new java.io.StringWriter();
             java.io.PrintWriter pw = new java.io.PrintWriter(sw);
             e.printStackTrace(pw);

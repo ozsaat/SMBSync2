@@ -16,9 +16,13 @@ class Slf4jLoggerImpl implements Logger {
     private static final ConcurrentMap<String, Logger> CACHE = new ConcurrentHashMap<String, Logger>();
 
     private final String mName;
+    private final boolean smb;
 
     private Slf4jLoggerImpl(String name) {
         this.mName = name;
+        // R8 keeps jcifs.** but can rename the app's resolver.
+        smb = name.startsWith("jcifs.") || name.startsWith("com.sentaroh.jcifs.")
+                || name.equals(com.sentaroh.jcifs.JcifsUtil.class.getName());
     }
 
     static Logger get(Class<?> clazz) {
@@ -56,12 +60,15 @@ class Slf4jLoggerImpl implements Logger {
         LoggerOption.warnEnabled = warn;
     }
 
-    private void emit(char level, String msg, Throwable t) {
+    String formatLine(char level, String msg, Throwable t) {
         StringBuilder sb = new StringBuilder();
         if (LoggerOption.appendTime) {
             sb.append(new java.text.SimpleDateFormat("HH:mm:ss.SSS").format(new java.util.Date())).append(' ');
         }
         sb.append(level).append('/').append(mName).append(": ");
+        // SMB trace payloads can include packet dumps. Neither free text nor
+        // Throwable messages are safe for Logcat or the persistent writer.
+        if (smb) return sb.append(t == null ? "SMB" : t.getClass().getSimpleName()).toString();
         sb.append(msg);
         if (t != null) {
             sb.append(" <").append(t.getClass().getName());
@@ -70,7 +77,11 @@ class Slf4jLoggerImpl implements Logger {
             }
             sb.append('>');
         }
-        String line = sb.toString();
+        return sb.toString();
+    }
+
+    private void emit(char level, String msg, Throwable t) {
+        String line = formatLine(level, msg, t);
         android.util.Log.println(android.util.Log.INFO, "SMBSync2-JCIFS", line);
         LoggerWriter lw = LoggerOption.logWriter;
         if (lw != null) {
@@ -107,7 +118,7 @@ class Slf4jLoggerImpl implements Logger {
 
     @Override
     public boolean isTraceEnabled() {
-        return LoggerOption.traceEnabled;
+        return !smb && LoggerOption.traceEnabled;
     }
 
     @Override
@@ -147,7 +158,7 @@ class Slf4jLoggerImpl implements Logger {
 
     @Override
     public boolean isDebugEnabled() {
-        return LoggerOption.debugEnabled;
+        return !smb && LoggerOption.debugEnabled;
     }
 
     @Override

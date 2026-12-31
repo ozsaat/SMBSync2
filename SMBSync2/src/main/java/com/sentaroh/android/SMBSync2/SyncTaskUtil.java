@@ -144,6 +144,7 @@ import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PRE
 import static com.sentaroh.android.SMBSync2.GlobalParameters.DEFAULT_NOCOMPRESS_FILE_TYPE;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE_SAVED_DATA_V5;
 
+import com.sentaroh.smbsync2.sync.DiagnosticPrivacy;
 import com.sentaroh.smbsync2.sync.LocalNetworkAddressGuard;
 import com.sentaroh.smbsync2.sync.ReadSmbFilelist;
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
@@ -1565,6 +1566,12 @@ public class SyncTaskUtil {
         return result;
     }
 
+    // Editor account reset and app-password preferences never control logging.
+    String logonStart(String host, String addr, String port, RemoteAuthInfo auth) {
+        return "Test logon started, host=" + host + ", addr=" + addr + ", port=" + port
+                + ", user=" + DiagnosticPrivacy.user(auth.smb_user_name);
+    }
+
     public void testSmbLogonDlg(final String host, final String addr, final String port, final String share,
                                 RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
         final ThreadCtrl tc = new ThreadCtrl();
@@ -1585,14 +1592,7 @@ public class SyncTaskUtil {
         Thread th = new Thread() {
             @Override
             public void run() {
-                String un="";
-                if (mGp.settingSecurityReinitSmbAccountPasswordValue && !mGp.settingSecurityApplicationPasswordHashValue.equals("")) {
-                    if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-                    else un=null;
-                } else {
-                    un=ra.smb_user_name;
-                }
-                mUtil.addDebugMsg(1, "I", "Test logon started, host=" + host + ", addr=" + addr + ", port=" + port + ", user=" + un);
+                mUtil.addDebugMsg(1, "I", logonStart(host, addr, port, ra));
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
@@ -1672,15 +1672,7 @@ public class SyncTaskUtil {
             @Override
             public void uncaughtException(Thread thread, Throwable ex) {
                 Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
-                ex.printStackTrace();
-                StackTraceElement[] st = ex.getStackTrace();
-                String st_msg = "";
-                for (int i = 0; i < st.length; i++) {
-                    st_msg += "\n at " + st[i].getClassName() + "." +
-                            st[i].getMethodName() + "(" + st[i].getFileName() +
-                            ":" + st[i].getLineNumber() + ")";
-                }
-                String end_msg = ex.toString() + st_msg;
+                String end_msg = DiagnosticPrivacy.failure(ex);
                 ntfy.notifyToListener(true, new Object[]{end_msg});
             }
         });
@@ -1702,18 +1694,6 @@ public class SyncTaskUtil {
             else url = "smb://" + host + ":" + port;// + "/"+share+"/";
         }
 
-        // phase32 security (routed from phase31 review): SMB usernames
-        // are MASKED BY DEFAULT in logon/browse error text — the
-        // "User=…" echo renders in unsecured common-message dialogs
-        // that can land in user-shared screenshots/bug reports. The
-        // legacy gate (settingSecurityReinitSmbAccountPasswordValue)
-        // stays for the EDITOR's account re-init semantics; the echo
-        // mask is unconditional here (ReadSmbFilelist precedent).
-        String un="";
-        if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-        else un=null;
-
-
         JcifsAuth auth=null;
         int smb_level=Integer.parseInt(ra.smb_smb_protocol);
         if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
@@ -1725,19 +1705,9 @@ public class SyncTaskUtil {
             JcifsFile sf = new JcifsFile(url, auth);
 //            String[] fl=sf.list();
             sf.connect();
-            mUtil.addDebugMsg(1, "I", "Test logon completed, host="+host+", port="+port+", Smb Proto="+ra.smb_smb_protocol+", user="+un);
-        } catch (JcifsException e) {
-            String cm="";
-            try {
-                cm=e.getCause().getCause().getMessage();
-            } catch(Exception ex) {
-            }
-            String[] e_msg = JcifsUtil.analyzeNtStatusCode(e, url, un);
-            err_msg = cm+"\n"+e_msg[0];
-            mUtil.addDebugMsg(1, "I", "Test logon failed." + "\n" + err_msg);
-        } catch (MalformedURLException e) {
-            e.printStackTrace();
-            err_msg = e.getMessage();
+            mUtil.addDebugMsg(1, "I", "Test logon completed, host="+host+", port="+port+", Smb Proto="+ra.smb_smb_protocol+", user="+DiagnosticPrivacy.user(ra.smb_user_name));
+        } catch (JcifsException | MalformedURLException e) {
+            err_msg = DiagnosticPrivacy.failure(e);
             mUtil.addDebugMsg(1, "I", "Test logon failed." + "\n" + err_msg);
         }
         Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
@@ -1906,10 +1876,18 @@ public class SyncTaskUtil {
         createRemoteFileList(host_name, host_addr, host_share, host_port, "", ipc_enforced, smb2_negotiation, smb_proto, ntfy, true);
     }
 
+    // Server-supplied shares and paths may identify accounts (e.g. home
+    // shares). These windows do not inherit the editor or sheet flag.
+    private Dialog newSmbPickerDialog() {
+        Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        return dialog;
+    }
+
     private void remoteDirectorySelector(ArrayList<TreeFilelistItem> rows, String host_name, String host_addr, String host_share, String host_port, String p_dir,
                                          boolean ipc_enforced, boolean smb2_negotiation, String smb_proto, final boolean show_create, final NotifyEvent p_ntfy) {
         //カスタムダイアログの生成
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+        final Dialog dialog = newSmbPickerDialog();
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCanceledOnTouchOutside(false);
         dialog.setContentView(R.layout.common_file_selector_dlg);
@@ -2228,7 +2206,7 @@ public class SyncTaskUtil {
 
     private void createRemoteDirectoryDlg(final String c_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
         // カスタムダイアログの生成
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+        final Dialog dialog = newSmbPickerDialog();
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.single_item_input_dlg);
 
@@ -2331,7 +2309,7 @@ public class SyncTaskUtil {
                             }
                         });
                         CommonDialog cd=new CommonDialog(mContext, mFragMgr);
-                        cd.showCommonDialog(true, "W", mContext.getString(R.string.msgs_file_select_edit_confirm_create_directory), n_path, ntfy_confirm);
+                        cd.showCommonDialog(true, "W", mContext.getString(R.string.msgs_file_select_edit_confirm_create_directory), creat_dir, ntfy_confirm);
                     }
                     @Override
                     public void negativeResponse(Context context, Object[] objects) {
@@ -2372,26 +2350,10 @@ public class SyncTaskUtil {
                   JcifsFile jf=new JcifsFile(new_dir, auth);
                   if (jf.exists()) p_ntfy.notifyToListener(true, new Object[] {true});
                   else p_ntfy.notifyToListener(true, new Object[] {false});
-              } catch (MalformedURLException e) {
-                  e.printStackTrace();
-                  mUtil.addDebugMsg(1, "E", e.toString());
-                  p_ntfy.notifyToListener(false, new Object[]{e.toString()});
-              } catch (JcifsException e) {
-                  e.printStackTrace();
-                  String cause="";
-                  // phase32 security: mask-by-default (see the
-                  // test-logon note above)
-                  String un="";
-                  if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-                  else un=null;
-                  String[] e_msg= JcifsUtil.analyzeNtStatusCode(e, new_dir, un);
-                  if (e.getCause()!=null) {
-                      String tc=e.getCause().toString();
-                      cause=tc.substring(tc.indexOf(":")+1);
-                      e_msg[0]=cause+"\n"+e_msg[0];
-                  }
-                  mUtil.addDebugMsg(1, "E", e_msg[0]);
-                  p_ntfy.notifyToListener(false, new Object[]{e_msg[0]});
+              } catch (MalformedURLException | JcifsException e) {
+                  String message = DiagnosticPrivacy.failure(e);
+                  mUtil.addDebugMsg(1, "E", message);
+                  p_ntfy.notifyToListener(false, new Object[]{message});
               }
               dialog.dismiss();
           }
@@ -2422,26 +2384,10 @@ public class SyncTaskUtil {
                     jf.mkdirs();
                     if (jf.exists()) p_ntfy.notifyToListener(true, null);
                     else p_ntfy.notifyToListener(false, null);
-                } catch (MalformedURLException e) {
-                    e.printStackTrace();
-                    mUtil.addDebugMsg(1, "E", e.toString());
-                    p_ntfy.notifyToListener(false, new Object[]{e.toString()});
-                } catch (JcifsException e) {
-                    e.printStackTrace();
-                    String cause="";
-                    // phase32 security: mask-by-default (see the
-                    // test-logon note above)
-                    String un="";
-                    if (ra.smb_user_name!=null) un=(ra.smb_user_name.equals(""))?"":"????????";
-                    else un=null;
-                    String[] e_msg=JcifsUtil.analyzeNtStatusCode(e, new_dir, un);
-                    if (e.getCause()!=null) {
-                        String tc=e.getCause().toString();
-                        cause=tc.substring(tc.indexOf(":")+1);
-                        e_msg[0]=cause+"\n"+e_msg[0];
-                    }
-                    mUtil.addDebugMsg(1, "E", e_msg[0]);
-                    p_ntfy.notifyToListener(false, new Object[]{e_msg[0]});
+                } catch (MalformedURLException | JcifsException e) {
+                    String message = DiagnosticPrivacy.failure(e);
+                    mUtil.addDebugMsg(1, "E", message);
+                    p_ntfy.notifyToListener(false, new Object[]{message});
                 }
                 dialog.dismiss();
             }
@@ -4412,7 +4358,7 @@ public class SyncTaskUtil {
                 }
 
                 //カスタムダイアログの生成
-                final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+                final Dialog dialog = newSmbPickerDialog();
                 dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
                 dialog.setCanceledOnTouchOutside(false);
                 dialog.setContentView(R.layout.item_select_list_dlg);
@@ -4714,7 +4660,7 @@ public class SyncTaskUtil {
     public void scanSmbServerDlg(final NotifyEvent p_ntfy,
                                  String port_number, boolean scan_start, final int smb_protocol) {
         //カスタムダイアログの生成
-        final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+        final Dialog dialog = newSmbPickerDialog();
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCanceledOnTouchOutside(false);
         dialog.setContentView(R.layout.scan_remote_ntwk_dlg);
@@ -5109,20 +5055,18 @@ public class SyncTaskUtil {
             share_list=sf.list();
             server_status="";
             mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+address+", min="+min_ver+", max="+max_ver+", result="+server_status);
-            for(String item:share_list) mUtil.addDebugMsg(1,"I","   Share="+item);
             try {
                 sf.close();
             } catch(Exception e) {
-                mUtil.addDebugMsg(1,"I","close() failed. Error=",e.getMessage());
+                mUtil.addDebugMsg(1,"I","close() failed. Error=", DiagnosticPrivacy.failure(e));
             }
         } catch (JcifsException e) {
             if (e.getNtStatus()==0xc0000001) server_status=SMB_STATUS_UNSUCCESSFULL;                 //
             else if (e.getNtStatus()==0xc0000022) server_status=SMB_STATUS_ACCESS_DENIED;  //
             else if (e.getNtStatus()==0xc000015b) server_status=SMB_STATUS_INVALID_LOGON_TYPE;  //
             else if (e.getNtStatus()==0xc000006d) server_status=SMB_STATUS_UNKNOWN_ACCOUNT;  //
-            String cause=e.getCause()==null?"":e.getCause().getMessage();
             mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+address+", min="+min_ver+", max="+max_ver+
-                    ", result="+server_status+String.format(", status=0x%8h",e.getNtStatus())+", error="+e.getMessage()+", cause="+cause);
+                    ", result="+server_status+", error="+DiagnosticPrivacy.failure(e));
         } catch (MalformedURLException e) {
 //            log.info("Test logon failed." , e);
         }
@@ -5409,15 +5353,7 @@ public class SyncTaskUtil {
     }
 
     public static boolean isJcifsErrorChangeProtocolRequired(String msg_text) {
-        boolean result=false;
-        String[] change_required_msg=new String[]{"This client is not compatible with the server"};
-        for(String item:change_required_msg) {
-            if (msg_text.contains(item)) {
-                result=true;
-                break;
-            }
-        }
-        return result;
+        return msg_text.contains(DiagnosticPrivacy.PROTOCOL_MISMATCH);
     }
 
     // phase30 (item 5): the duplicate spin-dialog factory here was
@@ -5445,7 +5381,7 @@ public class SyncTaskUtil {
                 }
                 Collections.sort(rows, String.CASE_INSENSITIVE_ORDER);
                 //カスタムダイアログの生成
-                final Dialog dialog = new Dialog(mActivity, mGp.applicationTheme);
+                final Dialog dialog = newSmbPickerDialog();
                 dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
                 dialog.setCanceledOnTouchOutside(false);
                 dialog.setContentView(R.layout.item_select_list_dlg);

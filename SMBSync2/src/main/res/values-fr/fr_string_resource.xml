@@ -81,7 +81,7 @@
     <!-- Log management -->
         <string name="msgs_log_management_title">Gestion des fichiers journaux</string>
         <string name="msgs_log_management_log_file_switched">Changement du fichier journal</string>
-        <string name="msgs_log_management_enable_log_file_warning">En poursuivant, les données suivantes seront enregistrées dans un fichier que vous pouvez envoyer:\nVersion Android, Nom du périphérique, Nom des dossiers, Nom des fichiers, Nom de compte SMB, Adresse IP, Nom de l\'interface réseau, Paramètres système, Paramètres d\'application</string>
+        <string name="msgs_log_management_enable_log_file_warning">Les journaux contiennent la version Android, le nom de l’appareil, l’adresse IP, l’interface réseau, les paramètres système et des informations sur l’application. Le champ du nom d’utilisateur SMB est masqué. Les noms de serveurs, les partages et les chemins de fichiers peuvent encore vous identifier.</string>
         <!-- Main -->
         <string name="msgs_active_sync_prof_not_found">Tâche planifiée non trouvée.</string>
         <string name="msgs_add_sync_profile">Ajouter une tâche de synchronisation</string>

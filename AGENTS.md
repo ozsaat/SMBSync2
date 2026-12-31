@@ -194,6 +194,14 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **Private diagnostics (phase64)**: mask SMB account fields regardless
+  of editor preferences. App diagnostics must omit SMB and ZIP exception
+  payloads and SMB packet dumps from Logcat, logs, Messages and
+  notifications. The frozen JcifsAuth context setup still prints a
+  CIFSException on configuration failure. Keep this separate from
+  authentication and listing failures. Use
+  `DiagnosticPrivacy` for status codes and error categories. Server,
+  share and file names are still operational data and can identify users.
 - **Credential wrapping (phase59)**: keep legacy, app-password and v10
   initialization under the single process-wide `KeyMaterialPersistence`
   lock. A failed preference commit can still change the in-memory value.
@@ -567,8 +575,10 @@ update the AGENTS.md text in the same commit.
   Cancel-button logic; the outer sync-folder editor is a Compose
   ModalBottomSheet hosted from the editor's ComposeView (own dialog
   window, secured via `SecureFlagPolicy.SecureOn`), while nested
-  SMB/local file-picker dialogs REMAIN Dialogs with their own window
-  key-listeners + FLAG_SECURE. `setRetainInstance(true)` is
+  SMB/local file-picker dialogs REMAIN Dialogs with their own windows.
+  Phase64 secures the SMB server, share, remote folder, create-folder
+  and remote filter pickers individually. Local pickers and ordinary
+  message dialogs do not inherit the editor flag. `setRetainInstance(true)` is
   kept deliberately (carries edit state across same-process activity
   recreation), while the `mTerminateRequired` guard self-removes a
   process-death-restored instance. `reloadScreen` (`setContentView`) is

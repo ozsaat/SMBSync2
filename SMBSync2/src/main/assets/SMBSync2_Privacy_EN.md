@@ -51,6 +51,8 @@ During a sync, the destination folder may contain temporary copies (.tmp) or the
 
 SMBSync2 does not send logs, history, system information or other diagnostic data to developers or external destinations. Log files, history and system information are viewed and managed locally on the device. Network access is limited to the SMB servers you configure on your local network.
 
+New diagnostic entries mask the SMB username field. Server names, shares and file paths may still identify you. Existing logs are unchanged.
+
 - By executing "Export settings" from the menu, "1.1. Data provided to SMBSync2 from users" will be exported.  
  Backup files written WITHOUT password protection do not contain SMB account names, SMB account passwords or ZIP passwords (they must be re-entered after importing). Sync task data stored inside the app is encrypted with a key held in the device keystore.
 

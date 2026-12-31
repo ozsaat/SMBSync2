@@ -51,6 +51,8 @@ Durante la sincronizzazione, la cartella di destinazione può contenere copie te
 
 SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. L'accesso alla rete è limitato ai server SMB configurati sulla rete locale.
 
+Le nuove voci di diagnostica nascondono il campo del nome utente SMB. I nomi dei server, le condivisioni e i percorsi dei file possono comunque identificarti. I log esistenti restano invariati.
+
 - Eseguendo "Impostazioni di esportazione" dal menu, "1.1.Dati forniti dall'utente a SMBSync2" saranno esportati.  
  I file di backup scritti SENZA protezione tramite password non contengono nomi di account SMB, password di account SMB o password ZIP (devono essere reinseriti dopo l'importazione). I dati delle attività di sincronizzazione memorizzati nell'app sono crittografati con una chiave conservata nel keystore del dispositivo.
 

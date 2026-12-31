@@ -37,7 +37,6 @@ import com.drew.metadata.Metadata;
 import com.drew.metadata.mp4.Mp4Directory;
 import com.sentaroh.smbsync2.sync.SyncThread.SyncThreadWorkArea;
 import com.sentaroh.smbsync2.sync.SyncThreadCopyFile.Target;
-import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.jcifs.JcifsException;
@@ -377,13 +376,15 @@ public class SyncThreadArchiveFile {
     static private void putExceptionMsg(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String to_path, Exception e) {
         SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "E", "", "",
                 CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-        SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "E", "", "", e.getMessage());
-        String sugget_msg=SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, MiscUtil.getStackTraceString(e));
+        String message = e.getCause() instanceof ArchiveCommit.Retained
+                ? stwa.context.getString(R.string.msgs_mirror_archive_source_retained)
+                : DiagnosticPrivacy.transferFailure(sti, e);
+        SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "E", "", "", message);
+        String sugget_msg=SyncTaskUtil.getJcifsErrorSugestionMessage(stwa.context, message);
         if (!sugget_msg.equals("")) SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "E", "", "", sugget_msg);
-        if (e.getCause()!=null) SyncThread.showMsg(stwa, true, sti.getSyncTaskName(), "I", "", "", e.getCause().toString());
         if (e instanceof JcifsException) stwa.jcifsNtStatusCode=((JcifsException)e).getNtStatus();
         SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-        stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+        stwa.gp.syncThreadCtrl.setThreadMessage(message);
     }
 
     static public int syncArchiveExternalToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String to_path) {
@@ -625,17 +626,8 @@ public class SyncThreadArchiveFile {
         JcifsFile mf = null;
         try {
             mf = new JcifsFile(from_path, stwa.masterAuth);
-        } catch (MalformedURLException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (JcifsException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+        } catch (MalformedURLException | JcifsException e) {
+            SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
         int sync_result = buildArchiveListSmbToInternal(stwa, sti, from_path, from_path, mf, to_path, to_path);
@@ -727,17 +719,8 @@ public class SyncThreadArchiveFile {
         JcifsFile mf = null;
         try {
             mf = new JcifsFile(from_path, stwa.masterAuth);
-        } catch (MalformedURLException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (JcifsException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+        } catch (MalformedURLException | JcifsException e) {
+            SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
         int sync_result = buildArchiveListSmbToExternal(stwa, sti, from_path, from_path, mf, to_path, to_path);
@@ -829,17 +812,8 @@ public class SyncThreadArchiveFile {
         JcifsFile mf = null;
         try {
             mf = new JcifsFile(from_path, stwa.masterAuth);
-        } catch (MalformedURLException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", Master file error");
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
-            return SyncTaskItem.SYNC_STATUS_ERROR;
-        } catch (JcifsException e) {
-            stwa.util.addLogMsg("E", "", CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
-            stwa.util.addLogMsg("E", "", e.getMessage());//e.toString());
-            SyncThread.printStackTraceElement(stwa, e.getStackTrace());
-            stwa.gp.syncThreadCtrl.setThreadMessage(e.getMessage());
+        } catch (MalformedURLException | JcifsException e) {
+            SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", Master file error");
             return SyncTaskItem.SYNC_STATUS_ERROR;
         }
         int sync_result = buildArchiveListSmbToSmb(stwa, sti, from_path, from_path, mf, to_path, to_path);
@@ -1271,8 +1245,7 @@ public class SyncThreadArchiveFile {
                     }
                 }
             } catch (IOException e) {
-                e.printStackTrace();
-                putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+                putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
             }
         }
 //        if (date_time==null || date_time[0]==null) {
@@ -1304,17 +1277,14 @@ public class SyncThreadArchiveFile {
                 }
             }
         } catch (ImageProcessingException e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
         } catch (Exception e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
         }
         try {
             fis.close();
         } catch (Exception e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
         }
         return result;
     }
@@ -1365,8 +1335,7 @@ public class SyncThreadArchiveFile {
             InputStream fis=new FileInputStream(lf);
             result=getMp4ExifDateTime(stwa, fis);
         } catch (IOException e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
         }
         return result;
     }
@@ -1378,8 +1347,7 @@ public class SyncThreadArchiveFile {
             fis=stwa.context.getContentResolver().openInputStream(sf.getUri());
             result=getMp4ExifDateTime(stwa, fis);
         } catch (IOException e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
         }
         return result;
     }
@@ -1441,8 +1409,7 @@ public class SyncThreadArchiveFile {
                 stwa.util.addDebugMsg(1,"W","Read exif date and time failed, because Exif header can not be found.");
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            putExceptionMessage(stwa, e.getStackTrace(), e.getMessage());
+            putExceptionMessage(stwa, e.getStackTrace(), DiagnosticPrivacy.failure(e));
             return null;
         }
         return result;

@@ -15,7 +15,6 @@ import org.mozilla.universalchardet.UniversalDetector;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -344,10 +343,8 @@ public class ZipUtil {
             // contract with the 2.x ctor.
             zos = new ZipOutputStream((OutputStream) new FileOutputStream(output_file_path),
                     enc_method != -1 ? pswd.toCharArray() : null);
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
         } catch (IOException e) {
-            e.printStackTrace();
+            slf4jLog.error("createEncZipFile", e);
         }
         try {
             long total_size = 0L;

@@ -1,5 +1,7 @@
 SMBSync2 se connecte aux serveurs SMB uniquement sur le réseau local (adresses privées, de bouclage, lien-local et ULA IPv6). Les adresses Internet publiques sont refusées. Les noms d’hôte locaux continuent d’utiliser la résolution de noms locale existante.
 
+SMBSync2 bloque les captures d’écran dans les sélecteurs de serveurs SMB, de partages et de dossiers distants.
+
 ### Rechercher les serveurs SMB  
 
 Scanner le réseau pour trouver le serveur SMB disponible  
