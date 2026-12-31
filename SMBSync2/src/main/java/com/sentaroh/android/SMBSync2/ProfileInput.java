@@ -8,13 +8,18 @@ import java.nio.charset.StandardCharsets;
 /** External profiles are untrusted, including the password probe and legacy rows. */
 final class ProfileInput implements Closeable {
     static final int MAX_LINE = 512 * 1024;
+    static final int MAX_CHARS = 8 * 1024 * 1024;
     private final BufferedReader in;
-    private int remaining = 8 * 1024 * 1024;
+    private int remaining = MAX_CHARS;
     private int records;
     private boolean afterCr;
 
     ProfileInput(File file) throws IOException {
-        this(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8.newDecoder()));
+        this(new FileInputStream(file));
+    }
+
+    ProfileInput(InputStream stream) {
+        this(new InputStreamReader(stream, StandardCharsets.UTF_8.newDecoder()));
     }
 
     ProfileInput(Reader reader) {

@@ -73,7 +73,6 @@ import com.sentaroh.android.Utilities.EncryptUtilV10;
 import com.sentaroh.android.Utilities.MiscUtil;
 import com.sentaroh.android.Utilities.NotifyEvent;
 import com.sentaroh.android.Utilities.NotifyEvent.NotifyEventListener;
-import com.sentaroh.android.Utilities.SafFile;
 import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.ThreadCtrl;
 import com.sentaroh.android.Utilities.TreeFilelist.TreeFilelistAdapter;
@@ -92,9 +91,6 @@ import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
-import java.io.PrintWriter;
 import java.lang.Thread.UncaughtExceptionHandler;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -207,7 +203,7 @@ public class SyncTaskUtil {
 
     public void importSyncTaskListDlg(final NotifyEvent p_ntfy) {
         final ArrayList<String>auto_saved_selector_list=new ArrayList<String>();
-        final ArrayList<File>auto_saved_file_list=createAutoSaveFileList(mGp, mUtil);
+        final ArrayList<File>auto_saved_file_list=createAutoSaveFileList();
         Collections.sort(auto_saved_file_list, new Comparator<File>() {
             @Override
             public int compare(File o1, File o2) {
@@ -437,7 +433,7 @@ public class SyncTaskUtil {
         ntfy_pswd.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
-                mGp.profilePassword = (String) o[0];
+                final String password = (String) o[0];
                 final Handler hndl=new Handler();
                 Thread th=new Thread() {
                     @Override
@@ -445,7 +441,7 @@ public class SyncTaskUtil {
                         final ArrayList<PreferenceParmListIItem> settings = new ArrayList<>();
                         ImportStatus status = new ImportStatus();
                         final AdapterSyncTask tfl = new AdapterSyncTask(mActivity,
-                                readTasks(mContext, mGp, mUtil, true, fpath, settings, from_auto_save, status));
+                                readTasks(mContext, mGp, mUtil, true, fpath, settings, from_auto_save, status, password));
                         hndl.post(new Runnable(){//
                             @Override
                             public void run() {
@@ -504,8 +500,8 @@ public class SyncTaskUtil {
         return ProfileLineCodec.stripProfilePayload(pl);
     }
 
-    static private boolean isSyncTaskListFileEncrypted(String fpath) {
-        try (ProfileInput input = new ProfileInput(new File(fpath))) {
+    private boolean isSyncTaskListFileEncrypted(String fpath) {
+        try (ProfileInput input = ExternalProfileFiles.input(mContext, mGp, new File(fpath))) {
             String line = input.readLine();
             return line != null && !profileVersionPrefixOf(line).isEmpty()
                     && stripProfilePayload(line).startsWith(SMBSYNC2_PROF_ENC);
@@ -577,7 +573,7 @@ public class SyncTaskUtil {
                 String passwd = et_password.getText().toString();
                 boolean pswd_invalid = true;
                 CommonDialog.setViewEnabled(mActivity, btn_ok, false);
-                try (ProfileInput input = new ProfileInput(new File(fpath))) {
+                try (ProfileInput input = ExternalProfileFiles.input(mContext, mGp, new File(fpath))) {
                     String header = stripProfilePayload(input.readLine());
                     ProfileValidation.require(header.startsWith(SMBSYNC2_PROF_ENC));
                     importCipher(mGp, passwd, header);
@@ -998,8 +994,7 @@ public class SyncTaskUtil {
                     public void run(){
                         final boolean save_success;
                         synchronized (SyncTaskUtil.class) {
-                            save_success = saveSyncTaskListToFileWithAutosave(mGp, mContext, mUtil,
-                                    false, "", "", candidate, false, null, recovery);
+                            save_success = writeProfile(mGp, mContext, mUtil, candidate, null, "", null, recovery);
                             // Block service requests until the UI has installed the committed list.
                             if (save_success) mGp.profileStatus = ProfileCommit.Status.NOT_LOADED;
                         }
@@ -1191,12 +1186,7 @@ public class SyncTaskUtil {
                 ntfy_pswd.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
-                        mGp.profilePassword = (String) o[0];
-                        boolean encrypt_required = false;
-                        if (!mGp.profilePassword.equals("")) encrypt_required = true;
-                        String fd = fpath.substring(0, fpath.lastIndexOf("/"));
-                        String fn = fpath.replace(fd + "/", "");
-                        exportSyncTaskListToFile(fd, fn, encrypt_required);
+                        exportSyncTaskListToFile(new File(fpath), (String) o[0]);
                     }
 
                     @Override
@@ -1216,50 +1206,32 @@ public class SyncTaskUtil {
                 mGp.internalRootDirectory, "", fn, mContext.getString(R.string.msgs_select_export_file), ntfy_file_select);
     }
 
-    public void exportSyncTaskListToFile(final String profile_dir, final String profile_filename, final boolean encrypt_required) {
-
-        File lf = new File(profile_dir + "/" + profile_filename);
-        if (lf.exists()) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
-            ntfy.setListener(new NotifyEventListener() {
-                @Override
-                public void positiveResponse(Context c, Object[] o) {
-                    String fp = profile_dir + "/" + profile_filename;
-                    String fd = profile_dir;
-
-                    if (saveSyncTaskListToFile(mGp, mContext, mUtil, true, fd, fp,
-                            mGp.ui.syncTaskAdapter.getArrayList(), encrypt_required)) {
-                        mUtil.showCommonDialog(false, "I",
-                                mContext.getString(R.string.msgs_export_prof_success), "File=" + fp, null);
-                        mUtil.addDebugMsg(1, "I", "Profile was exported. fn=" + fp);
-                        putExportedFileList(fp);
-                    } else {
-                        mUtil.showCommonDialog(false, "E",
-                                mContext.getString(R.string.msgs_export_prof_fail), "File=" + fp, null);
-                    }
-                }
-
-                @Override
-                public void negativeResponse(Context c, Object[] o) {
-                }
-            });
-            mUtil.showCommonDialog(true, "W",
-                    mContext.getString(R.string.msgs_export_prof_title),
-                    profile_dir + "/" + profile_filename + " " + mContext.getString(R.string.msgs_override), ntfy);
-        } else {
-            String fp = profile_dir + "/" + profile_filename;
-            String fd = profile_dir;
-            if (saveSyncTaskListToFile(mGp, mContext, mUtil, true, fd, fp,
-                    mGp.ui.syncTaskAdapter.getArrayList(), encrypt_required)) {
-                mUtil.showCommonDialog(false, "I",
-                        mContext.getString(R.string.msgs_export_prof_success), "File=" + fp, null);
-                mUtil.addDebugMsg(1, "I", "Profile was exported. fn=" + fp);
-                putExportedFileList(fp);
-            } else {
-                mUtil.showCommonDialog(false, "E",
-                        mContext.getString(R.string.msgs_export_prof_fail), "File=" + fp, null);
-            }
+    private void exportSyncTaskListToFile(File target, String password) {
+        if (!ExternalProfileFiles.present(mContext, mGp, target)) {
+            exportConfirmed(target, password, false);
+            return;
         }
+        NotifyEvent confirm = new NotifyEvent(mContext);
+        confirm.setListener(new NotifyEventListener() {
+            @Override public void positiveResponse(Context c, Object[] o) {
+                exportConfirmed(target, password, true);
+            }
+
+            @Override public void negativeResponse(Context c, Object[] o) {}
+        });
+        mUtil.showCommonDialog(true, "W", mContext.getString(R.string.msgs_export_prof_title),
+                target + " " + mContext.getString(R.string.msgs_override), confirm);
+    }
+
+    private void exportConfirmed(File target, String password, boolean replace) {
+        AutosaveRotation.Result result = export(mGp, mContext, mUtil, target,
+                mGp.ui.syncTaskAdapter.getArrayList(), password, false, replace);
+        if (result.saved) putExportedFileList(target.getPath());
+        String detail = target.getPath();
+        if (result.warning) detail += "\n" + mContext.getString(R.string.msgs_backup_cleanup_warning);
+        mUtil.showCommonDialog(false, !result.saved ? "E" : result.warning ? "W" : "I",
+                mContext.getString(result.saved ? R.string.msgs_export_prof_success : R.string.msgs_export_prof_fail),
+                detail, null);
     }
 
     final static String EXPORTED_FILE_LIST_KEY="exported_file_list_key";
@@ -1328,7 +1300,7 @@ public class SyncTaskUtil {
             for (String saved_fp:saved_array) {
                 if (saved_fp!=null && !saved_fp.equals("")) {
                     File lf=new File(saved_fp);
-                    if (lf.exists()) file_list.add(saved_fp);
+                    if (ExternalProfileFiles.present(mContext, mGp, lf)) file_list.add(saved_fp);
                 }
             }
             Collections.sort(file_list, new Comparator<String>(){
@@ -5660,7 +5632,7 @@ public class SyncTaskUtil {
 
     synchronized public static ArrayList<SyncTaskItem> createSyncTaskListFromFile(Context context, GlobalParameters gp, CommonUtilities util,
                                                                      boolean sdcard, String fp, ArrayList<PreferenceParmListIItem> ispl, boolean auto_save) {
-        return readTasks(context, gp, util, sdcard, fp, ispl, auto_save, new ImportStatus());
+        return readTasks(context, gp, util, sdcard, fp, ispl, auto_save, new ImportStatus(), gp.profilePassword);
     }
 
     private static final class ImportStatus {
@@ -5668,18 +5640,13 @@ public class SyncTaskUtil {
     }
 
     private static synchronized ArrayList<SyncTaskItem> readTasks(Context context, GlobalParameters gp, CommonUtilities util,
-            boolean sdcard, String fp, ArrayList<PreferenceParmListIItem> ispl, boolean auto_save, ImportStatus status) {
+            boolean sdcard, String fp, ArrayList<PreferenceParmListIItem> ispl, boolean auto_save, ImportStatus status, String password) {
         ArrayList<SyncTaskItem> sync = new ArrayList<>();
         if (ispl != null) ispl.clear();
 
         if (sdcard) {
             File sf = new File(fp);
-            if (!sf.isFile()) {
-                status.rejected = true;
-                if (util != null) util.addLogMsg("E", context.getString(R.string.msgs_create_profile_not_found, fp));
-                return sync;
-            }
-            try (ProfileInput input = new ProfileInput(sf)) {
+            try (ProfileInput input = ExternalProfileFiles.input(context, gp, sf)) {
                 ArrayList<PreferenceParmListIItem> settings = new ArrayList<>();
                 java.util.Set<String> keys = new java.util.HashSet<>();
                 CipherParms cp = null;
@@ -5689,7 +5656,7 @@ public class SyncTaskUtil {
                 ProfileValidation.require(line != null && !profileVersionPrefixOf(line).isEmpty());
                 String header = stripProfilePayload(line);
                 if (header.startsWith(SMBSYNC2_PROF_ENC)) {
-                    cp = importCipher(gp, gp.profilePassword, header);
+                    cp = importCipher(gp, password, header);
                     line = input.readLine();
                 } else if (header.equals(SMBSYNC2_PROF_DEC)) {
                     line = input.readLine();
@@ -5756,7 +5723,9 @@ public class SyncTaskUtil {
             } catch (IOException | RuntimeException invalid) {
                 if (ispl != null) ispl.clear();
                 status.rejected = true;
-                if (util != null) util.addLogMsg("E", context.getString(R.string.msgs_profile_rejected));
+                if (util != null) util.addLogMsg("E", invalid instanceof java.io.FileNotFoundException
+                        ? context.getString(R.string.msgs_create_profile_not_found, fp)
+                        : context.getString(R.string.msgs_profile_rejected));
                 return new ArrayList<>();
             }
         } else {
@@ -7971,110 +7940,101 @@ public class SyncTaskUtil {
     public static boolean saveSyncTaskListToFile(GlobalParameters mGp, Context c, CommonUtilities util,
                                                  boolean sdcard, String fd, String fp,
                                                  ArrayList<SyncTaskItem> pfl, boolean encrypt_required) {
-        return saveSyncTaskListToFileWithAutosave(mGp, c, util, sdcard, fd, fp, pfl, encrypt_required, null, false);
+        if (!sdcard) return writeProfile(mGp, c, util, pfl, null, "", null, false);
+        // Compatibility entry point. The UI passes the password directly to export.
+        String password = encrypt_required ? mGp.profilePassword : "";
+        mGp.profilePassword = "";
+        File target = new File(fp);
+        if (!new File(fd).equals(target.getParentFile()) || (encrypt_required && password.isEmpty())) return false;
+        return export(mGp, c, util, target, pfl, password, false, ExternalProfileFiles.present(c, mGp, target)).saved;
     }
 
+    private static synchronized AutosaveRotation.Result export(GlobalParameters gp, Context context, CommonUtilities util,
+            File target, ArrayList<SyncTaskItem> tasks, String password, boolean autosave, boolean replace) {
+        if (!gp.profileStatus.usable() || tasks.isEmpty()) return new AutosaveRotation.Result(target, false, false);
+        try {
+            ProfileKeys keys = autosave ? new ProfileKeys(context) : null;
+            AutosaveRotation.Files files = ExternalProfileFiles.directory(context, gp, target.getParentFile(), true);
+            AutosaveRotation.Result result = AutosaveRotation.publish(files, target, autosave, replace, writer -> {
+                if (!writeProfile(gp, context, util, tasks, writer, password, keys, false)) throw new IOException();
+            }, file -> {
+                ImportStatus status = new ImportStatus();
+                ArrayList<SyncTaskItem> preview = readTasks(context, gp, util, true, file.getPath(), null,
+                        autosave, status, password);
+                if (status.rejected || preview.size() != tasks.size()) throw new IOException();
+                for (SyncTaskItem task : tasks) {
+                    SyncTaskItem restored = getSyncTaskByName(preview, task.getSyncTaskName());
+                    if (restored == null) throw new IOException();
+                    boolean strip = !autosave && password.isEmpty();
+                    if (!autosave || SyncTaskItem.SYNC_FOLDER_TYPE_SMB.equals(task.getMasterFolderType())) {
+                        checkCredential(strip, task.getMasterSmbUserName(), restored.getMasterSmbUserName());
+                        checkCredential(strip, task.getMasterSmbPassword(), restored.getMasterSmbPassword());
+                    }
+                    if (!autosave || SyncTaskItem.SYNC_FOLDER_TYPE_SMB.equals(task.getTargetFolderType())) {
+                        checkCredential(strip, task.getTargetSmbUserName(), restored.getTargetSmbUserName());
+                        checkCredential(strip, task.getTargetSmbPassword(), restored.getTargetSmbPassword());
+                    }
+                    if (!autosave || SyncTaskItem.SYNC_FOLDER_TYPE_ZIP.equals(task.getTargetFolderType()))
+                        checkCredential(strip, task.getTargetZipPassword(), restored.getTargetZipPassword());
+                }
+            });
+            if (result.warning) util.addLogMsg("W", context.getString(R.string.msgs_backup_cleanup_warning));
+            if (result.saved) return result;
+            util.addLogMsg("E", context.getString(R.string.msgs_save_to_profile_error, target.getPath()));
+            return result;
+        } catch (Exception failure) {
+            util.addLogMsg("E", context.getString(R.string.msgs_save_to_profile_error, target.getPath()));
+            return new AutosaveRotation.Result(target, false, false);
+        }
+    }
 
-    final static private int MAX_AUTOSAVE_FILE_COUNT=50;
+    private static void checkCredential(boolean strip, String expected, String actual) throws IOException {
+        if (!(strip ? "" : expected).equals(actual)) throw new IOException();
+    }
+
     private static String getAutosaveDirectory(GlobalParameters mGp, CommonUtilities util) {
         return mGp.settingMgtFileDir+"/"+"autosave";
     }
 
-    private static ArrayList<File> createAutoSaveFileList(GlobalParameters mGp, CommonUtilities util) {
-        String fd=getAutosaveDirectory(mGp, util);
-        File lf=new File(fd);
-
-        File[] fl=lf.listFiles();
-        ArrayList<File>as_fl=new ArrayList<File>();
-        if (fl!=null) {
-            for(File item:fl) {
-                if (item.isFile() && item.getName().endsWith(".stf")) {
-                    as_fl.add(item);
-                }
+    private ArrayList<File> createAutoSaveFileList() {
+        File dir = new File(getAutosaveDirectory(mGp, mUtil));
+        ArrayList<File> backups = new ArrayList<>();
+        try {
+            AutosaveRotation.Files files = ExternalProfileFiles.directory(mContext, mGp, dir, false);
+            for (File file : files.list(dir)) {
+                if (file.getName().endsWith(".stf") && files.regular(file)) backups.add(file);
             }
-            Collections.sort(as_fl, new Comparator<File>(){
-                @Override
-                public int compare(File o1, File o2) {
-                    return o1.getPath().compareToIgnoreCase(o2.getPath());
-                }
-            });
+        } catch (IOException | RuntimeException unavailable) {
+            // The manual file selector remains available without an autosave directory.
         }
-        return as_fl;
+        return backups;
     }
 
     public static boolean autosaveSyncTaskList(GlobalParameters mGp, Activity c, CommonUtilities util, CommonDialog cd,
                                                ArrayList<SyncTaskItem> pfl) {
-        boolean result=false;
-        if (!mGp.profileStatus.usable()) return false;
-        if (pfl.size()==0) {
-            util.addDebugMsg(1,"I","Sync task auto save was bypassed because empty sync task list");
-//            result=true;
+        if (!mGp.profileStatus.usable() || pfl.isEmpty()) return false;
+        AutosaveRotation.Result result = autosave(mGp, c, util, pfl);
+        String message = c.getString(result.saved ? R.string.msgs_import_autosave_dlg_autosave_completed
+                : R.string.msgs_import_autosave_dlg_autosave_failed);
+        if (result.saved) {
+            util.addLogMsg("I", message + ". " + c.getString(R.string.msgs_import_autosave_dlg_autosave_completed_path)
+                    + "=" + result.file);
+            if (!result.warning) CommonUtilities.showToastMessageShort(c, message);
         } else {
-            // Resolve keys before retention or touching autosave_temp.
-            ProfileKeys keys;
-            try {
-                keys = new ProfileKeys(c);
-            } catch (Exception e) {
-                String message = c.getString(R.string.msgs_import_autosave_dlg_autosave_failed);
-                util.addLogMsg("W", message);
-                cd.showCommonDialog(false, "E", message, "", null);
-                return false;
-            }
-            SimpleDateFormat sdf =new SimpleDateFormat("yyyyMMdd_HHmmss");
-            String fd=getAutosaveDirectory(mGp, util);
-            String fp="autosave_"+sdf.format(System.currentTimeMillis())+".stf";
-
-            File lf=new File(fd);
-            if (fd.startsWith(mGp.safMgr.getSdcardRootPath())) {
-                SafFile odr=null;
-                if (!lf.exists()) odr=mGp.safMgr.createSdcardDirectory(fd);
-            } else if (fd.startsWith(mGp.safMgr.getUsbRootPath())) {
-                SafFile odr=null;
-                if (!lf.exists()) odr=mGp.safMgr.createUsbDirectory(fd);
-            } else {
-                if (!lf.exists()) {
-                    File of=new File(fd);
-                    of.mkdirs();
-                }
-            }
-
-            ArrayList<File>as_fl=createAutoSaveFileList(mGp, util);
-
-            //Delete auto save file if max count exceded
-            if (as_fl.size()>MAX_AUTOSAVE_FILE_COUNT) {
-                int dc=as_fl.size()-(MAX_AUTOSAVE_FILE_COUNT-1);
-                for(int i=0;i<dc;i++) {
-                    File ai=as_fl.get(0);
-                    if (ai.getPath().startsWith(mGp.safMgr.getSdcardRootPath())) {
-                        SafFile odr=mGp.safMgr.createSdcardFile(ai.getPath());
-                    } else if (ai.getPath().startsWith(mGp.safMgr.getUsbRootPath())) {
-                        SafFile odr=mGp.safMgr.createUsbFile(ai.getPath());
-                    } else {
-                        ai.delete();
-                    }
-                    as_fl.remove(0);
-                    util.addDebugMsg(1,"I","Sync task auto save file was deleted, fp="+ai.getPath());
-                }
-            }
-
-            result=saveSyncTaskListToFileWithAutosave(mGp, c, util, true, fd, fd+"/autosave_temp", pfl, false, keys, false);
-            if (result) {
-                File tmp_file=new File(fd+"/autosave_temp");
-                File out_file=new File(fd+"/"+fp);
-                tmp_file.renameTo(out_file);
-                String msg=c.getString(R.string.msgs_import_autosave_dlg_autosave_completed);
-                String path_str=c.getString(R.string.msgs_import_autosave_dlg_autosave_completed_path);
-                util.addLogMsg("I",msg+". "+path_str+"="+fd+"/"+fp);
-                for(SyncTaskItem sti:pfl) util.addDebugMsg(1,"I","  Task="+sti.getSyncTaskName());
-                CommonUtilities.showToastMessageShort(c, msg);
-            } else {
-                File tmp_file=new File(fd+"/autosave_temp");
-                tmp_file.delete();
-                util.addLogMsg("W",c.getString(R.string.msgs_import_autosave_dlg_autosave_failed));
-                cd.showCommonDialog(false, "E",c.getString(R.string.msgs_import_autosave_dlg_autosave_failed),"",null);
-            }
+            util.addLogMsg("W", message);
         }
-        return result;
+        if (!result.saved || result.warning) {
+            cd.showCommonDialog(false, result.saved ? "W" : "E", message,
+                    result.warning ? c.getString(R.string.msgs_backup_cleanup_warning) : "", null);
+        }
+        return result.saved;
+    }
+
+    static AutosaveRotation.Result autosave(GlobalParameters mGp, Context c, CommonUtilities util,
+            ArrayList<SyncTaskItem> pfl) {
+        String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(System.currentTimeMillis());
+        File target = new File(getAutosaveDirectory(mGp, util), "autosave_" + stamp + ".stf");
+        return export(mGp, c, util, target, pfl, "", true, false);
     }
 
     private static String encryptByInternalPassword(GlobalParameters mGp, CommonUtilities util, CipherParms cp_int, String from_str) {
@@ -8146,10 +8106,10 @@ public class SyncTaskUtil {
         }
     }
 
-    synchronized private static boolean saveSyncTaskListToFileWithAutosave(GlobalParameters mGp, Context c, CommonUtilities util,
-                                                 boolean sdcard, String fd, String fp,
-                                                 ArrayList<SyncTaskItem> pfl, boolean encrypt_required, ProfileKeys autosaveKeys,
-                                                 boolean recovery) {
+    private static synchronized boolean writeProfile(GlobalParameters mGp, Context c, CommonUtilities util,
+            ArrayList<SyncTaskItem> pfl, BufferedWriter pw, String password, ProfileKeys autosaveKeys, boolean recovery) {
+        boolean sdcard = pw != null;
+        boolean encrypt_required = !password.isEmpty();
         boolean auto_save = autosaveKeys != null;
         if (recovery) {
             if (sdcard || mGp.profileStatus != ProfileCommit.Status.FAILED || pfl.isEmpty()) return false;
@@ -8158,9 +8118,6 @@ public class SyncTaskUtil {
             return false;
         }
         boolean result = true;
-        String ofp = "";
-        PrintWriter pw=null;
-        BufferedWriter bw = null;
         ProfileCommit store = sdcard ? null : profiles(mGp);
         ArrayList<String> safety = null;
         ArrayList<String> current = null;
@@ -8175,39 +8132,14 @@ public class SyncTaskUtil {
                 v10_material = keys.current;
             }
             if (sdcard) {
-                OutputStream pos=null;
-                if (fd.startsWith(mGp.safMgr.getSdcardRootPath())) {
-                    if (Build.VERSION.SDK_INT>=30) {
-                        pos=new FileOutputStream(fp);
-                    } else {
-                        SafFile of=mGp.safMgr.createSdcardFile(fp);
-                        pos=c.getContentResolver().openOutputStream(of.getUri());
-                    }
-                } else if (fd.startsWith(mGp.safMgr.getUsbRootPath())) {
-                    if (Build.VERSION.SDK_INT>=30) {
-                        pos=new FileOutputStream(fp);
-                    } else {
-                        SafFile of=mGp.safMgr.createUsbFile(fp);
-                        pos=c.getContentResolver().openOutputStream(of.getUri());
-                    }
-                } else {
-                    pos=new FileOutputStream(fp);
-                }
                 if (encrypt_required) {
-                    cp_sdcard = EncryptUtil.initEncryptEnv(mGp.profileKeyPrefix + mGp.profilePassword);
-                }
-//                File lf = new File(fd);
-//                if (!lf.exists()) lf.mkdir();
-                bw = new BufferedWriter(new OutputStreamWriter(pos), 8192);
-                pw = new PrintWriter(bw);
-                ofp = fp;
-                if (encrypt_required) {
+                    cp_sdcard = EncryptUtil.initEncryptEnv(mGp.profileKeyPrefix + password);
                     byte[] enc_array = EncryptUtil.encrypt(SMBSYNC2_PROF_ENC, cp_sdcard);
                     String enc_str = Base64Compat.encodeToString(enc_array, Base64Compat.NO_WRAP);
 //					MiscUtil.hexString("", enc_array, 0, enc_array.length);
-                    pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_ENC + enc_str);
+                    pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_ENC + enc_str + "\n");
                 } else {
-                    pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_DEC);
+                    pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + SMBSYNC2_PROF_DEC + "\n");
                 }
             } else {
                 current = new ArrayList<>(pfl.size());
@@ -8527,9 +8459,9 @@ public class SyncTaskUtil {
                     if (sdcard) {
                         if (encrypt_required) {
                             String enc = Base64Compat.encodeToString(EncryptUtil.encrypt(pl, cp_sdcard), Base64Compat.NO_WRAP);
-                            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+                            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + enc + "\n");
                         } else {
-                            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + pl);
+                            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + pl + "\n");
                         }
                     } else {
                         // Retain only sealed lines. Neither stage opens until all
@@ -8554,9 +8486,6 @@ public class SyncTaskUtil {
                 store.save(safety, current);
                 if (!recovery) mGp.profileStatus = current.isEmpty()
                         ? ProfileCommit.Status.EMPTY : ProfileCommit.Status.READY;
-            } else {
-                pw.flush();
-                pw.close();
             }
         } catch (Exception e) {
             if (!sdcard) {
@@ -8564,10 +8493,6 @@ public class SyncTaskUtil {
                 util.addLogMsg("E", c.getString(KeyStoreUtil.persistenceFailed()
                         ? R.string.msgs_smbsync_main_key_persistence_failed : R.string.msgs_profile_save_failed));
                 util.addDebugMsg(1, "E", "Internal profile save failed: " + e.getClass().getSimpleName());
-            } else {
-                util.addLogMsg("E", String.format(c.getString(R.string.msgs_save_to_profile_error), ofp));
-                util.addLogMsg("E", MiscUtil.getStackTraceString(e));
-                if (pw != null) pw.close();
             }
             result = false;
         }
@@ -8588,7 +8513,7 @@ public class SyncTaskUtil {
         }
     }
 
-    public static void saveSettingsParmsToFile(Context c, PrintWriter pw, boolean encrypt_required, final CipherParms cp) {
+    public static void saveSettingsParmsToFile(Context c, BufferedWriter pw, boolean encrypt_required, final CipherParms cp) throws IOException {
         saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_error_option));
         saveSettingsParmsToFileBoolean(c, pw, true,     encrypt_required, cp, c.getString(R.string.settings_wifi_lock));
         saveSettingsParmsToFileBoolean(c, pw, false,    encrypt_required, cp, c.getString(R.string.settings_sync_history_log));
@@ -8646,17 +8571,17 @@ public class SyncTaskUtil {
 
     }
 
-    private static void saveSettingsParmsToFileString(Context c, PrintWriter pw, String dflt,
-                                                      boolean encrypt_required, final CipherParms cp, String key) {
+    private static void saveSettingsParmsToFileString(Context c, BufferedWriter pw, String dflt,
+                                                      boolean encrypt_required, final CipherParms cp, String key) throws IOException {
         saveSettingsParmsToFileString(c, pw, dflt, encrypt_required, cp, key, false);
     }
 
     // phase29: legacy_normalise=true routes the stored value through
     // LanguagePreferenceCodec.toLegacyIndex on EXPORT (settings files
     // stay importable by pre-phase29 binaries, S2 export-compat).
-    private static void saveSettingsParmsToFileString(Context c, PrintWriter pw, String dflt,
+    private static void saveSettingsParmsToFileString(Context c, BufferedWriter pw, String dflt,
                                                       boolean encrypt_required, final CipherParms cp, String key,
-                                                      boolean legacy_normalise) {
+                                                      boolean legacy_normalise) throws IOException {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         String k_type, k_val;
 
@@ -8670,15 +8595,15 @@ public class SyncTaskUtil {
             String enc = Base64Compat.encodeToString(
                     out,
                     Base64Compat.NO_WRAP);
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + enc + "\n");
         } else {
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str + "\n");
         }
     }
 
     @SuppressWarnings("unused")
-    static private void saveSettingsParmsToFileInt(Context c, PrintWriter pw, int dflt,
-                                                   boolean encrypt_required, final CipherParms cp, String key) {
+    static private void saveSettingsParmsToFileInt(Context c, BufferedWriter pw, int dflt,
+                                                   boolean encrypt_required, final CipherParms cp, String key) throws IOException {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         String k_type;
         int k_val;
@@ -8691,14 +8616,14 @@ public class SyncTaskUtil {
             String enc = Base64Compat.encodeToString(
                     EncryptUtil.encrypt(k_str, cp),
                     Base64Compat.NO_WRAP);
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + enc + "\n");
         } else {
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str + "\n");
         }
     }
 
-    static private void saveSettingsParmsToFileLong(Context c, PrintWriter pw, long dflt,
-                                                    boolean encrypt_required, final CipherParms cp, String key) {
+    static private void saveSettingsParmsToFileLong(Context c, BufferedWriter pw, long dflt,
+                                                    boolean encrypt_required, final CipherParms cp, String key) throws IOException {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         String k_type;
         long k_val;
@@ -8711,14 +8636,14 @@ public class SyncTaskUtil {
             String enc = Base64Compat.encodeToString(
                     EncryptUtil.encrypt(k_str, cp),
                     Base64Compat.NO_WRAP);
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + enc + "\n");
         } else {
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str + "\n");
         }
     }
 
-    static private void saveSettingsParmsToFileBoolean(Context c, PrintWriter pw, boolean dflt,
-                                                       boolean encrypt_required, final CipherParms cp, String key) {
+    static private void saveSettingsParmsToFileBoolean(Context c, BufferedWriter pw, boolean dflt,
+                                                       boolean encrypt_required, final CipherParms cp, String key) throws IOException {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         String k_type;
         boolean k_val;
@@ -8731,9 +8656,9 @@ public class SyncTaskUtil {
             String enc = Base64Compat.encodeToString(
                     EncryptUtil.encrypt(k_str, cp),
                     Base64Compat.NO_WRAP);
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + enc);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + enc + "\n");
         } else {
-            pw.println(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str);
+            pw.write(CURRENT_SMBSYNC2_PROFILE_VERSION + k_str + "\n");
         }
     }
 

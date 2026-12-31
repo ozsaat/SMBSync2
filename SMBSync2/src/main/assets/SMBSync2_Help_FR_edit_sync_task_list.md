@@ -24,3 +24,5 @@ Avant d’exécuter une tâche ou d’activer sa planification, ouvrez-la dans T
 L’application vérifie les sauvegardes localement avant d’afficher l’aperçu. Si un enregistrement est incorrect ou si la sauvegarde dépasse les limites d’importation, aucune tâche ni aucun paramètre ne sont importés.
 
 Si les identifiants n’ont pas pu être restaurés, saisissez-les à nouveau avant la synchronisation. Reconnectez les volumes sélectionnés et vérifiez qu’aucun dossier ne contient l’autre. Placez le ZIP de sortie hors du dossier source.
+
+SMBSync2 rouvre chaque export pour le vérifier. En cas d’échec, vérifiez les autorisations et l’espace libre. Après vérification d’une nouvelle sauvegarde automatique, l’application supprime les plus anciennes pour en conserver jusqu’à 50. Une alerte de nettoyage après un enregistrement réussi signifie que la nouvelle sauvegarde est utilisable, mais que des fichiers supplémentaires peuvent subsister.

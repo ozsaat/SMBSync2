@@ -217,6 +217,11 @@ update the AGENTS.md text in the same commit.
   tree IDs, expanded endpoints and listed children again in the engine.
   A leading slash in a task directory is relative to its volume. Never
   fall back to another volume or restore arbitrary preference keys.
+- **External backups (phase63)**: keep the export password local to the
+  operation. Check close, publication, final bytes and import preview
+  before reporting success. Use the matching SAF tree for removable
+  storage through API 29. Only verified autosaves can trim older
+  generated backups to 50. Report incomplete cleanup separately.
 - **History result logs (phase55)**: treat history column 15 as untrusted.
   Use `ResultLogFiles` at open and deletion time, including retention and
   maintenance. Only regular files with generated names directly under

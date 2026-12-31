@@ -24,3 +24,5 @@ Prima di eseguire un’attività o attivarne la pianificazione, aprila nella sch
 L’app verifica i backup in locale prima di mostrare l’anteprima. Se un record non è valido o il backup supera i limiti di importazione, non vengono importate attività né impostazioni.
 
 Se le credenziali non sono state ripristinate, inseriscile di nuovo prima della sincronizzazione. Ricollega i volumi selezionati e verifica che nessuna delle due cartelle contenga l’altra. Salva il file ZIP fuori dalla cartella di origine.
+
+SMBSync2 riapre ogni file esportato per verificarlo. In caso di errore, controlla i permessi e lo spazio libero. Dopo aver verificato un nuovo backup automatico, elimina quelli più vecchi per conservarne fino a 50. Un avviso sulla pulizia dopo un salvataggio riuscito indica che il nuovo backup è utilizzabile, ma potrebbero restare file in più.

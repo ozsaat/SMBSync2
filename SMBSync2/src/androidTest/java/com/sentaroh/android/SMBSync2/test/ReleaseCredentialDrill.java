@@ -608,6 +608,8 @@ public class ReleaseCredentialDrill {
         item.setMasterSmbUserName("phase26-smb-user");
         item.setMasterSmbPassword("phase26-smb-password");
         item.setTargetZipPassword("phase26-zip-password");
+        item.setTargetSmbUserName("phase63-target-account");
+        item.setTargetSmbPassword("phase63-target-password");
 
         ArrayList<SyncTaskItem> one = new ArrayList<>();
         one.add(item);
@@ -630,6 +632,7 @@ public class ReleaseCredentialDrill {
         boolean savedEnc = SyncTaskUtil.saveSyncTaskListToFile(
                 gEnc, c, util(c), true, backupDir, encPath, one, true);
         assertTrue("encrypted export save failed", savedEnc);
+        assertEquals("", gEnc.profilePassword);
         // Header must be the v10-era export format...
         try (BufferedReader br = new BufferedReader(new FileReader(encPath))) {
             String header = br.readLine();
@@ -650,6 +653,9 @@ public class ReleaseCredentialDrill {
         assertEquals("zip password lost across encrypted export/import",
                 "phase26-zip-password", rt.getTargetZipPassword());
 
+        assertEquals("phase63-target-account", rt.getTargetSmbUserName());
+        assertEquals("phase63-target-password", rt.getTargetSmbPassword());
+
         // ---- PLAINTEXT export: credentials STRIPPED -----------------
         String decPath = backupDir + "/export-dec.txt";
         boolean savedDec = SyncTaskUtil.saveSyncTaskListToFile(
@@ -667,6 +673,11 @@ public class ReleaseCredentialDrill {
                     body.contains("phase26-smb-password"));
             assertFalse("plaintext export leaked the zip password",
                     body.contains("phase26-zip-password"));
+        }
+        String plain = new String(contents(new File(decPath)), StandardCharsets.UTF_8);
+        for (String secret : new String[]{"phase63-target-account", "phase63-target-password",
+                "phase26-smb-user", "phase26-smb-password", "phase26-zip-password", "phase26-export-passwd"}) {
+            assertFalse(plain.contains(secret));
         }
         // Plaintext import: task restores; credential fields empty
         // (re-entry is the designed flow).

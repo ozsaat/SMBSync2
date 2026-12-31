@@ -40,6 +40,7 @@
         <string name="msgs_import_autosave_dlg_select_exported_file">Выберите другой файл</string>
         <string name="msgs_import_autosave_dlg_autosave_list">Список задач сохраненный автоматически</string>
         <string name="msgs_import_autosave_dlg_manual_save_list">Список задач сохраненный вручную</string>
+        <string name="msgs_backup_cleanup_warning">Очистка не завершена. Проверьте, не остались ли в папке старые резервные копии или временные файлы.</string>
         <string name="msgs_import_autosave_dlg_autosave_failed">Автосохранение задачи синхронизации не удалось</string>
         <string name="msgs_import_autosave_dlg_autosave_completed">Сохраненные настройки</string>
         <string name="msgs_import_autosave_dlg_autosave_completed_path">Путь</string>

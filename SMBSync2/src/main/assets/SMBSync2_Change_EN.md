@@ -1,5 +1,6 @@
-#### 2026-12-27 (unreleased)
+#### 2026-12-31 (unreleased)
 
+- Exports are checked before success is reported. Automatic backups are verified before older copies are removed. Cleanup failures are reported separately.
 - The app checks backup records before import and stops sync if source and destination paths overlap.
 - Imports from v6 and v7 backups now keep the source and target volumes separate. For tasks imported earlier, check both folder paths before syncing. Existing tasks are unchanged.
 - If the task list cannot be read in full, the app pauses sync and automatic backups. Restart to retry or import a trusted backup.

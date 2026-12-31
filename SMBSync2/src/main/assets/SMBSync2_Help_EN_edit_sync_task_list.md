@@ -24,3 +24,5 @@ Before running a task or enabling its schedule, open it in Tasks. Compare the st
 The app checks backups locally before showing the import preview. If a record is malformed or the backup exceeds the import limits, no tasks or settings are imported.
 
 If credentials could not be restored, enter them again before syncing. Reconnect the selected storage volumes and check that neither folder contains the other. Keep the output ZIP outside the source folder.
+
+SMBSync2 reopens each export to check it. If saving fails, check storage access and free space. After verifying a new automatic backup, the app removes older automatic backups to keep up to 50. A cleanup warning after a successful save means the new backup is usable, but extra files may remain.

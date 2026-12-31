@@ -45,6 +45,8 @@ Quando la registrazione è abilitata, i dati dell'attività saranno memorizzati 
 
 ### 1.4.Scrittura di dati al di fuori di SMBSync2
 
+I file temporanei hanno la stessa protezione del file esportato. Se la sostituzione viene interrotta, il vecchio file può rimanere come copia .bak con la protezione originale. I backup automatici proteggono le credenziali SMB e le password ZIP con chiavi legate a questa installazione. Gli altri dettagli delle attività restano leggibili.
+
 Durante la sincronizzazione, la cartella di destinazione può contenere copie temporanee (.tmp) o la versione precedente di un file (.bak). I file con prefisso .smbsync2- possono rimanere dopo un’interruzione. Chi ha accesso alla cartella potrebbe leggerli.
 
 SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. L'accesso alla rete è limitato ai server SMB configurati sulla rete locale.

@@ -40,6 +40,7 @@
         <string name="msgs_import_autosave_dlg_select_exported_file">Seleziona un altro file</string>
         <string name="msgs_import_autosave_dlg_autosave_list">Autosalvataggio file impostazioni</string>
         <string name="msgs_import_autosave_dlg_manual_save_list">Impostazioni file utente di back-up</string>
+        <string name="msgs_backup_cleanup_warning">Pulizia incompleta. Controlla se nella cartella sono rimasti vecchi backup o file temporanei.</string>
         <string name="msgs_import_autosave_dlg_autosave_failed">Un tentativo di auto-salvataggio impostazioni sincronizzazione è stato fallito</string>
         <string name="msgs_import_autosave_dlg_autosave_completed">Impostazioni salvate</string>
         <string name="msgs_import_autosave_dlg_autosave_completed_path">percorso</string>

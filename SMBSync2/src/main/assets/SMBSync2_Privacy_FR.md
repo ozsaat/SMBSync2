@@ -45,6 +45,8 @@ Lorsque l'enregistrement est activé, les données d'activité seront stockées 
 
 ### 1.4 Écriture de données en dehors de SMBSync2
 
+Les fichiers temporaires ont la même protection que l’export. Si le remplacement est interrompu, l’ancien fichier peut subsister sous forme de copie .bak avec sa protection initiale. Les sauvegardes automatiques protègent les identifiants SMB et les mots de passe ZIP avec des clés liées à cette installation. Les autres détails des tâches restent lisibles.
+
 Pendant la synchronisation, le dossier de destination peut contenir des copies temporaires (.tmp) ou la version précédente d’un fichier (.bak). Des fichiers commençant par .smbsync2- peuvent subsister après une interruption. Les personnes ayant accès au dossier peuvent parfois les lire.
 
 SMBSync2 n'envoie pas les journaux, l'historique, les informations système ni d'autres données de diagnostic aux développeurs ou à des destinations externes. Les journaux, l'historique et les informations système sont consultés et gérés localement sur l'appareil. L'accès réseau est limité aux serveurs SMB que vous configurez sur votre réseau local.

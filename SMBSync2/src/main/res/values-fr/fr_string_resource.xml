@@ -40,6 +40,7 @@
         <string name="msgs_import_autosave_dlg_select_exported_file">Sélectionner un autre fichier</string>
         <string name="msgs_import_autosave_dlg_autosave_list">Fichiers autosauvegardés</string>
         <string name="msgs_import_autosave_dlg_manual_save_list">Sauvegardes par l\'utilisateur</string>
+        <string name="msgs_backup_cleanup_warning">Nettoyage incomplet. Vérifiez si le dossier contient encore des sauvegardes anciennes ou des fichiers temporaires.</string>
         <string name="msgs_import_autosave_dlg_autosave_failed">L\'autosauvegarde des paramètres de synchronisation a échoué</string>
         <string name="msgs_import_autosave_dlg_autosave_completed">Paramètres sauvegardés</string>
         <string name="msgs_import_autosave_dlg_autosave_completed_path">emplacement</string>

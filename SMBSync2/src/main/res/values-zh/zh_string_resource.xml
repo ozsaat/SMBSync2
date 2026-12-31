@@ -40,6 +40,7 @@
         <string name="msgs_import_autosave_dlg_select_exported_file">选择另一个文件</string>
         <string name="msgs_import_autosave_dlg_autosave_list">自动保存的设置文件</string>
         <string name="msgs_import_autosave_dlg_manual_save_list">用户备份的设置文件</string>
+        <string name="msgs_backup_cleanup_warning">清理未完成。请检查文件夹中是否有旧备份或临时文件。</string>
         <string name="msgs_import_autosave_dlg_autosave_failed">尝试自动保存同步设置失败</string>
         <string name="msgs_import_autosave_dlg_autosave_completed">设置已保存</string>
         <string name="msgs_import_autosave_dlg_autosave_completed_path">路径</string>
