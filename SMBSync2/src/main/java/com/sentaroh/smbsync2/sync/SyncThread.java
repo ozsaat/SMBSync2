@@ -4,6 +4,7 @@ import com.sentaroh.android.SMBSync2.CommonUtilities;
 import com.sentaroh.android.SMBSync2.Constants;
 import com.sentaroh.android.SMBSync2.FileLastModifiedTimeEntry;
 import com.sentaroh.android.SMBSync2.GlobalParameters;
+import com.sentaroh.android.SMBSync2.ISvcCallback;
 import com.sentaroh.android.SMBSync2.NotificationUtil;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.SMBSync2.ScheduleItem;
@@ -94,9 +95,6 @@ import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_C
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_REQUEST_MOVE;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_CANCEL;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_NOALL;
-import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_CONFIRM_RESP_YESALL;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_DAY;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_DAY_OF_YEAR;
 import static com.sentaroh.android.SMBSync2.Constants.SMBSYNC2_REPLACEABLE_KEYWORD_MONTH;
@@ -169,14 +167,7 @@ public class SyncThread extends Thread {
 
         public boolean localFileLastModListModified = false;
 
-        public int confirmCopyResult = 0, confirmDeleteResult = 0, confirmMoveResult = 0, confirmArchiveResult=0;
-
-        // phase34: sticky per-type accelerator for the ASK conflict
-        // dialog (YESALL/NOALL), same pattern as the copy/delete legs —
-        // UPSTREAM PARITY: the stock stickies are never reset, they
-        // hold for the whole sync-thread run (possibly several queued
-        // tasks); this one mirrors that exactly.
-        public int confirmConflictResult = 0;
+        final ConfirmHandshake.Decisions confirmations = new ConfirmHandshake.Decisions();
 
         // phase34: the per-task conflict policy (see
         // SyncConflictPolicyResolver.Effective) as adjudicated for
@@ -300,9 +291,9 @@ public class SyncThread extends Thread {
 
     @Override
     public void run() {
-//        mStwa.util.setLogId(""+Thread.currentThread().getId());
-        if (!mGp.syncThreadActive) {
-            mGp.syncThreadActive = true;
+        // SyncService owns syncThreadActive from launch through final notification
+        // and wake-lock cleanup. Never open the slot before handing back the result.
+        try {
             defaultUEH = Thread.currentThread().getUncaughtExceptionHandler();
             Thread.currentThread().setUncaughtExceptionHandler(unCaughtExceptionHandler);
 
@@ -315,8 +306,6 @@ public class SyncThread extends Thread {
 
             prepareMediaScanner();
             waitMediaScannerConnected();
-
-            mGp.syncThreadCtrl.initThreadCtrl();
 
             // phase34d: run-scope conflict alert accumulators start at
             // zero (stwa is per-thread-instance, so this is belt-and-
@@ -407,6 +396,10 @@ public class SyncThread extends Thread {
                         mGp.syncThreadCtrl.setThreadMessage(reason);
                     }
 
+                    // A denied confirmation can be the final file. Some adapters return
+                    // success after skipping it without another cancellation check.
+                    if (!mGp.syncThreadCtrl.isEnabled() && sync_result != SyncTaskItem.SYNC_STATUS_ERROR)
+                        sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
                     saveLocalFileLastModList();
 
                     CommonUtilities.saveMsgList(mGp);
@@ -502,15 +495,16 @@ public class SyncThread extends Thread {
 
             mGp.syncThreadRequestID = "";
             mGp.syncThreadRequestIDdisplay = "";
-            mGp.syncThreadActive = false;
 
             mStwa.mediaScanner.disconnect();
 
             CommonUtilities.saveMsgList(mGp);//Save meesage tab list
 
+            Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
             mNotifyToService.notifyToListener(true, new Object[]{sync_result});
+        } finally {
+            System.gc();
         }
-        System.gc();
     }
 
     private boolean performWiFiOnIfRequired(SyncRequestItem sri) {
@@ -969,7 +963,21 @@ public class SyncThread extends Thread {
             new UncaughtExceptionHandler() {
                 @Override
                 public void uncaughtException(Thread thread, Throwable ex) {
-                    Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
+                    try {
+                        Thread.currentThread().setUncaughtExceptionHandler(defaultUEH);
+                        reportFailure(ex);
+                    } finally {
+                        // Even diagnostic or persistence failures must return the worker slot.
+                        mGp.syncThreadCtrl.setDisabled();
+                        mGp.syncThreadRequestID = "";
+                        mGp.syncThreadRequestIDdisplay = "";
+                        mNotifyToService.notifyToListener(false, null);
+                    }
+                    // re-throw critical exception further to the os (important)
+//                defaultUEH.uncaughtException(thread, ex);
+                }
+
+                private void reportFailure(Throwable ex) {
                     NotificationUtil.setNotificationIcon(mGp, mStwa.util, R.drawable.ic_48_smbsync_wait, R.drawable.ic_48_smbsync_wait);
                     StackTraceElement[] st = ex.getStackTrace();
                     String st_msg = "";
@@ -1013,21 +1021,8 @@ public class SyncThread extends Thread {
 //        			mUtil.saveHistoryList(mGp.syncHistoryList);
                         setSyncTaskRunning(false);
                     }
-                    mGp.syncThreadCtrl.setDisabled();
-                    mGp.syncThreadRequestID = "";
-                    mGp.syncThreadRequestIDdisplay = "";
-
-                    mGp.syncThreadActive = false;
-                    mGp.ui.dialogWindowShowed = false;
-                    mGp.syncRequestQueue.clear();
-
                     saveTaskResults();
-
                     if (mStwa.mediaScanner!=null) mStwa.mediaScanner.disconnect();
-
-                    mNotifyToService.notifyToListener(false, null);
-                    // re-throw critical exception further to the os (important)
-//                defaultUEH.uncaughtException(thread, ex);
                 }
             };
 
@@ -2419,223 +2414,79 @@ public class SyncThread extends Thread {
     }
 
     static final public boolean sendConfirmRequest(SyncThreadWorkArea stwa, SyncTaskItem sti, String type, String url) {
-        boolean result = true;
-        int rc = 0;
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendConfirmRequest entered type=" , type ,
-                    ", Override="+sti.isSyncOverrideCopyMoveFile(), ", Confirm=" + sti.isSyncConfirmOverrideOrDelete(), ", fp=", url);
-        if (sti.isSyncConfirmOverrideOrDelete()) {
-            boolean ignore_confirm = true;
-            if (type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR) || type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE)) {
-                if (stwa.confirmDeleteResult == SMBSYNC2_CONFIRM_RESP_YESALL) result = true;
-                else if (stwa.confirmDeleteResult == SMBSYNC2_CONFIRM_RESP_NOALL) result = false;
-                else ignore_confirm = false;
-            } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_COPY)) {
-                if (stwa.confirmCopyResult == SMBSYNC2_CONFIRM_RESP_YESALL) result = true;
-                else if (stwa.confirmCopyResult == SMBSYNC2_CONFIRM_RESP_NOALL) result = false;
-                else ignore_confirm = false;
-            } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_MOVE)) {
-                if (stwa.confirmMoveResult == SMBSYNC2_CONFIRM_RESP_YESALL) result = true;
-                else if (stwa.confirmMoveResult == SMBSYNC2_CONFIRM_RESP_NOALL) result = false;
-                else ignore_confirm = false;
-            }
-            if (!ignore_confirm) {
-                try {
-                    String msg = "";
-                    if (type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR)) {
-                        msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_delete_dir);
-                    } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE)) {
-                        msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_delete_file);
-                    } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_COPY)) {
-                        msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_copy);
-                    } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_MOVE)) {
-                        msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_move);
-                    }
-                    NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                    stwa.gp.ui.confirmDialogShowed = true;
-                    stwa.gp.ui.confirmDialogFilePathPairA = url;
-                    stwa.gp.ui.confirmDialogMethod = type;
-                    stwa.gp.syncThreadConfirm.initThreadCtrl();
-                    stwa.gp.releaseWakeLock(stwa.util);
-                    if (stwa.gp.callbackStub != null) {
-                        stwa.gp.callbackStub.cbShowConfirmDialog(type, "", url, 0,0,null,0,0);
-                    }
-                    synchronized (stwa.gp.syncThreadConfirm) {
-                        stwa.gp.syncThreadConfirmWait = true;
-                        stwa.gp.syncThreadConfirm.wait();//Posted by SMBSyncService#aidlConfirmResponse()
-                        stwa.gp.syncThreadConfirmWait = false;
-                    }
-                    stwa.gp.acquireWakeLock(stwa.context, stwa.util);
-                    if (type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR) || type.equals(SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE)) {
-                        rc = stwa.confirmDeleteResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
-                        if (stwa.confirmDeleteResult > 0) result = true;
-                        else result = false;
-                        if (stwa.confirmDeleteResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
-                            stwa.gp.syncThreadCtrl.setDisabled();
-                    } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_COPY)) {
-                        rc = stwa.confirmCopyResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
-                        if (stwa.confirmCopyResult > 0) result = true;
-                        else result = false;
-                        if (stwa.confirmCopyResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
-                            stwa.gp.syncThreadCtrl.setDisabled();
-                    } else if (type.equals(SMBSYNC2_CONFIRM_REQUEST_MOVE)) {
-                        rc = stwa.confirmMoveResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
-                        if (stwa.confirmMoveResult > 0) result = true;
-                        else result = false;
-                        if (stwa.confirmMoveResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
-                            stwa.gp.syncThreadCtrl.setDisabled();
-                    }
-                } catch (RemoteException e) {
-                    stwa.util.addLogMsg("E", "", "RemoteException occured");
-                    printStackTraceElement(stwa, e.getStackTrace());
-                } catch (InterruptedException e) {
-                    stwa.util.addLogMsg("E", "", "InterruptedException occured");
-                    printStackTraceElement(stwa, e.getStackTrace());
-                }
-            }
+        if (!sti.isSyncConfirmOverrideOrDelete()) return stwa.gp.syncThreadCtrl.isEnabled();
+        int message;
+        switch (type) {
+            case SMBSYNC2_CONFIRM_REQUEST_DELETE_DIR:
+                message = R.string.msgs_mirror_confirm_please_check_confirm_msg_delete_dir;
+                break;
+            case SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE:
+                message = R.string.msgs_mirror_confirm_please_check_confirm_msg_delete_file;
+                break;
+            case SMBSYNC2_CONFIRM_REQUEST_COPY:
+                message = R.string.msgs_mirror_confirm_please_check_confirm_msg_copy;
+                break;
+            case SMBSYNC2_CONFIRM_REQUEST_MOVE:
+                message = R.string.msgs_mirror_confirm_please_check_confirm_msg_move;
+                break;
+            default:
+                return false;
         }
-
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendConfirmRequest result=" + result, ", rc=" + rc);
-
-        return result;
+        return confirm(stwa, message, type, url, 0, 0, null, 0, 0);
     }
 
+    // Archive and ASK are independent of the generic overwrite/delete option.
     static final public boolean sendArchiveConfirmRequest(SyncThreadWorkArea stwa, SyncTaskItem sti, String type, String url) {
-        boolean result = true;
-        int rc = 0;
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendArchiveConfirmRequest entered type=" , type , ", fp=", url);
-        boolean ignore_confirm = true;
-        if (type.equals(SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE)) {
-            if (stwa.confirmArchiveResult == SMBSYNC2_CONFIRM_RESP_YESALL) result = true;
-            else if (stwa.confirmArchiveResult == SMBSYNC2_CONFIRM_RESP_NOALL) result = false;
-            else ignore_confirm = false;
-        }
-        if (!ignore_confirm) {
-            try {
-                String msg = "";
-                if (type.equals(SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE)) {
-                    msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_archive);
-                }
-                NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                stwa.gp.ui.confirmDialogShowed = true;
-                stwa.gp.ui.confirmDialogFilePathPairA = url;
-                stwa.gp.ui.confirmDialogMethod = type;
-                stwa.gp.syncThreadConfirm.initThreadCtrl();
-                stwa.gp.releaseWakeLock(stwa.util);
-                if (stwa.gp.callbackStub != null) {
-                    stwa.gp.callbackStub.cbShowConfirmDialog(type, "", url, 0,0,null,0,0);
-                }
-                synchronized (stwa.gp.syncThreadConfirm) {
-                    stwa.gp.syncThreadConfirmWait = true;
-                    stwa.gp.syncThreadConfirm.wait();//Posted by SMBSyncService#aidlConfirmResponse()
-                    stwa.gp.syncThreadConfirmWait = false;
-                }
-                stwa.gp.acquireWakeLock(stwa.context, stwa.util);
-                if (type.equals(SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE)) {
-                    rc = stwa.confirmArchiveResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
-                    if (stwa.confirmArchiveResult > 0) result = true;
-                    else result = false;
-                    if (stwa.confirmArchiveResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
-                        stwa.gp.syncThreadCtrl.setDisabled();
-                }
-            } catch (RemoteException e) {
-                stwa.util.addLogMsg("E", "", "RemoteException occured");
-                printStackTraceElement(stwa, e.getStackTrace());
-            } catch (InterruptedException e) {
-                stwa.util.addLogMsg("E", "", "InterruptedException occured");
-                printStackTraceElement(stwa, e.getStackTrace());
-            }
-        }
-
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendArchiveConfirmRequest result=" + result, ", rc=" + rc);
-
-        return result;
+        return SMBSYNC2_CONFIRM_REQUEST_ARCHIVE_DATE_FROM_FILE.equals(type)
+                && confirm(stwa, R.string.msgs_mirror_confirm_please_check_confirm_msg_archive,
+                type, url, 0, 0, null, 0, 0);
     }
 
-    /**
-     * phase34: the ASK-policy dialog leg. Distinct from
-     * sendConfirmRequest ON PURPOSE: that gate is bound to the task's
-     * generic "Confirm before overwrite/delete" option, while ASK is
-     * its OWN per-task conflict policy and must engage regardless of
-     * that option (the sendArchiveConfirmRequest precedent — the
-     * archive leg is likewise ungated). Rides the SAME generic AIDL
-     * wait/notify machinery with the dormant
-     * SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE method tag (wired here
-     * for the first time); the sticky accelerator is
-     * stwa.confirmConflictResult (YESALL -> always proceed, NOALL ->
-     * always skip, UPSTREAM PARITY: never reset, holds for the whole
-     * sync-thread run). YES = proceed with the overwrite (the stock
-     * COPY confirm may still fire afterwards when the task ALSO has
-     * confirm-override enabled — disclosed behaviour, two dialogs for
-     * the same file). CANCEL aborts the sync task.
-     * Returns true when the overwrite proceeds.
-     * (phase34-review: the sti parameter is unused in the body — kept
-     * for signature symmetry with the stock sendConfirmRequest legs.)
-     */
+    // ASK approval can still be followed by a separate COPY question for the same file.
     static final public boolean sendConflictConfirmRequest(SyncThreadWorkArea stwa, SyncTaskItem sti,
-                                                           String master_path, long master_length, long master_last_mod,
-                                                           String dest_path, long dest_length, long dest_last_mod) {
-        boolean result = false;
-        int rc = 0;
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendConflictConfirmRequest entered master=" , master_path ,
-                    ", dest=", dest_path);
-        boolean ignore_confirm = false;
-        if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_YESALL) {
-            result = true;
-            ignore_confirm = true;
-        } else if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_NOALL) {
-            result = false;
-            ignore_confirm = true;
-        }
-        if (!ignore_confirm) {
-            try {
-                String msg = stwa.context.getString(R.string.msgs_mirror_confirm_please_check_confirm_msg_conflict);
-                NotificationUtil.showOngoingMsg(stwa.gp, stwa.util, 0, msg);
-                stwa.gp.ui.confirmDialogShowed = true;
-                // Pair A = master, Pair B = destination — the
-                // config-change replay path (ActivityMain.showConfirmDialog
-                // re-invoked from cbShowDialogsEnabled) reads these.
-                stwa.gp.ui.confirmDialogFilePathPairA = master_path;
-                stwa.gp.ui.confirmDialogFileLengthPairA = master_length;
-                stwa.gp.ui.confirmDialogFileLastModPairA = master_last_mod;
-                stwa.gp.ui.confirmDialogFilePathPairB = dest_path;
-                stwa.gp.ui.confirmDialogFileLengthPairB = dest_length;
-                stwa.gp.ui.confirmDialogFileLastModPairB = dest_last_mod;
-                stwa.gp.ui.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
-                stwa.gp.syncThreadConfirm.initThreadCtrl();
-                stwa.gp.releaseWakeLock(stwa.util);
-                if (stwa.gp.callbackStub != null) {
-                    stwa.gp.callbackStub.cbShowConfirmDialog(SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE, "",
-                            master_path, master_length, master_last_mod,
-                            dest_path, dest_length, dest_last_mod);
-                }
-                synchronized (stwa.gp.syncThreadConfirm) {
-                    stwa.gp.syncThreadConfirmWait = true;
-                    stwa.gp.syncThreadConfirm.wait();//Posted by SMBSyncService#aidlConfirmResponse()
-                    stwa.gp.syncThreadConfirmWait = false;
-                }
-                stwa.gp.acquireWakeLock(stwa.context, stwa.util);
-                rc = stwa.confirmConflictResult = stwa.gp.syncThreadConfirm.getExtraDataInt();
-                result = SyncConflictPolicyResolver.askResponseProceeds(rc);
-                if (stwa.confirmConflictResult == SMBSYNC2_CONFIRM_RESP_CANCEL)
-                    stwa.gp.syncThreadCtrl.setDisabled();
-            } catch (RemoteException e) {
-                stwa.util.addLogMsg("E", "", "RemoteException occured");
-                printStackTraceElement(stwa, e.getStackTrace());
-            } catch (InterruptedException e) {
-                stwa.util.addLogMsg("E", "", "InterruptedException occured");
-                printStackTraceElement(stwa, e.getStackTrace());
-            }
-        }
+                                                           String masterPath, long masterLength, long masterTime,
+                                                           String destPath, long destLength, long destTime) {
+        return confirm(stwa, R.string.msgs_mirror_confirm_please_check_confirm_msg_conflict,
+                SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE, masterPath, masterLength, masterTime, destPath, destLength, destTime);
+    }
 
-        if (stwa.gp.settingDebugLevel >= 2)
-            stwa.util.addDebugMsg(2, "I", "sendConflictConfirmRequest result=" + result, ", rc=" + rc);
+    private static boolean confirm(SyncThreadWorkArea stwa, int message, String type,
+                                   String path, long length, long time, String dest, long destLength, long destTime) {
+        GlobalParameters gp = stwa.gp;
+        return gp.confirmations.ask(stwa.confirmations, SMBSYNC2_SYNC_REQUEST_ACTIVITY.equals(gp.syncThreadRequestID),
+                type, path, dest, new ConfirmHandshake.Effects<ISvcCallback>() {
+                    final String title = gp.notif.notificationLastShowedTitle;
+                    final String progress = gp.notif.notificationLastShowedMessage;
+                    final long when = gp.notif.notificationLastShowedWhen;
 
-        return result;
+                    @Override public void pause() {
+                        NotificationUtil.showOngoingMsg(gp, stwa.util, 0, stwa.context.getString(message));
+                        gp.releaseWakeLock(stwa.util);
+                    }
+
+                    @Override public void show(ISvcCallback callback) throws RemoteException {
+                        callback.cbShowConfirmDialog(type, "", path, length, time, dest, destLength, destTime);
+                    }
+
+                    @Override public void hide(ISvcCallback callback) throws RemoteException {
+                        callback.cbHideConfirmDialog();
+                    }
+
+                    @Override public void resumeSync() {
+                        try {
+                            gp.acquireWakeLock(stwa.context, stwa.util);
+                        } finally {
+                            gp.notif.notificationLastShowedTitle = title;
+                            gp.notif.notificationLastShowedMessage = progress;
+                            gp.notif.notificationLastShowedWhen = when;
+                            NotificationUtil.reShowOngoingMsg(gp, stwa.util);
+                        }
+                    }
+
+                    @Override public void failed(Exception failure) {
+                        stwa.util.addDebugMsg(1, "E", "Confirmation failed ", failure.getClass().getSimpleName());
+                    }
+                });
     }
 
     /**

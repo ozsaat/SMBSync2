@@ -62,6 +62,7 @@ import com.sentaroh.android.SMBSync2.Log.LogUtil;
 import com.sentaroh.smbsync2.notification.NotificationHolder;
 import com.sentaroh.smbsync2.data.SettingsRepository;
 import com.sentaroh.smbsync2.data.SharedPreferencesSettingsRepository;
+import com.sentaroh.smbsync2.sync.ConfirmHandshake;
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 import com.sentaroh.android.Utilities.CommonGlobalParms;
 import com.sentaroh.android.Utilities.SafManager;
@@ -194,17 +195,14 @@ public class GlobalParameters extends CommonGlobalParms {
     public NotificationHolder notif = new NotificationHolder();
     public com.sentaroh.smbsync2.data.SettingsRepository settingsRepository = null;
 
-    public ThreadCtrl syncThreadConfirm = new ThreadCtrl();
-    public ThreadCtrl syncThreadCtrl = new ThreadCtrl();
+    public final ThreadCtrl syncThreadCtrl = new ThreadCtrl();
+    public final ConfirmHandshake<ISvcCallback> confirmations = new ConfirmHandshake<>(syncThreadCtrl);
 
-    public boolean activityIsBackground = true;
+    public volatile boolean activityIsBackground = true;
     public boolean syncThreadEnabled = true;
-    public boolean syncThreadActive = false;
-    public boolean syncThreadConfirmWait = false;
+    public volatile boolean syncThreadActive = false;
     public String syncThreadRequestID = "";
     public String syncThreadRequestIDdisplay = "";
-
-    public ISvcCallback callbackStub = null;
 
 //	public boolean activityIsBackgroud=false;
 
@@ -1372,7 +1370,7 @@ public class GlobalParameters extends CommonGlobalParms {
     public WakeLock mPartialWakeLock = null;
     public WifiLock mWifiLock = null;
 
-    public void releaseWakeLock(CommonUtilities util) {
+    public synchronized void releaseWakeLock(CommonUtilities util) {
         if (forceDimScreenWakelock.isHeld()) {
             forceDimScreenWakelock.release();
             util.addDebugMsg(1, "I", "ForceDim wakelock released");
@@ -1392,7 +1390,7 @@ public class GlobalParameters extends CommonGlobalParms {
         }
     }
 
-    public void acquireWakeLock(Context c, CommonUtilities util) {
+    public synchronized void acquireWakeLock(Context c, CommonUtilities util) {
         if (settingWifiLockRequired) {
             if (!mWifiLock.isHeld()) {
                 mWifiLock.acquire();

@@ -74,23 +74,9 @@ public class MainUiHolder {
 
     public String scheduleErrorText = "";
 
-    public boolean dialogWindowShowed = false;
+    public volatile boolean dialogWindowShowed = false;
 
     public String progressSpinSyncprofText = "", progressSpinMsgText = "";
-
-    public boolean confirmDialogShowed = false;
-
-    public String confirmDialogFilePathPairA = "";
-
-    public long confirmDialogFileLengthPairA = 0L, confirmDialogFileLastModPairA = 0L;
-
-    public String confirmDialogFilePathPairB = "";
-
-    public long confirmDialogFileLengthPairB = 0L, confirmDialogFileLastModPairB = 0L;
-
-    public String confirmDialogMethod = "";
-
-    public String confirmDialogMessage = "";
 
     public LinearLayout confirmView = null;
 
@@ -102,23 +88,13 @@ public class MainUiHolder {
 
     public Button confirmCancel = null;
 
-    public View.OnClickListener confirmCancelListener = null;
-
     public Button confirmYes = null;
-
-    public View.OnClickListener confirmYesListener = null;
 
     public Button confirmNo = null;
 
-    public View.OnClickListener confirmNoListener = null;
-
     public Button confirmYesAll = null;
 
-    public View.OnClickListener confirmYesAllListener = null;
-
     public Button confirmNoAll = null;
-
-    public View.OnClickListener confirmNoAllListener = null;
 
     public TextView confirmDialogConflictFilePathA = null;
 
@@ -184,15 +160,10 @@ public class MainUiHolder {
         confirmConflictView = null;
         confirmMsg = null;
         confirmCancel = null;
-        confirmCancelListener = null;
         confirmYes = null;
-        confirmYesListener = null;
         confirmNo = null;
-        confirmNoListener = null;
         confirmYesAll = null;
-        confirmYesAllListener = null;
         confirmNoAll = null;
-        confirmNoAllListener = null;
         confirmDialogConflictFilePathA = null;
         confirmDialogConflictFileLengthA = null;
         confirmDialogConflictFileLastModA = null;

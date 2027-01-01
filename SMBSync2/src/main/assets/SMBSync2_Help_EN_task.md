@@ -94,6 +94,8 @@ If unchecked, only the folders and their files/subfolders under the master direc
 ### Confirm before overwrite/delete  
 When checked, it will display a confirmation dialog before overwriting or deleting files.   
 
+If you switch apps during a manual sync, return to SMBSync2 to answer the prompt. If a sync requires confirmation and the app has no screen available to accept your answer, the sync is cancelled. Scheduled conflicts still use Keep both copies when the policy is Confirm each.
+
 ### WiFi AP Options  
 You can set whether synchronization can start or not based on the network status.  
 

@@ -280,7 +280,7 @@ public class NotificationUtil {
             else if (!playback_sound && vibration) builder.setChannelId(NOTIFICATION_CHANNEL_VIBRATE);
             else builder.setChannelId(NOTIFICATION_CHANNEL_DEFAULT);
         }
-        if (gwa.callbackStub != null || (gwa.syncMessageList != null && gwa.syncMessageList.size() > 0)) {
+        if (gwa.confirmations.callback() != null || (gwa.syncMessageList != null && gwa.syncMessageList.size() > 0)) {
             Intent activity_intent = new Intent(c, ActivityMain.class);
             PendingIntent activity_pi = PendingIntent.getActivity(c, 0, activity_intent, piFlags(PendingIntent.FLAG_UPDATE_CURRENT));
             builder.setContentIntent(activity_pi);

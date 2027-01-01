@@ -16,7 +16,7 @@ interface ISvcClient{
 
 	void aidlReloadTaskList() ;
 	
-	void aidlConfirmReply(int confirmed) ;
+    void aidlConfirmReply(long promptId, int confirmed);
 	
 	void aidlStopService() ;
 	

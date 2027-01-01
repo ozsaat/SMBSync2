@@ -1,5 +1,6 @@
 #### 2026-12-31 (unreleased)
 
+- Sync prompts now accept each answer once. If a required confirmation cannot be shown, the sync is cancelled.
 - New diagnostic entries mask the SMB username field. SMBSync2 blocks screenshots in the SMB server, share and remote folder pickers.
 - Exports are checked before success is reported. Automatic backups are verified before older copies are removed. Cleanup failures are reported separately.
 - The app checks backup records before import and stops sync if source and destination paths overlap.

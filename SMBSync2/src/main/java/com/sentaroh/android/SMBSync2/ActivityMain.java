@@ -191,6 +191,7 @@ import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_SET_TIMER;
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_INTENT_SET_TIMER_IF_NOT_SET;
 
+import com.sentaroh.smbsync2.sync.ConfirmHandshake;
 import com.sentaroh.smbsync2.sync.FileLastModifiedTime;
 @SuppressLint("NewApi")
 public class ActivityMain extends AppCompatActivity {
@@ -404,6 +405,7 @@ public class ActivityMain extends AppCompatActivity {
         if (mStartStatus == START_STATUS_COMPLETED) {
             mGp.safMgr.loadSafFile();
             setActivityForeground(true);
+            refreshConfirmation();
             ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
             mGp.ui.progressSpinSyncprof.setText(mGp.ui.progressSpinSyncprofText);
             mGp.ui.progressSpinMsg.setText(mGp.ui.progressSpinMsgText);
@@ -792,21 +794,15 @@ public class ActivityMain extends AppCompatActivity {
         public boolean sync_adapter_show_cb = false;
 
         public int prog_bar_view_visibility = ProgressBar.GONE,
-                prog_spin_view_visibility = ProgressBar.GONE, confirm_view_visibility = ProgressBar.GONE;
+                prog_spin_view_visibility = ProgressBar.GONE;
 
         public String prog_prof = "", prog_msg = "";
 
         public ArrayList<SyncHistoryItem> sync_hist_list = null;
 
-        public String confirm_msg = "";
         public String progress_bar_msg = "";
         public int progress_bar_progress = 0, progress_bar_max = 0;
 
-        public ButtonViewContent confirm_cancel = new ButtonViewContent();
-        public ButtonViewContent confirm_yes = new ButtonViewContent();
-        public ButtonViewContent confirm_yes_all = new ButtonViewContent();
-        public ButtonViewContent confirm_no = new ButtonViewContent();
-        public ButtonViewContent confirm_no_all = new ButtonViewContent();
         public ButtonViewContent prog_bar_cancel = new ButtonViewContent();
         public ButtonViewContent prog_bar_immed = new ButtonViewContent();
         public ButtonViewContent prog_spin_cancel = new ButtonViewContent();
@@ -909,19 +905,11 @@ public class ActivityMain extends AppCompatActivity {
         vsa.progress_bar_max = mGp.ui.progressBarPb.getMax();
 
         vsa.prog_bar_view_visibility = mGp.ui.progressBarView.getVisibility();
-        vsa.confirm_view_visibility = mGp.ui.confirmView.getVisibility();
         vsa.prog_spin_view_visibility = mGp.ui.progressSpinView.getVisibility();
 
-        saveButtonStatus(mGp.ui.confirmCancel, vsa.confirm_cancel);
-        saveButtonStatus(mGp.ui.confirmYes, vsa.confirm_yes);
-        saveButtonStatus(mGp.ui.confirmYesAll, vsa.confirm_yes_all);
-        saveButtonStatus(mGp.ui.confirmNo, vsa.confirm_no);
-        saveButtonStatus(mGp.ui.confirmNoAll, vsa.confirm_no_all);
         saveButtonStatus(mGp.ui.progressBarCancel, vsa.prog_bar_cancel);
         saveButtonStatus(mGp.ui.progressSpinCancel, vsa.prog_spin_cancel);
         saveButtonStatus(mGp.ui.progressBarImmed, vsa.prog_bar_immed);
-
-        vsa.confirm_msg = mGp.ui.confirmMsg.getText().toString();
 
         vsa.progress_bar_msg = mGp.ui.progressBarMsg.getText().toString();
 
@@ -940,13 +928,6 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.messageScrollController.requestScrollTo(vsa.msg_list_view_pos_x, vsa.msg_list_view_pos_y);
         mGp.ui.historyScrollController.requestScrollTo(vsa.sync_list_view_pos_x, vsa.sync_list_view_pos_y);
 
-        mGp.ui.confirmMsg.setText(vsa.confirm_msg);
-
-        restoreButtonStatus(mGp.ui.confirmCancel, vsa.confirm_cancel, mGp.ui.confirmCancelListener);
-        restoreButtonStatus(mGp.ui.confirmYes, vsa.confirm_yes, mGp.ui.confirmYesListener);
-        restoreButtonStatus(mGp.ui.confirmYesAll, vsa.confirm_yes_all, mGp.ui.confirmYesAllListener);
-        restoreButtonStatus(mGp.ui.confirmNo, vsa.confirm_no, mGp.ui.confirmNoListener);
-        restoreButtonStatus(mGp.ui.confirmNoAll, vsa.confirm_no_all, mGp.ui.confirmNoAllListener);
         restoreButtonStatus(mGp.ui.progressBarCancel, vsa.prog_bar_cancel, mGp.ui.progressBarCancelListener);
         restoreButtonStatus(mGp.ui.progressSpinCancel, vsa.prog_spin_cancel, mGp.ui.progressSpinCancelListener);
         restoreButtonStatus(mGp.ui.progressBarImmed, vsa.prog_bar_immed, mGp.ui.progressBarImmedListener);
@@ -974,14 +955,8 @@ public class ActivityMain extends AppCompatActivity {
             mGp.ui.progressSpinView.setVisibility(LinearLayout.VISIBLE);
         } else mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
 
-        if (vsa.confirm_view_visibility != LinearLayout.GONE) {
-//            mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.dialog_msg_background_color);
-            mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
-            mGp.ui.confirmView.bringToFront();
-        } else {
-            mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-        }
-
+        // Rotation rebuilds buttons. Only a still-pending request may bind them.
+        refreshConfirmation();
     }
 
     private void initAdapterAndView() {
@@ -3183,7 +3158,7 @@ public class ActivityMain extends AppCompatActivity {
                 String e_msg = checkExecuteScheduleConditions(sched_item);
                 if (e_msg.equals("")) {
                     try {
-                        mSvcClient.aidlStartSchedule(new String[]{sched_item.scheduleName});
+                        if (mSvcClient != null) mSvcClient.aidlStartSchedule(new String[]{sched_item.scheduleName});
                     } catch (RemoteException e) {
                         e.printStackTrace();
                     }
@@ -3587,7 +3562,7 @@ public class ActivityMain extends AppCompatActivity {
             if (sched_list.size() > 0) {
                 String[]start_array=sched_list.toArray(new String[sched_list.size()]);
                 try {
-                    mSvcClient.aidlStartSchedule(start_array);
+                    if (mSvcClient != null) mSvcClient.aidlStartSchedule(start_array);
                 } catch (RemoteException e) {
                     e.printStackTrace();
                 }
@@ -3624,7 +3599,7 @@ public class ActivityMain extends AppCompatActivity {
             if (sched_list.size()>0) {
                 String[]start_array=sched_list.toArray(new String[sched_list.size()]);
                 try {
-                    mSvcClient.aidlStartSchedule(start_array);
+                    if (mSvcClient != null) mSvcClient.aidlStartSchedule(start_array);
                 } catch (RemoteException e) {
                     e.printStackTrace();
                 }
@@ -4714,6 +4689,7 @@ public class ActivityMain extends AppCompatActivity {
 
     private void startSyncTask(ArrayList<SyncTaskItem> alp) {
         String[] task_name = new String[alp.size()];
+        if (mSvcClient == null) return;
         for (int i = 0; i < alp.size(); i++) task_name[i] = alp.get(i).getSyncTaskName();
         try {
             mSvcClient.aidlStartSpecificSyncTask(task_name);
@@ -4735,12 +4711,17 @@ public class ActivityMain extends AppCompatActivity {
         // CANCELボタンの指定
         mGp.ui.progressSpinCancelListener = new OnClickListener() {
             public void onClick(View v) {
+                final ISvcClient client = mSvcClient;
+                final OnClickListener listener = this;
+                if (client == null || !ownsSyncUi()) return;
                 NotifyEvent ntfy = new NotifyEvent(mContext);
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
+                        if (!ownsSyncUi() || client != mSvcClient || listener != mGp.ui.progressSpinCancelListener
+                                || !mGp.ui.dialogWindowShowed) return;
                         try {
-                            mSvcClient.aidlCancelSyncTask();
+                            client.aidlCancelSyncTask();
                         } catch (RemoteException e) {
                             e.printStackTrace();
                         }
@@ -4773,7 +4754,7 @@ public class ActivityMain extends AppCompatActivity {
         mGp.ui.progressSpinCancel.setOnClickListener(null);
         mGp.ui.progressBarImmed.setOnClickListener(null);
 
-        mGp.ui.progressSpinView.setVisibility(LinearLayout.GONE);
+        clearConfirmation();
 
         mGp.ui.syncHistoryAdapter.notifyDataSetChanged();
 
@@ -4783,21 +4764,14 @@ public class ActivityMain extends AppCompatActivity {
     private ISvcCallback mSvcCallbackStub = new ISvcCallback.Stub() {
         @Override
         public void cbThreadStarted() throws RemoteException {
-            mUiHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    syncThreadStarted();
-                }
-            });
+            mUiHandler.post(ActivityMain.this::reshowDialogWindow);
         }
 
         @Override
         public void cbThreadEnded() throws RemoteException {
-            mUiHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    syncThreadEnded();
-                }
+            mUiHandler.post(() -> {
+                // A queued end can arrive after another run has already started.
+                if (ownsSyncUi() && !mGp.ui.dialogWindowShowed) syncThreadEnded();
             });
         }
 
@@ -4805,22 +4779,14 @@ public class ActivityMain extends AppCompatActivity {
         public void cbShowConfirmDialog(final String method, final String msg,
                                         final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
                                         final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) throws RemoteException {
-            mUiHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    showConfirmDialog(method, msg, pair_a_path, pair_a_length, pair_a_last_mod, pair_b_path, pair_b_length, pair_b_last_mod);
-                }
-            });
+            // Queued callbacks can be overtaken by cancellation, rebind or the next
+            // prompt. Always render the current snapshot on the main thread.
+            mUiHandler.post(ActivityMain.this::refreshConfirmation);
         }
 
         @Override
         public void cbHideConfirmDialog() throws RemoteException {
-            mUiHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    hideConfirmDialog();
-                }
-            });
+            mUiHandler.post(ActivityMain.this::refreshConfirmation);
         }
 
         @Override
@@ -4857,12 +4823,28 @@ public class ActivityMain extends AppCompatActivity {
         mSvcConnection = new ServiceConnection() {
             public void onServiceConnected(ComponentName arg0, IBinder service) {
                 mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+                if (mSvcConnection != this || isDestroyed()) return;
                 mSvcClient = ISvcClient.Stub.asInterface(service);
-                p_ntfy.notifyToListener(true, null);
+                if (mStartStatus == START_STATUS_COMPLETED) {
+                    setCallbackListener();
+                    setActivityForeground(getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED));
+                    if (mGp.ui.dialogWindowShowed) reshowDialogWindow();
+                    else if (ownsSyncUi()) syncThreadEnded(); // Completion while disconnected.
+                } else {
+                    p_ntfy.notifyToListener(true, null);
+                }
             }
 
             public void onServiceDisconnected(ComponentName name) {
-                mSvcConnection = null;
+                if (mSvcConnection != this || isDestroyed()) return;
+                // Android retains the binding and may reconnect it.
+                mSvcClient = null;
+                if (mGp.confirmations.callback() == mSvcCallbackStub) {
+                    mGp.confirmations.detach(mSvcCallbackStub);
+                    clearConfirmation();
+                    mGp.ui.progressSpinCancel.setEnabled(false);
+                    setUiDisabled();
+                }
                 mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
             }
         };
@@ -4910,6 +4892,7 @@ public class ActivityMain extends AppCompatActivity {
             try {
                 mSvcClient.removeCallBack(mSvcCallbackStub);
             } catch (RemoteException e) {
+                mGp.confirmations.detach(mSvcCallbackStub);
                 e.printStackTrace();
                 mUtil.addDebugMsg(1, "E", "unsetCallbackListener error :" + e.toString());
             }
@@ -4917,55 +4900,62 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void reshowDialogWindow() {
+        if (!ownsSyncUi()) return;
         if (mGp.ui.dialogWindowShowed) {
             syncThreadStarted();
             mGp.ui.progressSpinSyncprof.setText(mGp.ui.progressSpinSyncprofText);
             mGp.ui.progressSpinMsg.setText(mGp.ui.progressSpinMsgText);
-            if (mGp.ui.confirmDialogShowed)
-                showConfirmDialog(mGp.ui.confirmDialogMethod, mGp.ui.confirmDialogMessage,
-                        mGp.ui.confirmDialogFilePathPairA, mGp.ui.confirmDialogFileLengthPairA, mGp.ui.confirmDialogFileLastModPairA,
-                        mGp.ui.confirmDialogFilePathPairB, mGp.ui.confirmDialogFileLengthPairB, mGp.ui.confirmDialogFileLastModPairB);
         }
+        refreshConfirmation();
     }
 
-    private void hideConfirmDialog() {
-        mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
+    private boolean ownsSyncUi() {
+        return !isDestroyed() && mGp.confirmations.callback() == mSvcCallbackStub;
     }
 
-    private void showConfirmDialog(final String method, final String msg,
-                                   final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
-                                   final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) {
-        // phase34: the CONFLICT_FILE arm was dead-commented since the
-        // upstream TwoWaySync separation (98718704/9fa429da, 2019) —
-        // revived for the per-task ASK conflict policy, but riding the
-        // STANDARD override dialog (YES/NO/YESALL/NOALL map 1:1 onto
-        // Overwrite / Don't copy / Overwrite all / Skip all) instead
-        // of the old Pair-A/B picker whose UI vestiges
-        // (confirmConflictView) stay retired.
-        if (method.equals(SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE)) {
-            showConfirmDialogConflictFile(pair_a_path, pair_a_length, pair_a_last_mod,
-                    pair_b_path, pair_b_length, pair_b_last_mod);
-        } else {
-            showConfirmDialogOverride(method, msg, pair_a_path);
-        }
-
+    private void clearConfirmation() {
+        mGp.ui.confirmView.cancelPendingInputEvents();
+        mGp.ui.confirmView.setVisibility(View.GONE);
+        mGp.ui.confirmYes.setOnClickListener(null);
+        mGp.ui.confirmYesAll.setOnClickListener(null);
+        mGp.ui.confirmNo.setOnClickListener(null);
+        mGp.ui.confirmNoAll.setOnClickListener(null);
+        mGp.ui.confirmCancel.setOnClickListener(null);
+        mGp.ui.progressSpinView.setVisibility(mGp.ui.dialogWindowShowed ? View.VISIBLE : View.GONE);
     }
 
-    private void showConfirmDialogOverride(String method, String msg, String fp) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        final int prog_view=mGp.ui.progressSpinView.getVisibility();
-        mGp.ui.progressSpinView.setVisibility(ProgressBar.GONE);
+    private void refreshConfirmation() {
+        if (!ownsSyncUi()) return;
+        ConfirmHandshake.Prompt prompt = mGp.confirmations.pending(mSvcCallbackStub);
+        clearConfirmation();
+        if (prompt == null) return;
 
-        mGp.ui.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
-        mGp.ui.confirmConflictView.setVisibility(LinearLayout.GONE);
-        mGp.ui.confirmDialogShowed = true;
-        mGp.ui.confirmDialogFilePathPairA = fp;
-        mGp.ui.confirmDialogMethod = method;
-        mGp.ui.confirmDialogMessage = msg;
-
-        mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
+        mGp.ui.progressSpinView.setVisibility(View.GONE);
+        // ASK uses the stock override controls. The upstream TwoWaySync pair
+        // picker stays retired. Always restore ordinary labels after a conflict.
+        mGp.ui.confirmOverrideView.setVisibility(View.VISIBLE);
+        mGp.ui.confirmConflictView.setVisibility(View.GONE);
+        mGp.ui.confirmView.setVisibility(View.VISIBLE);
         mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
         mGp.ui.confirmView.bringToFront();
+
+        boolean conflict = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE.equals(prompt.type);
+        mGp.ui.confirmMsg.setText(conflict ? getString(R.string.msgs_mirror_confirm_conflict_title)
+                + "\n\n" + getString(R.string.msgs_mirror_confirm_conflict_body, prompt.path, prompt.destination)
+                : confirmationMessage(prompt.type, prompt.path));
+        mGp.ui.confirmYes.setText(conflict ? R.string.msgs_mirror_confirm_conflict_btn_overwrite : R.string.msgs_mirror_confirm_yes_btn);
+        mGp.ui.confirmNo.setText(conflict ? R.string.msgs_mirror_confirm_conflict_btn_keep : R.string.msgs_mirror_confirm_no_btn);
+        mGp.ui.confirmYesAll.setText(conflict ? R.string.msgs_mirror_confirm_conflict_btn_overwrite_all : R.string.msgs_mirror_confirm_yesall_btn);
+        mGp.ui.confirmNoAll.setText(conflict ? R.string.msgs_mirror_confirm_conflict_btn_keep_all : R.string.msgs_mirror_confirm_noall_btn);
+
+        mGp.ui.confirmYes.setOnClickListener(v -> sendConfirmResponse(prompt, SMBSYNC2_CONFIRM_RESP_YES));
+        mGp.ui.confirmYesAll.setOnClickListener(v -> sendConfirmResponse(prompt, SMBSYNC2_CONFIRM_RESP_YESALL));
+        mGp.ui.confirmNo.setOnClickListener(v -> sendConfirmResponse(prompt, SMBSYNC2_CONFIRM_RESP_NO));
+        mGp.ui.confirmNoAll.setOnClickListener(v -> sendConfirmResponse(prompt, SMBSYNC2_CONFIRM_RESP_NOALL));
+        mGp.ui.confirmCancel.setOnClickListener(v -> sendConfirmResponse(prompt, SMBSYNC2_CONFIRM_RESP_CANCEL));
+    }
+
+    private String confirmationMessage(String method, String fp) {
         String msg_text = "";
         if (method.equals(SMBSYNC2_CONFIRM_REQUEST_COPY)) {
             msg_text = String.format(getString(R.string.msgs_mirror_confirm_copy_confirm), fp);
@@ -4980,176 +4970,18 @@ public class ActivityMain extends AppCompatActivity {
             String date_time= StringUtil.convDateTimeTo_YearMonthDayHourMinSec(fd);
             msg_text = String.format(getString(R.string.msgs_mirror_confirm_archive_date_time_from_file_confirm), date_time, fp);
         }
-        mGp.ui.confirmMsg.setText(msg_text);
-
-        // Yesボタンの指定
-        mGp.ui.confirmYesListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YES);
-            }
-        };
-        mGp.ui.confirmYes.setOnClickListener(mGp.ui.confirmYesListener);
-        // YesAllボタンの指定
-        mGp.ui.confirmYesAllListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YESALL);
-            }
-        };
-        mGp.ui.confirmYesAll.setOnClickListener(mGp.ui.confirmYesAllListener);
-        // Noボタンの指定
-        mGp.ui.confirmNoListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NO);
-            }
-        };
-        mGp.ui.confirmNo.setOnClickListener(mGp.ui.confirmNoListener);
-        // NoAllボタンの指定
-        mGp.ui.confirmNoAllListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NOALL);
-            }
-        };
-        mGp.ui.confirmNoAll.setOnClickListener(mGp.ui.confirmNoAllListener);
-        // Task cancelボタンの指定
-        mGp.ui.confirmCancelListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_CANCEL);
-            }
-        };
-        mGp.ui.confirmCancel.setOnClickListener(mGp.ui.confirmCancelListener);
-
-        // phase34: the override dialog's four buttons carry YES/NO/
-        // YESALL/NOALL labels from the layout; the CONFLICT leg needs
-        // Overwrite / Don't copy / Overwrite all / Skip all. Relabel
-        // per invocation and RESTORE the stock texts on every
-        // non-conflict invocation (the buttons outlive this dialog).
-        mGp.ui.confirmYes.setText(R.string.msgs_mirror_confirm_yes_btn);
-        mGp.ui.confirmNo.setText(R.string.msgs_mirror_confirm_no_btn);
-        mGp.ui.confirmYesAll.setText(R.string.msgs_mirror_confirm_yesall_btn);
-        mGp.ui.confirmNoAll.setText(R.string.msgs_mirror_confirm_noall_btn);
+        return msg_text;
     }
 
-    /**
-     * phase34: the per-task ASK conflict-policy dialog — built on the
-     * stock override dialog (same wait/notify AIDL machinery, same
-     * YES/NO/YESALL/NOALL replies) with conflict-specific wording.
-     * YES/YESALL = overwrite the unsynced destination item,
-     * NO/NOALL = leave it (skip the incoming file), CANCEL = abort
-     * the sync task (syncThreadCtrl.setDisabled() in the engine leg).
-     */
-    private void showConfirmDialogConflictFile(final String pair_a_path, final long pair_a_length, final long pair_a_last_mod,
-                                                final String pair_b_path, final long pair_b_length, final long pair_b_last_mod) {
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        final int prog_view=mGp.ui.progressSpinView.getVisibility();
-        mGp.ui.progressSpinView.setVisibility(ProgressBar.GONE);
-
-        mGp.ui.confirmOverrideView.setVisibility(LinearLayout.VISIBLE);
-        mGp.ui.confirmConflictView.setVisibility(LinearLayout.GONE);
-        mGp.ui.confirmDialogShowed = true;
-        mGp.ui.confirmDialogFilePathPairA = pair_a_path;
-        mGp.ui.confirmDialogFileLengthPairA = pair_a_length;
-        mGp.ui.confirmDialogFileLastModPairA = pair_a_last_mod;
-        mGp.ui.confirmDialogFilePathPairB = pair_b_path;
-        mGp.ui.confirmDialogFileLengthPairB = pair_b_length;
-        mGp.ui.confirmDialogFileLastModPairB = pair_b_last_mod;
-        mGp.ui.confirmDialogMethod = SMBSYNC2_CONFIRM_REQUEST_CONFLICT_FILE;
-        mGp.ui.confirmDialogMessage = "";
-
-        mGp.ui.confirmView.setVisibility(LinearLayout.VISIBLE);
-        mGp.ui.confirmView.setBackgroundColor(mGp.themeColorList.text_background_color);
-        mGp.ui.confirmView.bringToFront();
-
-        String msg_text = getString(R.string.msgs_mirror_confirm_conflict_title)
-                + "\n\n"
-                + String.format(getString(R.string.msgs_mirror_confirm_conflict_body), pair_a_path, pair_b_path);
-        mGp.ui.confirmMsg.setText(msg_text);
-
-        // phase34: relabel the shared four-button row for this leg
-        // (restored to stock by showConfirmDialogOverride on its next
-        // invocation — the buttons outlive any single dialog).
-        mGp.ui.confirmYes.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite);
-        mGp.ui.confirmNo.setText(R.string.msgs_mirror_confirm_conflict_btn_keep);
-        mGp.ui.confirmYesAll.setText(R.string.msgs_mirror_confirm_conflict_btn_overwrite_all);
-        mGp.ui.confirmNoAll.setText(R.string.msgs_mirror_confirm_conflict_btn_keep_all);
-
-        // Same listener wiring as the override leg (YES/NO/YESALL/
-        // NOALL/CANCEL into the generic AIDL reply) — only the labels
-        // differ, so duplicate the override listeners verbatim.
-        mGp.ui.confirmYesListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YES);
-            }
-        };
-        mGp.ui.confirmYes.setOnClickListener(mGp.ui.confirmYesListener);
-        mGp.ui.confirmYesAllListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_YESALL);
-            }
-        };
-        mGp.ui.confirmYesAll.setOnClickListener(mGp.ui.confirmYesAllListener);
-        mGp.ui.confirmNoListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NO);
-            }
-        };
-        mGp.ui.confirmNo.setOnClickListener(mGp.ui.confirmNoListener);
-        mGp.ui.confirmNoAllListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_NOALL);
-            }
-        };
-        mGp.ui.confirmNoAll.setOnClickListener(mGp.ui.confirmNoAllListener);
-        mGp.ui.confirmCancelListener = new OnClickListener() {
-            public void onClick(View v) {
-                mGp.ui.confirmView.setVisibility(LinearLayout.GONE);
-                mGp.ui.progressSpinView.setVisibility(prog_view);
-                sendConfirmResponse(mGp, mSvcClient, SMBSYNC2_CONFIRM_RESP_CANCEL);
-            }
-        };
-        mGp.ui.confirmCancel.setOnClickListener(mGp.ui.confirmCancelListener);
-    }
-
-    static public void sendConfirmResponse(GlobalParameters gp, ISvcClient sc, int response) {
-        gp.ui.confirmDialogShowed = false;
+    private void sendConfirmResponse(ConfirmHandshake.Prompt prompt, int response) {
+        if (!ownsSyncUi() || mGp.confirmations.pending(mSvcCallbackStub) != prompt) return;
         try {
-            sc.aidlConfirmReply(response);
+            mSvcClient.aidlConfirmReply(prompt.id, response);
         } catch (RemoteException e) {
-            e.printStackTrace();
+            // Do not leave the local engine waiting on a failed binder transaction.
+            mGp.confirmations.reply(prompt.id, SMBSYNC2_CONFIRM_RESP_CANCEL);
         }
-        gp.ui.confirmYesListener = null;
-        gp.ui.confirmYesAllListener = null;
-        gp.ui.confirmNoListener = null;
-        gp.ui.confirmNoAllListener = null;
-        gp.ui.confirmCancelListener = null;
-        gp.ui.confirmCancel.setOnClickListener(null);
-        gp.ui.confirmYes.setOnClickListener(null);
-        gp.ui.confirmYesAll.setOnClickListener(null);
-        gp.ui.confirmNo.setOnClickListener(null);
-        gp.ui.confirmNoAll.setOnClickListener(null);
-
-        gp.ui.confirmDialogConflictButtonSelectAListener = null;
-        gp.ui.confirmDialogConflictButtonSelectBListener = null;
-        gp.ui.confirmDialogConflictButtonSyncIgnoreFileListener = null;
-        gp.ui.confirmDialogConflictButtonCancelSyncTaskListener = null;
-
+        refreshConfirmation();
     }
 
     final private boolean checkJcifsOptionChanged() {

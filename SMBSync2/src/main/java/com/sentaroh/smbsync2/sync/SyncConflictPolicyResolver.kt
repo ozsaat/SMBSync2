@@ -237,15 +237,8 @@ object SyncConflictPolicyResolver {
      * Map an ASK-dialog button reply (the SMBSYNC2_CONFIRM_RESP_* ints
      * the generic confirm machinery returns for the CONFLICT_FILE type)
      * to the engine's proceed decision:
-     * - YES/YESALL -> overwrite proceeds (sticky via stwa.confirmConflictResult)
-     * - NO/NOALL   -> skip this item (sticky likewise)
-     * - CANCEL     -> treated as NO here; the TASK-ABORT is enforced
-     *   separately by sendConflictConfirmRequest's CANCEL handling,
-     *   which sets syncThreadCtrl.setDisabled() AFTER this maps
-     *   (the same code+order as the stock delete/copy/move legs —
-     *   result is already computed, so ordering is inert; pinned to
-     *   keep the comment honest).
-     *
+     * ConfirmHandshake validates the response, handles cancellation and
+     * remembers YESALL/NOALL per operation for this sync thread.
      * PURE on purpose: the AIDL + dialog halves are device-gated
      * (34f); this mapping is JVM-oracled red-first.
      */

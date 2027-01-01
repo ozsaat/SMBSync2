@@ -95,6 +95,8 @@ Se deselezionati, vengono sincronizzate solo le cartelle e i loro file/sottocart
 ### Conferma prima di sovrascrivere/cancellare  
 Se spuntata, visualizzerà una finestra di dialogo di conferma prima di sovrascrivere o cancellare i file.   
 
+Se cambi app durante una sincronizzazione manuale, torna a SMBSync2 per rispondere. Se è necessaria una conferma e non è disponibile una schermata per rispondere, la sincronizzazione viene annullata. Nelle sincronizzazioni pianificate, se hai scelto «Conferma ogni volta», SMBSync2 applica la regola «Mantieni entrambe le copie».
+
 ### WiFi AP Opzioni  
 È possibile impostare se la sincronizzazione può essere avviata dallo stato della rete.  
 

@@ -194,6 +194,14 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **Sync confirmation (phase66)**: keep the Java monitor in
+  `ConfirmHandshake`. Publish after registration, invoke AIDL outside
+  the monitor and reply with the displayed prompt ID. Restore only the
+  live snapshot after rotation, resume or callback replacement. A lost
+  callback cancels a pending question. Manual prompts survive backgrounding
+  while bound. Unattended ASK still uses Keep Both. Never turn a missing
+  reply into approval or add a timeout. Preserve per-run sticky choices
+  and the shared file/directory delete choice.
 - **Local SMB (phase65)**: use `LocalNetworkAddressGuard` for selection
   and probes, then `LocalSmb` for handles. Only an unknown name gets
   local name fallback. All returned answers must be local. Keep the

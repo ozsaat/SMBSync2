@@ -179,7 +179,7 @@ public class SyncService extends Service {
         // notification then too, but leave its existing binding alone.
         if (isSyncIdle()) {
             if (mStartForegroundActive) stopForegroundCompat();
-            if (mGp.callbackStub == null) {
+            if (mGp.confirmations.callback() == null) {
                 if (accepted) showSyncEndNotificationMessage();
                 stopSelfResult(startId);
             }
@@ -211,7 +211,7 @@ public class SyncService extends Service {
     @Override
     public boolean onUnbind(Intent intent) {
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, qs=" + mGp.syncRequestQueue.size());
-        if (mGp.callbackStub == null && isSyncIdle()) stopSelf();
+        if (mGp.confirmations.callback() == null && isSyncIdle()) stopSelf();
         return super.onUnbind(intent);
     }
 
@@ -257,6 +257,7 @@ public class SyncService extends Service {
     public void onDestroy() {
         super.onDestroy();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+        if (mGp.confirmations.active()) cancelSyncTask();
         unregisterReceiver(mSleepReceiver);
         unregisterReceiver(mMediaStatusChangeReceiver);
         if (mGp.notif.notificationLastShowedMessage != null && !mGp.notif.notificationLastShowedMessage.equals("")) {
@@ -300,8 +301,7 @@ public class SyncService extends Service {
 
     private boolean isSyncIdle() {
         synchronized (mGp.syncRequestQueue) {
-            // The worker marks itself active before polling. Check the queue first so
-            // a concurrent dequeue cannot make a newly started sync look idle.
+            // The service reserves the worker slot under this monitor before launch.
             return mGp.syncRequestQueue.isEmpty() && !mGp.syncThreadActive;
         }
     }
@@ -395,24 +395,21 @@ public class SyncService extends Service {
         public void setCallBack(ISvcCallback callback)
                 throws RemoteException {
             mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-            mGp.callbackStub = callback;
+            mGp.confirmations.attach(callback);
         }
 
         @Override
         public void removeCallBack(ISvcCallback callback)
                 throws RemoteException {
             mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-            mGp.callbackStub = null;
+            mGp.confirmations.detach(callback);
         }
 
         @Override
-        public void aidlConfirmReply(int confirmed)
+        public void aidlConfirmReply(long promptId, int confirmed)
                 throws RemoteException {
             mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, confirmed=" + confirmed);
-            synchronized (mGp.syncThreadConfirm) {
-                mGp.syncThreadConfirm.setExtraDataInt(confirmed);
-                mGp.syncThreadConfirm.notify();
-            }
+            mGp.confirmations.reply(promptId, confirmed);
         }
 
         @Override
@@ -466,6 +463,7 @@ public class SyncService extends Service {
     };
 
     private void setActivityForeground() {
+        mGp.confirmations.background(false);
         mGp.activityIsBackground = false;
         NotificationUtil.setNotificationEnabled(mGp, false);
         stopForegroundCompat();
@@ -473,17 +471,18 @@ public class SyncService extends Service {
     }
 
     private void setActivityBackground() {
+        mGp.confirmations.background(true);
         mGp.activityIsBackground = true;
         NotificationUtil.setNotificationEnabled(mGp, true);
-        if (mGp.syncThreadActive) {
+        if (mGp.ui.dialogWindowShowed) {
             startForegroundCompat();
         }
     }
 
     private void cancelSyncTask() {
+        mGp.confirmations.cancel();
         synchronized (mGp.syncThreadCtrl) {
-            mGp.syncThreadCtrl.setDisabled();
-            mGp.syncThreadCtrl.notify();
+            mGp.syncThreadCtrl.notifyAll();
         }
     }
 
@@ -658,58 +657,59 @@ public class SyncService extends Service {
             mUtil.addLogMsg("W", mContext.getString(R.string.msgs_svc_can_not_start_sync_task_disabled));
             return;
         }
-        if (NotificationUtil.isNotificationEnabled(mGp)) {
-            startForegroundCompat();
+        synchronized (mGp.syncRequestQueue) {
+            if (mGp.syncThreadActive || mGp.syncRequestQueue.isEmpty()) return;
+            // Claim before dispatch, including the interval before the worker runs.
+            mGp.syncThreadCtrl.initThreadCtrl();
+            mGp.syncThreadActive = true;
         }
-        if (mGp.syncRequestQueue.size() > 0) {
+
+        try {
+            if (NotificationUtil.isNotificationEnabled(mGp)) startForegroundCompat();
             mGp.acquireWakeLock(mContext, mUtil);
             NotifyEvent ntfy = new NotifyEvent(mContext);
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context c, Object[] o) {
-                    mSyncThreadResult = (int) o[0];
-                    mGp.releaseWakeLock(mUtil);
-                    hideDialogWindow();
-                    synchronized (mGp.syncRequestQueue) {
-                        if (mGp.syncRequestQueue.size() > 0) {
-                            stopForegroundCompat();
-                            showSyncEndNotificationMessage();
-                            startSyncThread();
-                        } else {
-                            stopForegroundCompat();
-                            showSyncEndNotificationMessage();
-                            mGp.notif.notificationLastShowedMessage = "";
-                            if (mGp.callbackStub == null) {
-                                stopSelf();
-                            }
-                        }
-                    }
+                    finishSyncThread((int) o[0], false);
                 }
 
                 @Override
                 public void negativeResponse(Context c, Object[] o) {
-                    mSyncThreadResult = SyncTaskItem.SYNC_STATUS_ERROR;
-                    mGp.releaseWakeLock(mUtil);
-                    hideDialogWindow();
-                    synchronized (mGp.syncRequestQueue) {
-                        mGp.syncRequestQueue.clear();
-                        stopForegroundCompat();
-                        showSyncEndNotificationMessage();
-                        mGp.notif.notificationLastShowedMessage = "";
-                        if (mGp.callbackStub == null) {
-                            stopSelf();
-                        }
-                    }
+                    finishSyncThread(SyncTaskItem.SYNC_STATUS_ERROR, true);
                 }
             });
-
             showDialogWindow();
-
             mSyncEngineGateway.startSyncEngine(mContext, mGp, ntfy);
-        } else {
-            mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " task has not started, queued task does not exist");
-            stopForegroundCompat();
+        } catch (RuntimeException failure) {
+            finishSyncThread(SyncTaskItem.SYNC_STATUS_ERROR, true);
+            throw failure;
         }
+    }
+
+    private void finishSyncThread(int result, boolean discardQueue) {
+        mSyncThreadResult = result;
+        try {
+            hideDialogWindow();
+            stopForegroundCompat();
+            showSyncEndNotificationMessage();
+        } finally {
+            try {
+                mGp.releaseWakeLock(mUtil);
+            } finally {
+                synchronized (mGp.syncRequestQueue) {
+                    if (discardQueue) mGp.syncRequestQueue.clear();
+                    mGp.syncThreadActive = false;
+                    if (mGp.syncRequestQueue.isEmpty()) {
+                        mGp.notif.notificationLastShowedMessage = "";
+                        if (mGp.confirmations.callback() == null) stopSelf();
+                    }
+                }
+            }
+        }
+        // Recheck after relinquishing ownership. A concurrent start can win the
+        // slot here, but neither worker can release the other's locks.
+        if (!mGp.syncRequestQueue.isEmpty()) startSyncThread();
     }
 
     private int mSyncThreadResult = 0;
@@ -766,7 +766,8 @@ public class SyncService extends Service {
     private void showDialogWindow() {
         mGp.ui.dialogWindowShowed = true;
         try {
-            if (mGp.callbackStub != null) mGp.callbackStub.cbThreadStarted();
+            ISvcCallback callback = mGp.confirmations.callback();
+            if (callback != null) callback.cbThreadStarted();
         } catch (RemoteException e) {
             e.printStackTrace();
         }
@@ -775,7 +776,8 @@ public class SyncService extends Service {
     private void hideDialogWindow() {
         mGp.ui.dialogWindowShowed = false;
         try {
-            if (mGp.callbackStub != null) mGp.callbackStub.cbThreadEnded();
+            ISvcCallback callback = mGp.confirmations.callback();
+            if (callback != null) callback.cbThreadEnded();
         } catch (RemoteException e) {
             e.printStackTrace();
         }
@@ -786,20 +788,17 @@ public class SyncService extends Service {
         @Override
         final public void onReceive(Context c, Intent in) {
             String action = in.getAction();
-            if (action.equals(Intent.ACTION_SCREEN_ON)) {
-            } else if (action.equals(Intent.ACTION_SCREEN_OFF)) {
-//                Log.v("Sync","force="+mGp.settingScreenOnIfScreenOnAtStartOfSync+", thread="+mGp.syncThreadActive+", wait="+mGp.syncThreadConfirmWait);
-                if (mGp.settingScreenOnIfScreenOnAtStartOfSync && mGp.syncThreadActive && !mGp.syncThreadConfirmWait) {
+            // Serialize the check and acquisition with the worker's release/restore pair.
+            synchronized (mGp) {
+                if (!mGp.ui.dialogWindowShowed || mGp.confirmations.active()) return;
+                if (Intent.ACTION_SCREEN_OFF.equals(action) && mGp.settingScreenOnIfScreenOnAtStartOfSync) {
                     if (mGp.forceDimScreenWakelock.isHeld()) mGp.forceDimScreenWakelock.release();
                     mGp.forceDimScreenWakelock.acquire();
                     mUtil.addDebugMsg(1, "I", "Sleep receiver, ForceDim wake lock acquired");
-                }
-            } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
-                if (mGp.settingPreventSyncStartDelay && mGp.syncThreadActive && !mGp.syncThreadConfirmWait) {
-                    if (!mGp.mDimWakeLock.isHeld()) {
-                        mGp.mDimWakeLock.acquire();
-                        mUtil.addDebugMsg(1, "I", "Sleep receiver, Dim wake lock acquired");
-                    }
+                } else if (Intent.ACTION_USER_PRESENT.equals(action) && mGp.settingPreventSyncStartDelay
+                        && !mGp.mDimWakeLock.isHeld()) {
+                    mGp.mDimWakeLock.acquire();
+                    mUtil.addDebugMsg(1, "I", "Sleep receiver, Dim wake lock acquired");
                 }
             }
         }
@@ -815,8 +814,9 @@ public class SyncService extends Service {
                 if (action.equals(Intent.ACTION_MEDIA_EJECT)) SystemClock.sleep(1000);
                 mGp.refreshMediaDir(c);
                 try {
-                    if (mGp.callbackStub != null) {
-                        mGp.callbackStub.cbMediaStatusChanged();
+                    ISvcCallback callback = mGp.confirmations.callback();
+                    if (callback != null) {
+                        callback.cbMediaStatusChanged();
                         mUtil.addDebugMsg(1, "I", "Media status change was notified to activity");
                     }
                 } catch (RemoteException e) {

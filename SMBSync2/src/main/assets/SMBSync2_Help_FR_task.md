@@ -94,6 +94,8 @@ Si la case n'est pas cochée, seuls les dossiers et leurs fichiers/sous-dossiers
 ### Confirmer avant de remplacer/supprimer  
 Lorsqu'elle est cochée, elle affiche un dialogue de confirmation avant d'écraser ou de supprimer des fichiers.   
 
+Si vous changez d’application pendant une synchronisation manuelle, revenez dans SMBSync2 pour répondre. Si une confirmation est nécessaire et qu’aucun écran de l’application ne peut recevoir votre réponse, la synchronisation est annulée. Lors des synchronisations planifiées, SMBSync2 applique la règle « Conserver les deux copies » si vous avez choisi « Confirmer à chaque fois ».
+
 ### Options WiFi AP  
 Vous pouvez définir si la synchronisation peut être lancée par l'état du réseau.  
 
