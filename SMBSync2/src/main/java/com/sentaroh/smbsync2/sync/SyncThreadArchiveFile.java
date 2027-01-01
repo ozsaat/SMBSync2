@@ -112,7 +112,7 @@ public class SyncThreadArchiveFile {
             String path;
             try {
                 path = ArchiveCommit.availableName(parent + stem, extension, candidate -> target == Target.SMB
-                        ? new JcifsFile(candidate, work.targetAuth).exists() : new File(candidate).exists());
+                        ? LocalSmb.file(candidate, work.targetAuth).exists() : new File(candidate).exists());
             } catch (JcifsException e) {
                 work.jcifsNtStatusCode = e.getNtStatus();
                 throw new IOException(parent + stem + extension, e);
@@ -625,7 +625,7 @@ public class SyncThreadArchiveFile {
     static public int syncArchiveSmbToInternal(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -718,7 +718,7 @@ public class SyncThreadArchiveFile {
         stwa.smbFileList = new ArrayList<String>();
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -811,7 +811,7 @@ public class SyncThreadArchiveFile {
                                          String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", Master file error");
             return SyncTaskItem.SYNC_STATUS_ERROR;

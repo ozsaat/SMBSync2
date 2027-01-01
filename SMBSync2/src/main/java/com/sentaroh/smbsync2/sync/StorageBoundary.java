@@ -64,11 +64,15 @@ public final class StorageBoundary {
         JcifsFile[] files = parent.listFiles();
         String prefix = trimSlash(parent.getPath()) + "/";
         if (files != null) for (JcifsFile file : files) {
-            child(file.getName());
-            // Check the handle itself as well as the name mapped to the other endpoint.
-            check((prefix + file.getName()).equals(file.getPath()));
+            checkedChild(prefix, file.getName(), file.getPath());
         }
         return files;
+    }
+
+    static void checkedChild(String prefix, String name, String path) {
+        child(name);
+        // Check the handle itself as well as the name mapped to the other endpoint.
+        check((prefix + name).equals(path));
     }
 
     static String relative(String value, boolean smb) {
@@ -286,7 +290,7 @@ public final class StorageBoundary {
     static void mirrorSource(SyncThread.SyncThreadWorkArea work, String path) {
         if (path.startsWith("smb://")) {
             try {
-                JcifsFile dir = new JcifsFile(trimSlash(path) + "/", work.masterAuth);
+                JcifsFile dir = LocalSmb.file(trimSlash(path) + "/", work.masterAuth);
                 check(dir.isDirectory() && dir.canRead() && children(dir) != null);
             } catch (IOException | JcifsException e) {
                 throw new Invalid();

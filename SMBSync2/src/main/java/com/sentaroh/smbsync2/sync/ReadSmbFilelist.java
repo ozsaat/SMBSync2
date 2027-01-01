@@ -4,7 +4,6 @@ import com.sentaroh.android.SMBSync2.CommonUtilities;
 import com.sentaroh.android.SMBSync2.GlobalParameters;
 import com.sentaroh.android.SMBSync2.R;
 import com.sentaroh.android.SMBSync2.RemoteAuthInfo;
-import com.sentaroh.android.SMBSync2.SyncTaskItem;
 
 /*
 The MIT License (MIT)
@@ -39,11 +38,11 @@ import com.sentaroh.jcifs.JcifsException;
 import com.sentaroh.jcifs.JcifsFile;
 
 import java.lang.Thread.UncaughtExceptionHandler;
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.net.MalformedURLException;
 import java.util.ArrayList;
-import java.util.Properties;
+
+import jcifs.smb.SmbFile;
+import jcifs.smb.SmbException;
 
 public class ReadSmbFilelist implements Runnable {
     private ThreadCtrl getFLCtrl = null;
@@ -105,89 +104,47 @@ public class ReadSmbFilelist implements Runnable {
 
         mUtil.addDebugMsg(1, "I", "ReadSmbFilelist started, readSubDirCnt=" + readSubDirCnt + ", readDirOnly=" + readDirOnly);
 
-        boolean error_exit = false;
-        String smb_addr=null;
-        int smb_port=remoteHostPort.equals("")?0:Integer.parseInt(remoteHostPort);
-        if (remoteHostName.equals("")) {
-            if (!LocalNetworkAddressGuard.isHostAllowed(remoteHostAddr)) {
-                error_exit = true;
-                if (getFLCtrl.isEnabled()) {
-                    getFLCtrl.setThreadResultError();
-                    getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), remoteHostAddr));
-                } else {
-                    getFLCtrl.setThreadResultCancelled();
-                }
+        String host = remoteHostName.isEmpty() ? remoteHostAddr : remoteHostName;
+        LocalNetworkAddressGuard.Endpoint endpoint = null;
+        try {
+            endpoint = remoteHostName.isEmpty()
+                    ? LocalNetworkAddressGuard.LAN.reachable(host, remoteHostPort, 139, 445)
+                    : LocalNetworkAddressGuard.LAN.select(host, remoteHostPort);
+            if (endpoint == null) {
+                reject(remoteHostName.isEmpty() ? mContext.getString(R.string.msgs_mirror_remote_addr_not_local, host)
+                        : mContext.getString(R.string.msgs_mirror_smb_name_not_found) + host);
             } else {
-                boolean connected=smb_port==0?CommonUtilities.isSmbHostAddressConnected(remoteHostAddr):CommonUtilities.isSmbHostAddressConnected(remoteHostAddr, smb_port);
-                if (!connected) {
-                    error_exit = true;
-                    if (getFLCtrl.isEnabled()) {
-                        getFLCtrl.setThreadResultError();
-                        getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_smb_addr_not_connected), remoteHostAddr));
-                    } else {
-                        getFLCtrl.setThreadResultCancelled();
-                    }
-                } else {
-                    smb_addr=remoteHostAddr;
-                }
+                remoteUrl = endpoint.url + "/";
+                if (remoteDir != null) {
+                    remoteUrl += remoteHostshare + (remoteDir.isEmpty() ? "/" : "");
+                    readFileList();
+                } else readShareList(endpoint);
             }
-        } else {
-            smb_addr=CommonUtilities.resolveHostName(mGp, mUtil, mSmbLevel, remoteHostName);
-            if (smb_addr == null) {
-                error_exit = true;
-                if (getFLCtrl.isEnabled()) {
-                    getFLCtrl.setThreadResultError();
-                    getFLCtrl.setThreadMessage(
-                            mContext.getString(R.string.msgs_mirror_smb_name_not_found) + remoteHostName);
-                } else {
-                    getFLCtrl.setThreadResultCancelled();
-                }
-            } else if (!LocalNetworkAddressGuard.isHostAllowed(smb_addr)) {
-                error_exit = true;
-                if (getFLCtrl.isEnabled()) {
-                    getFLCtrl.setThreadResultError();
-                    getFLCtrl.setThreadMessage(String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), smb_addr));
-                } else {
-                    getFLCtrl.setThreadResultCancelled();
-                }
-            }
-        }
-        if (!error_exit) {
-            try {
-                buildRemoteUrl(smb_addr);
-                if (remoteDir != null) readFileList();
-                else readShareList();
-            } catch (StorageBoundary.Invalid invalid) {
-                remoteFileList.clear();
-                getFLCtrl.setThreadResultError();
-                getFLCtrl.setThreadMessage(mContext.getString(R.string.msgs_storage_boundary_invalid));
-            }
+        } catch (java.net.ConnectException unavailable) {
+            reject(remoteHostPort.isEmpty() ? mContext.getString(R.string.msgs_mirror_smb_addr_not_connected, host)
+                    : mContext.getString(R.string.msgs_mirror_smb_addr_not_connected_with_port, host, remoteHostPort));
+        } catch (StorageBoundary.Invalid invalid) {
+            reject(mContext.getString(R.string.msgs_storage_boundary_invalid));
         }
 
         mUtil.addDebugMsg(1, "I", "ReadSmbFilelist ended.");
 //        getFLCtrl.setDisabled();
-        notifyEvent.notifyToListener(true, null);
+        notifyEvent.notifyToListener(true, new Object[]{endpoint});
+    }
+
+    private void reject(String message) {
+        remoteFileList.clear();
+        if (getFLCtrl.isEnabled()) {
+            getFLCtrl.setThreadResultError();
+            getFLCtrl.setThreadMessage(message);
+        } else getFLCtrl.setThreadResultCancelled();
     }
 
     private void readFileList() {
         remoteFileList.clear();
-        JcifsAuth auth=null;
-        int smb_level=Integer.parseInt(mRemoteAuthInfo.smb_smb_protocol);
-        if (mRemoteAuthInfo.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-            auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, mRemoteAuthInfo.smb_domain_name, mRemoteAuthInfo.smb_user_name, mRemoteAuthInfo.smb_user_password);
-        } else {
-            Properties prop_new = new Properties();
-            prop_new.setProperty("jcifs.smb.client.responseTimeout", mGp.settingsSmbClientResponseTimeout);
-            auth=new JcifsAuth(smb_level, mRemoteAuthInfo.smb_domain_name, mRemoteAuthInfo.smb_user_name, mRemoteAuthInfo.smb_user_password,
-                    mRemoteAuthInfo.smb_ipc_signing_enforced, mRemoteAuthInfo.smb_use_smb2_negotiation, prop_new);
-        }
-
+        JcifsAuth auth = LocalSmb.auth(mRemoteAuthInfo, mGp.settingsSmbClientResponseTimeout);
         try {
-//            JcifsFile remoteFile = null;
-//            JcifsFile t_rf = new JcifsFile(remoteUrl + remoteDir+"/", auth);
-//            if (t_rf.exists()) remoteFile=t_rf;
-//            else remoteFile=new JcifsFile(remoteUrl, auth);
-            JcifsFile remoteFile = new JcifsFile(remoteUrl + remoteDir, auth);
+            JcifsFile remoteFile = LocalSmb.file(remoteUrl + remoteDir, auth);
             JcifsFile[] fl = StorageBoundary.children(remoteFile);
 
             for (int i = 0; i < fl.length; i++) {
@@ -205,7 +162,7 @@ public class ReadSmbFilelist implements Runnable {
                     try {
                         if (!fn.equals("System Volume Information") && fl[i].canRead()) {
                             if (readSubDirCnt) {
-                                JcifsFile tdf = new JcifsFile(fl[i].getPath(), auth);
+                                JcifsFile tdf = LocalSmb.file(fl[i].getPath(), auth);
                                 JcifsFile[] tfl = null;
                                 try {
                                     if (fl[i].isDirectory()) {
@@ -283,46 +240,22 @@ public class ReadSmbFilelist implements Runnable {
         }
     }
 
-    private void buildRemoteUrl(String t_addr) {
-        String resolved_addr=CommonUtilities.addScopeidToIpv6Address(t_addr);
-        String t_share="";
-        if (remoteDir!=null) {
-            if (remoteDir.equals("")) t_share=remoteHostshare+"/";
-            else t_share=remoteHostshare;
-        }
-        if (remoteHostPort.equals("")) {
-            if (resolved_addr.contains(":")) remoteUrl="smb://"+"["+resolved_addr+"]"+"/"+t_share;
-            else remoteUrl="smb://"+resolved_addr+"/"+t_share;
-        } else {
-            if (resolved_addr.contains(":")) remoteUrl="smb://"+"["+resolved_addr+"]"+":"+remoteHostPort+"/"+t_share;
-            else remoteUrl="smb://"+resolved_addr+":"+remoteHostPort+"/"+t_share;
-        }
-        mUtil.addDebugMsg(1, "I", "buildRemoteUrl result="+remoteUrl);
-    }
-
-    private void readShareList() {
+    private void readShareList(LocalNetworkAddressGuard.Endpoint endpoint) {
         remoteFileList.clear();
-        JcifsAuth auth=null;
-        int smb_level = Integer.parseInt(mRemoteAuthInfo.smb_smb_protocol);
-        if (mRemoteAuthInfo.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-            auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, mRemoteAuthInfo.smb_domain_name, mRemoteAuthInfo.smb_user_name, mRemoteAuthInfo.smb_user_password);
-        } else {
-            Properties prop_new = new Properties();
-            prop_new.setProperty("jcifs.smb.client.responseTimeout", mGp.settingsSmbClientResponseTimeout);
-            auth=new JcifsAuth(smb_level, mRemoteAuthInfo.smb_domain_name, mRemoteAuthInfo.smb_user_name, mRemoteAuthInfo.smb_user_password,
-                    mRemoteAuthInfo.smb_ipc_signing_enforced, mRemoteAuthInfo.smb_use_smb2_negotiation, prop_new);
-        }
-        JcifsFile[] fl=null;
-        try {
-            JcifsFile remoteFile = new JcifsFile(remoteUrl, auth);
-            fl = StorageBoundary.children(remoteFile);
-        } catch (JcifsException | MalformedURLException e) {
+        JcifsAuth auth = LocalSmb.auth(mRemoteAuthInfo, mGp.settingsSmbClientResponseTimeout);
+        SmbFile[] fl;
+        try (SmbFile server = LocalSmb.server(endpoint, auth.getSmb214Auth())) {
+            fl = server.listFiles();
+            if (fl != null) for (SmbFile share : fl) {
+                StorageBoundary.checkedChild(server.getPath(), share.getName(), share.getPath());
+            }
+        } catch (SmbException | MalformedURLException e) {
             listingFailed(e);
             return;
         }
 
         if (fl!=null) {
-            for (JcifsFile item:fl) {
+            for (SmbFile item:fl) {
                 String fn = item.getName().substring(0,item.getName().length()-1);
                 String fp = item.getPath().substring(0,item.getPath().length()-1);
                 if (getFLCtrl.isEnabled()) {

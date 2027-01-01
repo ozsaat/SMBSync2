@@ -669,13 +669,13 @@
         <string name="msgs_mirror_remote_addr_not_connected">Unable to connect to SMB host address %s</string>
         <string name="msgs_mirror_remote_addr_not_local">Only local network SMB host addresses can be used. Address=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Unable to connect to SMB host %s on port %s</string>
-        <string name="msgs_mirror_remote_name_not_found">The SMB host name could not be found. Try to use its IP address. Host Name=</string>
+        <string name="msgs_mirror_remote_name_not_found">The SMB server name could not be resolved or returned a nonlocal address. Server=</string>
         <string name="msgs_mirror_same_directory_ignored">Directory ignored because it points to the same folder on both master and destination. Directory=%s</string>
         <string name="msgs_mirror_same_file_ignored">File ignored because it points to the same file on both master and destination. File=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected">Unable to connect to the specified SMB server. IP address=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected_with_port" formatted="false">Unable to connect to the specified SMB server. IP address=%s, port=%s</string>
         <string name="msgs_mirror_smb_invalid_port_specified">Invalid port number: %s</string>
-        <string name="msgs_mirror_smb_name_not_found">The specified SMB server host name could not be found. Host name=</string>
+        <string name="msgs_mirror_smb_name_not_found">The SMB server name could not be resolved or returned a nonlocal address. Server=</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_address_conn_other">Sync aborted. Wireless adapter does not have the specified IP address.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_conn_other">Sync aborted. Not connected to the specified wireless access point.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_not_connected">Sync aborted. Not connected to a WiFi access point.</string>

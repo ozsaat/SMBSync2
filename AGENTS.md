@@ -194,6 +194,16 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **Local SMB (phase65)**: use `LocalNetworkAddressGuard` for selection
+  and probes, then `LocalSmb` for handles. Only an unknown name gets
+  local name fallback. All returned answers must be local. Keep the
+  selected numeric address, IPv6 scope and explicit port through each
+  operation. Keep share enumeration and discovery on `ShareContext`
+  because jcifs rebuilds the IPC pipe URL without the custom port.
+  Reject URL overrides and leave DFS referrals disabled
+  because jcifs has no app approval hook for the next server. Preserve
+  separate discovery dialect ranges and the effective auth settings in
+  `JcifsAuthTest`. Do not copy system properties into auth contexts.
 - **Private diagnostics (phase64)**: mask SMB account fields regardless
   of editor preferences. App diagnostics must omit SMB and ZIP exception
   payloads and SMB packet dumps from Logcat, logs, Messages and

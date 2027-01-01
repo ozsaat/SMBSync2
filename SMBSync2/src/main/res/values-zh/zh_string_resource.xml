@@ -669,13 +669,13 @@
         <string name="msgs_mirror_remote_addr_not_connected">无法连接到SMB主机地址%s</string>
         <string name="msgs_mirror_remote_addr_not_local">只能使用本地网络上的SMB主机地址。地址=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">无法在端口%s上连接到SMB主机%s</string>
-        <string name="msgs_mirror_remote_name_not_found">找不到SMB主机名。尝试使用其IP地址。主机名=</string>
+        <string name="msgs_mirror_remote_name_not_found">无法解析 SMB 服务器名称，或解析结果中含有非本地地址。服务器=</string>
         <string name="msgs_mirror_same_directory_ignored">目录被忽略，因为它指向主目录和目标目录上的相同文件夹。目录=%s</string>
         <string name="msgs_mirror_same_file_ignored">文件被忽略，因为它指向主文件和目标文件上的相同文件。文件=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected">无法连接到指定的SMB服务器。 IP地址=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected_with_port" formatted="false">无法连接到指定的SMB服务器。 IP地址=%s，端口=%s</string>
         <string name="msgs_mirror_smb_invalid_port_specified">无效的端口号：%s</string>
-        <string name="msgs_mirror_smb_name_not_found">找不到指定的SMB服务器主机名。主机名=</string>
+        <string name="msgs_mirror_smb_name_not_found">无法解析 SMB 服务器名称，或解析结果中含有非本地地址。服务器=</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_address_conn_other">同步中止。无线适配器没有指定的IP地址。</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_conn_other">同步中止。未连接到指定的无线访问点。</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_not_connected">同步中止。未连接到WiFi接入点。</string>

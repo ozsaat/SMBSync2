@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import jcifs.DialectVersion;
 import jcifs.CIFSContext;
+import com.sentaroh.smbsync2.sync.LocalSmb;
 
 /**
  * phase07: dialect-pinning oracles for the clean-room JcifsAuth — the
@@ -91,6 +92,72 @@ public class JcifsAuthTest {
         } catch (JcifsException e) {
             assertEquals("JcifsAuth is null.", e.getMessage());
             assertNull(e.getCause());
+        }
+    }
+
+    @Test
+    public void systemSettingsDoNotImplicitlyPopulateAuthBags() throws Exception {
+        java.util.Properties settings = new java.util.Properties();
+        settings.setProperty("jcifs.smb.client.responseTimeout", "9134");
+        settings.setProperty("jcifs.smb.lmCompatibility", "1");
+        settings.setProperty("jcifs.smb.client.disablePlainTextPasswords", "false");
+        // As in GlobalParameters, set process properties, then restore after this test.
+        java.util.Properties original = System.getProperties();
+        java.util.Properties changed = new java.util.Properties(original);
+        changed.putAll(settings);
+        try {
+            System.setProperties(changed);
+            for (jcifs.Configuration config : new jcifs.Configuration[]{
+                    new JcifsAuth(1, null, null, null).getSmb214Auth().getConfig(),
+                    LocalSmb.auth(1, null, null, null, true, false, null).getSmb214Auth().getConfig(),
+                    LocalSmb.auth(5, null, null, null, true, false, null).getSmb214Auth().getConfig(),
+                    LocalSmb.scanConfig("SMB300", "SMB311")}) {
+                assertEquals(30000, config.getResponseTimeout());
+                assertEquals(3, config.getLanManCompatibility());
+                assertTrue(config.isDisablePlainTextPasswords());
+                assertTrue(config.isIpcSigningEnforced());
+                assertEquals(false, config.isUseSMB2OnlyNegotiation());
+            }
+        } finally {
+            System.setProperties(original);
+        }
+    }
+
+    @Test
+    public void guardedContextsPreserveEffectiveDialectSigningNegotiationAndTimeout() {
+        for (int level = 1; level <= 5; level++) {
+            for (boolean signing : new boolean[]{false, true}) {
+                for (boolean negotiate : new boolean[]{false, true}) {
+                    for (String timeout : new String[]{null, "13456"}) {
+                        jcifs.Configuration c = LocalSmb.auth(level, null, null, null, signing, negotiate, timeout)
+                                .getSmb214Auth().getConfig();
+                        jcifs.Configuration old = new JcifsAuth(level, null, null, null).getSmb214Auth().getConfig();
+                        assertEquals(old.getMinimumVersion(), c.getMinimumVersion());
+                        assertEquals(old.getMaximumVersion(), c.getMaximumVersion());
+                        assertEquals(level == 1, c.getMinimumVersion() == DialectVersion.SMB1);
+                        assertEquals(level == 1 || signing, c.isIpcSigningEnforced());
+                        assertEquals(level != 1 && negotiate, c.isUseSMB2OnlyNegotiation());
+                        assertEquals(level == 1 || timeout == null ? 30000 : 13456, c.getResponseTimeout());
+                        assertEquals(old.getConnTimeout(), c.getConnTimeout());
+                        assertEquals(old.getSoTimeout(), c.getSoTimeout());
+                        assertTrue(c.isDfsDisabled());
+                        assertEquals(java.util.Collections.singletonList(jcifs.ResolverType.RESOLVER_DNS), c.getResolveOrder());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void discoveryKeepsThreeSeparateDialectRanges() throws Exception {
+        for (String[] range : new String[][]{{"SMB1", "SMB1"}, {"SMB202", "SMB210"}, {"SMB300", "SMB311"}}) {
+            jcifs.Configuration c = LocalSmb.scanConfig(range[0], range[1]);
+            assertEquals(DialectVersion.valueOf(range[0]), c.getMinimumVersion());
+            assertEquals(DialectVersion.valueOf(range[1]), c.getMaximumVersion());
+            assertTrue(c.isIpcSigningEnforced());
+            assertEquals(false, c.isUseSMB2OnlyNegotiation());
+            assertEquals(30000, c.getResponseTimeout());
+            assertTrue(c.isDfsDisabled());
         }
     }
 }

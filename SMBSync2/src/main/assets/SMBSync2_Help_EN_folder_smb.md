@@ -1,4 +1,4 @@
-SMBSync2 connects to SMB servers only on the local network (private, loopback, link-local and IPv6 ULA addresses). Public internet addresses are rejected. Local host names continue to use the existing local name resolution.
+SMBSync2 accepts only local SMB addresses (private, loopback, link-local and IPv6 ULA). If the system cannot resolve a server name, the app tries local name resolution, including NetBIOS. If no address is found or any returned address is public, the connection is blocked. Use the server’s direct share path. The app does not follow DFS referrals.
 
 SMBSync2 blocks screenshots in the SMB server, share and remote folder pickers.
 

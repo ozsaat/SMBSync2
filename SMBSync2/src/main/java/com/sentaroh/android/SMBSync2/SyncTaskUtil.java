@@ -92,8 +92,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.Thread.UncaughtExceptionHandler;
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.net.MalformedURLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -146,6 +144,7 @@ import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SCHEDULE
 
 import com.sentaroh.smbsync2.sync.DiagnosticPrivacy;
 import com.sentaroh.smbsync2.sync.LocalNetworkAddressGuard;
+import com.sentaroh.smbsync2.sync.LocalSmb;
 import com.sentaroh.smbsync2.sync.ReadSmbFilelist;
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver;
 public class SyncTaskUtil {
@@ -1618,52 +1617,23 @@ public class SyncTaskUtil {
                     }
                 });
 
-                if (host.equals("")) {
-                    boolean reachable = false;
-                    int port_num=0;
-                    if (!port.equals("")) {
-                        try {
-                            port_num=Integer.parseInt(port);
-                        } catch(Exception e) {
-                            mUtil.addDebugMsg(1, "I", "Test logon failed, invalid port number specified");
-                            String unreachble_msg = "";
-                            unreachble_msg = String.format(mContext.getString(R.string.msgs_mirror_smb_invalid_port_specified), port);
-                            ntfy.notifyToListener(true, new Object[]{unreachble_msg});
-                        }
-                    }
-                    reachable = true;
-                    if (reachable) {
-                        testSmbAuth(addr, port, share, ra, ntfy);
-                    } else {
-                        mUtil.addDebugMsg(1, "I", "Test logon failed, remote server not connected");
-                        String unreachble_msg = "";
-                        if (port.equals("")) {
-                            unreachble_msg = String.format(mContext.getString(R.string.msgs_mirror_smb_addr_not_connected), addr);
-                        } else {
-                            unreachble_msg = String.format(mContext.getString(R.string.msgs_mirror_smb_addr_not_connected_with_port), addr, port);
-                        }
-                        ntfy.notifyToListener(true, new Object[]{unreachble_msg});
-                    }
-                } else {
-                    int smb_level=Integer.parseInt(ra.smb_smb_protocol);
-                    String ipAddress = CommonUtilities.resolveHostName(mGp, mUtil, smb_level, host);
-                    if (ipAddress != null) testSmbAuth(CommonUtilities.addScopeidToIpv6Address(ipAddress), port, share, ra, ntfy);
-                    else {
-                        mUtil.addDebugMsg(1, "I", "Test logon failed, remote server not connected");
-                        String unreachble_msg = "";
-                        unreachble_msg = mContext.getString(R.string.msgs_mirror_smb_name_not_found) + host;
-                        ntfy.notifyToListener(true, new Object[]{unreachble_msg});
-                    }
+                if (!LocalNetworkAddressGuard.validPort(port)) {
+                    ntfy.notifyToListener(true, new Object[]{
+                            mContext.getString(R.string.msgs_mirror_smb_invalid_port_specified, port)});
+                    return;
                 }
+                testSmbAuth(host.isEmpty() ? addr : host, port, ra, ntfy);
             }
         };
         th.start();
     }
 
-    private void testSmbAuth(final String host, String port, String share, RemoteAuthInfo ra, final NotifyEvent ntfy) {
-        if (!LocalNetworkAddressGuard.isHostAllowed(host)) {
-            String msg = String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), host);
-            mUtil.addDebugMsg(1, "I", "Test logon rejected, non-local host=" + host);
+    private void testSmbAuth(String host, String port, RemoteAuthInfo ra, final NotifyEvent ntfy) {
+        LocalNetworkAddressGuard.Endpoint endpoint = LocalNetworkAddressGuard.LAN.select(host, port);
+        if (endpoint == null) {
+            String msg = LocalNetworkAddressGuard.literalAddress(host) == null
+                    ? mContext.getString(R.string.msgs_mirror_smb_name_not_found) + host
+                    : mContext.getString(R.string.msgs_mirror_remote_addr_not_local, host);
             ntfy.notifyToListener(true, new Object[]{msg});
             return;
         }
@@ -1677,33 +1647,9 @@ public class SyncTaskUtil {
             }
         });
 
-        String err_msg = null, url = "";
-
-        InetAddress ia=CommonUtilities.getInetAddress(host);
-        if ((ia instanceof Inet6Address)) {//IPV6
-            String scopeid="";
-            if (ia.isLinkLocalAddress()) {
-                if (!host.contains("%")) {
-                    scopeid="%wlan0";
-                }
-            }
-            if (port.equals("")) url = "smb://" + "["+host+scopeid+"]" ;
-            else url = "smb://" + "["+host+scopeid+"]" + ":" + port;
-        } else {
-            if (port.equals("")) url = "smb://" + host ;//+ "/"+share+"/";
-            else url = "smb://" + host + ":" + port;// + "/"+share+"/";
-        }
-
-        JcifsAuth auth=null;
-        int smb_level=Integer.parseInt(ra.smb_smb_protocol);
-        if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-            auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password);
-        } else {
-            auth=new JcifsAuth(smb_level, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password, ra.smb_ipc_signing_enforced, ra.smb_use_smb2_negotiation);
-        }
+        String err_msg = null;
         try {
-            JcifsFile sf = new JcifsFile(url, auth);
-//            String[] fl=sf.list();
+            JcifsFile sf = LocalSmb.file(endpoint.url, LocalSmb.auth(ra, null));
             sf.connect();
             mUtil.addDebugMsg(1, "I", "Test logon completed, host="+host+", port="+port+", Smb Proto="+ra.smb_smb_protocol+", user="+DiagnosticPrivacy.user(ra.smb_user_name));
         } catch (JcifsException | MalformedURLException e) {
@@ -1864,7 +1810,7 @@ public class SyncTaskUtil {
                 ArrayList<TreeFilelistItem> rfl = (ArrayList<TreeFilelistItem>) o[0];
                 for (int i = 0; i < rfl.size(); i++) rows.add(rfl.get(i));
                 Collections.sort(rows);
-                remoteDirectorySelector(rows, host_name, host_addr, host_share, host_port, "",
+                remoteDirectorySelector(rows, host_name, host_addr, host_share, host_port, (LocalNetworkAddressGuard.Endpoint) o[1],
                         ipc_enforced, smb2_negotiation, smb_proto, show_create, p_ntfy);
             }
 
@@ -1884,8 +1830,8 @@ public class SyncTaskUtil {
         return dialog;
     }
 
-    private void remoteDirectorySelector(ArrayList<TreeFilelistItem> rows, String host_name, String host_addr, String host_share, String host_port, String p_dir,
-                                         boolean ipc_enforced, boolean smb2_negotiation, String smb_proto, final boolean show_create, final NotifyEvent p_ntfy) {
+    private void remoteDirectorySelector(ArrayList<TreeFilelistItem> rows, String host_name, String host_addr, String host_share, String host_port,
+                                         LocalNetworkAddressGuard.Endpoint endpoint, boolean ipc_enforced, boolean smb2_negotiation, String smb_proto, final boolean show_create, final NotifyEvent p_ntfy) {
         //カスタムダイアログの生成
         final Dialog dialog = newSmbPickerDialog();
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -2001,7 +1947,7 @@ public class SyncTaskUtil {
                                 mUtil.showCommonDialog(false, "E", "SMB Error", msg_text, null);
                             }
                         });
-                        createRemoteFileList(host_name, host_addr, host_share, host_port, n_dir, ipc_enforced, smb2_negotiation, smb_proto, ntfy, true);
+                        createRemoteFileList(endpoint.host, "", host_share, host_port, n_dir, ipc_enforced, smb2_negotiation, smb_proto, ntfy, true);
                     }
                 } else {
 
@@ -2049,7 +1995,9 @@ public class SyncTaskUtil {
                     public void negativeResponse(Context context, Object[] objects) {
                     }
                 });
-                createRemoteDirectoryDlg(tv_home.getText().toString(), ra, ne);
+                String display = tv_home.getText().toString();
+                String parent = endpoint.url + "/" + host_share + display.substring(directory_pre.length());
+                createRemoteDirectoryDlg(display, parent, ra, ne);
             }
         });
 
@@ -2078,7 +2026,7 @@ public class SyncTaskUtil {
                     public void negativeResponse(Context context, Object[] objects) {
                     }
                 });
-                createRemoteFileList(host_name, host_addr, host_share, host_port, "/"+tv_home.getText().toString().replace(directory_pre,""),
+                createRemoteFileList(endpoint.host, "", host_share, host_port, "/"+tv_home.getText().toString().replace(directory_pre,""),
                         ipc_enforced, smb2_negotiation, smb_proto, ntfy_refresh, true);
             }
         });
@@ -2112,7 +2060,7 @@ public class SyncTaskUtil {
                     public void negativeResponse(Context context, Object[] objects) {
                     }
                 });
-                createRemoteFileList(host_name, host_addr, host_share, host_port, "/"+n_dir, ipc_enforced, smb2_negotiation, smb_proto, ntfy_refresh, true);
+                createRemoteFileList(endpoint.host, "", host_share, host_port, "/"+n_dir, ipc_enforced, smb2_negotiation, smb_proto, ntfy_refresh, true);
             }
         });
 
@@ -2140,7 +2088,7 @@ public class SyncTaskUtil {
                     public void negativeResponse(Context context, Object[] objects) {
                     }
                 });
-                createRemoteFileList(host_name, host_addr, host_share, host_port, "", ipc_enforced, smb2_negotiation, smb_proto, ntfy_refresh, true);
+                createRemoteFileList(endpoint.host, "", host_share, host_port, "", ipc_enforced, smb2_negotiation, smb_proto, ntfy_refresh, true);
             }
         });
 
@@ -2204,7 +2152,7 @@ public class SyncTaskUtil {
         return pli;
     }
 
-    private void createRemoteDirectoryDlg(final String c_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
+    private void createRemoteDirectoryDlg(String display, final String c_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
         // カスタムダイアログの生成
         final Dialog dialog = newSmbPickerDialog();
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -2226,7 +2174,7 @@ public class SyncTaskUtil {
         final Button btnCancel = (Button) dialog.findViewById(R.id.single_item_input_cancel_btn);
         final EditText etDir=(EditText) dialog.findViewById(R.id.single_item_input_dir);
 
-        dlg_cmp.setText(mContext.getString(R.string.msgs_file_select_edit_parent_directory)+":"+c_dir);
+        dlg_cmp.setText(mContext.getString(R.string.msgs_file_select_edit_parent_directory)+":"+display);
 
         CommonDialog.setDlgBoxSizeCompact(dialog);
 
@@ -2302,7 +2250,7 @@ public class SyncTaskUtil {
                                         });
                                     }
                                 });
-                                createRemoteDirectory(c_dir+"/"+etDir.getText().toString(), ra, notify_create);
+                                createRemoteDirectory(c_dir+"/"+creat_dir, ra, notify_create);
                             }
                             @Override
                             public void negativeResponse(Context c, Object[] o) {
@@ -2334,20 +2282,11 @@ public class SyncTaskUtil {
         Thread th=new Thread(){
           @Override
           public void run() {
-              if (!LocalNetworkAddressGuard.isSmbUrlAllowed(new_dir)) {
-                  dialog.dismiss();
-                  p_ntfy.notifyToListener(false, new Object[]{String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), new_dir)});
-                  return;
-              }
-              JcifsAuth auth=null;
-              int smb_level=Integer.parseInt(ra.smb_smb_protocol);
-              if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-                  auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password);
-              } else {
-                  auth=new JcifsAuth(smb_level, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password);
-              }
+              // These two operations historically use the library signing and negotiation defaults.
+              JcifsAuth auth = LocalSmb.auth(Integer.parseInt(ra.smb_smb_protocol), ra.smb_domain_name,
+                      ra.smb_user_name, ra.smb_user_password, true, false, null);
               try {
-                  JcifsFile jf=new JcifsFile(new_dir, auth);
+                  JcifsFile jf = LocalSmb.file(new_dir, auth);
                   if (jf.exists()) p_ntfy.notifyToListener(true, new Object[] {true});
                   else p_ntfy.notifyToListener(true, new Object[] {false});
               } catch (MalformedURLException | JcifsException e) {
@@ -2367,20 +2306,11 @@ public class SyncTaskUtil {
         Thread th=new Thread(){
             @Override
             public void run() {
-                if (!LocalNetworkAddressGuard.isSmbUrlAllowed(new_dir)) {
-                    dialog.dismiss();
-                    p_ntfy.notifyToListener(false, new Object[]{String.format(mContext.getString(R.string.msgs_mirror_remote_addr_not_local), new_dir)});
-                    return;
-                }
-                JcifsAuth auth=null;
-                int smb_level=Integer.parseInt(ra.smb_smb_protocol);
-                if (ra.smb_smb_protocol.equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-                    auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password);
-                } else {
-                    auth=new JcifsAuth(smb_level, ra.smb_domain_name, ra.smb_user_name, ra.smb_user_password);
-                }
+                // These two operations historically use the library signing and negotiation defaults.
+                JcifsAuth auth = LocalSmb.auth(Integer.parseInt(ra.smb_smb_protocol), ra.smb_domain_name,
+                        ra.smb_user_name, ra.smb_user_password, true, false, null);
                 try {
-                    JcifsFile jf=new JcifsFile(new_dir, auth);
+                    JcifsFile jf = LocalSmb.file(new_dir, auth);
                     jf.mkdirs();
                     if (jf.exists()) p_ntfy.notifyToListener(true, null);
                     else p_ntfy.notifyToListener(false, null);
@@ -4350,6 +4280,7 @@ public class SyncTaskUtil {
             public void positiveResponse(Context c, Object[] o) {
                 @SuppressWarnings("unchecked")
                 ArrayList<TreeFilelistItem> rfl = (ArrayList<TreeFilelistItem>) o[0];
+                LocalNetworkAddressGuard.Endpoint endpoint = (LocalNetworkAddressGuard.Endpoint) o[1];
 
                 if (rfl.size()==0) {
                     String msg=mContext.getString(R.string.msgs_dir_empty);
@@ -4406,7 +4337,7 @@ public class SyncTaskUtil {
                         int idx = (Integer) o[0];
                         final int pos = tfa.getItem(idx);
                         final TreeFilelistItem tfi = tfa.getDataItem(pos);
-                        expandHideRemoteDirTree(host_name, host_addr, host_share, host_port, ipc_enforced, smb2_negotiation, smb_proto, pos, tfi, tfa);
+                        expandHideRemoteDirTree(endpoint.host, "", host_share, host_port, ipc_enforced, smb2_negotiation, smb_proto, pos, tfi, tfa);
                     }
                     @Override
                     public void negativeResponse(Context c, Object[] o) {}
@@ -4417,7 +4348,7 @@ public class SyncTaskUtil {
                         final int pos = tfa.getItem(idx);
                         final TreeFilelistItem tfi = tfa.getDataItem(pos);
 //						tfa.setDataItemIsSelected(pos);
-                        expandHideRemoteDirTree(host_name, host_addr, host_share, host_port, ipc_enforced, smb2_negotiation, smb_proto, pos, tfi, tfa);
+                        expandHideRemoteDirTree(endpoint.host, "", host_share, host_port, ipc_enforced, smb2_negotiation, smb_proto, pos, tfi, tfa);
                     }
                 });
                 lv.setOnItemLongClickListener(new OnItemLongClickListener() {
@@ -4821,8 +4752,9 @@ public class SyncTaskUtil {
         final Button btn_cancel = (Button) dialog.findViewById(R.id.scan_remote_ntwk_btn_cancel);
         final Button scan_cancel = (Button) dialog.findViewById(R.id.scan_remote_ntwk_progress_cancel);
 
-//        final CheckedTextView ctv_use_port_number = (CheckedTextView) dialog.findViewById(R.id.scan_remote_ntwk_ctv_use_port);
-        final EditText et_port_number = (EditText) dialog.findViewById(R.id.scan_remote_ntwk_port_number);
+        CheckedTextView usePort = dialog.findViewById(R.id.scan_remote_ntwk_ctv_use_port);
+        EditText portField = dialog.findViewById(R.id.scan_remote_ntwk_port_number);
+        final String scan_port = usePort.isChecked() ? portField.getText().toString() : "";
 
         tvmsg.setText("");
         scan_cancel.setText(R.string.msgs_scan_progress_spin_dlg_addr_cancel);
@@ -4860,8 +4792,6 @@ public class SyncTaskUtil {
                 mScanCompleteCount = 0;
                 mScanAddrCount = end_addr - begin_addr + 1;
                 int scan_thread = 100;
-                String scan_port = "";
-                if (et_port_number.getText().length()>0) scan_port = et_port_number.getText().toString();
                 for (int i = begin_addr; i <= end_addr; i += scan_thread) {
                     if (!tc.isEnabled()) break;
                     boolean scan_end = false;
@@ -4961,7 +4891,8 @@ public class SyncTaskUtil {
                     synchronized (mScanRequestedAddrList) {
                         mScanRequestedAddrList.add(addr);
                     }
-                    if (isIpAddrSmbHost(addr, scan_port)) {
+                    LocalNetworkAddressGuard.Endpoint endpoint = LocalNetworkAddressGuard.LAN.scanTarget(addr, scan_port);
+                    if (endpoint != null) {
                         final String srv_name = getSmbHostName(smb_level, addr);
                         final AdapterNetworkScanResult.NetworkScanListItem smb_server_item = new AdapterNetworkScanResult.NetworkScanListItem();
                         smb_server_item.server_address = addr;
@@ -4969,7 +4900,7 @@ public class SyncTaskUtil {
                         if (srv_name!=null) {
                             smb_server_item.server_name = srv_name;
                         }
-                        buildSmbServerList(smb_server_item, "", "", "", addr);
+                        buildSmbServerList(smb_server_item, "", "", "", endpoint);
                         handler.post(new Runnable() {// UI thread
                             @Override
                             public void run() {
@@ -5011,20 +4942,20 @@ public class SyncTaskUtil {
     }
 
 
-    final private void buildSmbServerList(AdapterNetworkScanResult.NetworkScanListItem li, String domain, String user, String pass, String address) {
-        SmbServerStatusResult s_result1=createSmbServerVersionList(1, domain, user, pass, address, "SMB1", "SMB1");
+    final private void buildSmbServerList(AdapterNetworkScanResult.NetworkScanListItem li, String domain, String user, String pass, LocalNetworkAddressGuard.Endpoint endpoint) {
+        SmbServerStatusResult s_result1=createSmbServerVersionList(1, domain, user, pass, endpoint, "SMB1", "SMB1");
         li.server_smb_smb1_status=s_result1.server_status;
         li.server_smb_smb1_share_list=s_result1.share_lists;
         if (li.server_smb_smb1_status.equals("")) li.server_smb_supported="SMB1 ";
         else if (!li.server_smb_smb1_status.equals(SMB_STATUS_UNSUCCESSFULL)) li.server_smb_supported="SMB1 ";
 
-        SmbServerStatusResult s_result2=createSmbServerVersionList(4, domain, user, pass, address, "SMB202", "SMB210");
+        SmbServerStatusResult s_result2=createSmbServerVersionList(4, domain, user, pass, endpoint, "SMB202", "SMB210");
         li.server_smb_smb2_status=s_result2.server_status;
         li.server_smb_smb2_share_list=s_result2.share_lists;
         if (li.server_smb_smb2_status.equals("")) li.server_smb_supported+="SMB2 ";
         else if (!li.server_smb_smb2_status.equals(SMB_STATUS_UNSUCCESSFULL)) li.server_smb_supported+="SMB2 ";
 
-        SmbServerStatusResult s_result3=createSmbServerVersionList(5, domain, user, pass, address, "SMB300", "SMB311");
+        SmbServerStatusResult s_result3=createSmbServerVersionList(5, domain, user, pass, endpoint, "SMB300", "SMB311");
         li.server_smb_smb3_status=s_result3.server_status;
         li.server_smb_smb3_share_list=s_result3.share_lists;
         if (li.server_smb_smb3_status.equals("")) li.server_smb_supported+="SMB3";
@@ -5037,38 +4968,23 @@ public class SyncTaskUtil {
         public String share_lists="";
     }
 
-    final private SmbServerStatusResult createSmbServerVersionList(int smb_level, String domain, String user, String pass, String address,
+    final private SmbServerStatusResult createSmbServerVersionList(int smb_level, String domain, String user, String pass, LocalNetworkAddressGuard.Endpoint endpoint,
                                                                    String min_ver, String max_ver) {
-        if (!LocalNetworkAddressGuard.isHostAllowed(address)) {
-            mUtil.addDebugMsg(1, "I", "createSmbServerVersionList rejected non-local address=" + address);
-            SmbServerStatusResult rejected = new SmbServerStatusResult();
-            rejected.server_status = SMB_STATUS_UNSUCCESSFULL;
-            return rejected;
-        }
-        JcifsAuth auth=null;
-        if (smb_level== JcifsAuth.JCIFS_FILE_SMB1) auth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, domain, user, pass);
-        else auth=new JcifsAuth(smb_level, domain, user, pass, true, min_ver, max_ver);
         String[] share_list=null;
         String server_status="";
         try {
-            JcifsFile sf = new JcifsFile("smb://"+address, auth);
-            share_list=sf.list();
+            share_list = LocalSmb.scan(endpoint, min_ver, max_ver, domain, user, pass);
             server_status="";
-            mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+address+", min="+min_ver+", max="+max_ver+", result="+server_status);
-            try {
-                sf.close();
-            } catch(Exception e) {
-                mUtil.addDebugMsg(1,"I","close() failed. Error=", DiagnosticPrivacy.failure(e));
-            }
+            mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+endpoint.host+", min="+min_ver+", max="+max_ver+", result="+server_status);
         } catch (JcifsException e) {
             if (e.getNtStatus()==0xc0000001) server_status=SMB_STATUS_UNSUCCESSFULL;                 //
             else if (e.getNtStatus()==0xc0000022) server_status=SMB_STATUS_ACCESS_DENIED;  //
             else if (e.getNtStatus()==0xc000015b) server_status=SMB_STATUS_INVALID_LOGON_TYPE;  //
             else if (e.getNtStatus()==0xc000006d) server_status=SMB_STATUS_UNKNOWN_ACCOUNT;  //
-            mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+address+", min="+min_ver+", max="+max_ver+
+            mUtil.addDebugMsg(1,"I","createSmbServerVersionList level="+smb_level+", address="+endpoint.host+", min="+min_ver+", max="+max_ver+
                     ", result="+server_status+", error="+DiagnosticPrivacy.failure(e));
         } catch (MalformedURLException e) {
-//            log.info("Test logon failed." , e);
+            server_status = SMB_STATUS_UNSUCCESSFULL;
         }
         SmbServerStatusResult result=new SmbServerStatusResult();
         result.server_status=server_status;
@@ -5085,20 +5001,6 @@ public class SyncTaskUtil {
         return result;
     }
 
-
-    private boolean isIpAddrSmbHost(String address, String scan_port) {
-        if (!LocalNetworkAddressGuard.isHostAllowed(address)) return false;
-        boolean smbhost = false;
-        if (scan_port.equals("")) {
-            if (!JcifsUtil.isIpAddressAndPortConnected(address, 445, 3500)) {
-                smbhost = JcifsUtil.isIpAddressAndPortConnected(address, 139, 3500);
-            } else smbhost = true;
-        } else {
-            smbhost = JcifsUtil.isIpAddressAndPortConnected(address, Integer.parseInt(scan_port), 3500);
-        }
-        mUtil.addDebugMsg(2, "I", "isIpAddrSmbHost Address=" + address + ", port=" + scan_port + ", smbhost=" + smbhost);
-        return smbhost;
-    }
 
     private String getSmbHostName(int smb_level, String address) {
         String srv_name = JcifsUtil.getSmbHostNameByAddress(smb_level, address);
@@ -5310,7 +5212,7 @@ public class SyncTaskUtil {
                         mUtil.addDebugMsg(1, "I", "createRemoteFileList result=" + tc.getThreadResult() +
                                 ", msg=" + tc.getThreadMessage() + ", tc=" + tc.isEnabled()+", elapsed time="+(System.currentTimeMillis()-b_time));
                         if (tc.isThreadResultSuccess()) {
-                            p_event.notifyToListener(true, new Object[]{remoteFileList});
+                            p_event.notifyToListener(true, new Object[]{remoteFileList, o[0]});
                         } else {
                             if (tc.isThreadResultError()) {
                                 String sugget_msg=getJcifsErrorSugestionMessage(mContext, tc.getThreadMessage());

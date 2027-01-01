@@ -414,7 +414,7 @@ public class SyncThreadSyncFile {
         boolean mf_exists = (Collections.binarySearch(stwa.smbFileList, fp) >= 0);
         if (!mf_exists) {
             if (stwa.gp.settingDebugLevel >= 1) stwa.util.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " file list not found, fp=" + fp);
-            JcifsFile mf = new JcifsFile(fp, stwa.masterAuth);
+            JcifsFile mf = LocalSmb.file(fp, stwa.masterAuth);
             mf_exists = mf.exists();
         }
         return mf_exists;
@@ -1286,7 +1286,7 @@ public class SyncThreadSyncFile {
         int sync_result =0;
         JcifsFile tf = null;
         try {
-            tf = new JcifsFile(to_path + "/", stwa.targetAuth);
+            tf = LocalSmb.file(to_path + "/", stwa.targetAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -1418,7 +1418,7 @@ public class SyncThreadSyncFile {
                         if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword() && stwa.replaceKeywordRequiredAtWhileSync)
                             parsed_to_path=convertToExifDateTime(stwa, sti, new FileInputStream(mf), mf.lastModified(), from_path, to_path);
 
-                        tf = new JcifsFile(parsed_to_path, stwa.targetAuth);
+                        tf = LocalSmb.file(parsed_to_path, stwa.targetAuth);
 
                         if (!SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
                             sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
@@ -2020,7 +2020,7 @@ public class SyncThreadSyncFile {
         int sync_result =0;
         JcifsFile tf = null;
         try {
-            tf = new JcifsFile(to_path + "/", stwa.targetAuth);
+            tf = LocalSmb.file(to_path + "/", stwa.targetAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " master=" + from_path + ", target=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2147,7 +2147,7 @@ public class SyncThreadSyncFile {
                         String parsed_to_path=to_path;
                         if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword() && stwa.replaceKeywordRequiredAtWhileSync)
                             parsed_to_path=convertToExifDateTime(stwa, sti, new FileInputStream(mf), mf.lastModified(), from_path, to_path);
-                        tf = new JcifsFile(parsed_to_path, stwa.targetAuth);
+                        tf = LocalSmb.file(parsed_to_path, stwa.targetAuth);
                         if (!SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
                             sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
                             return sync_result;
@@ -2261,7 +2261,7 @@ public class SyncThreadSyncFile {
                                               String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2292,7 +2292,7 @@ public class SyncThreadSyncFile {
                                             String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2305,7 +2305,7 @@ public class SyncThreadSyncFile {
                                             String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2522,7 +2522,7 @@ public class SyncThreadSyncFile {
         stwa.smbFileList = new ArrayList<String>();
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2590,7 +2590,7 @@ public class SyncThreadSyncFile {
         stwa.lastWriteSafFile=null;
         stwa.lastWriteFile=null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2608,7 +2608,7 @@ public class SyncThreadSyncFile {
         stwa.lastWriteFile=null;
 
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2828,7 +2828,7 @@ public class SyncThreadSyncFile {
                                          String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() +
                     " From=" + from_path + ", Master file error");
@@ -2836,7 +2836,7 @@ public class SyncThreadSyncFile {
         }
         JcifsFile tf = null;
         try {
-            tf = new JcifsFile(to_path, stwa.targetAuth);
+            tf = LocalSmb.file(to_path, stwa.targetAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() +
                     " To=" + to_path + ", Target file instance creation error occurred during sync delete process");
@@ -2864,7 +2864,7 @@ public class SyncThreadSyncFile {
                                        String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2877,7 +2877,7 @@ public class SyncThreadSyncFile {
                                        String from_path, String to_path) {
         JcifsFile mf = null;
         try {
-            mf = new JcifsFile(from_path, stwa.masterAuth);
+            mf = LocalSmb.file(from_path, stwa.masterAuth);
         } catch (MalformedURLException | JcifsException e) {
             SyncThread.reportSmbOpenFailure(stwa, e, CommonUtilities.getExecutedMethodName() + " From=" + from_path + ", To=" + to_path);
             return SyncTaskItem.SYNC_STATUS_ERROR;
@@ -2984,7 +2984,7 @@ public class SyncThreadSyncFile {
                         if (from_path.equals(parsed_to_path)) {
                             stwa.util.addLogMsg("W",stwa.context.getString(R.string.msgs_mirror_same_file_ignored,from_path));
                         } else {
-                            tf = new JcifsFile(parsed_to_path, stwa.targetAuth);
+                            tf = LocalSmb.file(parsed_to_path, stwa.targetAuth);
 
                             if (!SyncThread.isValidFileNameLength(stwa, sti, tf.getName())) {
                                 sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
@@ -3197,13 +3197,13 @@ public class SyncThreadSyncFile {
         return new SyncThread.ConflictFileAdapter() {
             @Override
             public boolean exists(String path) throws Exception {
-                JcifsFile jf = new JcifsFile(path, stwa.targetAuth);
+                JcifsFile jf = LocalSmb.file(path, stwa.targetAuth);
                 return jf.exists();
             }
 
             @Override
             public long length(String path) throws Exception {
-                JcifsFile jf = new JcifsFile(path, stwa.targetAuth);
+                JcifsFile jf = LocalSmb.file(path, stwa.targetAuth);
                 return jf.exists() ? jf.length() : 0L;
             }
 

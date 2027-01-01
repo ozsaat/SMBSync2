@@ -49,7 +49,7 @@ I file temporanei hanno la stessa protezione del file esportato. Se la sostituzi
 
 Durante la sincronizzazione, la cartella di destinazione può contenere copie temporanee (.tmp) o la versione precedente di un file (.bak). I file con prefisso .smbsync2- possono rimanere dopo un’interruzione. Chi ha accesso alla cartella potrebbe leggerli.
 
-SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. L'accesso alla rete è limitato ai server SMB configurati sulla rete locale.
+SMBSync2 non invia log, cronologia, informazioni di sistema o altri dati diagnostici agli sviluppatori o a destinazioni esterne. I log, la cronologia e le informazioni di sistema vengono visualizzati e gestiti localmente sul dispositivo. Le connessioni SMB e la ricerca di server sono limitate agli indirizzi locali. Se usi un nome di server, il resolver DNS del sistema o un servizio di risoluzione locale può ricevere tale nome.
 
 Le nuove voci di diagnostica nascondono il campo del nome utente SMB. I nomi dei server, le condivisioni e i percorsi dei file possono comunque identificarti. I log esistenti restano invariati.
 

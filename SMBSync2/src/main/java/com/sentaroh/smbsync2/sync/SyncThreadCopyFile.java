@@ -137,13 +137,13 @@ final class SyncThreadCopyFile {
         return new Source() {
             @Override public Stamp stat() throws IOException, JcifsException {
                 // A directory listing's cached size and time cannot detect an in-flight change.
-                JcifsFile fresh = new JcifsFile(file.getPath(), work.masterAuth);
+                JcifsFile fresh = LocalSmb.file(file.getPath(), work.masterAuth);
                 if (!fresh.exists() || !fresh.isFile()) throw new IOException(file.getName());
                 return new Stamp(fresh.length(), fresh.getLastModified());
             }
 
             @Override public void remove() throws IOException, JcifsException {
-                JcifsFile fresh = new JcifsFile(file.getPath(), work.masterAuth);
+                JcifsFile fresh = LocalSmb.file(file.getPath(), work.masterAuth);
                 if (!fresh.exists() || !fresh.isFile()) throw new IOException(file.getName());
                 // This handle was opened after finishMove checked the source.
                 // Check its own metadata too before issuing the SMB delete.
@@ -366,7 +366,7 @@ final class SyncThreadCopyFile {
         directStarted = false;
         // No retry of a committed publication on a subsequent metadata error.
         try {
-            long modified = target == Target.SMB ? new JcifsFile(path, work.targetAuth).getLastModified()
+            long modified = target == Target.SMB ? LocalSmb.file(path, work.targetAuth).getLastModified()
                     : new File(path).lastModified();
             long sourceTime = initial.modified;
             SafFile published = target == Target.EXTERNAL ? ((SafFiles) files).document(new File(path)) : null;
@@ -418,7 +418,7 @@ final class SyncThreadCopyFile {
 
     private final class SmbFiles implements TransferCommit.Files {
         private JcifsFile file(String leaf) throws IOException, JcifsException {
-            return new JcifsFile(parent + "/" + leaf, work.targetAuth);
+            return LocalSmb.file(parent + "/" + leaf, work.targetAuth);
         }
 
         @Override public boolean exists(String leaf) throws IOException, JcifsException {

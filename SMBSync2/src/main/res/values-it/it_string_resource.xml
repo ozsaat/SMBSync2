@@ -669,13 +669,13 @@
         <string name="msgs_mirror_remote_addr_not_connected">Non abilitato alla connessione all\'indirizzo host SMB %s</string>
         <string name="msgs_mirror_remote_addr_not_local">È possibile utilizzare solo indirizzi host SMB della rete locale. Indirizzo=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Non abilitato alla connessione all\'host SMB %s alla porta %s</string>
-        <string name="msgs_mirror_remote_name_not_found">Il nome dell\'host SMB non può essere trovato. Prova ad usare il suo indirizzo IP. Nome Host=</string>
+        <string name="msgs_mirror_remote_name_not_found">Il nome del server SMB non è stato risolto o ha restituito un indirizzo esterno alla rete locale. Server=</string>
         <string name="msgs_mirror_same_directory_ignored">Cartelle ignorata a causa fanno riferimento alla stessa cartella sia sulla sorgente che nella destinazione. Cartelle=%s</string>
         <string name="msgs_mirror_same_file_ignored">File ignorato a causa fanno riferimento allo stesso file sia sulla sorgente che nella destinazione. File=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected">Impossibile connettersi allo specifico server SMB. Indirizzo IP=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected_with_port" formatted="false">Impossibile connettersi allo specifico server SMB. Indirizzo IP=%s, Porta=%s</string>
         <string name="msgs_mirror_smb_invalid_port_specified">Numero porta non valido: %s</string>
-        <string name="msgs_mirror_smb_name_not_found">Lo specifico nome del server SMB non può essere trovato. Nome host=</string>
+        <string name="msgs_mirror_smb_name_not_found">Il nome del server SMB non è stato risolto o ha restituito un indirizzo esterno alla rete locale. Server=</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_address_conn_other">Sync interrotto. L\'adattatore wireless non ha l\'indirizzo IP specificato.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_conn_other">Sync interrotto. Non connesso allo specificato access point wireless.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_not_connected">Sync interrotto. Non connesso all\'access point WiFi.</string>

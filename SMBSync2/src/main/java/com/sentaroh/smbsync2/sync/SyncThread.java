@@ -74,11 +74,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.net.Inet6Address;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.net.MalformedURLException;
-import java.net.Socket;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
@@ -87,7 +83,6 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.Properties;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -155,9 +150,9 @@ public class SyncThread extends Thread {
         public boolean lastModifiedIsFunctional = true;
 
         public JcifsAuth masterAuth=null;
-        public String masterSmbAddress=null;
+        public String masterSmbUrl=null;
         public JcifsAuth targetAuth=null;
-        public String targetSmbAddress=null;
+        public String targetSmbUrl=null;
 
         public int jcifsNtStatusCode=0;
 
@@ -631,32 +626,8 @@ public class SyncThread extends Thread {
     }
 
     private void initSyncParms(SyncTaskItem sti) {
-        String mst_dom=null, mst_user=null, mst_pass=null;
-        mst_dom=sti.getMasterSmbDomain().equals("")?null:sti.getMasterSmbDomain();
-        mst_user=sti.getMasterSmbUserName().equals("")?null:sti.getMasterSmbUserName();
-        mst_pass=sti.getMasterSmbPassword().equals("")?null:sti.getMasterSmbPassword();
-        int mst_smb_level = Integer.parseInt(sti.getMasterSmbProtocol());
-        if (sti.getMasterSmbProtocol().equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-            mStwa.masterAuth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, mst_dom, mst_user, mst_pass);
-        } else {
-            Properties prop_new = new Properties();
-            prop_new.setProperty("jcifs.smb.client.responseTimeout", mGp.settingsSmbClientResponseTimeout);
-            mStwa.masterAuth=new JcifsAuth(mst_smb_level, mst_dom, mst_user, mst_pass, sti.isMasterSmbIpcSigningEnforced(), sti.isMasterSmbUseSmb2Negotiation(), prop_new);
-        }
-
-        String tgt_dom=null, tgt_user=null, tgt_pass=null;
-        tgt_dom=sti.getTargetSmbDomain().equals("")?null:sti.getTargetSmbDomain();
-        tgt_user=sti.getTargetSmbUserName().equals("")?null:sti.getTargetSmbUserName();
-        tgt_pass=sti.getTargetSmbPassword().equals("")?null:sti.getTargetSmbPassword();
-        int tgt_smb_level = Integer.parseInt(sti.getTargetSmbProtocol());
-        if (sti.getTargetSmbProtocol().equals(SyncTaskItem.SYNC_FOLDER_SMB_PROTOCOL_SMB1)) {
-            mStwa.targetAuth=new JcifsAuth(JcifsAuth.JCIFS_FILE_SMB1, tgt_dom, tgt_user, tgt_pass);
-        } else {
-            Properties prop_new = new Properties();
-            prop_new.setProperty("jcifs.smb.client.responseTimeout", mGp.settingsSmbClientResponseTimeout);
-            mStwa.targetAuth=new JcifsAuth(tgt_smb_level, tgt_dom, tgt_user, tgt_pass, sti.isTargetSmbIpcSigningEnforced(), sti.isTargetSmbUseSmb2Negotiation(), prop_new);
-        }
-
+        mStwa.masterAuth = mStwa.targetAuth = null;
+        mStwa.masterSmbUrl = mStwa.targetSmbUrl = null;
         mStwa.syncTaskRetryCount = mStwa.syncTaskRetryCountOriginal = Integer.parseInt(sti.getSyncOptionRetryCount()) + 1;
         mStwa.syncDifferentFileAllowableTime = sti.getSyncOptionDifferentFileAllowableTime() * 1000;//Convert to milisec
         mStwa.offsetOfDaylightSavingTime=sti.getSyncOptionOffsetOfDst()*60*1000;//Convert to milisec
@@ -919,99 +890,49 @@ public class SyncThread extends Thread {
             }
         }
 
-        if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-            String addr=null;
-            if (!sti.getMasterSmbHostName().equals("")) {
-                addr = CommonUtilities.resolveHostName(mGp, mStwa.util, mStwa.masterAuth.getSmbLevel(), sti.getMasterSmbHostName());
-                if (addr == null) {
-                    String msg = mStwa.context.getString(R.string.msgs_mirror_remote_name_not_found) +
-                            sti.getMasterSmbHostName();
-                    mStwa.util.addLogMsg("E", "", msg);
-                    mGp.syncThreadCtrl.setThreadMessage(msg);
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    return sync_result;
-                }
-            } else {
-                addr=sti.getMasterSmbAddr();
-            }
-            InetAddress resolved = CommonUtilities.getInetAddress(addr);
-            if (!LocalNetworkAddressGuard.isHostAllowed(addr) || !LocalNetworkAddressGuard.isLocalAddress(resolved)) {
-                String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
-                showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
-                mGp.syncThreadCtrl.setThreadMessage(msg);
-                return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-            addr = resolved.getHostAddress();
-            mStwa.masterSmbAddress = resolved instanceof Inet6Address
-                    ? "[" + CommonUtilities.addScopeidToIpv6Address(addr) + "]" : addr;
-            if (sti.getMasterSmbPort().equals("")) {
-                if (!isIpaddressConnectable(addr, 445) && !isIpaddressConnectable(addr, 139)) {
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "",
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected), addr));
-                    mGp.syncThreadCtrl.setThreadMessage(
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected), addr));
-                    return sync_result;
-                }
-            } else {
-                int port = Integer.parseInt(sti.getMasterSmbPort());
-                if (!isIpaddressConnectable(addr, port)) {
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "",
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected_with_port), addr, port));
-                    mGp.syncThreadCtrl.setThreadMessage(
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected_with_port), addr, port));
-                    return sync_result;
-                }
-            }
-        }
-        if (sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
-            String addr=null;
-            if (!sti.getTargetSmbHostName().equals("")) {
-                addr = CommonUtilities.resolveHostName(mGp, mStwa.util, mStwa.targetAuth.getSmbLevel(), sti.getTargetSmbHostName());
-                if (addr == null) {
-                    String msg = mStwa.context.getString(R.string.msgs_mirror_remote_name_not_found) + sti.getTargetSmbHostName();
-                    mStwa.util.addLogMsg("E", "", msg);
-                    mGp.syncThreadCtrl.setThreadMessage(msg);
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    return sync_result;
-                }
-            } else {
-                addr=sti.getTargetSmbAddr();
-            }
-            InetAddress resolved = CommonUtilities.getInetAddress(addr);
-            if (!LocalNetworkAddressGuard.isHostAllowed(addr) || !LocalNetworkAddressGuard.isLocalAddress(resolved)) {
-                String msg = String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local), addr);
-                showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "", msg);
-                mGp.syncThreadCtrl.setThreadMessage(msg);
-                return SyncTaskItem.SYNC_STATUS_ERROR;
-            }
-            addr = resolved.getHostAddress();
-            mStwa.targetSmbAddress = resolved instanceof Inet6Address
-                    ? "[" + CommonUtilities.addScopeidToIpv6Address(addr) + "]" : addr;
-            if (sti.getTargetSmbPort().equals("")) {
-                if (!isIpaddressConnectable(addr, 445) && !isIpaddressConnectable(addr, 139)) {
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "",
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected), addr));
-                    mGp.syncThreadCtrl.setThreadMessage(
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected), addr));
-                    return sync_result;
-                }
-            } else {
-                int port = Integer.parseInt(sti.getTargetSmbPort());
-                if (!isIpaddressConnectable(addr, port)) {
-                    sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
-                    showMsg(mStwa, true, sti.getSyncTaskName(), "E", "", "",
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected_with_port), addr, port));
-                    mGp.syncThreadCtrl.setThreadMessage(
-                            String.format(mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected_with_port), addr, port));
-                    return sync_result;
-                }
-            }
-        }
-
+        if (SyncTaskItem.SYNC_FOLDER_TYPE_SMB.equals(sti.getMasterFolderType()) && !prepareSmb(sti, true))
+            return SyncTaskItem.SYNC_STATUS_ERROR;
+        if (SyncTaskItem.SYNC_FOLDER_TYPE_SMB.equals(sti.getTargetFolderType()) && !prepareSmb(sti, false))
+            return SyncTaskItem.SYNC_STATUS_ERROR;
         return sync_result;
+    }
+
+    private static String optional(String value) {
+        return value.isEmpty() ? null : value;
+    }
+
+    private boolean prepareSmb(SyncTaskItem task, boolean master) {
+        String name = master ? task.getMasterSmbHostName() : task.getTargetSmbHostName();
+        String host = !name.isEmpty() ? name : master ? task.getMasterSmbAddr() : task.getTargetSmbAddr();
+        String port = master ? task.getMasterSmbPort() : task.getTargetSmbPort();
+        String error;
+        try {
+            LocalNetworkAddressGuard.Endpoint endpoint = LocalNetworkAddressGuard.LAN.reachable(host, port, 445, 139);
+            if (endpoint != null) {
+                if (master) {
+                    mStwa.masterSmbUrl = endpoint.url;
+                    mStwa.masterAuth = LocalSmb.auth(Integer.parseInt(task.getMasterSmbProtocol()),
+                            optional(task.getMasterSmbDomain()), optional(task.getMasterSmbUserName()),
+                            optional(task.getMasterSmbPassword()), task.isMasterSmbIpcSigningEnforced(),
+                            task.isMasterSmbUseSmb2Negotiation(), mGp.settingsSmbClientResponseTimeout);
+                } else {
+                    mStwa.targetSmbUrl = endpoint.url;
+                    mStwa.targetAuth = LocalSmb.auth(Integer.parseInt(task.getTargetSmbProtocol()),
+                            optional(task.getTargetSmbDomain()), optional(task.getTargetSmbUserName()),
+                            optional(task.getTargetSmbPassword()), task.isTargetSmbIpcSigningEnforced(),
+                            task.isTargetSmbUseSmb2Negotiation(), mGp.settingsSmbClientResponseTimeout);
+                }
+                return true;
+            }
+            error = name.isEmpty() ? mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_local, host)
+                    : mStwa.context.getString(R.string.msgs_mirror_remote_name_not_found) + name;
+        } catch (java.net.ConnectException unavailable) {
+            error = port.isEmpty() ? mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected, host)
+                    : mStwa.context.getString(R.string.msgs_mirror_remote_addr_not_connected_with_port, host, port);
+        }
+        showMsg(mStwa, true, task.getSyncTaskName(), "E", "", "", error);
+        mGp.syncThreadCtrl.setThreadMessage(error);
+        return false;
     }
 
     private final static int MAX_SMB_FILE_NAME_BYTE_COUNT=237;
@@ -1040,48 +961,6 @@ public class SyncThread extends Thread {
         return true;
     }
 
-
-    private boolean isIpaddressConnectable(String addr, int port) {
-//        int cnt = 3;
-        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
-        boolean result = false;
-        result = isIpAddressAndPortConnected(addr, port, 3500);//1000);
-//        while (cnt > 0) {
-//            result = isIpAddressAndPortConnected(addr, port, 3500);//1000);
-//            if (result) break;
-//            cnt--;
-//        }
-        return result;
-    }
-
-    final public boolean isIpAddressAndPortConnected(String address, int port, int timeout) {
-        boolean reachable = false;
-        Socket socket = new Socket();
-        try {
-            socket.bind(null);
-            socket.connect((new InetSocketAddress(address, port)), timeout);
-//            OutputStream os=socket.getOutputStream();
-//            os.write(mNbtData);
-//            os.flush();
-//            os.close();
-            reachable = true;
-            socket.close();
-        } catch (IOException e) {
-//            ArrayList<String> el=new ArrayList<String>();
-//            el.add(e.getMessage());
-//            if (e.getCause()!=null) el.add(e.getCause().getMessage());
-//            for(String em:el) {
-//                if (em.startsWith("isConnected failed: ECONNREFUSED (Connection refused)")) return true;
-//            }
-            mStwa.util.addDebugMsg(1, "I", e.getMessage());
-            for (StackTraceElement ste:e.getStackTrace()) mStwa.util.addDebugMsg(1, "I", ste.toString());
-        } catch (Exception e) {
-//            e.printStackTrace();
-            mStwa.util.addDebugMsg(1, "I", e.getMessage());
-            for (StackTraceElement ste:e.getStackTrace()) mStwa.util.addDebugMsg(1, "I", ste.toString());
-        }
-        return reachable;
-    }
 
     // Default uncaught exception handler variable
     private UncaughtExceptionHandler defaultUEH;
@@ -1300,8 +1179,8 @@ public class SyncThread extends Thread {
             //Internal to SMB
             from_temp = buildStorageDir(sti.getMasterLocalMountPoint(), sti.getMasterDirectoryName());
             from=replaceKeywordValue(from_temp, time_millis);
-            to_temp = buildSmbHostUrl(mStwa.targetSmbAddress,
-                    sti.getTargetSmbPort(), sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
+            to_temp = buildSmbHostUrl(mStwa.targetSmbUrl,
+                    sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
@@ -1527,8 +1406,8 @@ public class SyncThread extends Thread {
             //External to SMB
             from_temp = buildStorageDir(mGp.safMgr.getSdcardRootPath(), sti.getMasterDirectoryName());
             from=replaceKeywordValue(from_temp, time_millis);
-            to_temp = buildSmbHostUrl(mStwa.targetSmbAddress,
-                    sti.getTargetSmbPort(), sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
+            to_temp = buildSmbHostUrl(mStwa.targetSmbUrl,
+                    sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
@@ -1562,8 +1441,8 @@ public class SyncThread extends Thread {
             //External to SMB
             from_temp = buildStorageDir(mGp.safMgr.getUsbRootPath(), sti.getMasterDirectoryName());
             from=replaceKeywordValue(from_temp, time_millis);
-            to_temp = buildSmbHostUrl(mStwa.targetSmbAddress,
-                    sti.getTargetSmbPort(), sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
+            to_temp = buildSmbHostUrl(mStwa.targetSmbUrl,
+                    sti.getTargetSmbShareName(), sti.getTargetDirectoryName());
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
             else to = replaceKeywordValue(to_temp, time_millis);
@@ -1595,7 +1474,7 @@ public class SyncThread extends Thread {
         } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) &&
                 sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_INTERNAL)) {
             //External to Internal
-            from_temp = buildSmbHostUrl(mStwa.masterSmbAddress, sti.getMasterSmbPort(), sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
+            from_temp = buildSmbHostUrl(mStwa.masterSmbUrl, sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
             from=replaceKeywordValue(from_temp, time_millis);
             to_temp = buildStorageDir(sti.getTargetLocalMountPoint(), sti.getTargetDirectoryName());
 
@@ -1619,8 +1498,8 @@ public class SyncThread extends Thread {
             //External to External
             to_temp = buildStorageDir(mGp.safMgr.getSdcardRootPath(), sti.getTargetDirectoryName());
 
-            from_temp = buildSmbHostUrl(mStwa.masterSmbAddress,
-                    sti.getMasterSmbPort(), sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
+            from_temp = buildSmbHostUrl(mStwa.masterSmbUrl,
+                    sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
             from=replaceKeywordValue(from_temp, time_millis);
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
@@ -1655,8 +1534,8 @@ public class SyncThread extends Thread {
             //External to External
             to_temp = buildStorageDir(mGp.safMgr.getUsbRootPath(), sti.getTargetDirectoryName());
 
-            from_temp = buildSmbHostUrl(mStwa.masterSmbAddress,
-                    sti.getMasterSmbPort(), sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
+            from_temp = buildSmbHostUrl(mStwa.masterSmbUrl,
+                    sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
             from=replaceKeywordValue(from_temp, time_millis);
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
@@ -1689,11 +1568,11 @@ public class SyncThread extends Thread {
         } else if (sti.getMasterFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB) &&
                 sti.getTargetFolderType().equals(SyncTaskItem.SYNC_FOLDER_TYPE_SMB)) {
             //External to External
-            to_temp = buildSmbHostUrl(mStwa.targetSmbAddress,
-                    sti.getTargetSmbPort(), sti.getTargetSmbShareName(), sti.getTargetDirectoryName()) + "/";
+            to_temp = buildSmbHostUrl(mStwa.targetSmbUrl,
+                    sti.getTargetSmbShareName(), sti.getTargetDirectoryName()) + "/";
 
-            from_temp = buildSmbHostUrl(mStwa.masterSmbAddress,
-                    sti.getMasterSmbPort(), sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
+            from_temp = buildSmbHostUrl(mStwa.masterSmbUrl,
+                    sti.getMasterSmbShareName(), sti.getMasterDirectoryName()) + "/";
             from=replaceKeywordValue(from_temp, time_millis);
 
             if (sti.isTargetUseTakenDateTimeToDirectoryNameKeyword()) to = to_temp;//replaceKeywordValue(to_temp, time_millis);
@@ -1757,8 +1636,8 @@ public class SyncThread extends Thread {
         return relative.isEmpty() ? base : base + "/" + relative;
     }
 
-    private String buildSmbHostUrl(String addr, String port, String share, String dir) {
-        String root = "smb://" + addr + (port.isEmpty() ? "" : ":" + port) + "/" + share;
+    private String buildSmbHostUrl(String endpoint, String share, String dir) {
+        String root = endpoint + "/" + share;
         String relative = StorageBoundary.relative(dir, true);
         return relative.isEmpty() ? root : root + "/" + relative;
     }
@@ -1859,7 +1738,7 @@ public class SyncThread extends Thread {
     final public static void createDirectoryToSmb(SyncThreadWorkArea stwa, SyncTaskItem sti, String dir,
                                                   JcifsAuth auth) throws MalformedURLException, JcifsException {
         try {
-            JcifsFile sf = new JcifsFile(dir, auth);
+            JcifsFile sf = LocalSmb.file(dir, auth);
             if (!sti.isSyncTestMode()) {
                 if (!sf.exists()) {
                     sf.mkdirs();
@@ -1984,7 +1863,7 @@ public class SyncThread extends Thread {
             stwa.util.addDebugMsg(1, "I", "deleteSmbItem entered, del=" + tmp_target);
         if (!tmp_target.equals(to_base)) {
             try {
-                JcifsFile lf_tmp = new JcifsFile(tmp_target, auth);
+                JcifsFile lf_tmp = LocalSmb.file(tmp_target, auth);
                 if (lf_tmp.exists()) {
                     deleteSmbFile(stwa, sti, tmp_target, lf_tmp);
                 }

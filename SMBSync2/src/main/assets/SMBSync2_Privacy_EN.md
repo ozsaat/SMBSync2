@@ -49,7 +49,7 @@ Temporary backup files use the same protection as the export. An interrupted rep
 
 During a sync, the destination folder may contain temporary copies (.tmp) or the previous version of a file (.bak). Files with the .smbsync2- prefix may remain after an interruption. Anyone with access to the folder may be able to read them.
 
-SMBSync2 does not send logs, history, system information or other diagnostic data to developers or external destinations. Log files, history and system information are viewed and managed locally on the device. Network access is limited to the SMB servers you configure on your local network.
+SMBSync2 does not send logs, history, system information or other diagnostic data to developers or external destinations. Log files, history and system information are viewed and managed locally on the device. SMB connections and server searches are limited to local addresses. When you use a server name, the system DNS resolver or a local name service may receive that name.
 
 New diagnostic entries mask the SMB username field. Server names, shares and file paths may still identify you. Existing logs are unchanged.
 

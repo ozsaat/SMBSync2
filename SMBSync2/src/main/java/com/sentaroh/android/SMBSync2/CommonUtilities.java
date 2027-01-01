@@ -62,7 +62,6 @@ import com.sentaroh.android.Utilities.StringUtil;
 import com.sentaroh.android.Utilities.SystemInfo;
 import com.sentaroh.android.Utilities.ThemeColorList;
 import com.sentaroh.android.Utilities.ThemeUtil;
-import com.sentaroh.jcifs.JcifsUtil;
 import com.sentaroh.smbsync2.sync.LocalNetworkAddressGuard;
 
 import org.markdownj.MarkdownProcessor;
@@ -613,22 +612,6 @@ public final class CommonUtilities {
         return ret;
     }
 
-    public static boolean isSmbHostAddressConnected(String addr) {
-        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
-        boolean result = false;
-        if (JcifsUtil.isIpAddressAndPortConnected(addr, 139, 3500) ||
-                JcifsUtil.isIpAddressAndPortConnected(addr, 445, 3500)) result = true;
-        return result;
-    }
-
-    public static boolean isSmbHostAddressConnected(String addr, int port) {
-        if (!LocalNetworkAddressGuard.isHostAllowed(addr)) return false;
-        boolean result = false;
-        result = JcifsUtil.isIpAddressAndPortConnected(addr, port, 3500);
-//		Log.v("","addr="+addr+", port="+port+", result="+result);
-        return result;
-    }
-
     public static String getLocalIpAddress() {
         String result = "";
         result=getIfIpAddress("wlan0");
@@ -663,26 +646,11 @@ public final class CommonUtilities {
     }
 
     public static boolean isIpAddressV6(String addr) {
-        boolean result=false;
-        InetAddress ia=getInetAddress(addr);
-        if (ia!=null) result=ia instanceof Inet6Address;
-        return result;
-    }
-
-    public static InetAddress getInetAddress(String addr) {
-        InetAddress result=null;
-        try {
-            result=InetAddress.getByName(addr);
-        } catch (Exception e) {
-        }
-        return result;
+        return LocalNetworkAddressGuard.literalAddress(addr) instanceof Inet6Address;
     }
 
     public static boolean isIpAddressV4(String addr) {
-        boolean result=false;
-        InetAddress ia=getInetAddress(addr);
-        if (ia!=null) result=ia instanceof Inet4Address;
-        return result;
+        return LocalNetworkAddressGuard.literalAddress(addr) instanceof Inet4Address;
     }
 
     public static String getIfIpAddress(CommonUtilities cu) {
@@ -724,39 +692,6 @@ public final class CommonUtilities {
         }
         return result;
     }
-
-    public static String addScopeidToIpv6Address(String addr) {
-        if (addr==null) return null;
-        InetAddress ia=getInetAddress(addr);
-        if (ia==null) return null;
-        if ((ia instanceof  Inet6Address)) {
-            if (ia.isLinkLocalAddress()) {
-//                int si=((Inet6Address)ia).getScopeId();
-//                NetworkInterface ni=((Inet6Address)ia).getScopedInterface();
-                if (addr.contains("%")) return addr;
-                else return addr+"%wlan0";
-            }
-        }
-        return addr;
-    }
-
-    public static String resolveHostName(GlobalParameters gp, CommonUtilities cu, int smb_level, String hn) {
-        String resolve_addr = JcifsUtil.getSmbHostIpAddressByHostName(smb_level, hn);
-        if (resolve_addr != null) {//list dns name resolve
-            try {
-                InetAddress[] addr_list = InetAddress.getAllByName(hn);
-                for (InetAddress item : addr_list) {
-                    cu.addDebugMsg(1, "I", "resolveHostName DNS Query Name=" + hn + ", IP addr=" + item.getHostAddress());
-                }
-            } catch (Exception e) {
-                cu.addDebugMsg(1, "I", "resolveHostName DNS Query failed. error="+e.getMessage());
-            }
-        }
-//        resolve_addr="fe80::abd:43ff:fef6:482a";//for IPV6 Test
-        cu.addDebugMsg(1, "I", "resolveHostName Name=" + hn + ", IP addr=" + resolve_addr+", smb="+smb_level);
-        return resolve_addr;
-    }
-
 
     public static String getIfHwAddress(String if_name) {
         String result = "";

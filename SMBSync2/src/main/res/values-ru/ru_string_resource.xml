@@ -669,13 +669,13 @@
         <string name="msgs_mirror_remote_addr_not_connected">Невозможно подключиться к адресу хоста SMB %s</string>
         <string name="msgs_mirror_remote_addr_not_local">Можно использовать только адреса SMB-хостов локальной сети. Адрес=%s</string>
         <string name="msgs_mirror_remote_addr_not_connected_with_port" formatted="false">Невозможно подключиться к узлу SMB %s через порт %s</string>
-        <string name="msgs_mirror_remote_name_not_found">Не удалось найти имя хоста SMB, попробуйте его с IP-адресом. Имя хоста =</string>
+        <string name="msgs_mirror_remote_name_not_found">Не удалось определить адрес SMB-сервера по имени или получен адрес вне локальной сети. Сервер=</string>
         <string name="msgs_mirror_same_directory_ignored">Файл был проигнорирован, потому что один и тот же файл не мог быть синхронизирован в ведущем и целевом. Файл=%s</string>
         <string name="msgs_mirror_same_file_ignored">Файл был проигнорирован, потому что один и тот же файл не мог быть синхронизирован в ведущем и целевом. Файл=%s</string>
         <string name="msgs_mirror_smb_addr_not_connected">Невозможно подключиться к указанному серверу SMB. IP-адрес = %s</string>
         <string name="msgs_mirror_smb_addr_not_connected_with_port" formatted="false">Невозможно подключиться к указанному серверу SMB. IP-адрес = %s, порт = %s</string>
         <string name="msgs_mirror_smb_invalid_port_specified">Неверный номер порта: %s</string>
-        <string name="msgs_mirror_smb_name_not_found">Указанное имя хоста SMB-сервера не найдено. Имя хоста =</string>
+        <string name="msgs_mirror_smb_name_not_found">Не удалось определить адрес SMB-сервера по имени или получен адрес вне локальной сети. Сервер=</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_address_conn_other">Синхронизация прервана. Беспроводной адаптер не имеет указанного IP-адреса.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_conn_other">Синхронизация прервана. Не подключен к указанной точке беспроводного доступа.</string>
         <string name="msgs_mirror_sync_can_not_start_wifi_ap_not_connected">Синхронизация прервана. Не подключен к точке доступа WiFi.</string>
