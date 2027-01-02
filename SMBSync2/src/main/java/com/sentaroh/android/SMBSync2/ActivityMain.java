@@ -658,6 +658,11 @@ public class ActivityMain extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // Unbinding the last client can destroy SyncService before the
+        // replacement Activity finishes its asynchronous startup.
+        mGp.ui.editorRebinding = isChangingConfigurations() && isSyncTaskEditorOpen();
+        mSafSelectActivityNotify = null;
+        mTaskUtil.dismissEditorPickers(); // Activity-owned SD/USB explainers.
         super.onDestroy();
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, " +
                 "isFinishing=" + isFinishing() +
@@ -691,13 +696,6 @@ public class ActivityMain extends AppCompatActivity {
                             ", New language=", newConfig.locale.getLanguage());
         }
         if (Build.VERSION.SDK_INT<26) mActivity.getResources().updateConfiguration(newConfig, mActivity.getResources().getDisplayMetrics());
-        // phase31: while the promoted full-screen editor is open it owns
-        // the window; it re-binds its own views (reInitViewWidget) and the
-        // deferred reload runs when it closes.
-        if (isSyncTaskEditorOpen()) {
-            mReloadScreenDeferredByEditor = true;
-            return;
-        }
         reloadScreen(false);
     }
 
@@ -830,6 +828,12 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void reloadScreen(boolean force_reload) {
+        // Both orientation and the startup permission/settings refresh
+        // reach here. Replacing the content would orphan the editor view.
+        if (isSyncTaskEditorOpen()) {
+            mReloadScreenDeferredByEditor = true;
+            return;
+        }
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " Entered, orientation="+mActivity.getResources().getConfiguration().orientation);
         ViewSaveArea vsa = null;
         vsa = saveViewContent();
@@ -4089,12 +4093,10 @@ public class ActivityMain extends AppCompatActivity {
     }
 
     private void taskActionCopy() {
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(taskListChangedListener());
         for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
             SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
             if (item.isChecked()) {
-                mTaskUtil.copySyncTask(item, ntfy);
+                mTaskUtil.copySyncTask(item);
                 break;
             }
         }
@@ -4234,6 +4236,10 @@ public class ActivityMain extends AppCompatActivity {
         setSyncTaskContextButtonSelectMode();
     }
 
+    void onTaskAddedOrCopied(SyncTaskEditor editor) {
+        if (mSyncTaskEditor == editor) taskListChangedListener().positiveResponse(this, null);
+    }
+
     // The shared NotifyEventListener that the strip-era handlers built
     // once in setSyncTaskContextButtonListener: on any task-list
     // mutation the selection mode is refreshed, the scheduler info and
@@ -4263,16 +4269,12 @@ public class ActivityMain extends AppCompatActivity {
             return;
         }
         if (!isUiEnabled()) return;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
-        ntfy.setListener(taskListChangedListener());
         SyncTaskItem pfli = new SyncTaskItem();
         pfli.setSyncTaskAuto(true);
         pfli.setMasterLocalMountPoint(mGp.internalRootDirectory);
         pfli.setTargetLocalMountPoint(mGp.internalRootDirectory);
         pfli.setSyncOptionUseExtendedDirectoryFilter1(true);
-        SyncTaskEditor pmsp = SyncTaskEditor.newInstance();
-        pmsp.showDialog(getSupportFragmentManager(), pmsp, "ADD", pfli,
-                mTaskUtil, mUtil, mCommonDlg, mGp, ntfy);
+        SyncTaskEditor.newInstance().showDialog(getSupportFragmentManager(), "ADD", pfli);
     }
 
     private void confirmActivate(AdapterSyncTask pa, final NotifyEvent p_ntfy) {
@@ -4462,19 +4464,7 @@ public class ActivityMain extends AppCompatActivity {
             @Override
             public void positiveResponse(Context c, Object[] o) {
                 SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(prof_num);
-                NotifyEvent ntfy = new NotifyEvent(mContext);
-                ntfy.setListener(new NotifyEventListener() {
-                    @Override
-                    public void positiveResponse(Context c, Object[] o) {
-                    }
-
-                    @Override
-                    public void negativeResponse(Context c, Object[] o) {
-                    }
-                });
-                SyncTaskEditor pmp = SyncTaskEditor.newInstance();
-                pmp.showDialog(getSupportFragmentManager(), pmp, "EDIT", item,
-                        mTaskUtil, mUtil, mCommonDlg, mGp, ntfy);
+                SyncTaskEditor.newInstance().showDialog(getSupportFragmentManager(), "EDIT", item);
             }
 
             @Override
@@ -4672,6 +4662,7 @@ public class ActivityMain extends AppCompatActivity {
     public void syncTaskEditorHidden(SyncTaskEditor editor) {
         if (mSyncTaskEditor == editor) {
             mSyncTaskEditor = null;
+            if (isChangingConfigurations()) return; // Keep the outgoing window secure.
             View container = findViewById(R.id.sync_task_editor_container);
             if (container != null) container.setVisibility(View.GONE);
             if (!isFinishing()) {
@@ -4830,6 +4821,7 @@ public class ActivityMain extends AppCompatActivity {
             public void onServiceConnected(ComponentName arg0, IBinder service) {
                 mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
                 if (mSvcConnection != this || isDestroyed()) return;
+                mGp.ui.editorRebinding = false;
                 mSvcClient = ISvcClient.Stub.asInterface(service);
                 if (mStartStatus == START_STATUS_COMPLETED) {
                     setCallbackListener();

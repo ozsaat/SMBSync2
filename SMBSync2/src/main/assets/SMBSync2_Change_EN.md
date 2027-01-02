@@ -1,5 +1,6 @@
 #### 2027-01-02 (unreleased)
 
+- If Android recreates the screen while the app is running, the editor keeps your task and folder changes. You may need to reopen a picker.
 - Keep both copies remembers numbered files across syncs that only update other files. Updating a numbered ZIP entry now replaces the correct entry. The app reports failures to save the file modification list.
 - Monthly schedules now use the correct month end and skip months without the selected date. During daylight saving changes, skipped times are omitted and repeated times run only once.
 - Sync prompts now accept each answer once. If a required confirmation cannot be shown, the sync is cancelled.

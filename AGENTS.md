@@ -590,8 +590,7 @@ update the AGENTS.md text in the same commit.
   `SyncTaskEditorScreen.kt` / `syncTaskEditorScreen`) driven by
   `SyncTaskEditorViewModel`; the
   Fragment still owns the draft/validation seam and the host still owns
-  container/FLAG_SECURE/back dispatch, with the retained-instance and
-  reloadScreen guards unchanged.
+  container/FLAG_SECURE/back dispatch and reload deferral.
   Registration is REFERENCE-GUARDED on the host (`syncTaskEditorOpened`
   no-ops when the slot is held by the same fragment; `syncTaskEditorHidden`
   clears container/FLAG_SECURE/action-bar only for the CURRENT editor —
@@ -607,10 +606,17 @@ update the AGENTS.md text in the same commit.
   message dialogs do not inherit the editor flag. `setRetainInstance(true)` is
   kept deliberately (carries edit state across same-process activity
   recreation), while the `mTerminateRequired` guard self-removes a
-  process-death-restored instance. `reloadScreen` (`setContentView`) is
-  editor-unsafe: `onConfigurationChanged` defers it while the editor is
-  open (`mReloadScreenDeferredByEditor`) and replays it on close — new
-  callers must honour the same guard. Two idempotent re-asserts close the
+  process-death-restored instance. Phase69 rebuilds editor helpers on
+  every attach and drops them on detach. Keep task and sheet drafts in
+  memory only. `EditorSession` rejects obsolete picker replies. Retained
+  draft confirmations may resume on the replacement view. Dispatch Add
+  and Copy completion to the current host. Keep the outgoing window
+  secure during recreation. `MainUiHolder.editorRebinding` prevents the
+  last unbind from triggering clean-exit process death during this gap
+  and resets when the replacement connects. Defer `setContentView` in
+  `reloadScreen` itself, including startup permission/settings refresh
+  and ordinary rotation. Replay once on final close via
+  `mReloadScreenDeferredByEditor`. Two idempotent re-asserts close the
   config-recreation stranding: `ActivityMain.reapplySyncTaskEditorHostState()`
   at the onCreate tail AND the reloadScreen tail, plus
   `SyncTaskEditor.onStart()` re-asserting `syncTaskEditorOpened(this)`.

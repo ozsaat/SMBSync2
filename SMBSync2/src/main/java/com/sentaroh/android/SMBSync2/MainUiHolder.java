@@ -50,6 +50,8 @@ import com.sentaroh.smbsync2.ui.main.ListScrollController;
 public class MainUiHolder {
     public Handler uiHandler = null;
 
+    boolean editorRebinding;
+
     public boolean freezeMessageViewScroll = false;
 
     public Runnable messageListChangedCallback = null;

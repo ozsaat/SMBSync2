@@ -132,7 +132,6 @@ import static com.sentaroh.android.SMBSync2.Constants.WHOLE_DIRECTORY_FILTER_PRE
 
 import com.sentaroh.smbsync2.sync.SyncThread;
 public class SyncTaskEditor extends Fragment {
-    private final static String SUB_APPLICATION_TAG = "SyncTask ";
 
     private View mEditorView = null;
     // phase31: still names the "not shown through showDialog()" guard the
@@ -141,7 +140,7 @@ public class SyncTaskEditor extends Fragment {
     // exactly like the dialog-era `if (mTerminateRequired) dismiss()` path.
     private boolean mTerminateRequired = true;
     private Context mContext = null;
-    private SyncTaskEditor mFragment = null;
+    private final EditorSession mSession = new EditorSession();
     private GlobalParameters mGp = null;
     private SyncTaskUtil mTaskUtil = null;
     private CommonUtilities mUtil = null;
@@ -189,6 +188,7 @@ public class SyncTaskEditor extends Fragment {
         mEditorViewModel = new ViewModelProvider(this).get(SyncTaskEditorViewModel.class);
         mEditorLabels = SyncTaskEditorLabels.fromContext(mContext);
         mFolderEditorLabels = SyncFolderEditorLabels.fromContext(mContext);
+        mSession.startView();
         mEditorListener = createEditorListener();
         mEditorView = SyncTaskEditorHost.createView(
                 getActivity(),
@@ -199,7 +199,8 @@ public class SyncTaskEditor extends Fragment {
                 mEditorViewModel,
                 mEditorListener);
         if (mEditSessionActive) {
-            publishEditorState();
+            checkSyncTaskOkButtonEnabled();
+            publishFolderEditorState();
         } else {
             editSyncTask(mOpType, mCurrentSyncTaskItem);
         }
@@ -212,8 +213,14 @@ public class SyncTaskEditor extends Fragment {
         // phase31: unregister from the host (container visibility,
         // FLAG_SECURE, pending screen reload) on every path that tears the
         // editor view down — OK, Cancel, terminate-guard, activity teardown.
-        notifyHostEditorHidden();
+        mSession.endView(requireActivity().isChangingConfigurations() && !isRemoving());
+        mEditorListener = null;
+        mTaskUtil.dismissEditorPickers();
         mEditorView = null;
+        mEditorViewModel = null;
+        mEditorLabels = null;
+        mFolderEditorLabels = null;
+        notifyHostEditorHidden();
         super.onDestroyView();
     }
 
@@ -226,35 +233,37 @@ public class SyncTaskEditor extends Fragment {
         // change mid-edit); the terminate-guard below still covers
         // process-death restoration.
         setRetainInstance(true);
-        if (mContext == null) mContext = this.getActivity();
-        mFragment = this;
-        if (mUtil == null) mUtil = new CommonUtilities(mContext, "SyncTaskEditor", mGp, getFragmentManager());
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
-        mCommonDlg = new CommonDialog(mContext, getActivity().getSupportFragmentManager());
     }
 
     @Override
-    final public void onAttach(Activity activity) {
-        super.onAttach(activity);
-        if (mContext == null) mContext = this.getActivity();
-        mGp=GlobalWorkArea.getGlobalParameters(mContext);
-        if (mUtil == null) mUtil = new CommonUtilities(mContext, "SyncTaskEditor", mGp, getFragmentManager());
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
+    public void onAttach(Context context) {
+        super.onAttach(context);
+        // Retained fragments skip onCreate on the next Activity. Its own
+        // helpers may not exist yet (we run inside super.onCreate).
+        ActivityMain host = (ActivityMain) requireActivity();
+        mContext = host;
+        mGp = GlobalWorkArea.getGlobalParameters(host);
+        FragmentManager fm = host.getSupportFragmentManager();
+        mUtil = new CommonUtilities(host, "SyncTaskEditor", mGp, fm);
+        mCommonDlg = new CommonDialog(host, fm);
+        mTaskUtil = new SyncTaskUtil(mUtil, host, mCommonDlg, null, mGp, fm);
         // phase31: register with the host (overlay container visibility,
         // action bar hide, window FLAG_SECURE). onAttach — not
         // showDialog — is the earliest point getActivity() exists; the
         // host's reference guard makes the re-attach registration a no-op
         // if this fragment already holds the slot.
-        if (!mTerminateRequired && getActivity() instanceof ActivityMain) {
-            ((ActivityMain) getActivity()).syncTaskEditorOpened(this);
-        }
+        if (!mTerminateRequired) host.syncTaskEditorOpened(this);
     }
 
     @Override
     final public void onDetach() {
-        super.onDetach();
-        mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
         notifyHostEditorHidden();
+        mTaskUtil = null;
+        mCommonDlg = null;
+        mUtil = null;
+        mGp = null;
+        mContext = null;
+        super.onDetach();
     }
 
     private void notifyHostEditorHidden() {
@@ -312,41 +321,49 @@ public class SyncTaskEditor extends Fragment {
         return new SyncTaskEditorListener() {
             @Override
             public void onFormChanged(SyncTaskEditorFormState form) {
+                if (this != mEditorListener) return;
                 handleEditorFormChanged(form);
             }
 
             @Override
             public void onMasterFolderClick() {
+                if (this != mEditorListener) return;
                 openMasterFolderDialog();
             }
 
             @Override
             public void onTargetFolderClick() {
+                if (this != mEditorListener) return;
                 openTargetFolderDialog();
             }
 
             @Override
             public void onSwapClick() {
+                if (this != mEditorListener) return;
                 openSwapDialog();
             }
 
             @Override
             public void onEditWifiAddressList() {
+                if (this != mEditorListener) return;
                 editWifiAddressList();
             }
 
             @Override
             public void onEditFileFilter() {
+                if (this != mEditorListener) return;
                 editFileFilter();
             }
 
             @Override
             public void onEditDirFilter() {
+                if (this != mEditorListener) return;
                 editDirFilter();
             }
 
             @Override
             public void onConflictPolicyHelpClick() {
+                if (this != mEditorListener) return;
                 showFieldHelp(getActivity(), mGp,
                         mContext.getString(R.string.msgs_help_sync_conflict_policy_title),
                         mContext.getString(R.string.msgs_help_sync_conflict_policy_file));
@@ -354,6 +371,7 @@ public class SyncTaskEditor extends Fragment {
 
             @Override
             public void onHelpClick() {
+                if (this != mEditorListener) return;
                 showFieldHelp(getActivity(), mGp,
                         mContext.getString(R.string.msgs_help_sync_task_title),
                         mContext.getString(R.string.msgs_help_sync_task_file));
@@ -361,16 +379,19 @@ public class SyncTaskEditor extends Fragment {
 
             @Override
             public void onOkClick() {
+                if (this != mEditorListener) return;
                 handleOk();
             }
 
             @Override
             public void onCancelClick() {
+                if (this != mEditorListener) return;
                 handleCancel();
             }
 
             @Override
             public void onFolderEditorFormChanged(SyncFolderEditorFormState form) {
+                if (this != mEditorListener) return;
                 if (mFolderForm == null) return;
                 mFolderForm = form;
                 publishFolderEditorState();
@@ -378,56 +399,67 @@ public class SyncTaskEditor extends Fragment {
 
             @Override
             public void onFolderEditorSearchHost() {
+                if (this != mEditorListener) return;
                 folderEditorSearchHost();
             }
 
             @Override
             public void onFolderEditorSelectShare() {
+                if (this != mEditorListener) return;
                 folderEditorSelectShare();
             }
 
             @Override
             public void onFolderEditorListRemoteDirectory() {
+                if (this != mEditorListener) return;
                 folderEditorListRemoteDirectory();
             }
 
             @Override
             public void onFolderEditorListLocalDirectory(String folderType) {
+                if (this != mEditorListener) return;
                 folderEditorListLocalDirectory(folderType);
             }
 
             @Override
             public void onFolderEditorSelectSdcard() {
+                if (this != mEditorListener) return;
                 folderEditorSelectSdcard();
             }
 
             @Override
             public void onFolderEditorSelectUsb() {
+                if (this != mEditorListener) return;
                 folderEditorSelectUsb();
             }
 
             @Override
             public void onFolderEditorSelectZipFile() {
+                if (this != mEditorListener) return;
                 folderEditorSelectZipFile();
             }
 
             @Override
             public void onFolderEditorHelp(String folderType) {
+                if (this != mEditorListener) return;
                 showFolderFieldHelp(folderType);
             }
 
             @Override
             public void onFolderEditorWarning(String warning) {
+                if (this != mEditorListener) return;
                 showFolderEditorWarning(warning);
             }
 
             @Override
             public void onFolderEditorOk() {
+                if (this != mEditorListener) return;
                 handleFolderEditorOk();
             }
 
             @Override
             public void onFolderEditorCancel() {
+                if (this != mEditorListener) return;
                 handleFolderEditorCancel();
             }
         };
@@ -455,7 +487,7 @@ public class SyncTaskEditor extends Fragment {
         if (mForm == null || mDraftTask == null) return;
         final SyncTaskEditorFormState oldForm = mForm;
         if (!oldForm.getDoNotResetFileLastMod() && newForm.getDoNotResetFileLastMod()) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
+            NotifyEvent ntfy = mSession.newConfirmation();
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context context, Object[] objects) {
@@ -476,7 +508,7 @@ public class SyncTaskEditor extends Fragment {
             return;
         }
         if (oldForm.getUseDirectoryFilterV2() != newForm.getUseDirectoryFilterV2()) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
+            NotifyEvent ntfy = mSession.newConfirmation();
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context context, Object[] objects) {
@@ -497,7 +529,7 @@ public class SyncTaskEditor extends Fragment {
             return;
         }
         if (!oldForm.getEnsureTargetExactMirror() && newForm.getEnsureTargetExactMirror()) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
+            NotifyEvent ntfy = mSession.newConfirmation();
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context context, Object[] objects) {
@@ -594,10 +626,12 @@ public class SyncTaskEditor extends Fragment {
 
     private void editWifiAddressList() {
         if (mDraftTask == null) return;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        ArrayList<String> addresses = new ArrayList<>(mDraftTask.getSyncOptionWifiConnectedAddressWhiteList());
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
+                mDraftTask.setSyncOptionWifiConnectedAddressWhiteList(addresses);
                 checkSyncTaskOkButtonEnabled();
             }
 
@@ -606,15 +640,17 @@ public class SyncTaskEditor extends Fragment {
                 checkSyncTaskOkButtonEnabled();
             }
         });
-        mTaskUtil.editWifiIPAddressListDlg(mDraftTask.getSyncOptionWifiConnectedAddressWhiteList(), ntfy);
+        mTaskUtil.editWifiIPAddressListDlg(addresses, ntfy);
     }
 
     private void editFileFilter() {
         if (mDraftTask == null || mForm == null) return;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        SyncTaskItem filters = mDraftTask.clone();
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
+                mDraftTask.setFileFilter(filters.getFileFilter());
                 checkSyncTaskOkButtonEnabled();
             }
 
@@ -622,16 +658,18 @@ public class SyncTaskEditor extends Fragment {
             public void negativeResponse(Context context, Object[] objects) {
             }
         });
-        mTaskUtil.editFileFilterDlg(mDraftTask, ntfy,
+        mTaskUtil.editFileFilterDlg(filters, ntfy,
                 mForm.getUseDirectoryFilterV2(), mForm.getEnsureTargetExactMirror());
     }
 
     private void editDirFilter() {
         if (mDraftTask == null || mForm == null) return;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        SyncTaskItem filters = mDraftTask.clone();
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
+                mDraftTask.setDirFilter(filters.getDirFilter());
                 checkSyncTaskOkButtonEnabled();
             }
 
@@ -639,7 +677,7 @@ public class SyncTaskEditor extends Fragment {
             public void negativeResponse(Context context, Object[] objects) {
             }
         });
-        mTaskUtil.editDirFilterDlg(mDraftTask, ntfy,
+        mTaskUtil.editDirFilterDlg(filters, ntfy,
                 mForm.getUseDirectoryFilterV2(), mForm.getEnsureTargetExactMirror());
     }
 
@@ -651,7 +689,7 @@ public class SyncTaskEditor extends Fragment {
                     n_sti.getSyncOptionWifiStatusOption().equals(SyncTaskItem.SYNC_WIFI_STATUS_WIFI_OFF)) {
                 final String option = SyncTaskItem.SYNC_WIFI_STATUS_WIFI_CONNECT_ANY_AP;
                 String msg = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_change_wifi_confition_to_any);
-                NotifyEvent ntfy = new NotifyEvent(mContext);
+                NotifyEvent ntfy = mSession.newConfirmation();
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
@@ -675,7 +713,9 @@ public class SyncTaskEditor extends Fragment {
 
     private void openMasterFolderDialog() {
         final SyncTaskItem n_sti = mDraftTask;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        // Sheet completion belongs to the draft across recreation. It
+        // captures only the task and fragment, never the old Activity.
+        NotifyEvent ntfy = new NotifyEvent(null);
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -737,7 +777,9 @@ public class SyncTaskEditor extends Fragment {
 
     private void openTargetFolderDialog() {
         final SyncTaskItem n_sti = mDraftTask;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        // Sheet completion belongs to the draft across recreation. It
+        // captures only the task and fragment, never the old Activity.
+        NotifyEvent ntfy = new NotifyEvent(null);
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -827,7 +869,7 @@ public class SyncTaskEditor extends Fragment {
 
     private void openSwapDialog() {
         final SyncTaskItem n_sti = mDraftTask;
-        NotifyEvent ntfy_swap = new NotifyEvent(mContext);
+        NotifyEvent ntfy_swap = mSession.newConfirmation();
         ntfy_swap.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context context, Object[] objects) {
@@ -880,13 +922,12 @@ public class SyncTaskEditor extends Fragment {
     private void handleCancel() {
         mGp.ui.syncTaskAdapter.notifyDataSetChanged();
         if (mEditorOkEnabled) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
+            NotifyEvent ntfy = mSession.newConfirmation();
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context context, Object[] objects) {
                     mUtil.addDebugMsg(1, "I", "editSyncTask edit cancelled, type=" + mOpType + ", task=" + mCurrentSyncTaskItem.getSyncTaskName());
                     closeEditorScreen();
-                    if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
                 }
 
                 @Override
@@ -899,7 +940,6 @@ public class SyncTaskEditor extends Fragment {
         } else {
             mUtil.addDebugMsg(1, "I", "editSyncTask edit cancelled");
             closeEditorScreen();
-            if (mNotifyComplete != null) mNotifyComplete.notifyToListener(false, null);
         }
     }
 
@@ -908,7 +948,7 @@ public class SyncTaskEditor extends Fragment {
         if (new_stli.getSyncTaskType().equals(SyncTaskItem.SYNC_TASK_TYPE_MIRROR)) {
             new_stli.setTargetUseTakenDateTimeToDirectoryNameKeyword(false);
         }
-        NotifyEvent ntfy_target_dir_not_specified = new NotifyEvent(mContext);
+        NotifyEvent ntfy_target_dir_not_specified = mSession.newConfirmation();
         ntfy_target_dir_not_specified.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -940,7 +980,9 @@ public class SyncTaskEditor extends Fragment {
                     mGp.ui.syncTaskAdapter.notifyDataSetChanged();
                     mGp.ui.tasksScrollController.requestScrollTo(mGp.ui.syncTaskAdapter.getCount() - 1, 0);
                 }
-                if (mNotifyComplete != null) mNotifyComplete.notifyToListener(true, null);
+                if (!mOpType.equals("EDIT")) {
+                    ((ActivityMain) requireActivity()).onTaskAddedOrCopied(SyncTaskEditor.this);
+                }
                 SyncTaskUtil.autosaveSyncTaskList(mGp, getActivity(), mUtil, mCommonDlg, mGp.syncTaskList);
                 closeEditorScreen();
                 mUtil.addDebugMsg(1, "I", "editSyncTask edit saved, type=" + mOpType + ", task=" + new_stli.getSyncTaskName());
@@ -1410,31 +1452,16 @@ public class SyncTaskEditor extends Fragment {
 
     private String mOpType = "";
     private SyncTaskItem mCurrentSyncTaskItem;
-    private NotifyEvent mNotifyComplete = null;
 
-    public void showDialog(FragmentManager fm, Fragment frag,
-                           final String op_type,
-                           final SyncTaskItem pli,
-                           SyncTaskUtil pm,
-                           CommonUtilities ut,
-                           CommonDialog cd,
-                           GlobalParameters gp,
-                           NotifyEvent ntfy) {
-        mGp = gp;
-        if (mGp.settingDebugLevel > 0) Log.v(APPLICATION_TAG, SUB_APPLICATION_TAG + "showDialog");
+    void showDialog(FragmentManager fm, String opType, SyncTaskItem item) {
         mTerminateRequired = false;
-//    	mFragmentMgr=fm;
-        mOpType = op_type;
-        mCurrentSyncTaskItem = pli;
-        mTaskUtil = pm;
-//    	mUtil=ut;
-//    	mCommonDlg=cd;
-        mNotifyComplete = ntfy;
+        mOpType = opType;
+        mCurrentSyncTaskItem = item;
         FragmentTransaction ft = fm.beginTransaction();
         // phase31: full-screen editor — takes over the dedicated host
         // container overlaying the tab screen; the host hides the action
         // bar and secures the window while it is open.
-        ft.replace(R.id.sync_task_editor_container, frag);
+        ft.replace(R.id.sync_task_editor_container, this);
         ft.commitAllowingStateLoss();
 //	    show(fm,APPLICATION_TAG);
     }
@@ -1449,6 +1476,8 @@ public class SyncTaskEditor extends Fragment {
         FragmentManager fm = getFragmentManager();
         if (fm == null) return;
         FragmentTransaction ft = fm.beginTransaction();
+        mEditorListener = null;
+        mSession.endView(false);
         ft.remove(this);
         ft.commitAllowingStateLoss();
     }
@@ -1457,7 +1486,7 @@ public class SyncTaskEditor extends Fragment {
     // has no dialog window to intercept KEYCODE_BACK). Triggers exactly
     // the same Cancel-button logic (nosave-confirm when edits exist).
     public void onBackPressedByHost() {
-        if (mEditorView == null || mTerminateRequired) return;
+        if (mEditorListener == null || mTerminateRequired) return;
         handleCancel();
     }
 
@@ -1514,6 +1543,7 @@ public class SyncTaskEditor extends Fragment {
             mUtil.showCommonDialog(false, "W",
                     mContext.getString(R.string.msgs_sync_folder_archive_zip_folder_not_supported), "", null);
         }
+        mSession.cancelRequest();
         mFolderTask = sti;
         mFolderNotify = ntfy;
         mFolderOriginalData = toFolderEditData(sfev);
@@ -1704,6 +1734,7 @@ public class SyncTaskEditor extends Fragment {
     }
 
     private void closeFolderEditor() {
+        mSession.cancelRequest();
         mFolderForm = null;
         mFolderOriginalData = null;
         mFolderTask = null;
@@ -1725,10 +1756,9 @@ public class SyncTaskEditor extends Fragment {
     private void handleFolderEditorCancel() {
         if (mFolderForm == null || mFolderNotify == null) return;
         SyncFolderEditorUiState state = currentFolderEditorState();
-        final SyncFolderEditorFormState form = mFolderForm;
         final NotifyEvent ntfy_sheet = mFolderNotify;
         if (state != null && state.getOkEnabled()) {
-            NotifyEvent ntfy = new NotifyEvent(mContext);
+            NotifyEvent ntfy = mSession.newConfirmation();
             ntfy.setListener(new NotifyEventListener() {
                 @Override
                 public void positiveResponse(Context context, Object[] objects) {
@@ -1785,7 +1815,7 @@ public class SyncTaskEditor extends Fragment {
         if (mFolderForm == null) return;
         final String port_num = mFolderForm.getSmbUsePort() ? mFolderForm.getSmbPort() : "";
         final int smb_proto = mFolderForm.getSmbProtocolIndex() + 1;
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context arg0, Object[] arg1) {
@@ -1817,7 +1847,7 @@ public class SyncTaskEditor extends Fragment {
         final String port = mFolderForm.getSmbUsePort() ? mFolderForm.getSmbPort() : "";
         final String smb_proto = String.valueOf(mFolderForm.getSmbProtocolIndex() + 1);
         mTaskUtil.setSmbUserPass(remote_user, remote_pass);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -1855,7 +1885,7 @@ public class SyncTaskEditor extends Fragment {
         final String share = mFolderForm.getSmbShare().trim();
         final boolean show_create = !mFolderOriginalData.getFolderMaster();
         mTaskUtil.setSmbUserPass(remote_user, remote_pass);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -1895,7 +1925,7 @@ public class SyncTaskEditor extends Fragment {
             title = mContext.getString(R.string.msgs_select_usb_dir);
             root_path_sep = false;
         }
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context arg0, Object[] arg1) {
@@ -1936,7 +1966,7 @@ public class SyncTaskEditor extends Fragment {
     }
 
     private void folderEditorSelectSdcard() {
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -1956,7 +1986,7 @@ public class SyncTaskEditor extends Fragment {
                     mContext.getString(R.string.msgs_main_sync_profile_dlg_sync_folder_usb_mount_point_not_exists), "", null);
             return;
         }
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -1975,7 +2005,7 @@ public class SyncTaskEditor extends Fragment {
         final String root = mFolderForm.getZipUseSdcard() ?
                 mGp.safMgr.getSdcardRootPath() : mGp.internalRootDirectory;
         final String title = mContext.getString(R.string.msgs_profile_edit_sync_folder_dlg_zip_select_file_title);
-        NotifyEvent ntfy = new NotifyEvent(mContext);
+        NotifyEvent ntfy = mSession.newPicker();
         ntfy.setListener(new NotifyEventListener() {
             @Override
             public void positiveResponse(Context c, Object[] o) {
@@ -2210,7 +2240,7 @@ public class SyncTaskEditor extends Fragment {
                         btnClose.performClick();
                     }
                 });
-                dialog.show();
+                mTaskUtil.showEditorPicker(dialog);
             } else {
                 if (p_ntfy != null) p_ntfy.notifyToListener(true, null);
             }

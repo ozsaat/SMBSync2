@@ -101,6 +101,8 @@ public class CommonFileSelector extends DialogFragment {
     private Dialog mDialog = null;
     private boolean mTerminateRequired = true;
     private Dialog mCreateDirDialog = null;
+    private MessageDialogFragment mCreateConfirmation;
+    private final ArrayList<Dialog> mListingProgress = new ArrayList<>();
     private CommonFileSelector mFragment = null;
     private String mDialogTitle = "";
     private String mDialogLocalMP = "";
@@ -165,7 +167,7 @@ public class CommonFileSelector extends DialogFragment {
         if (outState.isEmpty()) {
             outState.putBoolean("WORKAROUND_FOR_BUG_19917_KEY", true);
         }
-        this.saveViewContents();
+        if (!mTerminateRequired) this.saveViewContents();
     }
 
     public final void onConfigurationChanged(Configuration newConfig) {
@@ -254,6 +256,19 @@ public class CommonFileSelector extends DialogFragment {
 
     public void onDestroyView() {
         log.info("onDestroyView");
+        // The selector terminates on recreation. A retained create prompt
+        // must not keep its input window or call mkdirs on the old path.
+        if (mCreateConfirmation != null) {
+            mCreateConfirmation.setNotifyEvent(null);
+            mCreateConfirmation = null;
+        }
+        if (mCreateDirDialog != null) {
+            mCreateDirDialog.dismiss();
+            mCreateDirDialog = null;
+        }
+        mUiHandler.removeCallbacksAndMessages(null);
+        for (Dialog progress : mListingProgress) progress.dismiss();
+        mListingProgress.clear();
         if (this.getDialog() != null && this.getRetainInstance()) {
             this.getDialog().setDismissMessage(null);
         }
@@ -331,7 +346,7 @@ public class CommonFileSelector extends DialogFragment {
             return;
         }
         final SavedViewContentsValue sv = this.mSavedViewContentsValue;
-        Handler hndl = new Handler();
+        Handler hndl = mUiHandler;
         hndl.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -368,7 +383,7 @@ public class CommonFileSelector extends DialogFragment {
     private void reInitViewWidget() {
         log.info("reInitViewWidget");
         if (!this.mTerminateRequired) {
-            Handler hndl = new Handler();
+            Handler hndl = mUiHandler;
             hndl.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1014,7 +1029,7 @@ public class CommonFileSelector extends DialogFragment {
                 }
             }
         });
-        Handler hndl = new Handler();
+        Handler hndl = mUiHandler;
         hndl.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -1064,7 +1079,7 @@ public class CommonFileSelector extends DialogFragment {
                                     btnCreate.setEnabled(true);
                                 }
                                 dir_path.setText(turl + "/");
-                                Handler hndl_sel = new Handler();
+                                Handler hndl_sel = mUiHandler;
                                 hndl_sel.post(new Runnable() {
                                     @Override
                                     public void run() {
@@ -1115,6 +1130,7 @@ public class CommonFileSelector extends DialogFragment {
     private void createLocalFilelist(final boolean fileOnly, final String url,
             final String dir, final NotifyEvent ntfy, boolean show_pd_circle_delay) {
         final Dialog pd = CommonDialog.showProgressSpinIndicator(this.getActivity());
+        mListingProgress.add(pd);
         if (show_pd_circle_delay) {
             this.mUiHandler.post(new Runnable() {
                 @Override
@@ -1135,8 +1151,9 @@ public class CommonFileSelector extends DialogFragment {
                 CommonFileSelector.this.mUiHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        ntfy.notifyToListener(true, new Object[]{tfl});
+                        if (!mListingProgress.remove(pd)) return;
                         pd.dismiss();
+                        ntfy.notifyToListener(true, new Object[]{tfl});
                     }
                 });
             }
@@ -1271,7 +1288,7 @@ public class CommonFileSelector extends DialogFragment {
             public void onClick(View v) {
                 String creat_dir = etDir.getText().toString();
                 final String n_path = c_dir + "/" + creat_dir;
-                NotifyEvent ntfy = new NotifyEvent(context);
+                NotifyEvent ntfy = new NotifyEvent(null);
                 ntfy.setListener(new NotifyEvent.NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context c, Object[] o) {
@@ -1352,12 +1369,10 @@ public class CommonFileSelector extends DialogFragment {
                     public void negativeResponse(Context c, Object[] o) {
                     }
                 });
-                CommonDialog cd = new CommonDialog(context,
-                        CommonFileSelector.this.getFragmentManager());
-                cd.showCommonDialog(true, "W",
-                        context.getString(
-                                R.string.msgs_file_select_edit_confirm_create_directory),
-                        n_path, ntfy);
+                mCreateConfirmation = MessageDialogFragment.newInstance(true, "W",
+                        context.getString(R.string.msgs_file_select_edit_confirm_create_directory),
+                        n_path);
+                mCreateConfirmation.showDialog(getChildFragmentManager(), mCreateConfirmation, ntfy);
             }
         });
         btnCancel.setOnClickListener(new View.OnClickListener() {

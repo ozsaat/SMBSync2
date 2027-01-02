@@ -1485,7 +1485,7 @@ public class SyncTaskUtil {
             }
         });
 
-        dialog.show();
+        showEditorPicker(dialog);
 
     }
 
@@ -1550,7 +1550,7 @@ public class SyncTaskUtil {
             }
         });
 
-        dialog.show();
+        showEditorPicker(dialog);
 
     }
 
@@ -1660,8 +1660,7 @@ public class SyncTaskUtil {
         ntfy.notifyToListener(true, new Object[]{err_msg});
     }
 
-    public void copySyncTask(SyncTaskItem pli, NotifyEvent p_ntfy) {
-        final SyncTaskUtil stu=this;
+    public void copySyncTask(SyncTaskItem pli) {
         NotifyEvent ntfy=new NotifyEvent(mContext);
         ntfy.setListener(new NotifyEventListener() {
             @Override
@@ -1669,8 +1668,7 @@ public class SyncTaskUtil {
                 SyncTaskItem npfli = pli.clone();
                 npfli.setLastSyncResult(0);
                 npfli.setLastSyncTime("");
-                SyncTaskEditor pmsp = SyncTaskEditor.newInstance();
-                pmsp.showDialog(mFragMgr, pmsp, "COPY", npfli, stu, mUtil, mCommonDlg, mGp, p_ntfy);
+                SyncTaskEditor.newInstance().showDialog(mFragMgr, "COPY", npfli);
             }
 
             @Override
@@ -1795,6 +1793,31 @@ public class SyncTaskUtil {
     public void setSmbUserPass(String user, String pass) {
         smbUser = user;
         smbPass = pass;
+    }
+
+    // Raw picker windows have no FragmentManager to dismiss them when
+    // their editor view goes away. Each attachment has its own utility.
+    private final EditorSession pickerQuestions = new EditorSession();
+    private final ArrayList<Dialog> editorPickers = new ArrayList<>();
+
+    void showEditorPicker(Dialog dialog) {
+        if (editorPickers.isEmpty()) pickerQuestions.startView();
+        dialog.setOnDismissListener(ignored -> {
+            editorPickers.remove(dialog);
+            if (editorPickers.isEmpty()) pickerQuestions.endView(false);
+        });
+        editorPickers.add(dialog);
+        dialog.show();
+    }
+
+    void dismissEditorPickers() {
+        // Stop queuing scanner batches. Already running probes can finish
+        // without publishing results to the dismissed dialog.
+        if (editorScan != null) editorScan.setDisabled();
+        editorScan = null;
+        pickerQuestions.endView(false);
+        for (Dialog dialog : new ArrayList<>(editorPickers)) dialog.dismiss();
+        editorPickers.clear();
     }
 
     public void selectRemoteDirectoryDlg(final String host_name, final String host_addr, final String host_share,
@@ -2117,7 +2140,7 @@ public class SyncTaskUtil {
             }
         });
 
-        dialog.show();
+        showEditorPicker(dialog);
 
     }
 
@@ -2205,6 +2228,7 @@ public class SyncTaskUtil {
                 ne_exists.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
+                        if (!dialog.isShowing()) return;
                         boolean n_exists=(boolean)objects[0];
                         if (n_exists) {
                             hndl.post(new Runnable() {
@@ -2215,10 +2239,11 @@ public class SyncTaskUtil {
                             });
                             return;
                         }
-                        NotifyEvent ntfy_confirm=new NotifyEvent(mContext);
+                        NotifyEvent ntfy_confirm = pickerQuestions.newPicker();
                         ntfy_confirm.setListener(new NotifyEventListener(){
                             @Override
                             public void positiveResponse(Context c, Object[] o) {
+                                if (!dialog.isShowing()) return;
                                 NotifyEvent notify_create=new NotifyEvent(mContext);
                                 notify_create.setListener(new NotifyEventListener() {
                                     @Override
@@ -2226,6 +2251,7 @@ public class SyncTaskUtil {
                                         hndl.post(new Runnable() {
                                             @Override
                                             public void run() {
+                                                if (!dialog.isShowing()) return;
                                                 p_ntfy.notifyToListener(true, null);
                                                 dialog.dismiss();
                                             }
@@ -2240,6 +2266,7 @@ public class SyncTaskUtil {
                                                 hndl.post(new Runnable() {
                                                     @Override
                                                     public void run() {
+                                                        if (!dialog.isShowing()) return;
                                                         mUtil.showCommonDialog(false,"E","SMB Error",e_msg,null);
                                                         dialog.dismiss();
                                                         p_ntfy.notifyToListener(false, null);
@@ -2273,12 +2300,12 @@ public class SyncTaskUtil {
                 p_ntfy.notifyToListener(false, null);
             }
         });
-        dialog.show();
+        showEditorPicker(dialog);
     };
 
     private void isRemoteItemExists(final String new_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
         final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
-        dialog.show();
+        showEditorPicker(dialog);
         Thread th=new Thread(){
           @Override
           public void run() {
@@ -2287,8 +2314,8 @@ public class SyncTaskUtil {
                       ra.smb_user_name, ra.smb_user_password, true, false, null);
               try {
                   JcifsFile jf = LocalSmb.file(new_dir, auth);
-                  if (jf.exists()) p_ntfy.notifyToListener(true, new Object[] {true});
-                  else p_ntfy.notifyToListener(true, new Object[] {false});
+                  boolean exists = jf.exists();
+                  mActivity.runOnUiThread(() -> p_ntfy.notifyToListener(true, new Object[]{exists}));
               } catch (MalformedURLException | JcifsException e) {
                   String message = DiagnosticPrivacy.failure(e);
                   mUtil.addDebugMsg(1, "E", message);
@@ -2302,7 +2329,7 @@ public class SyncTaskUtil {
 
     private void createRemoteDirectory(final String new_dir, final RemoteAuthInfo ra, final NotifyEvent p_ntfy) {
         final Dialog dialog=CommonDialog.showProgressSpinIndicator(mActivity);
-        dialog.show();
+        showEditorPicker(dialog);
         Thread th=new Thread(){
             @Override
             public void run() {
@@ -2712,7 +2739,7 @@ public class SyncTaskUtil {
                     }
                 }
 
-                NotifyEvent ntfy=new NotifyEvent(mContext);
+                NotifyEvent ntfy = pickerQuestions.newPicker();
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
@@ -2764,7 +2791,7 @@ public class SyncTaskUtil {
         });
 //		dialog.setOnKeyListener(new DialogOnKeyListener(context));
 //		dialog.setCancelable(false);
-        dialog.show();
+        showEditorPicker(dialog);
 
     }
 
@@ -2997,7 +3024,7 @@ public class SyncTaskUtil {
                     }
                 }
 
-                NotifyEvent ntfy=new NotifyEvent(mContext);
+                NotifyEvent ntfy = pickerQuestions.newPicker();
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
@@ -3047,7 +3074,7 @@ public class SyncTaskUtil {
                 p_ntfy.notifyToListener(true, new Object[]{sti.getFileFilter()});
             }
         });
-        dialog.show();
+        showEditorPicker(dialog);
     }
 
     public void editDirFilterDlg(final SyncTaskItem sti, final NotifyEvent p_ntfy, boolean use_dir_filter_v2, boolean use_ensure_target_exact_mirror) {
@@ -3343,7 +3370,7 @@ public class SyncTaskUtil {
                     }
                 }
 
-                NotifyEvent ntfy=new NotifyEvent(mContext);
+                NotifyEvent ntfy = pickerQuestions.newPicker();
                 ntfy.setListener(new NotifyEventListener() {
                     @Override
                     public void positiveResponse(Context context, Object[] objects) {
@@ -3394,7 +3421,7 @@ public class SyncTaskUtil {
                 p_ntfy.notifyToListener(true, new Object[]{sti.getDirFilter()});
             }
         });
-        dialog.show();
+        showEditorPicker(dialog);
     }
 
     //edit existing filters dialog
@@ -3554,7 +3581,7 @@ public class SyncTaskUtil {
                 if (p_ntfy != null) p_ntfy.notifyToListener(true, null);
             }
         });
-        dialog.show();
+        showEditorPicker(dialog);
     }
 
     //on add filter, edit it: sort + remove leading and trail ;
@@ -4238,7 +4265,7 @@ public class SyncTaskUtil {
                     }
                 });
 
-                dialog.show();
+                showEditorPicker(dialog);
 
             }
 
@@ -4429,7 +4456,7 @@ public class SyncTaskUtil {
                 });
 //				dialog.setOnKeyListener(new DialogOnKeyListener(context));
 //				dialog.setCancelable(false);
-                dialog.show();
+                showEditorPicker(dialog);
             }
 
             @Override
@@ -4727,11 +4754,12 @@ public class SyncTaskUtil {
                 btn_cancel.performClick();
             }
         });
-        dialog.show();
+        showEditorPicker(dialog);
 
         if (scan_start) btn_scan.performClick();
     }
 
+    private volatile ThreadCtrl editorScan;
     private int mScanCompleteCount = 0, mScanAddrCount = 0;
     private ArrayList<String> mScanRequestedAddrList = new ArrayList<String>();
     private String mLockScanCompleteCount = "";
@@ -4745,6 +4773,7 @@ public class SyncTaskUtil {
             final NotifyEvent p_ntfy, final int smb_protcol) {
         final Handler handler = new Handler();
         final ThreadCtrl tc = new ThreadCtrl();
+        editorScan = tc;
         final LinearLayout ll_addr = (LinearLayout) dialog.findViewById(R.id.scan_remote_ntwk_scan_address);
         final LinearLayout ll_prog = (LinearLayout) dialog.findViewById(R.id.scan_remote_ntwk_progress);
         final TextView tvmsg = (TextView) dialog.findViewById(R.id.scan_remote_ntwk_progress_msg);
@@ -4775,7 +4804,6 @@ public class SyncTaskUtil {
                 tc.setDisabled();
             }
         });
-        dialog.show();
 
         mUtil.addDebugMsg(1, "I", "Scan IP address ransge is " + subnet + "." + begin_addr + " - " + end_addr);
 
@@ -4815,6 +4843,7 @@ public class SyncTaskUtil {
                 }
                 if (!tc.isEnabled()) {
                     for (int i = 0; i < 1000; i++) {
+                        if (editorScan != tc) return;
                         SystemClock.sleep(100);
                         synchronized (mScanRequestedAddrList) {
                             if (mScanRequestedAddrList.size() == 0) break;
@@ -4823,12 +4852,14 @@ public class SyncTaskUtil {
                     handler.post(new Runnable() {// UI thread
                         @Override
                         public void run() {
+                            if (!dialog.isShowing()) return;
                             adap.sort();
                             closeScanRemoteNetworkProgressDlg(dialog, p_ntfy, lv_ipaddr, adap, tvmsg);
                         }
                     });
                 } else {
                     for (int i = 0; i < 1000; i++) {
+                        if (editorScan != tc) return;
                         SystemClock.sleep(100);
                         synchronized (mScanRequestedAddrList) {
                             if (mScanRequestedAddrList.size() == 0) break;
@@ -4837,6 +4868,7 @@ public class SyncTaskUtil {
                     handler.post(new Runnable() {// UI thread
                         @Override
                         public void run() {
+                            if (!dialog.isShowing()) return;
                             synchronized (mLockScanCompleteCount) {
                                 adap.sort();
                                 lv_ipaddr.setSelection(lv_ipaddr.getCount());
@@ -4906,6 +4938,7 @@ public class SyncTaskUtil {
                             public void run() {
                                 synchronized (mScanRequestedAddrList) {
                                     mScanRequestedAddrList.remove(addr);
+                                    if (!dialog.isShowing()) return;
                                     synchronized (adap) {
                                         adap.add(smb_server_item);
                                         adap.sort();
@@ -4928,6 +4961,7 @@ public class SyncTaskUtil {
                         @Override
                         public void run() {
                             synchronized (mLockScanCompleteCount) {
+                                if (!dialog.isShowing()) return;
                                 lv_ipaddr.setSelection(lv_ipaddr.getCount());
 //                            adap.notifyDataSetChanged();
                                 String p_txt = String.format(scan_prog, (mScanCompleteCount * 100) / mScanAddrCount);
@@ -5115,7 +5149,7 @@ public class SyncTaskUtil {
                 mUtil.addDebugMsg(1, "W", "localFileList creation was cancelled.");
             }
         });
-        pd.show();
+        showEditorPicker(pd);
 
         final Handler hndl = new Handler();
         Thread th=new Thread(){
@@ -5165,6 +5199,7 @@ public class SyncTaskUtil {
               hndl.post(new Runnable(){
                   @Override
                   public void run() {
+                      if (!pd.isShowing()) return;
                       mUtil.addDebugMsg(1, "I", "createLocalFilelist ended, tc="+tc.isEnabled()+", elapsed time="+(System.currentTimeMillis()-b_time));
                       p_ntfy.notifyToListener(tc.isEnabled(), new Object[]{tfl});
                       pd.dismiss();
@@ -5206,6 +5241,7 @@ public class SyncTaskUtil {
                 hndl.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (!dialog.isShowing()) return;
                         dialog.dismiss();
                         String err;
                         Collections.sort(remoteFileList);
@@ -5243,7 +5279,7 @@ public class SyncTaskUtil {
                 remdir, remoteFileList, ra, ntfy, true, readSubDirCnt, mGp));
         tf.start();
 
-        dialog.show();
+        showEditorPicker(dialog);
     }
 
     public static String getJcifsErrorSugestionMessage(Context c, String error_msg) {
@@ -5351,7 +5387,7 @@ public class SyncTaskUtil {
                 });
 //				dialog.setOnKeyListener(new DialogOnKeyListener(context));
 //				dialog.setCancelable(false);
-                dialog.show();
+                showEditorPicker(dialog);
             }
 
             @Override
