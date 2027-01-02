@@ -8,15 +8,19 @@ On Android 12 and later, enabling the schedule also asks for the "Alarms &amp; r
 
 The schedule can be specified as follows.  
 
-- Every hour (eg, every 10 minutes)  
+- Every hour (for example, at 10 minutes past each hour)
 - Every day (Every day at 20:00)  
 - Every month (executed at 10:30 on the 10th of every month)  
 - Specify day of the week (executed at 21:00 on Monday and Friday)  
 - Interval (Every 10 minutes, for example, every 10 minutes after the terminal is restarted)  
 
-### Sync on the last day of every month  
+### Sync on the last day of every month
 
-If you check, you can run it on the last day of each month, such as the 31st for January, the 28th or 29th for February, and so on.  
+This option runs the sync on the last day of each month, including February 28 or 29. If you choose a fixed date instead, months without that date are skipped. For example, a sync set for the 31st skips April.
+
+### Daylight saving time
+
+Hourly, daily, weekly and monthly schedules follow the device’s local time. When the clock moves forward, a skipped time is missed. When the clock moves back, a repeated time runs only once, at its first occurrence. Intervals count elapsed minutes.
 
 ### Reset interval schedule time  
 

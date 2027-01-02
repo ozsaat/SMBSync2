@@ -8,15 +8,19 @@ Su Android 12 e versioni successive, l'attivazione della pianificazione richiede
 
 Il programma può essere specificato come segue.  
 
-- Ogni ora (ad esempio, ogni 10 minuti)  
+- Ogni ora (ad esempio, al decimo minuto di ogni ora)
 - Ognigiorno (Tutti i giorni alle 20:00)  
 - Ognimese (eseguita alle 10:30 del 10 di ogni mese)  
 - Giornodella settimana (eseguito alle 21:00 di lunedì e venerdì)  
 - Intervallo (Ogni 10 minuti, ad esempio, ogni 10 minuti dopo il riavvio del terminale)  
 
-### Syncl\'ultimo giorno di ogni mese  
+### Sincronizza l’ultimo giorno di ogni mese
 
-Se si verifica, è possibile eseguirlo l'ultimo giorno di ogni mese, come il 31 per il mese di gennaio, il 28 o il 29 per il mese di febbraio, e così via.  
+Questa opzione avvia la sincronizzazione l’ultimo giorno di ogni mese, compreso il 28 o il 29 febbraio. Se scegli un giorno fisso, i mesi in cui manca quel giorno vengono saltati. Ad esempio, una sincronizzazione prevista per il 31 salta aprile.
+
+### Passaggio tra ora solare e ora legale
+
+Le pianificazioni orarie, giornaliere, settimanali e mensili seguono l’ora locale del dispositivo. Se l’orologio va avanti e salta l’ora prevista, la sincronizzazione viene saltata. Se un orario si ripete, la sincronizzazione avviene solo la prima volta. Gli intervalli si misurano in minuti trascorsi.
 
 ### Resetintervallo di tempo d\'avvio su ultima sincronizzazione  
 

@@ -8,15 +8,19 @@ Sur Android 12 et versions ultérieures, l'activation de la planification demand
 
 Le calendrier peut être précisé comme suit.  
 
-- Horaire (par exemple, toutes les 10 minutes)  
+- Toutes les heures (par exemple, à la dixième minute de chaque heure)
 - Quotidienne (Tous les jours à 20 heures)  
 - Mensuelle (exécuté à 10h30 le 10 de chaque mois)  
 - Jour dela semaine (exécuté à 21h00 le lundi et le vendredi)  
 - Intervalle (Toutes les 10 minutes, par exemple, toutes les 10 minutes après le redémarrage du terminal)  
 
-### Ledernier jour de chaque mois  
+### Synchroniser le dernier jour de chaque mois
 
-Si vous vérifiez, vous pouvez le faire le dernier jour de chaque mois, par exemple le 31 pour le mois de janvier, le 28 ou le 29 pour le mois de février, etc.  
+Cette option lance la synchronisation le dernier jour de chaque mois, y compris le 28 ou le 29 février. Si vous choisissez un jour fixe, les mois sans ce jour sont ignorés. Par exemple, une synchronisation prévue le 31 ne démarre pas en avril.
+
+### Passage à l’heure d’été et à l’heure d’hiver
+
+Les planifications horaires, quotidiennes, hebdomadaires et mensuelles suivent l’heure locale de l’appareil. Si l’horloge avance et saute l’heure prévue, la synchronisation est omise. Si l’heure se répète, la synchronisation a lieu uniquement au premier passage. Les intervalles se mesurent en minutes écoulées.
 
 ### Réinitialiserle début de l\'intervalle au début de la dernière sync  
 

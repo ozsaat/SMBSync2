@@ -801,6 +801,9 @@
         <string name="msgs_scheduler_info_sync_task_was_deleted_or_renamed">同步任务已删除或重命名。</string>
         <string name="msgs_scheduler_info_sync_task_list_was_empty">空同步任务列表</string>
         <string name="msgs_scheduler_info_sync_task_in_error">以下同步任务有错误：%s</string>
+        <string name="msgs_scheduler_alarm_failed">无法设置同步闹钟。请重新打开应用以重试。</string>
+        <string name="msgs_scheduler_too_many">同一时间的计划超过了 %1$d 个。请为此计划选择其他时间。</string>
+        <string name="msgs_scheduler_invalid_time">计划无效。请检查名称、日期和时间。</string>
         <string name="msgs_scheduler_main_dw_not_selected">请选择一周中的至少一天。</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_already_exists">计划名称已存在。使用其他名称。</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_does_not_specified">未指定计划名称。</string>

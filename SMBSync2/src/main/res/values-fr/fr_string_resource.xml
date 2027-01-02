@@ -801,6 +801,9 @@
         <string name="msgs_scheduler_info_sync_task_was_deleted_or_renamed">Tâche de synchronisation supprimée ou renommée.</string>
         <string name="msgs_scheduler_info_sync_task_list_was_empty">Liste des tâches de sync vide.</string>
         <string name="msgs_scheduler_info_sync_task_in_error">Les tâches de synchronisation suivantes contiennent des erreurs: %s</string>
+        <string name="msgs_scheduler_alarm_failed">Impossible de programmer l’alarme de synchronisation. Rouvrez l’application pour réessayer.</string>
+        <string name="msgs_scheduler_too_many">Plus de %1$d synchronisations sont prévues à la même heure. Choisissez une autre heure pour celle-ci.</string>
+        <string name="msgs_scheduler_invalid_time">Planification non valide. Vérifiez le nom, la date et l’heure.</string>
         <string name="msgs_scheduler_main_dw_not_selected">Sélectionner au moins un jour de la semaine.</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_already_exists">Une planification avec ce nom existe déjà.</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_does_not_specified">Nom de la planification non spécifié.</string>

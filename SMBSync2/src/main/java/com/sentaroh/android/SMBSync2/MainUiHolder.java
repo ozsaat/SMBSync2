@@ -68,6 +68,10 @@ public class MainUiHolder {
 
     public TextView scheduleInfoView = null;
 
+    // Kept across activity recreation. Replaced on re-arm and invalidated on schedule edits.
+    NextSchedule armedSchedule;
+    boolean scheduleAlarmFailed;
+
     public String scheduleInfoText = "";
 
     public TextView scheduleErrorView = null;

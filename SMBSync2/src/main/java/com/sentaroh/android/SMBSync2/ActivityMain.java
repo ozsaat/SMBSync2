@@ -3045,16 +3045,27 @@ public class ActivityMain extends AppCompatActivity {
     private void publishScheduleTab() {
         if (mScheduleTabViewModel == null || mScheduleLabels == null || mGp.ui.syncScheduleAdapter == null) return;
         final ScheduleLabels labels = mScheduleLabels;
+        final NextSchedule next = ScheduleUtil.nextSchedules(mGp, mGp.syncScheduleList);
         ScheduleRowTextProvider textProvider =
                 new ScheduleRowTextProvider() {
             @Override
             public String nextInfo(ScheduleItem item) {
-                return ScheduleUtil.buildSchedulerNextInfo(mContext, item);
+                if (item.scheduleEnabled && mGp.settingScheduleSyncEnabled && mGp.ui.scheduleAlarmFailed) {
+                    return mContext.getString(R.string.msgs_scheduler_alarm_failed);
+                }
+                return ScheduleUtil.buildSchedulerNextInfo(mContext, item, next);
             }
 
             @Override
             public String error(ScheduleItem item) {
-                return ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, item, true, true);
+                if (next.exceedsLimit(item.scheduleName)) {
+                    return mContext.getString(R.string.msgs_scheduler_too_many, TriggerParser.MAX_NAMES);
+                }
+                String error = ScheduleUtil.isValidScheduleItem(mContext, mGp, mGp.syncScheduleList, item, true, true);
+                if (item.scheduleEnabled && next.timeFor(item.scheduleName) == NextSchedule.NONE && error.isEmpty()) {
+                    return mContext.getString(R.string.msgs_scheduler_invalid_time);
+                }
+                return error;
             }
         };
         List<ScheduleRowState> rows = ScheduleUiStateMapper.buildRows(

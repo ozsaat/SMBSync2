@@ -1,5 +1,6 @@
 #### 2026-12-31 (unreleased)
 
+- Monthly schedules now use the correct month end and skip months without the selected date. During daylight saving changes, skipped times are omitted and repeated times run only once.
 - Sync prompts now accept each answer once. If a required confirmation cannot be shown, the sync is cancelled.
 - New diagnostic entries mask the SMB username field. SMBSync2 blocks screenshots in the SMB server, share and remote folder pickers.
 - Exports are checked before success is reported. Automatic backups are verified before older copies are removed. Cleanup failures are reported separately.

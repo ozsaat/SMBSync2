@@ -31,12 +31,8 @@ import android.widget.TextView;
 
 import com.sentaroh.android.Utilities.StringUtil;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Collections;
+import java.util.TimeZone;
 
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_NAME_MAX_LENGTH;
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_LIST_SEPARATOR;
@@ -63,7 +59,6 @@ import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SYNC_WIF
 import static com.sentaroh.android.SMBSync2.ScheduleConstants.SCHEDULER_SYNC_WIFI_ON_BEFORE_SYNC_START_KEY;
 
 public class ScheduleUtil {
-    private static Logger slf4jLog = LoggerFactory.getLogger(ScheduleUtil.class);
 
     final static public ArrayList<ScheduleItem> loadScheduleData(Context c, GlobalParameters gp) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
@@ -397,6 +392,7 @@ public class ScheduleUtil {
 
     final static public void saveScheduleData(Context c, GlobalParameters gp, ArrayList<ScheduleItem> sl, boolean use_apply) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
+        gp.ui.armedSchedule = null;
         String data = "";
         for (ScheduleItem si : sl) {
             data += (si.scheduleEnabled ? "1" : "0") + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;     //0
@@ -425,163 +421,12 @@ public class ScheduleUtil {
     }
 
     final static public long getNextSchedule(ScheduleItem sp) {
-        return getNextSchedule(sp, 0L);
+        return NextSchedule.time(sp, System.currentTimeMillis(), TimeZone.getDefault());
     }
 
-    final static private long getNextSchedule(ScheduleItem sp, long offset) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(System.currentTimeMillis()+offset);
-        long result = 0;
-        int s_day = Integer.parseInt(sp.scheduleDay);
-        int s_hrs = Integer.parseInt(sp.scheduleHours);
-        int s_min = Integer.parseInt(sp.scheduleMinutes);
-        int c_year = cal.get(Calendar.YEAR);
-        int c_month = cal.get(Calendar.MONTH);
-        int c_day = cal.get(Calendar.DAY_OF_MONTH);
-        int c_dw = cal.get(Calendar.DAY_OF_WEEK) - 1;
-        int c_hr = cal.get(Calendar.HOUR_OF_DAY);
-        int c_mm = cal.get(Calendar.MINUTE);
-        if (sp.scheduleType.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_HOURS)) {
-            if (c_mm >= s_min) {
-                cal.set(c_year, c_month, c_day, c_hr, 0, 0);
-                result = cal.getTimeInMillis() + (60 * 1000 * 60) + (60 * 1000 * s_min);
-            } else {
-                cal.set(c_year, c_month, c_day, c_hr, 0, 0);
-                result = cal.getTimeInMillis() + (60 * 1000 * s_min);
-            }
-//    		cal.set(c_year, c_month, c_day, c_hr, c_mm, 0);
-//    		result=cal.getTimeInMillis()+(60*1000);
-        } else if (sp.scheduleType.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_DAY)) {
-            cal.clear();
-            cal.set(c_year, c_month, c_day, s_hrs, 0, 0);
-            if ((c_hr * 100 + c_mm) >= (s_hrs * 100 + s_min)) {
-                result = cal.getTimeInMillis() + (60 * 1000 * 60 * 24) + (60 * 1000 * s_min);
-            } else {
-                result = cal.getTimeInMillis() + (60 * 1000 * s_min);
-            }
-        } else if (sp.scheduleType.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_MONTH)) {
-            int s_day_last_day=0, s_day_temp=0;
-            cal.set(Calendar.YEAR, c_year);
-            cal.set(Calendar.MONTH, c_month);
-            s_day_last_day=cal.getActualMaximum(Calendar.DAY_OF_MONTH);
-            if (s_day==99) {
-                s_day_temp=s_day_last_day;
-            } else {
-                if (s_day>s_day_last_day) {
-                    return 0;
-                } else {
-                    s_day_temp=s_day;
-                }
-            }
-            cal.clear();
-            cal.set(c_year, c_month, s_day_temp, s_hrs, s_min, 0);
-            String curr=StringUtil.convDateTimeTo_YearMonthDayHourMinSec((System.currentTimeMillis()+59999));
-            String cald=StringUtil.convDateTimeTo_YearMonthDayHourMinSec(cal.getTimeInMillis());
-            if ((System.currentTimeMillis()+59999)>=cal.getTimeInMillis()) {
-                cal.add(Calendar.MONTH, 1);
-            }
-            result = cal.getTimeInMillis();
-            slf4jLog.info("name="+sp.scheduleName+", c_year="+c_year+", c_month="+c_month+
-                    ", s_day="+s_day_temp+", s_hrs="+s_hrs+", s_min="+s_min+", result="+StringUtil.convDateTimeTo_YearMonthDayHourMinSec(result));
-        } else if (sp.scheduleType.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_INTERVAL)) {
-            if (sp.scheduleLastExecTime == 0) {
-                sp.scheduleLastExecTime = System.currentTimeMillis();
-                long nt = sp.scheduleLastExecTime;
-                if ((sp.scheduleLastExecTime % (60 * 1000)) > 0)
-                    nt = (sp.scheduleLastExecTime / (60 * 1000)) * (60 * 1000);
-                result = nt + s_min * (60 * 1000);
-//                if (!sp.scheduleIntervalFirstRunImmed) {
-//                    sp.scheduleLastExecTime = System.currentTimeMillis();
-//                    long nt = sp.scheduleLastExecTime;
-//                    if ((sp.scheduleLastExecTime % (60 * 1000)) > 0)
-//                        nt = (sp.scheduleLastExecTime / (60 * 1000)) * (60 * 1000);
-//                    result = nt + s_min * (60 * 1000);
-//                } else {
-//                    sp.scheduleLastExecTime = System.currentTimeMillis();
-//                    long nt = sp.scheduleLastExecTime;
-//                    if ((sp.scheduleLastExecTime % (60 * 1000)) > 0)
-//                        nt = (sp.scheduleLastExecTime / (60 * 1000)) * (60 * 1000) + (60 * 1000);
-//                    else nt += 60 * 1000;
-//                    result = nt;
-//                }
-            } else {
-                long nt = sp.scheduleLastExecTime;
-                long m_nt=0l;
-                if ((sp.scheduleLastExecTime % (60 * 1000)) > 0){
-                    m_nt = (sp.scheduleLastExecTime / (60 * 1000)) * (60 * 1000);
-                    result = m_nt + s_min * (60 * 1000);
-                } else {
-                    result = nt + s_min * (60 * 1000);
-                }
-
-                slf4jLog.info("name="+sp.scheduleName+", m_nt="+m_nt+", nt="+nt+", s_min="+s_min+", result="+StringUtil.convDateTimeTo_YearMonthDayHourMinSec(result));
-            }
-        } else if (sp.scheduleType.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_DAY_OF_THE_WEEK)) {
-            boolean[] dwa = new boolean[]{false, false, false, false, false, false, false};
-            for (int i = 0; i < sp.scheduleDayOfTheWeek.length(); i++) {
-                String dw_s = sp.scheduleDayOfTheWeek.substring(i, i + 1);
-                if (dw_s.equals("1")) dwa[i] = true;
-            }
-            int s_hhmm = Integer.parseInt(sp.scheduleHours) * 100 + s_min;
-            int c_hhmm = c_hr * 100 + c_mm;
-            int s_dw = 0;
-            if (c_hhmm >= s_hhmm) {
-                if (c_dw == 6) {
-                    c_dw = 0;
-                    s_dw = 1;
-                    for (int i = c_dw; i < 7; i++) {
-                        if (dwa[i]) {
-                            break;
-                        }
-                        s_dw++;
-                    }
-                } else {
-                    c_dw++;
-                    s_dw = 1;
-                    boolean found = false;
-                    for (int i = c_dw; i < 7; i++) {
-                        if (dwa[i]) {
-                            found = true;
-                            break;
-                        }
-                        s_dw++;
-                    }
-                    if (!found) {
-                        for (int i = 0; i < c_dw; i++) {
-                            if (dwa[i]) {
-                                found = true;
-                                break;
-                            }
-                            s_dw++;
-                        }
-                    }
-                }
-            } else {
-                s_dw = 0;
-                boolean found = false;
-                for (int i = c_dw; i < 7; i++) {
-                    if (dwa[i]) {
-                        found = true;
-                        break;
-                    }
-                    s_dw++;
-                }
-                if (!found) {
-                    for (int i = 0; i < c_dw; i++) {
-                        if (dwa[i]) {
-                            found = true;
-                            break;
-                        }
-                        s_dw++;
-                    }
-                }
-            }
-            cal.clear();
-            cal.set(c_year, c_month, c_day, s_hrs, 0, 0);
-            result = cal.getTimeInMillis() + s_dw * (60 * 1000 * 60 * 24) + (60 * 1000 * s_min);
-        }
-//		result=System.currentTimeMillis()+(1000*60*5);//SchedulerReceiverも修正（SCHEDULER_INTENT_SET_TIMER_IF_NOT_SET)
-        return result;
+    static NextSchedule nextSchedules(GlobalParameters gp, ArrayList<ScheduleItem> items) {
+        if (gp.ui.armedSchedule != null) return gp.ui.armedSchedule;
+        return NextSchedule.select(items, System.currentTimeMillis(), TimeZone.getDefault());
     }
 
     public static ScheduleItem getScheduleInformation(ArrayList<ScheduleItem> sl, String name) {
@@ -780,25 +625,12 @@ public class ScheduleUtil {
 
     //set the next schedule info or schedule error message in bottom of main tabs
     public static void setSchedulerInfo(Context c, GlobalParameters gp, CommonUtilities cu) {
-//        gp.scheduleInfoList =loadScheduleData(gp);
         ArrayList<ScheduleItem> sl = loadScheduleData(c, gp);
-        String sched_list="";
-        long latest_sched_time = -1;
-        ArrayList<String>sched_array=new ArrayList<String>();
-        boolean schedule_error=false;
-
-///*debug*/for (SyncTaskItem sji : gp.syncTaskList) cu.addDebugMsg(1, "I", "setSchedulerInfo TaskName=\""+sji.getSyncTaskName()+"\"");
+        NextSchedule next = gp.settingScheduleSyncEnabled ? nextSchedules(gp, sl) : null;
+        boolean schedule_error = next != null && next.hasErrors;
         if (gp.settingScheduleSyncEnabled) {
             for (ScheduleItem si : sl) {
-///*debug*/   cu.addDebugMsg(1,"I", "setSchedulerInfo Schedule name="+si.scheduleName+", Enabled="+si.scheduleEnabled+", Type="+si.scheduleType+
-//                    ", DayOfTheWeek="+si.scheduleDayOfTheWeek+", Day="+si.scheduleDay+", Hours="+si.scheduleHours+", Minutes="+si.scheduleMinutes+
-//                    ", Tasklist="+si.syncTaskList+", Chnaged="+si.isChanged+", IntervalFirstRunImmed="+si.scheduleIntervalFirstRunImmed+
-//                    ", WifiOnBeforeStart="+si.syncWifiOnBeforeStart+", DelayAfterWifiOn="+si.syncDelayAfterWifiOn+", WifiOffAfterEnd="+si.syncWifiOffAfterEnd);
                 if (si.scheduleEnabled) {
-                    long time = ScheduleUtil.getNextSchedule(si);
-                    String dt=StringUtil.convDateTimeTo_YearMonthDayHourMin(time);
-                    String item=dt+SYNC_TASK_LIST_SEPARATOR+si.scheduleName;
-
                     //check for schedule name errors
                     if (si.scheduleName.equals("")) {
                         schedule_error=true;
@@ -848,62 +680,37 @@ public class ScheduleUtil {
 
                         if (!error_sched_name.equals("")) cu.addDebugMsg(1,"I", "setSchedulerInfo Error: invalid tasks in schedule, schedule name=" + error_sched_name + "; task name=" + error_task_name);
                     }
-                    sched_array.add(item);
                 }
             }
         }
 
-        Collections.sort(sched_array);
-
-        if (sched_array.size()>0) {
-            String[] key=sched_array.get(0).split(SYNC_TASK_LIST_SEPARATOR);
-            String sep="";
-            for(String item:sched_array) {
-                String[] s_key=item.split(SYNC_TASK_LIST_SEPARATOR);
-                if (key[0].equals(s_key[0])) {
-                    sched_list+=sep+s_key[1];
-                    sep=SYNC_TASK_LIST_SEPARATOR;
-                }
-            }
-            String sched_info ="";
-            if (schedule_error) {
-                gp.ui.scheduleErrorText = String.format(c.getString(R.string.msgs_scheduler_info_next_schedule_main_error));
-                if (gp.ui.scheduleErrorView != null) {
-                    gp.ui.scheduleErrorView.setText(gp.ui.scheduleErrorText);
-                    gp.ui.scheduleErrorView.setTextColor(gp.themeColorList.text_color_warning);
-                    gp.ui.scheduleErrorView.setVisibility(TextView.VISIBLE);
-                }
-            } else {
-                gp.ui.scheduleErrorText="";
-                if (gp.ui.scheduleErrorView != null) gp.ui.scheduleErrorView.setVisibility(TextView.GONE);
-            }
-            sched_info = c.getString(R.string.msgs_scheduler_info_next_schedule_main_info, key[0], sched_list);
-            gp.ui.scheduleInfoText = sched_info;
-            if (gp.ui.scheduleInfoView != null) gp.ui.scheduleInfoView.setText(gp.ui.scheduleInfoText);
-        } else {
-            gp.ui.scheduleInfoText = c.getString(R.string.msgs_scheduler_info_schedule_disabled);
-            if (gp.ui.scheduleInfoView != null) gp.ui.scheduleInfoView.setText(gp.ui.scheduleInfoText);
-            gp.ui.scheduleErrorText="";
-            if (gp.ui.scheduleErrorView != null) gp.ui.scheduleErrorView.setVisibility(TextView.GONE);
+        gp.ui.scheduleErrorText = schedule_error ? c.getString(R.string.msgs_scheduler_info_next_schedule_main_error) : "";
+        if (gp.ui.scheduleErrorView != null) {
+            gp.ui.scheduleErrorView.setText(gp.ui.scheduleErrorText);
+            gp.ui.scheduleErrorView.setTextColor(gp.themeColorList.text_color_warning);
+            gp.ui.scheduleErrorView.setVisibility(schedule_error ? TextView.VISIBLE : TextView.GONE);
         }
+        showNextSchedule(c, gp, next);
     }
 
-    public static String buildSchedulerNextInfo(Context c, ScheduleItem sp) {
-        long nst = -1;
-        nst = getNextSchedule(sp);
-        String sched_time = "", result = "";
-        if (nst != -1) {
-            sched_time = StringUtil.convDateTimeTo_YearMonthDayHourMin(nst);
-            if (sp.scheduleEnabled) {
-                result = c.getString(R.string.msgs_scheduler_info_schedule_enabled) + ", " + String.format(c.getString(R.string.msgs_scheduler_info_next_schedule_time), sched_time);
-            } else {
-                result = c.getString(R.string.msgs_scheduler_info_schedule_disabled);
-            }
+    static void showNextSchedule(Context c, GlobalParameters gp, NextSchedule next) {
+        if (gp.settingScheduleSyncEnabled && gp.ui.scheduleAlarmFailed) {
+            gp.ui.scheduleInfoText = c.getString(R.string.msgs_scheduler_alarm_failed);
+        } else if (next != null && next.time != NextSchedule.NONE) {
+            gp.ui.scheduleInfoText = c.getString(R.string.msgs_scheduler_info_next_schedule_main_info,
+                    StringUtil.convDateTimeTo_YearMonthDayHourMin(next.time), next.names);
         } else {
-            result = c.getString(R.string.msgs_scheduler_info_schedule_disabled);
+            gp.ui.scheduleInfoText = c.getString(next != null && next.hasErrors
+                    ? R.string.msgs_schedule_sync_enabled_schedule_not_found : R.string.msgs_scheduler_info_schedule_disabled);
         }
-        return result;
+        if (gp.ui.scheduleInfoView != null) gp.ui.scheduleInfoView.setText(gp.ui.scheduleInfoText);
     }
 
+    static String buildSchedulerNextInfo(Context c, ScheduleItem sp, NextSchedule next) {
+        if (!sp.scheduleEnabled) return c.getString(R.string.msgs_scheduler_info_schedule_disabled);
+        long time = next.timeFor(sp.scheduleName);
+        if (time == NextSchedule.NONE) return "";
+        return c.getString(R.string.msgs_scheduler_info_schedule_enabled) + ", "
+                + c.getString(R.string.msgs_scheduler_info_next_schedule_time, StringUtil.convDateTimeTo_YearMonthDayHourMin(time));
+    }
 }
-

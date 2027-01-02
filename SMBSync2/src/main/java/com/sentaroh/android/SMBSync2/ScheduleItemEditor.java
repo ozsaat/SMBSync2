@@ -134,6 +134,7 @@ public class ScheduleItemEditor {
 //            Thread.dumpStack();
             ScheduleItem new_si=curr_si.clone();
             buildSchedParms(dialog, new_si);
+            showScheduleTime(dialog, new_si);
             if (mEditMode) mScheduleChanged = !curr_si.isSame(new_si);
             else mScheduleChanged=true;
             CommonDialog.setButtonEnabled(mActivity, btn_ok, mScheduleChanged);
@@ -336,18 +337,6 @@ public class ScheduleItemEditor {
             @Override
             public void onClick(View v) {
                 ctv_sched_enabled.toggle();
-                boolean isChecked = ctv_sched_enabled.isChecked();
-                ScheduleItem n_sli = mSched.clone();
-                if (isChecked) {
-                    if (!mSched.scheduleEnabled) {
-                        n_sli.scheduleEnabled = true;
-                        n_sli.scheduleLastExecTime = System.currentTimeMillis();
-                        setScheduleInfo(dialog, n_sli);
-                    }
-                } else {
-                    n_sli.scheduleEnabled = false;
-                    setScheduleInfo(dialog, n_sli);
-                }
                 setScheduleWasChanged(dialog, mSched);
             }
         });
@@ -376,7 +365,6 @@ public class ScheduleItemEditor {
                     } else {
                         ctv_reset_interval.setChecked(true);
                     }
-                    setScheduleInfo(dialog, mSched);
                 }
                 setScheduleWasChanged(dialog, mSched);
             }
@@ -435,7 +423,6 @@ public class ScheduleItemEditor {
                         buildDayOfWeekString(dialog).equals("0000000")) {
                     cb_sched_sun.setChecked(true);
                 }
-                setScheduleInfo(dialog, mSched);
                 setScheduleWasChanged(dialog, mSched);
             }
 
@@ -626,8 +613,9 @@ public class ScheduleItemEditor {
             public void onClick(View v) {
                 dialog.dismiss();
                 buildSchedParms(dialog, mSched);
-                ScheduleUtil.getNextSchedule(mSched);
-                if (!prev_enabled && mSched.scheduleEnabled)
+                boolean reset = ScheduleItem.SCHEDULER_SCHEDULE_TYPE_INTERVAL.equals(mSched.scheduleType)
+                        && mSched.scheduleLastExecTime == 0;
+                if (reset || (!prev_enabled && mSched.scheduleEnabled))
                     mSched.scheduleLastExecTime = System.currentTimeMillis();
                 if (mNotify != null) mNotify.notifyToListener(true, new Object[]{mSched});
             }
@@ -714,17 +702,26 @@ public class ScheduleItemEditor {
         return  error_item_name;
     }
 
-    private void setScheduleInfo(Dialog dialog, ScheduleItem sli) {
-        final TextView tv_schedule_time = (TextView) dialog.findViewById(R.id.scheduler_main_dlg_schedule_time);
-        if (sli.scheduleEnabled) {
-            ScheduleItem n_sp = ScheduleUtil.copyScheduleData(mGp, sli);
-            buildSchedParms(dialog, n_sp);
-            tv_schedule_time.setText(
-                    String.format(mContext.getString(R.string.msgs_scheduler_main_dlg_hdr_schedule_time),
-                            StringUtil.convDateTimeTo_YearMonthDayHourMinSec(ScheduleUtil.getNextSchedule(n_sp))));
-        } else {
-            tv_schedule_time.setText(mContext.getString(R.string.msgs_scheduler_info_schedule_disabled));
+    private void showScheduleTime(Dialog dialog, ScheduleItem draft) {
+        TextView view = dialog.findViewById(R.id.scheduler_main_dlg_schedule_time);
+        if (!draft.scheduleEnabled) {
+            view.setText(R.string.msgs_scheduler_info_schedule_disabled);
+            return;
         }
+        if (!mSched.scheduleEnabled && ScheduleItem.SCHEDULER_SCHEDULE_TYPE_INTERVAL.equals(draft.scheduleType)) {
+            draft = ScheduleUtil.copyScheduleData(mGp, draft);
+            draft.scheduleLastExecTime = 0;
+        }
+        long time = ScheduleUtil.getNextSchedule(draft);
+        view.setText(time == NextSchedule.NONE ? mContext.getString(R.string.msgs_scheduler_invalid_time)
+                : mContext.getString(R.string.msgs_scheduler_main_dlg_hdr_schedule_time,
+                        StringUtil.convDateTimeTo_YearMonthDayHourMinSec(time)));
+    }
+
+    private void setScheduleInfo(Dialog dialog, ScheduleItem sli) {
+        ScheduleItem draft = ScheduleUtil.copyScheduleData(mGp, sli);
+        buildSchedParms(dialog, draft);
+        showScheduleTime(dialog, draft);
     }
 
     private void setOkButtonEnabledDisabled(Dialog dialog) {
@@ -805,11 +802,7 @@ public class ScheduleItemEditor {
             tv_msg.setText("");
             CommonDialog.setButtonEnabled(mActivity, btn_ok, true);
 
-            ScheduleItem n_sp = ScheduleUtil.copyScheduleData(mGp, mSched);
-            buildSchedParms(dialog, n_sp);
-            tv_schedule_time.setText(
-                    String.format(mContext.getString(R.string.msgs_scheduler_main_dlg_hdr_schedule_time),
-                            StringUtil.convDateTimeTo_YearMonthDayHourMinSec(ScheduleUtil.getNextSchedule(n_sp))));
+            setScheduleInfo(dialog, mSched);
             setOkButtonEnabledDisabled(dialog);
         } else {
             CommonDialog.setViewEnabled(mActivity, ctv_sync_all_prof, false);
@@ -1021,6 +1014,7 @@ public class ScheduleItemEditor {
         final CheckBox cb_sched_thu = (CheckBox) dialog.findViewById(R.id.scheduler_main_dlg_day_of_the_week_thursday);
         final CheckBox cb_sched_fri = (CheckBox) dialog.findViewById(R.id.scheduler_main_dlg_day_of_the_week_friday);
         final CheckBox cb_sched_sat = (CheckBox) dialog.findViewById(R.id.scheduler_main_dlg_day_of_the_week_satday);
+        if (!NextSchedule.validWeek(dw)) dw = "0000000";
         if (dw.substring(0, 1).equals("1")) cb_sched_sun.setChecked(true);
         else cb_sched_sun.setChecked(false);
         if (dw.substring(1, 2).equals("1")) cb_sched_mon.setChecked(true);
@@ -1053,7 +1047,7 @@ public class ScheduleItemEditor {
         adapter.add(mContext.getString(R.string.msgs_scheduler_main_spinner_sched_type_interval));
 
         if (!type.equals("")) {
-            int sel = -1;
+            int sel = 0;
             if (type.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_HOURS)) sel = 0;
             else if (type.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_DAY)) sel = 1;
             else if (type.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_EVERY_MONTH)) sel = 2;
@@ -1089,7 +1083,7 @@ public class ScheduleItemEditor {
         sp_sched_hours.setPrompt(mContext.getString(R.string.msgs_scheduler_main_spinner_sched_day_prompt));
         sp_sched_hours.setAdapter(adapter);
 
-        int sel = -1, s_hh = Integer.parseInt(dd);
+        int sel = 1, s_hh = NextSchedule.number(dd);
         for (int i = 1; i < 32; i++) {
             if (i >= 10) adapter.add("" + i);
             else adapter.add("0" + i);
@@ -1108,7 +1102,7 @@ public class ScheduleItemEditor {
         sp_sched_hours.setPrompt(mContext.getString(R.string.msgs_scheduler_main_spinner_sched_hours_prompt));
         sp_sched_hours.setAdapter(adapter);
 
-        int sel = -1, s_hh = Integer.parseInt(hh);
+        int sel = 0, s_hh = NextSchedule.number(hh);
         for (int i = 0; i < 24; i++) {
             if (i >= 10) adapter.add("" + i);
             else adapter.add("0" + i);
@@ -1127,7 +1121,7 @@ public class ScheduleItemEditor {
         sp_sched_minutes.setPrompt(mContext.getString(R.string.msgs_scheduler_main_spinner_sched_hours_prompt));
         sp_sched_minutes.setAdapter(adapter);
 
-        int sel = 0, s_mm = Integer.parseInt(mm);
+        int sel = 0, s_mm = NextSchedule.number(mm);
         if (sched_type.equals(ScheduleItem.SCHEDULER_SCHEDULE_TYPE_INTERVAL)) {
             for (int i = 1; i < 5; i++) {
                 adapter.add("0" + i);
@@ -1137,6 +1131,11 @@ public class ScheduleItemEditor {
                 if (i >= 10) adapter.add("" + i);
                 else adapter.add("0" + i);
                 if (s_mm == i) sel = adapter.getCount() - 1;
+            }
+            // Preserve a valid imported interval outside the editor's standard choices.
+            if (s_mm > 4 && (s_mm > 240 || s_mm % 5 != 0)) {
+                adapter.add(mm);
+                sel = adapter.getCount() - 1;
             }
         } else {
             for (int i = 0; i < 60; i++) {

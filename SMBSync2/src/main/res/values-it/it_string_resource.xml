@@ -801,6 +801,9 @@
         <string name="msgs_scheduler_info_sync_task_was_deleted_or_renamed">Sync task sono state eliminate o rinominate.</string>
         <string name="msgs_scheduler_info_sync_task_list_was_empty">Lista task sync vuota</string>
         <string name="msgs_scheduler_info_sync_task_in_error">Le seguenti task sync contengono errori: %s</string>
+        <string name="msgs_scheduler_alarm_failed">Impossibile impostare la sveglia per la sincronizzazione. Riapri l’app per riprovare.</string>
+        <string name="msgs_scheduler_too_many">Sono previste più di %1$d sincronizzazioni nello stesso momento. Scegli un altro orario per questa pianificazione.</string>
+        <string name="msgs_scheduler_invalid_time">Pianificazione non valida. Controlla il nome, la data e l’ora.</string>
         <string name="msgs_scheduler_main_dw_not_selected">Per favore seleziona almeno una giorno della settimana.</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_already_exists">Nome pianificazione esistente. Usa un nome differente.</string>
         <string name="msgs_schedule_list_edit_dlg_error_sync_list_name_does_not_specified">Nome pianificazione non specificato.</string>

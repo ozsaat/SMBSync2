@@ -42,8 +42,16 @@ final class TriggerParser {
     }
 
     // SyncRequestItem.sync_task_list capacity. Bound allocation even for separator-only input.
-    private static final int MAX_NAMES = 1000;
+    static final int MAX_NAMES = 1000;
     private static final int MAX_LENGTH = MAX_NAMES * (SYNC_TASK_NAME_MAX_LENGTH + 1) - 1;
+
+    static boolean validName(String name) {
+        if (name.length() > SYNC_TASK_NAME_MAX_LENGTH || name.trim().isEmpty() || name.contains(SYNC_TASK_LIST_SEPARATOR)) return false;
+        for (int i = 0; i < name.length(); i++) {
+            if (Character.isISOControl(name.charAt(i))) return false;
+        }
+        return true;
+    }
 
     private static Trigger parseNames(String action, Map<String, ?> extras, String key) {
         if (extras.size() != 1) return null;
@@ -55,10 +63,7 @@ final class TriggerParser {
         if (names.length > MAX_NAMES) return null;
         Set<String> seen = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (String name : names) {
-            if (name.length() > SYNC_TASK_NAME_MAX_LENGTH || name.trim().isEmpty() || !seen.add(name)) return null;
-            for (int i = 0; i < name.length(); i++) {
-                if (Character.isISOControl(name.charAt(i))) return null;
-            }
+            if (!validName(name) || !seen.add(name)) return null;
         }
         return new Trigger(action, names);
     }
