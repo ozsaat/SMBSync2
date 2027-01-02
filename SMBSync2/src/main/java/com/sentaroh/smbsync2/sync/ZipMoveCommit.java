@@ -64,6 +64,7 @@ final class ZipMoveCommit implements AutoCloseable {
     private Stamp previous;
     private TransferCommit.Source original;
     private boolean modified;
+    private final ArrayList<Runnable> bookkeeping = new ArrayList<>();
 
     ZipMoveCommit(File target, File scratch, TransferCommit.Control control) throws IOException {
         this.target = target;
@@ -89,6 +90,10 @@ final class ZipMoveCommit implements AutoCloseable {
         entries.add(new Entry(file, name, copied, moved));
         if (copied != null) modified = true;
     }
+
+    // COPY and MIRROR also use the work ZIP on SAF. Do not let changes
+    // to that temporary archive confer or revoke slot ownership.
+    void afterPublication(Runnable action) { bookkeeping.add(action); }
 
     void modified() { modified = true; }
 
@@ -152,6 +157,7 @@ final class ZipMoveCommit implements AutoCloseable {
         else verify.check();
         Stamp published = verify.opened;
         if (published == null) throw new IOException(target.getPath());
+        for (Runnable action : bookkeeping) action.run();
         for (Entry entry : entries) if (entry.copied != null) entry.copied.run();
         for (Entry entry : entries) {
             checkEnabled();

@@ -2,12 +2,18 @@
 
 package com.sentaroh.android.SMBSync2
 
+import com.sentaroh.smbsync2.sync.FileLastModifiedTime
 import com.sentaroh.smbsync2.sync.SyncConflictPolicyResolver
 import com.sentaroh.smbsync2.sync.SyncThreadSyncZip
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 // phase34d: zipEntryName is a pure seam pinned here (widened to public in
 // phase36 when the engine cluster moved to com.sentaroh.smbsync2.sync).
@@ -606,5 +612,108 @@ class SyncConflictPolicyResolverTest {
             SyncThreadSyncZip.zipEntryName("Master/sub/photo (1).jpg"),
         )
         assertEquals("a/b.jpg", SyncThreadSyncZip.zipEntryName("a/b.jpg"))
+    }
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun quietSavePreservesNumberedSlotsAcrossStores() {
+        val local = folder.newFolder("primary")
+        val slot = "photo (2).jpg"
+        val keys =
+            listOf(
+                "DCIM/$slot",
+                "smb://192.168.0.2:1445/share/DCIM/$slot",
+                "/storage/ABCD-1234/DCIM/$slot",
+                File(local, slot).path,
+            )
+        File(local, slot).writeText("kept")
+        val current = arrayListOf<FileLastModifiedTimeEntry>()
+        val pending = arrayListOf<FileLastModifiedTimeEntry>()
+
+        fun roundTrip() {
+            assertTrue(FileLastModifiedTime.saveLastModifiedList(folder.root.path, current, pending, local.path))
+            FileLastModifiedTime.loadLastModifiedList(folder.root.path, current, pending, null)
+        }
+        val resolver = SyncConflictPolicyResolver
+        val ladder = SyncConflictPolicyResolver.Effective.KEEP_BOTH_LADDER
+
+        fun tracked(key: String) = FileLastModifiedTime.isFileItemExists(current, pending, key) != null
+        for (key in keys) {
+            assertEquals(SyncConflictPolicyResolver.FirstCollision.TRY_CANDIDATE, resolver.decideFirstCollision(false, 4, 1))
+            assertEquals(SyncConflictPolicyResolver.Candidate.TRY_NEXT, resolver.decideCandidate(1, true, false, 4, 2))
+            assertEquals(SyncConflictPolicyResolver.Candidate.PLACE, resolver.decideCandidate(2, false, false, 4, 0))
+            FileLastModifiedTime.addLastModifiedItem(current, pending, key, 100, 200)
+        }
+        roundTrip()
+        assertEquals(keys.size, current.size)
+        assertTrue(current.none { it.isReferenced() })
+        // A different item forces a save without touching any of the four previous slots.
+        FileLastModifiedTime.addLastModifiedItem(current, pending, "other (1).txt", 101, 201)
+        roundTrip()
+        assertEquals(keys.size + 1, current.size)
+        for (key in keys) {
+            val foreign = key.replace("(2)", "(1)")
+            assertNull(resolver.keptBothSlotPolicyGate(ladder, "photo (1).jpg", tracked(foreign)))
+            assertEquals(SyncConflictPolicyResolver.Candidate.TRY_NEXT, resolver.decideCandidate(1, true, tracked(foreign), 8, 2))
+            val unchanged = FileLastModifiedTime.matchesSlot(current, pending, key, 100)
+            val replaced = FileLastModifiedTime.matchesSlot(current, pending, key, 500)
+            assertEquals(SyncConflictPolicyResolver.Candidate.PLACE, resolver.decideCandidate(2, true, unchanged, 8, 4))
+            assertEquals(SyncConflictPolicyResolver.Candidate.SKIP_RETRY_EXHAUSTED, resolver.decideCandidate(2, true, replaced, 8, 4))
+            FileLastModifiedTime.addLastModifiedItem(current, pending, key, 300, 400)
+        }
+        roundTrip()
+        assertEquals(keys.size + 1, current.size)
+        for (key in keys) {
+            val item = FileLastModifiedTime.isFileItemExists(current, pending, key)
+            assertEquals(300L, item.getLocalFileLastModified())
+            assertEquals(400L, item.getRemoteFileLastModified())
+            assertEquals("photo.jpg", resolver.keptBothSlotPolicyGate(ladder, slot, tracked(key)))
+            // Once the master is gone, a completed mirror delete retires this exact record.
+            assertTrue(FileLastModifiedTime.deleteLastModifiedItem(current, pending, key))
+        }
+        roundTrip()
+        for (key in keys) assertNull(resolver.keptBothSlotPolicyGate(ladder, slot, tracked(key)))
+        assertTrue(tracked("other (1).txt"))
+    }
+
+    @Test
+    fun failedPublicationKeepsThePreviousListAndAnUnrelatedTempFile() {
+        val current = arrayListOf<FileLastModifiedTimeEntry>()
+        val pending = arrayListOf(FileLastModifiedTimeEntry("old (1)", 1, 2, true))
+        val root = folder.root
+        assertTrue(FileLastModifiedTime.saveLastModifiedList(root.path, current, pending))
+        val data = File(root, "lflm/${Constants.SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1}")
+        val bytes = data.readBytes()
+        val sibling = File(data.path + ".tmp")
+        sibling.writeText("unrelated")
+        pending.add(FileLastModifiedTimeEntry("new (1)", 3, 4, true))
+        // Force a failed rename after the stage has been written and closed.
+        assertFalse(
+            FileLastModifiedTime.saveLastModifiedList(root.path, current, pending, null) { stage, target ->
+                assertTrue(stage.length() > 0)
+                assertEquals(target.parentFile, stage.parentFile)
+                assertTrue(target.readBytes().contentEquals(bytes))
+                false
+            },
+        )
+        assertTrue(data.readBytes().contentEquals(bytes))
+        assertEquals("unrelated", sibling.readText())
+        assertEquals(2, data.parentFile!!.list()!!.size)
+        assertTrue(FileLastModifiedTime.saveLastModifiedList(root.path, current, pending))
+        FileLastModifiedTime.loadLastModifiedList(root.path, current, pending, null)
+        assertEquals(listOf("new (1)", "old (1)"), current.map { it.getFilePath() })
+    }
+
+    @Test
+    fun numberedReplacementNeedsAnExactRecordAndTheRecordedDestinationTime() {
+        val key = "Pictures/a (1).jpg"
+        val current = arrayListOf(FileLastModifiedTimeEntry(key, 300, 400, false))
+        val pending = arrayListOf<FileLastModifiedTimeEntry>()
+        assertTrue(FileLastModifiedTime.matchesSlot(current, pending, key, 300))
+        assertFalse(FileLastModifiedTime.matchesSlot(current, pending, key.uppercase(), 300))
+        assertFalse(FileLastModifiedTime.matchesSlot(current, pending, key, 500))
+        assertFalse(FileLastModifiedTime.matchesSlot(current, pending, "other/a (1).jpg", 300))
     }
 }

@@ -26,6 +26,8 @@ The password will be discarded and not saved when the process is finished.
 
 ### 1.2.Execution result of SMBSync2  
 
+To recognize numbered copies, SMBSync2 stores destination paths or ZIP entry names and modification times in the management folder. These records can remain when a sync skips a file or its storage is unavailable.
+
 Save the data to the storage area in the application so that the user can check the execution result of SMBSync2.  
 
 - Directory name, file name, execution status  

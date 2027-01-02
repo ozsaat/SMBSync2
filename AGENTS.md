@@ -194,6 +194,14 @@ update the AGENTS.md text in the same commit.
   code touched must remain era-consistent (no API calls requiring >33,
   nothing >31 in the storage paths). targetSdk changes ride their own
   phase, never a compileSdk change.
+- **Numbered copies (phase68)**: V1 records are shared path and timestamp
+  pairs. ZIP keys are relative entry names without an archive ID. A quiet
+  save, unavailable volume or failed probe cannot prove removal. Keep
+  unknown records without probing SMB during saves. Fail publication
+  visibly if more than 100,000 unreferenced records are unverifiable.
+  Reuse an occupied numbered slot only on an exact key and destination
+  timestamp match. A mirror also requires the base master to spare a
+  recorded slot. Apply staged ZIP changes only after publication.
 - **Sync confirmation (phase66)**: keep the Java monitor in
   `ConfirmHandshake`. Publish after registration, invoke AIDL outside
   the monitor and reply with the displayed prompt ID. Restore only the

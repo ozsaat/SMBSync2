@@ -26,6 +26,8 @@ Le mot de passe sera éliminé et ne sera pas sauvegardé lorsque le processus s
 
 ### 1.2.Résultat de l'exécution de SMBSync2  
 
+Pour reconnaître les copies numérotées, SMBSync2 enregistre les chemins de destination ou les noms des entrées ZIP ainsi que les dates de modification dans le dossier de gestion. Ces données peuvent être conservées si la synchronisation ignore un fichier ou si le support est indisponible.
+
 Sauvegarder les données dans la zone de stockage de l'application afin que l'utilisateur puisse vérifier le résultat de l'exécution de SMBSync2.  
 
 - Nom du répertoire, nom du fichier, état d'exécution  

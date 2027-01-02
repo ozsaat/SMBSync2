@@ -3137,82 +3137,28 @@ public class SyncThreadSyncFile {
         stwa.gp.syncThreadCtrl.setThreadMessage(message);
     }
 
-    // phase34d: the three filesystem-backed ConflictFileAdapters —
-    // INT (java.io.File), EXT/USB (SafFile), SMB (JcifsFile). Probes
-    // are READ-ONLY: existence/size via the family primitive,
-    // tracked-ness via the task's FileLastModifiedTime bookkeeping.
-    // Placement itself happens through the ordinary family copy call
-    // redirected to the candidate path by the copy arm.
-
-    /** Internal-storage adapter: pure File probes. */
-    static final public SyncThread.ConflictFileAdapter newInternalAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
-        return new SyncThread.ConflictFileAdapter() {
-            @Override
-            public boolean exists(String path) {
-                return new File(path).exists();
-            }
-
-            @Override
-            public long length(String path) {
-                return new File(path).length();
-            }
-
-            @Override
-            public boolean isTracked(String path) {
-                return SyncThread.isLocalFileLastModifiedFileItemExists(stwa, sti,
-                        stwa.currLastModifiedList, stwa.newLastModifiedList, path);
-            }
+    // Only probe the live ladder candidates. In particular, never walk SMB
+    // bookkeeping keys or create SAF documents while deciding a placement.
+    static SyncThread.ConflictFileAdapter newInternalAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
+        return path -> {
+            File file = new File(path);
+            return file.exists() ? new TransferCommit.Stamp(file.length(), file.lastModified()) : null;
         };
     }
 
-    /** External-storage (SD/USB SAF) adapter: probes via the
-     *  NON-CREATING SafManager finders (phase34-review security-lens
-     *  F1: the previous createSafFile-based probe CREATED a 0-byte
-     *  document for every free " (n)" candidate it looked up —
-     *  probing must never write; see SyncThread.findSafFile). */
-    static final public SyncThread.ConflictFileAdapter newExternalAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
-        return new SyncThread.ConflictFileAdapter() {
-            @Override
-            public boolean exists(String path) {
-                SafFile sf = SyncThread.findSafFile(stwa, path);
-                return sf != null && sf.exists();
-            }
-
-            @Override
-            public long length(String path) {
-                SafFile sf = SyncThread.findSafFile(stwa, path);
-                return sf == null ? 0L : sf.length();
-            }
-
-            @Override
-            public boolean isTracked(String path) {
-                return SyncThread.isLocalFileLastModifiedFileItemExists(stwa, sti,
-                        stwa.currLastModifiedList, stwa.newLastModifiedList, path);
-            }
+    static SyncThread.ConflictFileAdapter newExternalAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
+        return path -> {
+            SafFile document = SyncThread.findSafFile(stwa, path);
+            if (document == null || !document.exists()) return null;
+            // Match the timestamp source used by SyncThreadCopyFile after publication.
+            return new TransferCommit.Stamp(document.length(), new File(path).lastModified());
         };
     }
 
-    /** SMB adapter: probes via JcifsFile on the TARGET auth. */
-    static final public SyncThread.ConflictFileAdapter newSmbAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
-        return new SyncThread.ConflictFileAdapter() {
-            @Override
-            public boolean exists(String path) throws Exception {
-                JcifsFile jf = LocalSmb.file(path, stwa.targetAuth);
-                return jf.exists();
-            }
-
-            @Override
-            public long length(String path) throws Exception {
-                JcifsFile jf = LocalSmb.file(path, stwa.targetAuth);
-                return jf.exists() ? jf.length() : 0L;
-            }
-
-            @Override
-            public boolean isTracked(String path) {
-                return SyncThread.isLocalFileLastModifiedFileItemExists(stwa, sti,
-                        stwa.currLastModifiedList, stwa.newLastModifiedList, path);
-            }
+    static SyncThread.ConflictFileAdapter newSmbAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti) {
+        return path -> {
+            JcifsFile file = LocalSmb.file(path, stwa.targetAuth);
+            return file.exists() ? new TransferCommit.Stamp(file.length(), file.getLastModified()) : null;
         };
     }
-
 }

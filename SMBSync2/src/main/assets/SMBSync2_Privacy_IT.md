@@ -26,6 +26,8 @@ La password sarà scartata e non salvata al termine del processo.
 
 ### 1.2.Risultato dell'esecuzione di SMBSync2  
 
+Per riconoscere le copie numerate, SMBSync2 salva nella cartella di gestione i percorsi di destinazione o i nomi delle voci ZIP e le date di modifica. Questi dati possono rimanere memorizzati se la sincronizzazione salta un file o se il supporto non è disponibile.
+
 Salva i dati nell'area di memorizzazione dell'applicazione in modo che l'utente possa controllare il risultato dell'esecuzione di SMBSync2.  
 
 - Nome della directory, nome del file, stato di esecuzione  

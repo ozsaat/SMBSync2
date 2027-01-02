@@ -158,7 +158,7 @@ public class SyncThreadSyncZip {
                             ? ZipUtil.buildZipFileList(archive.getPath(), w.zipFileNameEncoding) : new ArrayList<>();
                     int result = moveCopyInternalToInternalZip(w, task, move, from, from, new File(from), zip, params, batch, target);
                     if (result == SyncTaskItem.SYNC_STATUS_SUCCESS && mirror)
-                        result = syncDeleteInternalToInternalZip(w, task, from, zip, params);
+                        result = syncDeleteInternalToInternalZip(w, task, from, zip, params, batch);
                     if (result != SyncTaskItem.SYNC_STATUS_SUCCESS) return result;
                 }
                 if (batch != null) {
@@ -363,7 +363,7 @@ public class SyncThreadSyncZip {
                         FileHeader cfh = zf.getFileHeader(conflict_entry);
                         boolean conflict_exists = cfh != null;
                         long conflict_length = cfh == null ? 0 : cfh.getUncompressedSize();
-                        long conflict_lastmod = cfh == null ? 0 : ZipUtil.dosToJavaTme((int) cfh.getLastModifiedTime());
+                        long conflict_lastmod = entryTime(conflict_entry, cfh);
                         if (tf_exists && !sti.isSyncOverrideCopyMoveFile()) {
                             //Ignore override the file
                             if (move_file)
@@ -415,13 +415,13 @@ public class SyncThreadSyncZip {
                                         if (sync_result == SyncTaskItem.SYNC_STATUS_SUCCESS) {
                                             String tmsg = tf_exists && conflict_dest_name.equals(mf.getName()) ? stwa.msgs_mirror_task_file_replaced : stwa.msgs_mirror_task_file_copied;
                                             SyncThread.showMsg(stwa, false, sti.getSyncTaskName(), "I", from_path, mf.getName(), "", tmsg);
-                                            if (!conflict_renamed_entry.equals("")) {
-                                                // phase34d: seed by entry name. A quiet run can
-                                                // still prune unvisited slots (see keptBothSlotBaseName).
-                                                SyncThread.addLastModifiedItem(stwa, stwa.currLastModifiedList, stwa.newLastModifiedList,
-                                                        conflict_renamed_entry,
-                                                        zipEntryLastModified(zf, conflict_renamed_entry, mf.lastModified()), mf.lastModified());
-                                                stwa.localFileLastModListModified = true;
+                                            if (!sti.isSyncTestMode() && !conflict_renamed_entry.isEmpty()) {
+                                                String entry = conflict_renamed_entry;
+                                                long sourceTime = mf.lastModified();
+                                                long time = entryTime(entry, zf.getFileHeader(entry));
+                                                Runnable seed = () -> remember(stwa, entry, time, sourceTime);
+                                                if (batch == null) seed.run();
+                                                else batch.afterPublication(seed);
                                             }
                                             stwa.totalCopyCount++;
                                         }
@@ -469,13 +469,6 @@ public class SyncThreadSyncZip {
             }
             if (!original.equals(entry)) {
                 SyncThread.reportKeptBoth(w, task, original, file.getName(), entry);
-                if (!task.isSyncTestMode()) {
-                    // Seed only a published numbered entry. Unvisited slots can still be
-                    // pruned on quiet runs (see keptBothSlotBaseName and phase34d).
-                    SyncThread.addLastModifiedItem(w, w.currLastModifiedList, w.newLastModifiedList, entry,
-                            zipEntryLastModified(zip, entry, modified), modified);
-                    w.localFileLastModListModified = true;
-                }
             }
         };
         Runnable moved = () -> {
@@ -496,11 +489,22 @@ public class SyncThreadSyncZip {
         long start = System.currentTimeMillis();
         int result = copyFileInternalToInternalZip(w, task, file, entry, zip, params, true);
         elapsed[0] = System.currentTimeMillis() - start;
+        if (result == SyncTaskItem.SYNC_STATUS_SUCCESS && !original.equals(entry)) {
+            long time = entryTime(entry, zip.getFileHeader(entry));
+            batch.afterPublication(() -> remember(w, entry, time, modified));
+        }
         return result;
     }
 
+    // Only the resolver uses a synthetic leading slash for the archive root.
+    // A raw ZIP header must never enter the absolute local bookkeeping namespace.
+    static String mirrorEntry(String path) {
+        if (path.startsWith("/")) throw new StorageBoundary.Invalid();
+        return StorageBoundary.relative(path, false);
+    }
+
     static final private int syncDeleteInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, String from_path,
-                                                             ZipFile zf, ZipParameters zp) {
+                                                             ZipFile zf, ZipParameters zp, ZipMoveCommit batch) {
         int sync_result = 0;
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", CommonUtilities.getExecutedMethodName() + " master=", from_path, ", target=", zf.getFile().getPath());
@@ -508,7 +512,7 @@ public class SyncThreadSyncZip {
             String root_dir = StorageBoundary.relative(from_path.substring(zp.getDefaultFolderPath().length()), false);
             ArrayList<FileHeader> remove_list = new ArrayList<FileHeader>();
             for (ZipFileListItem zfli : stwa.zipFileList) {
-                String entry = StorageBoundary.relative(zfli.getPath(), false);
+                String entry = mirrorEntry(zfli.getPath());
                 if (!root_dir.isEmpty() && !entry.startsWith(root_dir + "/")) continue;
                 String zf_name = root_dir.isEmpty() ? entry : entry.substring(root_dir.length() + 1);
                 if (!zf_name.isEmpty()) {
@@ -545,7 +549,7 @@ public class SyncThreadSyncZip {
                         String del = "";
                         if (is_directory) del = "/";
                         for (FileHeader dfh : fhl) {
-                            if (dfh.getFileName().equals(zfli.getPath() + del)) {
+                            if (dfh.getFileName().equals(entry + del)) {
                                 if (SyncThread.sendConfirmRequest(stwa, sti, SMBSYNC2_CONFIRM_REQUEST_DELETE_FILE, dfh.getFileName())) {
                                     remove_list.add(dfh);
 //									if (!sti.isSyncTestMode()) zf.removeFile(dfh);
@@ -572,6 +576,28 @@ public class SyncThreadSyncZip {
                         stwa.gp.settingDebugLevel > 1);
                 bzf.removeItem(remove_list);
                 bzf.close();
+                // BufferedZipFile.close does not check replacement. Reopen once
+                // and verify the requested removals before retiring records.
+                if (!zf.getFile().isFile()) throw new IOException();
+                try (ZipFile check = new ZipFile(zf.getFile())) {
+                    check.setCharset(zf.getCharset());
+                    java.util.Set<String> remaining = new java.util.HashSet<>();
+                    for (FileHeader header : check.getFileHeaders()) remaining.add(header.getFileName());
+                    for (FileHeader header : remove_list) {
+                        if (remaining.contains(header.getFileName())) throw new IOException();
+                    }
+                }
+                Runnable forget = () -> {
+                    for (FileHeader header : remove_list) {
+                        String name = header.getFileName();
+                        if (!header.isDirectory() && FileLastModifiedTime.matchesSlot(stwa.currLastModifiedList,
+                                stwa.newLastModifiedList, name, entryTime(name, header))) {
+                            SyncThread.forgetDeletedFile(stwa, name);
+                        }
+                    }
+                };
+                if (batch == null) forget.run();
+                else batch.afterPublication(forget);
                 stwa.zipFileCopyBackRequired = true;
             }
         } catch (ZipException e) {
@@ -594,6 +620,16 @@ public class SyncThreadSyncZip {
         return sync_result;
     }
 
+    static ZipParameters entryParameters(ZipParameters defaults, String entry) {
+        ZipParameters params = new ZipParameters(defaults);
+        // Zip4j 2.11 prepends the source directory to fileNameInZip
+        // when looking up the entry to replace, but writes the explicit
+        // name verbatim. The entry is already relative to the ZIP root.
+        params.setDefaultFolderPath(null);
+        params.setFileNameInZip(entry);
+        return params;
+    }
+
     private static int copyFileInternalToInternalZip(SyncThreadWorkArea stwa, SyncTaskItem sti, File mf,
                                                      String to_name, ZipFile zf, ZipParameters zp, boolean move) {
         int sync_result = SyncTaskItem.SYNC_STATUS_SUCCESS;
@@ -603,8 +639,7 @@ public class SyncThreadSyncZip {
         long file_read_bytes = mf.length();
         if (sti.isSyncTestMode()) return SyncTaskItem.SYNC_STATUS_SUCCESS;
         try {
-            ZipParameters n_zp = new ZipParameters(zp); // 2.x copy ctor replaces 1.x clone()
-            n_zp.setFileNameInZip(to_name);
+            ZipParameters n_zp = entryParameters(zp, to_name);
             if (stwa.gp.settingNoCompressFileType.length() > 0) {
                 String[] no_comp_array = stwa.gp.settingNoCompressFileType.split(";");
                 if (no_comp_array != null && no_comp_array.length > 0) {
@@ -697,36 +732,26 @@ public class SyncThreadSyncZip {
     static final public SyncThread.ConflictFileAdapter newZipAdapter(SyncThreadWorkArea stwa, SyncTaskItem sti, ZipFile zf) {
         return new SyncThread.ConflictFileAdapter() {
             @Override
-            public boolean exists(String path) throws Exception {
-                FileHeader fh = zf.getFileHeader(zipEntryName(path));
-                return fh != null;
+            public TransferCommit.Stamp probe(String path) throws Exception {
+                FileHeader fh = zf.getFileHeader(key(path));
+                if (fh == null) return null;
+                return new TransferCommit.Stamp(fh.getUncompressedSize(), entryTime(key(path), fh));
             }
 
             @Override
-            public long length(String path) throws Exception {
-                FileHeader fh = zf.getFileHeader(zipEntryName(path));
-                return fh == null ? 0L : fh.getUncompressedSize();
-            }
-
-            @Override
-            public boolean isTracked(String path) {
-                return SyncThread.isLocalFileLastModifiedFileItemExists(stwa, sti,
-                        stwa.currLastModifiedList, stwa.newLastModifiedList, zipEntryName(path));
-            }
+            public String key(String path) { return zipEntryName(path); }
         };
     }
 
-    /** Last-modified of a FRESH zip entry (post-placement stat for the
-     *  KEPT-BOTH FLMT seed); falls back to the master mtime when the
-     *  probe fails — the seed's purpose is tracked-ness by path. */
-    static private long zipEntryLastModified(ZipFile zf, String entry, long fallback) {
-        try {
-            FileHeader fh = zf.getFileHeader(entry);
-            if (fh != null) return ZipUtil.dosToJavaTme((int) fh.getLastModifiedTime());
-        } catch (ZipException e) {
-            // Optional timestamp probe. Do not print the library exception.
-        }
-        return fallback;
+    private static void remember(SyncThreadWorkArea w, String entry, long modified, long sourceTime) {
+        SyncThread.addLastModifiedItem(w, w.currLastModifiedList, w.newLastModifiedList, entry, modified, sourceTime);
+        w.localFileLastModListModified = true;
     }
 
+    // Only the exact destination header supplies the recorded time.
+    // Neither a case neighbour nor the source timestamp can authorize reuse.
+    static long entryTime(String entry, FileHeader header) {
+        if (header == null || !entry.equals(header.getFileName())) return 0;
+        return ZipUtil.dosToJavaTme((int) header.getLastModifiedTime());
+    }
 }

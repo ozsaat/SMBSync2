@@ -1298,6 +1298,7 @@
         <string name="msgs_storage_boundary_invalid">Controlla i volumi e i percorsi. Sorgente e destinazione devono essere separate.</string>
         <string name="msgs_profile_load_failed">Impossibile leggere l’intero elenco delle attività. Le attività e i backup automatici sono sospesi. Riavvia l’app per riprovare o usa Importa impostazioni per ripristinare un backup.</string>
         <string name="msgs_profile_unsupported">Questa versione non può leggere l’elenco delle attività. Aggiorna l’app prima di eseguire o salvare le attività.</string>
+        <string name="msgs_last_modified_save_failed">Impossibile salvare l’elenco delle date di modifica. Controlla le copie numerate prima di sincronizzare di nuovo.</string>
         <string name="msgs_profile_save_failed">Impossibile confermare il salvataggio dell’elenco delle attività. Riavvia l’app per verificare le modifiche.</string>
         <string name="msgs_profile_recover">Sostituire l’elenco illeggibile con le attività selezionate? Seleziona almeno un’attività da un backup affidabile.</string>
 </resources>

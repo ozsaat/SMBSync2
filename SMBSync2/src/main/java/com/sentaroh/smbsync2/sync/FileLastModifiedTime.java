@@ -1,6 +1,5 @@
 package com.sentaroh.smbsync2.sync;
 
-import com.sentaroh.android.SMBSync2.Constants;
 import com.sentaroh.android.SMBSync2.FileLastModifiedTimeEntry;
 
 /*
@@ -39,6 +38,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.zip.ZipEntry;
@@ -102,21 +104,28 @@ public class FileLastModifiedTime {
 //        return null;
 //    }
 
+    // Keep the V1 sort order and ordinary timestamp comparison semantics.
+    // Case-sensitive stores can have multiple exact keys in one equal range.
+    // Never substitute a case neighbour for a numbered slot.
+    private static int indexOf(ArrayList<FileLastModifiedTimeEntry> current, String path) {
+        int index = Collections.binarySearch(current, new FileLastModifiedTimeEntry(path, 0, 0, false),
+                (left, right) -> left.getFilePath().compareToIgnoreCase(right.getFilePath()));
+        if (index < 0 || current.get(index).getFilePath().equals(path)) return index;
+        for (int i = index - 1; i >= 0 && path.equalsIgnoreCase(current.get(i).getFilePath()); i--)
+            if (path.equals(current.get(i).getFilePath())) return i;
+        for (int i = index + 1; i < current.size() && path.equalsIgnoreCase(current.get(i).getFilePath()); i++)
+            if (path.equals(current.get(i).getFilePath())) return i;
+        return SyncConflictPolicyResolver.candidateBaseName(path.substring(path.lastIndexOf('/') + 1)) == null
+                ? index : -1;
+    }
+
     final public static boolean isCurrentListWasDifferent(
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
             String fp, long l_lm, long r_lm, int timeDifferenceLimit, boolean ignore_dst_time, int dstOffset) {
         boolean result = false;
         if (curr_last_modified_list.size() != 0) {
-            int idx = Collections.binarySearch(curr_last_modified_list,
-                    new FileLastModifiedTimeEntry(fp, 0, 0, false),
-                    new Comparator<FileLastModifiedTimeEntry>() {
-                        @Override
-                        public int compare(FileLastModifiedTimeEntry ci,
-                                           FileLastModifiedTimeEntry ni) {
-                            return ci.getFilePath().compareToIgnoreCase(ni.getFilePath());
-                        }
-                    });
+            int idx = indexOf(curr_last_modified_list, fp);
             if (idx >= 0) {
                 long diff_lcl = Math.abs(curr_last_modified_list.get(idx).getLocalFileLastModified() - l_lm);
                 long diff_rmt = Math.abs(curr_last_modified_list.get(idx).getRemoteFileLastModified() - r_lm);
@@ -149,15 +158,7 @@ public class FileLastModifiedTime {
             String fp) {
         FileLastModifiedTimeEntry result = null;
         if (curr_last_modified_list.size() != 0) {
-            int idx = Collections.binarySearch(curr_last_modified_list,
-                    new FileLastModifiedTimeEntry(fp, 0, 0, false),
-                    new Comparator<FileLastModifiedTimeEntry>() {
-                        @Override
-                        public int compare(FileLastModifiedTimeEntry ci,
-                                           FileLastModifiedTimeEntry ni) {
-                            return ci.getFilePath().compareToIgnoreCase(ni.getFilePath());
-                        }
-                    });
+            int idx = indexOf(curr_last_modified_list, fp);
             if (idx >= 0) {
                 result=curr_last_modified_list.get(idx);
             }
@@ -173,19 +174,16 @@ public class FileLastModifiedTime {
         return result;
     }
 
-    /**
-     * phase34-review (security-lens R1): re-reference an EXISTING
-     * entry in place — setReferenced(true) on the looked-up item,
-     * times UNTOUCHED. Loaded entries are unreferenced
-     * (loadLastModifiedListV1) and the save-time prune drops keys
-     * whose new File(filePath).exists() is false (all smb:// and ZIP
-     * entry keys); without a re-reference the kept-both mirror-sweep
-     * guard's tracked-ness evidence DECAYS one list-saving run after
-     * the keep, and the sweep then deletes the kept " (n)" slot while
-     * its master still lives. Re-referencing (NOT re-seeding via
-     * addLastModifiedItem) avoids a duplicate entry the save-time
-     * first-occurrence dedupe would drop while pruning the original.
-     */
+    // V1 sorts case-insensitively. A case neighbour or a replacement
+    // at a stale path is not evidence that this numbered copy is ours.
+    public static boolean matchesSlot(ArrayList<FileLastModifiedTimeEntry> current,
+                                      ArrayList<FileLastModifiedTimeEntry> pending, String path, long modified) {
+        FileLastModifiedTimeEntry item = isFileItemExists(current, pending, path);
+        return item != null && path.equals(item.getFilePath()) && modified > 0
+                && item.getLocalFileLastModified() == modified;
+    }
+
+    /** Re-reference in place without changing either timestamp. */
     final public static boolean referenceLastModifiedItem(
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
@@ -229,7 +227,15 @@ public class FileLastModifiedTime {
             ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
             String fp, long l_lm, long r_lm) {
-//        Thread.dumpStack();
+        // Reusing an existing slot must refresh its timestamps in place.
+        // Otherwise V1's first-occurrence rule resurrects the old stamp.
+        FileLastModifiedTimeEntry existing = isFileItemExists(curr_last_modified_list, new_last_modified_list, fp);
+        if (existing != null && existing.getFilePath().equals(fp)) {
+            existing.setLocalFileLastModified(l_lm);
+            existing.setRemoteFileLastModified(r_lm);
+            existing.setReferenced(true);
+            return;
+        }
         if (new_last_modified_list.size() > 1000)
             mergeLastModifiedList(curr_last_modified_list, new_last_modified_list);
         FileLastModifiedTimeEntry fli = new FileLastModifiedTimeEntry
@@ -242,16 +248,8 @@ public class FileLastModifiedTime {
             ArrayList<FileLastModifiedTimeEntry> new_last_modified_list,
             String fp) {
         boolean deleted=false;
-        int idx = Collections.binarySearch(curr_last_modified_list,
-                new FileLastModifiedTimeEntry(fp, 0, 0, false),
-                new Comparator<FileLastModifiedTimeEntry>() {
-                    @Override
-                    public int compare(FileLastModifiedTimeEntry ci,
-                                       FileLastModifiedTimeEntry ni) {
-                        return ci.getFilePath().compareToIgnoreCase(ni.getFilePath());
-                    }
-                });
-        if (idx >= 0) {
+        int idx = indexOf(curr_last_modified_list, fp);
+        if (idx >= 0 && fp.equals(curr_last_modified_list.get(idx).getFilePath())) {
             curr_last_modified_list.remove(idx);
             deleted=true;
         }
@@ -271,15 +269,7 @@ public class FileLastModifiedTime {
             String target_path, long l_lm, long r_lm) {
 //        long b_time=System.currentTimeMillis();
         boolean result = false;
-        int idx = Collections.binarySearch(curr_last_modified_list,
-                new FileLastModifiedTimeEntry(target_path, 0, 0, false),
-                new Comparator<FileLastModifiedTimeEntry>() {
-                    @Override
-                    public int compare(FileLastModifiedTimeEntry ci,
-                                       FileLastModifiedTimeEntry ni) {
-                        return ci.getFilePath().compareToIgnoreCase(ni.getFilePath());
-                    }
-                });
+        int idx = indexOf(curr_last_modified_list, target_path);
 //        long et1=System.currentTimeMillis()-b_time;
         if (idx >= 0) {
 //            Log.v("","lf="+curr_last_modified_list.get(idx).getLocalFileLastModified()+", cur="+l_lm);
@@ -335,62 +325,117 @@ public class FileLastModifiedTime {
             });
     }
 
-    final public static void saveLastModifiedList(String dir,
-                ArrayList<FileLastModifiedTimeEntry> curr_last_modified_list,
-                ArrayList<FileLastModifiedTimeEntry> new_last_modified_list) {
-        if (new_last_modified_list.size() != 0) {
-            mergeLastModifiedList(curr_last_modified_list, new_last_modified_list);
+    // V1 has no age, task ID or archive ID. Never evict a live mirror guard
+    // to make space. Bound the carry-over of unverifiable rows, failing the
+    // save visibly with the previous list intact if the budget is exhausted.
+    static final int MAX_UNKNOWN = 100_000;
+
+    enum Presence { PRESENT, ABSENT, UNKNOWN }
+
+    // Only the primary tree is known to be File-backed here. A failed stat
+    // alone cannot distinguish absence from a lost grant or unmounted volume.
+    // Cache one listing because the V1 list is sorted by path.
+    public static final class PrimaryFiles {
+        private final String root;
+        private File parent;
+        private Set<String> names;
+
+        public PrimaryFiles(String primary) {
+            root = primary == null || primary.isEmpty() ? null : primary + "/";
         }
+
+        Presence presence(String path) {
+            if (root == null || !path.startsWith(root)) return Presence.UNKNOWN;
+            File file = new File(path);
+            try {
+                if (file.exists()) return Presence.PRESENT;
+                File directory = file.getParentFile();
+                if (directory == null || !directory.getCanonicalPath().equals(directory.getPath()))
+                    return Presence.UNKNOWN;
+                if (!directory.equals(parent)) {
+                    String[] listing = directory.list();
+                    names = listing == null ? null : new HashSet<>(Arrays.asList(listing));
+                    parent = directory;
+                }
+                if (names != null && !names.contains(file.getName())) return Presence.ABSENT;
+            } catch (IOException | SecurityException ignored) {
+                // Inaccessible directories are not evidence of removal.
+            }
+            return Presence.UNKNOWN;
+        }
+
+        public boolean absent(String path) {
+            return presence(path) == Presence.ABSENT;
+        }
+    }
+
+    public interface Replace {
+        boolean rename(File stage, File target);
+    }
+
+    public static boolean saveLastModifiedList(String dir, ArrayList<FileLastModifiedTimeEntry> current,
+                                               ArrayList<FileLastModifiedTimeEntry> pending) {
+        return saveLastModifiedList(dir, current, pending, null);
+    }
+
+    public static boolean saveLastModifiedList(String dir, ArrayList<FileLastModifiedTimeEntry> current,
+                                               ArrayList<FileLastModifiedTimeEntry> pending, String primary) {
+        return saveLastModifiedList(dir, current, pending, primary, File::renameTo);
+    }
+
+    public static boolean saveLastModifiedList(String dir, ArrayList<FileLastModifiedTimeEntry> current,
+                                               ArrayList<FileLastModifiedTimeEntry> pending, String primary,
+                                               Replace replace) {
+        if (!pending.isEmpty()) mergeLastModifiedList(current, pending);
+        File directory = new File(dir, "lflm");
+        File target = new File(directory, SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1);
+        File stage = null;
         try {
-//            long b_time=System.currentTimeMillis();
-            File lf_tmp = new File(dir + "/lflm/");
-            if (!lf_tmp.exists()) lf_tmp.mkdirs();
-            String fn = SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_NAME_V1;
-            lf_tmp = new File(dir + "/lflm/" + fn + ".tmp");
-            lf_tmp.delete();
-
-            File lf_save = new File(dir + "/lflm/" + fn);
-
-            FileOutputStream fos = new FileOutputStream(lf_tmp, false);
-            BufferedOutputStream bos = new BufferedOutputStream(fos, 1024 * 1024);
-            ZipOutputStream zos = new ZipOutputStream(bos);
-            ZipEntry ze = new ZipEntry("list.txt");
-            zos.putNextEntry(ze);
-            OutputStreamWriter osw = new OutputStreamWriter(zos, "UTF-8");
-            BufferedWriter bw = new BufferedWriter(osw, 1024 * 1024 * 4);
-
-            StringBuffer pl = new StringBuffer(512);
-            String last_fp = "";
-            String new_fp = "";
-            for (FileLastModifiedTimeEntry lfme : curr_last_modified_list) {
-                new_fp = lfme.getFilePath();
-                if (!last_fp.equals(new_fp)) {
-                    boolean f_exists = true;
-                    if (!lfme.isReferenced()) {
-                        last_fp = new_fp;
-                        File slf = new File(last_fp);
-                        f_exists = slf.exists();
+            if (!directory.isDirectory() && !directory.mkdirs()) return false;
+            stage = File.createTempFile("lflm-", ".tmp", directory);
+            ArrayList<FileLastModifiedTimeEntry> retained = new ArrayList<>(current.size());
+            PrimaryFiles files = new PrimaryFiles(primary);
+            int unknown = 0;
+            try (FileOutputStream out = new FileOutputStream(stage);
+                 ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(out));
+                 BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(zip, "UTF-8"))) {
+                zip.putNextEntry(new ZipEntry("list.txt"));
+                String last = null;
+                for (FileLastModifiedTimeEntry item : current) {
+                    String path = item.getFilePath();
+                    if (path.equals(last)) continue;
+                    last = path;
+                    if (!item.isReferenced() && !path.equals(SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_WAS_FORCE_LASTEST)) {
+                        Presence presence = files.presence(path);
+                        if (presence == Presence.ABSENT) continue;
+                        if (presence == Presence.UNKNOWN && ++unknown > MAX_UNKNOWN) return false;
                     }
-                    if (f_exists || new_fp.equals(SMBSYNC2_LOCAL_FILE_LAST_MODIFIED_WAS_FORCE_LASTEST)) {
-                        pl.append(new_fp)
-                                .append("\t")
-                                .append(String.valueOf(lfme.getLocalFileLastModified()))
-                                .append("\t")
-                                .append(String.valueOf(lfme.getRemoteFileLastModified()))
-                                .append("\n");
-                        bw.append(pl);
-                        pl.setLength(0);
-                    } else {
-                    }
-                } else {
+                    retained.add(item);
+                    writer.append(path).append('\t').append(Long.toString(item.getLocalFileLastModified()))
+                            .append('\t').append(Long.toString(item.getRemoteFileLastModified())).append('\n');
+                }
+                writer.flush();
+                zip.finish();
+                zip.flush();
+                out.getFD().sync();
+            }
+            // Android same-directory rename replaces atomically. Never unlink
+            // the old list first, or clean up a predictable sibling name.
+            if (!replace.rename(stage, target)) return false;
+            stage = null;
+            current.clear();
+            current.addAll(retained);
+            return true;
+        } catch (IOException | SecurityException failure) {
+            return false;
+        } finally {
+            if (stage != null) {
+                try {
+                    stage.delete();
+                } catch (SecurityException ignored) {
+                    // Publication already failed. Never touch any other path.
                 }
             }
-            bw.flush();
-            bw.close();
-            lf_save.delete();
-            lf_tmp.renameTo(lf_save);
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 

@@ -400,7 +400,12 @@ public class SyncThread extends Thread {
                     // success after skipping it without another cancellation check.
                     if (!mGp.syncThreadCtrl.isEnabled() && sync_result != SyncTaskItem.SYNC_STATUS_ERROR)
                         sync_result = SyncTaskItem.SYNC_STATUS_CANCEL;
-                    saveLocalFileLastModList();
+                    if (!saveLocalFileLastModList()) {
+                        String failure = mStwa.context.getString(R.string.msgs_last_modified_save_failed);
+                        showMsg(mStwa, true, mStwa.currentSTI.getSyncTaskName(), "E", "", "", failure);
+                        mGp.syncThreadCtrl.setThreadMessage(failure);
+                        sync_result = SyncTaskItem.SYNC_STATUS_ERROR;
+                    }
 
                     CommonUtilities.saveMsgList(mGp);
 
@@ -469,8 +474,6 @@ public class SyncThread extends Thread {
                 showMsg(mStwa, false, "", "W", "", "",
                         mStwa.context.getString(R.string.msgs_mirror_task_sync_request_error_detected));
             }
-
-            saveLocalFileLastModList();
 
             // phase34d: end-of-sync alert — if any items were
             // SKIPPED_CONFLICT_* across the whole run, append the
@@ -779,14 +782,16 @@ public class SyncThread extends Thread {
         FileLastModifiedTime.loadLastModifiedList(mGp.settingMgtFileDir, mStwa.currLastModifiedList, mStwa.newLastModifiedList, ntfy);
     }
 
-    private void saveLocalFileLastModList() {
+    private boolean saveLocalFileLastModList() {
         if (mStwa.localFileLastModListModified) {
             long b_time = System.currentTimeMillis();
+            if (!FileLastModifiedTime.saveLastModifiedList(mGp.settingMgtFileDir, mStwa.currLastModifiedList,
+                    mStwa.newLastModifiedList, mGp.internalRootDirectory)) return false;
             mStwa.localFileLastModListModified = false;
-            FileLastModifiedTime.saveLastModifiedList(mGp.settingMgtFileDir, mStwa.currLastModifiedList, mStwa.newLastModifiedList);
             if (mStwa.gp.settingDebugLevel >= 1)
                 mStwa.util.addDebugMsg(1, "I", "saveLastModifiedList elapsed time=" + (System.currentTimeMillis() - b_time));
         }
+        return true;
     }
 
     private int checkStorageAccess(SyncTaskItem sti) {
@@ -1771,6 +1776,10 @@ public class SyncThread extends Thread {
         }
     }
 
+    static void forgetDeletedFile(SyncThreadWorkArea work, String path) {
+        deleteLocalFileLastModifiedEntry(work, work.currLastModifiedList, work.newLastModifiedList, path);
+    }
+
     static public void deleteExternalStorageItem(SyncThreadWorkArea stwa, boolean del_dir, SyncTaskItem sti, String tmp_target) {
         if (stwa.gp.settingDebugLevel >= 1)
             stwa.util.addDebugMsg(1, "I", "deleteExternalStorageItem entered, del=" + tmp_target);
@@ -1811,7 +1820,7 @@ public class SyncThread extends Thread {
                         SafFile sf = findSafFile(stwa, c_item.getPath());
                         if (sf == null) throw new StorageBoundary.Invalid();
                         if (!sti.isSyncTestMode()) {
-                            sf.delete();
+                            if (sf.delete()) forgetDeletedFile(stwa, c_item.getPath());
                             scanMediaFile(stwa, fp);
                         }
                         showMsg(stwa, false, sti.getSyncTaskName(), "I", fp + "/" + c_item.getName(), c_item.getName(),
@@ -1844,7 +1853,7 @@ public class SyncThread extends Thread {
         } else {
             SafFile sf = findSafFile(stwa, df.getPath());
             if (sf == null) throw new StorageBoundary.Invalid();
-            if (!sti.isSyncTestMode()) sf.delete();
+            if (!sti.isSyncTestMode() && sf.delete()) forgetDeletedFile(stwa, fp);
             stwa.totalDeleteCount++;
             showMsg(stwa, false, sti.getSyncTaskName(), "I", fp, df.getName(),
                     "", stwa.context.getString(R.string.msgs_mirror_task_file_deleted));
@@ -1886,7 +1895,10 @@ public class SyncThread extends Thread {
                         deleteSmbFile(stwa, sti, fp + c_item.getName(), c_item);
                     } else {
                         stwa.totalDeleteCount++;
-                        if (!sti.isSyncTestMode()) c_item.delete();
+                        if (!sti.isSyncTestMode()) {
+                            c_item.delete();
+                            forgetDeletedFile(stwa, c_item.getPath());
+                        }
                         showMsg(stwa, false, sti.getSyncTaskName(), "I", fp + c_item.getName(), c_item.getName(),
                                 "", stwa.context.getString(R.string.msgs_mirror_task_file_deleted));
                     }
@@ -1905,7 +1917,10 @@ public class SyncThread extends Thread {
                         "", stwa.context.getString(R.string.msgs_mirror_task_dir_deleted));
             }
         } else {
-            if (!sti.isSyncTestMode()) hf.delete();
+            if (!sti.isSyncTestMode()) {
+                hf.delete();
+                forgetDeletedFile(stwa, fp);
+            }
             stwa.totalDeleteCount++;
             showMsg(stwa, false, sti.getSyncTaskName(), "I", fp, hf.getName(),
                     "", stwa.context.getString(R.string.msgs_mirror_task_file_deleted));
@@ -1939,7 +1954,7 @@ public class SyncThread extends Thread {
                     } else {
                         stwa.totalDeleteCount++;
                         if (!sti.isSyncTestMode()) {
-                            c_item.delete();
+                            if (c_item.delete()) forgetDeletedFile(stwa, c_item.getPath());
                             scanMediaFile(stwa, fp);
                         }
                         showMsg(stwa, false, sti.getSyncTaskName(), "I", fp + "/" + c_item.getName(), c_item.getName(),
@@ -1967,7 +1982,7 @@ public class SyncThread extends Thread {
             }
         } else {
             if (!sti.isSyncTestMode()) {
-                lf.delete();
+                if (lf.delete()) forgetDeletedFile(stwa, fp);
                 scanMediaFile(stwa, fp);
             }
             stwa.totalDeleteCount++;
@@ -2526,19 +2541,10 @@ public class SyncThread extends Thread {
      * SMB targets {@link JcifsFile}, ZIP the zip listing.
      */
     public interface ConflictFileAdapter {
-        /** Does the item exist at this destination path (file or dir)? */
-        boolean exists(String path) throws Exception;
+        /** Read one live candidate, returning null only for a free slot. */
+        TransferCommit.Stamp probe(String path) throws Exception;
 
-        /** Size in bytes of the existing destination item (undefined if !exists). */
-        long length(String path) throws Exception;
-
-        /**
-         * Is this destination path OUR previously-synced (or
-         * previously-kept) item per the task's FileLastModifiedTime
-         * bookkeeping? Adapters embed stwa + sti; ZIP keys the probe
-         * through its zipFileList-backed pseudo-listing.
-         */
-        boolean isTracked(String path);
+        default String key(String path) { return path; }
     }
 
     /**
@@ -2595,7 +2601,11 @@ public class SyncThread extends Thread {
         // firstCollision_trackedIsNeverAConflict oracle, the help ×6
         // and the dialog title all promise this; the wired ASK arm
         // previously dialogued on the task's OWN files).
-        if (adapter.isTracked(destBasePath)) {
+        String key = adapter.key(destBasePath);
+        boolean numbered = SyncConflictPolicyResolver.candidateBaseName(key.substring(key.lastIndexOf('/') + 1)) != null;
+        if (numbered ? FileLastModifiedTime.matchesSlot(stwa.currLastModifiedList, stwa.newLastModifiedList,
+                key, destinationLastMod) : isLocalFileLastModifiedFileItemExists(stwa, sti,
+                stwa.currLastModifiedList, stwa.newLastModifiedList, key)) {
             outcome.proceed = true;
             return outcome;
         }
@@ -2667,9 +2677,13 @@ public class SyncThread extends Thread {
             }
             boolean candidateExists;
             long candidateLength;
+            boolean candidateTracked;
             try {
-                candidateExists = adapter.exists(candidatePath);
-                candidateLength = candidateExists ? adapter.length(candidatePath) : 0L;
+                TransferCommit.Stamp stamp = adapter.probe(candidatePath);
+                candidateExists = stamp != null;
+                candidateLength = candidateExists ? stamp.size : 0L;
+                candidateTracked = candidateExists && FileLastModifiedTime.matchesSlot(stwa.currLastModifiedList,
+                        stwa.newLastModifiedList, adapter.key(candidatePath), stamp.modified);
             } catch (Exception e) {
                 // phase34-review (security-lens F2): a probe failure
                 // now FAILS CLOSED — skip the item with a visible row
@@ -2697,7 +2711,7 @@ public class SyncThread extends Thread {
             }
             SyncConflictPolicyResolver.Candidate cand =
                     SyncConflictPolicyResolver.decideCandidate(attempt, candidateExists,
-                            adapter.isTracked(candidatePath), masterLength, candidateLength);
+                            candidateTracked, masterLength, candidateLength);
             if (cand == SyncConflictPolicyResolver.Candidate.PLACE) {
                 outcome.proceed = true;
                 outcome.renamedTo = candidatePath;
@@ -2752,26 +2766,9 @@ public class SyncThread extends Thread {
      * exists, the protective direction), and the task's FLMT bookkeeping
      * tracks the path (the kept-both seeds).
      *
-     * phase34-review (security-lens R1): the tracked leg SELF-HEALS —
-     * every hit RE-REFERENCES the FLMT entry in place
-     * (FileLastModifiedTime.referenceLastModifiedItem:
-     * setReferenced(true), times kept) and flags the list modified.
-     * Loaded entries are unreferenced and the save-time prune drops
-     * keys whose File.exists() is false (all smb:// and ZIP entry
-     * keys), which would otherwise disarm this guard one list-SAVING
-     * run after the keep; the re-reference (NOT an addLastModifiedItem
-     * re-seed — the save dedupes first occurrences, so a duplicate
-     * entry would die with the pruning original) keeps the seed alive
-     * exactly as long as visits keep coming. Honest residual: a run
-     * that SAVES the list without VISITING the slot (e.g. a copy-mode
-     * KB task whose only list write is an unrelated kept-both seed)
-     * still prunes an unvisited slot — the 34f ladder/copy arcs
-     * re-seed on every visit, and mirror-mode sweeps visit every run,
-     * so the exposure is a saving copy-mode run between two quiet
-     * ones; recorded here rather than widening the inherited
-     * save-prune semantics (which is the GC for deleted files on
-     * non-functional targets). The l_lm/r_lm times stay authoritative
-     * — a re-reference never rewrites them.
+     * A visit alone does not dirty the list. Keep even a modified tracked
+     * slot safe here. Overwrite requires the stronger live timestamp check
+     * in resolveConflictPlacement. Forget only after successful removal.
      *
      * JVM-oracle disposition (test-lens 3.2): the 3-conjunct gate is
      * pinned at the PURE seam (resolver.keptBothSlotPolicyGate) with
@@ -2800,9 +2797,7 @@ public class SyncThread extends Thread {
                 isLocalFileLastModifiedFileItemExists(stwa, sti,
                         stwa.currLastModifiedList, stwa.newLastModifiedList, targetPath));
         if (baseName == null) return null;
-        if (FileLastModifiedTime.referenceLastModifiedItem(
-                stwa.currLastModifiedList, stwa.newLastModifiedList, targetPath))
-            stwa.localFileLastModListModified = true;
+        FileLastModifiedTime.referenceLastModifiedItem(stwa.currLastModifiedList, stwa.newLastModifiedList, targetPath);
         if (stwa.gp.settingDebugLevel >= 2)
             stwa.util.addDebugMsg(2, "I", "kept-both slot spared by mirror sweep, path=" + targetPath);
         return baseName;

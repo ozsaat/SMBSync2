@@ -1298,6 +1298,7 @@
         <string name="msgs_storage_boundary_invalid">Vérifiez les volumes et les chemins. La source et la destination doivent être distinctes.</string>
         <string name="msgs_profile_load_failed">Impossible de lire toute la liste des tâches. Les tâches et les sauvegardes automatiques sont suspendues. Redémarrez l’application pour réessayer ou utilisez Importer la configuration pour restaurer une sauvegarde.</string>
         <string name="msgs_profile_unsupported">Cette version ne peut pas lire la liste des tâches. Mettez à jour l’application avant d’exécuter ou d’enregistrer des tâches.</string>
+        <string name="msgs_last_modified_save_failed">Impossible d’enregistrer la liste des dates de modification. Vérifiez les copies numérotées avant la prochaine synchronisation.</string>
         <string name="msgs_profile_save_failed">Impossible de confirmer l’enregistrement de la liste des tâches. Redémarrez l’application pour vérifier vos modifications.</string>
         <string name="msgs_profile_recover">Remplacer la liste illisible par les tâches sélectionnées ? Sélectionnez au moins une tâche dans une sauvegarde fiable.</string>
 </resources>

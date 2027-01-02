@@ -1298,6 +1298,7 @@
         <string name="msgs_storage_boundary_invalid">Check the storage volumes and paths. The source and destination must be separate.</string>
         <string name="msgs_profile_load_failed">The task list could not be read completely. Tasks and automatic backups are paused. Restart the app to retry or use Import settings to restore a backup.</string>
         <string name="msgs_profile_unsupported">This version cannot read the task list. Update the app before running or saving tasks.</string>
+        <string name="msgs_last_modified_save_failed">Could not save the file modification list. Check numbered copies before syncing again.</string>
         <string name="msgs_profile_save_failed">Could not confirm that the task list was saved. Restart the app to check your changes.</string>
         <string name="msgs_profile_recover">Replace the unreadable list with the selected tasks? Select at least one task from a trusted backup.</string>
 </resources>

@@ -9,6 +9,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -63,6 +64,87 @@ public class ZipMoveCommitTest {
 
     private TransferCommit.LocalFiles files() {
         return new TransferCommit.LocalFiles(temp.getRoot());
+    }
+
+    @Test public void absoluteZipHeaderCannotRetireLocalSlot() throws Exception {
+        String path = "/storage/emulated/0/DCIM/Photo (1).jpg";
+        File target = temp.newFile("absolute.zip");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new FileOutputStream(target))) {
+            out.putNextEntry(new java.util.zip.ZipEntry(path));
+            out.write(1);
+        }
+        try (ZipFile zip = new ZipFile(target)) {
+            String raw = zip.getFileHeaders().get(0).getFileName();
+            assertEquals(path, raw);
+            assertThrows(StorageBoundary.Invalid.class, () -> SyncThreadSyncZip.mirrorEntry(raw));
+            assertEquals(path.substring(1), SyncThreadSyncZip.mirrorEntry(path.substring(1)));
+        }
+    }
+
+    @Test public void zipTimestampMustComeFromTheExactNumberedEntry() throws Exception {
+        String other = "DCIM/Photo (1).jpg", requested = "DCIM/photo (1).jpg";
+        File target = new File(temp.getRoot(), "case.zip");
+        try (ZipFile zip = new ZipFile(target)) {
+            ZipParameters params = new ZipParameters();
+            params.setFileNameInZip(other);
+            zip.addFile(source("photo.jpg", "unrelated"), params);
+        }
+        try (ZipFile zip = new ZipFile(target)) {
+            net.lingala.zip4j.model.FileHeader header = zip.getFileHeader(other);
+            assertEquals(other, header.getFileName());
+            assertTrue(SyncThreadSyncZip.entryTime(other, header) > 0);
+            assertEquals(0, SyncThreadSyncZip.entryTime(requested, header));
+            assertEquals(0, SyncThreadSyncZip.entryTime(requested, null));
+            assertNull(SyncThreadSyncZip.newZipAdapter(null, null, zip).probe(requested));
+            assertEquals(SyncThreadSyncZip.entryTime(other, header),
+                    SyncThreadSyncZip.newZipAdapter(null, null, zip).probe("/" + other).modified);
+        }
+    }
+
+    @Test public void replacingNestedNumberedEntryDoesNotAppendOrRemoveADifferentSibling() throws Exception {
+        File dir = temp.newFolder("DCIM");
+        File master = new File(dir, "photo.jpg");
+        File target = new File(temp.getRoot(), "target.zip");
+        ZipParameters params = new ZipParameters();
+        params.setDefaultFolderPath(temp.getRoot().getPath());
+        String slot = "DCIM/photo (1).jpg";
+        String other = "DCIM/" + slot;
+        String[] entries = {other, slot, slot};
+        String[] contents = {"sibling", "old", "updated copy"};
+        for (int i = 0; i < entries.length; i++) {
+            String name = entries[i];
+            Files.write(master.toPath(), contents[i].getBytes("UTF-8"));
+            try (ZipFile zip = new ZipFile(target)) {
+                zip.addFile(master, SyncThreadSyncZip.entryParameters(params, name));
+            }
+        }
+        try (ZipFile zip = new ZipFile(target)) {
+            assertEquals(2, zip.getFileHeaders().size());
+            for (int i : new int[]{0, 2}) {
+                assertNotNull(zip.getFileHeader(entries[i]));
+                try (java.io.InputStream in = zip.getInputStream(zip.getFileHeader(entries[i]))) {
+                    assertArrayEquals(contents[i].getBytes("UTF-8"), in.readAllBytes());
+                }
+            }
+        }
+        assertEquals(temp.getRoot().getPath(), params.getDefaultFolderPath());
+    }
+
+    @Test public void stagedCopyBookkeepingWaitsForVerifiedCopyBack() throws Exception {
+        File target = archive();
+        try (ZipMoveCommit batch = batch(target)) {
+            batch.modified();
+            batch.afterPublication(() -> events.add("unpublished"));
+            assertThrows(IOException.class, () -> batch.finish(null, verify -> { throw new IOException(); }));
+        }
+        assertTrue(events.isEmpty());
+        try (ZipMoveCommit batch = batch(target)) {
+            batch.modified();
+            batch.afterPublication(() -> events.add("published"));
+            assertTrue(events.isEmpty());
+            finish(batch, files(), true);
+        }
+        assertEquals(java.util.Collections.singletonList("published"), events);
     }
 
     @Test public void laterZipAddFailureLeavesPreviousAndAllOriginals() throws Exception {

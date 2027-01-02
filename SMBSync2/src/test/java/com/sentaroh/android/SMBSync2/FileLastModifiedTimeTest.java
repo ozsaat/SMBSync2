@@ -121,15 +121,7 @@ public class FileLastModifiedTimeTest {
 
     @Test
     public void referenceLastModifiedItem_rereferencesInPlaceTimesUntouched() {
-        // phase34-review (security-lens R1): loaded entries are
-        // UNREFERENCED and the save-time prune drops keys whose
-        // new File(path).exists() is false (all smb:// and ZIP entry
-        // keys) — the kept-both mirror-sweep guard's tracked-ness
-        // evidence would otherwise decay one list-saving run after
-        // the keep. The self-heal re-references the EXISTING entry in
-        // place; an addLastModifiedItem re-seed would instead leave a
-        // duplicate that dies with the pruned original under the
-        // save-time first-occurrence dedupe.
+        // Mirror visits must not change the destination or source timestamps.
         ArrayList<FileLastModifiedTimeEntry> curr = new ArrayList<FileLastModifiedTimeEntry>();
         curr.add(new FileLastModifiedTimeEntry("smb://192.168.1.50/share/photo (1).jpg", 111L, 222L, false));
         ArrayList<FileLastModifiedTimeEntry> fresh = new ArrayList<FileLastModifiedTimeEntry>();
@@ -183,9 +175,6 @@ public class FileLastModifiedTimeTest {
                 "smbsync2-lflm-test-" + System.nanoTime());
         assertTrue(tmp.mkdirs());
         try {
-            // referenced=true entries bypass save()'s existence check
-            // (non-referenced entries are dropped unless the file exists
-            // on the local filesystem — save-side GC of deleted files)
             ArrayList<FileLastModifiedTimeEntry> curr = new ArrayList<FileLastModifiedTimeEntry>();
             curr.add(new FileLastModifiedTimeEntry("/a/b.txt", 1000L, 2000L, true));
             curr.add(new FileLastModifiedTimeEntry("/a/c.txt", 1001L, 2001L, true));
@@ -220,10 +209,11 @@ public class FileLastModifiedTimeTest {
         try {
             ArrayList<FileLastModifiedTimeEntry> curr = new ArrayList<FileLastModifiedTimeEntry>();
             curr.add(new FileLastModifiedTimeEntry("/a/b.txt", 1000L, 2000L, true));
-            // non-referenced + nonexistent local path → save omits it
-            curr.add(new FileLastModifiedTimeEntry("/a/deleted.txt", 1L, 2L, false));
-            FileLastModifiedTime.saveLastModifiedList(tmp.getAbsolutePath(), curr,
-                    new ArrayList<FileLastModifiedTimeEntry>());
+            // Prove absence under a readable primary directory. A missing volume is unknown.
+            curr.add(new FileLastModifiedTimeEntry(new File(tmp, "deleted.txt").getPath(), 1L, 2L, false));
+            assertTrue(FileLastModifiedTime.saveLastModifiedList(tmp.getAbsolutePath(), curr,
+                    new ArrayList<FileLastModifiedTimeEntry>(), tmp.getAbsolutePath()));
+            assertEquals(1, curr.size());
             ArrayList<FileLastModifiedTimeEntry> loadedCurr = new ArrayList<FileLastModifiedTimeEntry>();
             FileLastModifiedTime.loadLastModifiedList(tmp.getAbsolutePath(), loadedCurr,
                     new ArrayList<FileLastModifiedTimeEntry>(), null);

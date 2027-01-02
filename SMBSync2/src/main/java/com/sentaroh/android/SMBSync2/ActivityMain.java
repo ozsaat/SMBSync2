@@ -1822,7 +1822,7 @@ public class ActivityMain extends AppCompatActivity {
         }
     }
 
-    private void houseKeepLocalFileLastModList() {
+    private boolean houseKeepLocalFileLastModList() {
         ArrayList<FileLastModifiedTimeEntry> mCurrLastModifiedList = new ArrayList<FileLastModifiedTimeEntry>();
         ArrayList<FileLastModifiedTimeEntry> mNewLastModifiedList = new ArrayList<FileLastModifiedTimeEntry>();
         ArrayList<FileLastModifiedTimeEntry> del_list = new ArrayList<FileLastModifiedTimeEntry>();
@@ -1839,28 +1839,21 @@ public class ActivityMain extends AppCompatActivity {
             }
         });
         FileLastModifiedTime.loadLastModifiedList(mGp.settingMgtFileDir, mCurrLastModifiedList, mNewLastModifiedList, ntfy);
-        if (mCurrLastModifiedList.size() > 0) {
-            for (FileLastModifiedTimeEntry li : mCurrLastModifiedList) {
-                if (!mTcHousekeep.isEnabled()) break;
-                if (li.getFilePath().startsWith(mGp.internalRootDirectory)) {
-                    File lf = new File(li.getFilePath());
-                    if (!lf.exists()) {
-                        del_list.add(li);
-                        mUtil.addDebugMsg(1, "I", "Entery was deleted, fp=" + li.getFilePath());
-                    }
-                }
-            }
-            for (FileLastModifiedTimeEntry li : del_list) {
-                if (!mTcHousekeep.isEnabled()) break;
-                mCurrLastModifiedList.remove(li);
-            }
+        FileLastModifiedTime.PrimaryFiles files = new FileLastModifiedTime.PrimaryFiles(mGp.internalRootDirectory);
+        for (FileLastModifiedTimeEntry item : mCurrLastModifiedList) {
+            if (!mTcHousekeep.isEnabled()) return true;
+            if (files.absent(item.getFilePath())) del_list.add(item);
         }
         if (mTcHousekeep.isEnabled()) {
+            if (!del_list.isEmpty()) {
+                mCurrLastModifiedList.removeAll(del_list);
+                if (!FileLastModifiedTime.saveLastModifiedList(mGp.settingMgtFileDir,
+                        mCurrLastModifiedList, mNewLastModifiedList, mGp.internalRootDirectory)) return false;
+            }
             mUtil.addLogMsg("I",
                     String.format(mContext.getString(R.string.msgs_maintenance_last_mod_list_del_count), del_list.size()));
-            if (del_list.size() > 0)
-                FileLastModifiedTime.saveLastModifiedList(mGp.settingMgtFileDir, mCurrLastModifiedList, mNewLastModifiedList);
         }
+        return true;
     }
 
     private ThreadCtrl mTcHousekeep = null;
@@ -1886,14 +1879,16 @@ public class ActivityMain extends AppCompatActivity {
 
                             houseKeepResultLog();
 
-                            houseKeepLocalFileLastModList();
+                            boolean saved = houseKeepLocalFileLastModList();
 
-                            String msg_txt = "";
-                            if (mTcHousekeep.isEnabled()) {
+                            String msg_txt;
+                            if (!saved) {
+                                msg_txt = mContext.getString(R.string.msgs_last_modified_save_failed);
+                            } else if (mTcHousekeep.isEnabled()) {
                                 msg_txt = mContext.getString(R.string.msgs_maintenance_last_mod_list_end_msg);
                             } else
                                 msg_txt = mContext.getString(R.string.msgs_maintenance_last_mod_list_cancel_msg);
-                            mUtil.addLogMsg("I", msg_txt);
+                            mUtil.addLogMsg(saved ? "I" : "E", msg_txt);
                             mUtil.showCommonDialog(false, "W", msg_txt, "", null);
                             mGp.ui.uiHandler.post(new Runnable() {
                                 @Override
