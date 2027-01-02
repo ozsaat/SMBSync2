@@ -26,6 +26,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.sentaroh.android.SMBSync2.R
 import com.sentaroh.android.SMBSync2.SyncTaskItem
+import com.sentaroh.android.SMBSync2.TaskUndo
 import com.sentaroh.android.Utilities.SafManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -221,12 +222,56 @@ class TasksViewModel : ViewModel() {
         _uiState.value = state
     }
 
+    // Main-thread only. Keep the payload out of UI snapshots and SavedStateHandle.
+    private var pending: TaskUndo? = null
+    private var expiresAt = 0L
+    private var nextId = 0
+
+    fun offerUndo(
+        undo: TaskUndo,
+        message: String,
+        action: String,
+        now: Long,
+        timeout: Long,
+    ): Int {
+        val id = ++nextId
+        pending = undo
+        expiresAt = now + timeout
+        _snackbar.value = TasksSnackbar(id, message, action)
+        return id
+    }
+
+    fun currentUndo(now: Long): TaskUndo? {
+        if (pending != null && now >= expiresAt) discardUndo()
+        return pending
+    }
+
+    fun takeUndo(
+        id: Int,
+        now: Long,
+    ): TaskUndo? {
+        if (_snackbar.value?.id != id) return null
+        val undo = currentUndo(now)
+        discardUndo()
+        return undo
+    }
+
     fun showSnackbar(snackbar: TasksSnackbar) {
+        pending = null
         _snackbar.value = snackbar
     }
 
     fun clearSnackbar(id: Int) {
-        if (_snackbar.value?.id == id) _snackbar.value = null
+        if (_snackbar.value?.id == id) discardUndo()
+    }
+
+    fun discardUndo() {
+        pending = null
+        _snackbar.value = null
+    }
+
+    override fun onCleared() {
+        discardUndo()
     }
 }
 

@@ -32,6 +32,8 @@ import android.widget.TextView;
 import com.sentaroh.android.Utilities.StringUtil;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Map;
 import java.util.TimeZone;
 
 import static com.sentaroh.android.SMBSync2.Constants.SYNC_TASK_NAME_MAX_LENGTH;
@@ -393,6 +395,22 @@ public class ScheduleUtil {
     final static public void saveScheduleData(Context c, GlobalParameters gp, ArrayList<ScheduleItem> sl, boolean use_apply) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(c);
         gp.ui.armedSchedule = null;
+        String data = scheduleData(sl, Collections.emptyMap());
+        if (use_apply) prefs.edit().putString(SCHEDULER_SCHEDULE_SAVED_DATA_V5, data).apply();
+        else prefs.edit().putString(SCHEDULER_SCHEDULE_SAVED_DATA_V5, data).commit();
+    }
+
+    static boolean saveTaskReferences(Context c, GlobalParameters gp, Map<ScheduleItem, String> changes) {
+        try {
+            String data = scheduleData(gp.syncScheduleList, changes);
+            return PreferenceManager.getDefaultSharedPreferences(c).edit()
+                    .putString(SCHEDULER_SCHEDULE_SAVED_DATA_V5, data).commit();
+        } catch (RuntimeException failure) {
+            return false;
+        }
+    }
+
+    private static String scheduleData(ArrayList<ScheduleItem> sl, Map<ScheduleItem, String> changes) {
         String data = "";
         for (ScheduleItem si : sl) {
             data += (si.scheduleEnabled ? "1" : "0") + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;     //0
@@ -404,7 +422,8 @@ public class ScheduleUtil {
             data += si.scheduleDayOfTheWeek + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;              //6
             data += "0" + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;//7
             data += String.valueOf(si.scheduleLastExecTime) + SCHEDULER_SEPARATOR_ITEM;         //8
-            data += si.syncTaskList + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;                      //9
+            String refs = changes.get(si);
+            data += (refs == null ? si.syncTaskList : refs) + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;                      //9
             data += si.syncGroupList + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;                     //10
             data += (si.syncWifiOnBeforeStart ? "1" : "0") + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM;//11
             data += (si.syncWifiOffAfterEnd ? "1" : "0") + SCHEDULER_SEPARATOR_DUMMY_DATA + SCHEDULER_SEPARATOR_ITEM; //12
@@ -416,8 +435,7 @@ public class ScheduleUtil {
 
         }
         data += "end";
-        if (use_apply) prefs.edit().putString(SCHEDULER_SCHEDULE_SAVED_DATA_V5, data).apply();
-        else prefs.edit().putString(SCHEDULER_SCHEDULE_SAVED_DATA_V5, data).commit();
+        return data;
     }
 
     final static public long getNextSchedule(ScheduleItem sp) {

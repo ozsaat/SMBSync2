@@ -7980,8 +7980,19 @@ public class SyncTaskUtil {
         }
     }
 
-    private static synchronized boolean writeProfile(GlobalParameters mGp, Context c, CommonUtilities util,
+    // Delete/Undo stage the order without changing live positions before publication.
+    boolean saveOrderedTasks(ArrayList<SyncTaskItem> tasks) {
+        return writeProfile(mGp, mContext, mUtil, tasks, null, "", null, false, true);
+    }
+
+    private static boolean writeProfile(GlobalParameters mGp, Context c, CommonUtilities util,
             ArrayList<SyncTaskItem> pfl, BufferedWriter pw, String password, ProfileKeys autosaveKeys, boolean recovery) {
+        return writeProfile(mGp, c, util, pfl, pw, password, autosaveKeys, recovery, false);
+    }
+
+    private static synchronized boolean writeProfile(GlobalParameters mGp, Context c, CommonUtilities util,
+            ArrayList<SyncTaskItem> pfl, BufferedWriter pw, String password, ProfileKeys autosaveKeys, boolean recovery,
+            boolean useListOrder) {
         boolean sdcard = pw != null;
         boolean encrypt_required = !password.isEmpty();
         boolean auto_save = autosaveKeys != null;
@@ -8148,7 +8159,7 @@ public class SyncTaskUtil {
                     String sync_result_last_time = item.getLastSyncTime();
                     String sync_result_last_status = String.valueOf(item.getLastSyncResult());
 
-                    String sync_pos = String.valueOf(item.getSyncTaskPosition());
+                    String sync_pos = String.valueOf(useListOrder ? i : item.getSyncTaskPosition());
 
                     String sync_file_type_audio = item.isSyncFileTypeAudio() ? "1" : "0";
                     String sync_file_type_image = item.isSyncFileTypeImage() ? "1" : "0";

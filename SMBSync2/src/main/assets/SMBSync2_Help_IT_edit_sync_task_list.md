@@ -4,6 +4,7 @@ Non puoi cambiare l'ordine quando sono selezionate più attività. Deseleziona l
 
 ### Rimuovere dalla lista  
 Tieni premuta un'attività per entrare in modalità selezione, quindi tocca Elimina task nella barra di selezione. Le attività eliminate possono essere ripristinate dal messaggio Annulla.  
+Annulla si applica solo all’ultima eliminazione. Le attività con nomi già in uso non vengono ripristinate. Se hai modificato l’elenco delle attività di una pianificazione, controllalo dopo aver annullato l’eliminazione.
 
 ### Aggiungi alla lista  
 Tocca il pulsante di aggiunta (+) in basso a destra della schermata Attività, oppure Crea sync task quando l'elenco è vuoto.  

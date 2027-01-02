@@ -427,9 +427,11 @@ update the AGENTS.md text in the same commit.
   the framework ActionMode CABs; the `cab_schedule`/`cab_sync_task`/
   `cab_history` menu XMLs are retired (the message-console `cab_message`
   stays for phase39). Task delete skips the confirm dialog and shows an
-  Undo snackbar in the tasks tab (`TasksViewModel` snackbar flow,
-  `ActivityMain` snapshot/restore of tasks + schedule clones); History
-  delete still keeps its selection until the async confirm resolves.
+  Undo snackbar in the tasks tab. Phase70 keeps one expiring deletion
+  in `TasksViewModel`, in memory only. Restore available task names and
+  only the matching schedule owners whose manual task lists still match
+  the deletion result. Preserve other edits and last-run timestamps.
+  History and Schedule deletes keep their asynchronous confirmations.
   Editor Help icons now carry localized `contentDescription` (`msgs_help`).
   Pull-to-refresh is intentionally NOT added: the tab lists publish
   reactively from in-memory adapters, so a pull gesture would have no
@@ -611,8 +613,9 @@ update the AGENTS.md text in the same commit.
   memory only. `EditorSession` rejects obsolete picker replies. Retained
   draft confirmations may resume on the replacement view. Dispatch Add
   and Copy completion to the current host. Keep the outgoing window
-  secure during recreation. `MainUiHolder.editorRebinding` prevents the
-  last unbind from triggering clean-exit process death during this gap
+  secure during recreation. `MainUiHolder.retainedUiRebinding` prevents the
+  last unbind from triggering clean-exit process death during editor
+  or pending task Undo recreation
   and resets when the replacement connects. Defer `setContentView` in
   `reloadScreen` itself, including startup permission/settings refresh
   and ordinary rotation. Replay once on final close via

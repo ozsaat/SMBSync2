@@ -4,6 +4,7 @@ You cannot change the order when multiple tasks are selected. Please deselect th
 
 ### Remove from list  
 Long-press a task to enter selection mode, then tap Delete task in the selection bar. Deleted tasks can be restored from the Undo message.  
+Undo applies only to the latest deletion. It skips tasks whose names are already in use. If you changed a schedule’s task list, check it after undoing the deletion.
 
 ### Add to list  
 Tap the add (+) button at the bottom right of the Tasks screen, or tap Create sync task when the task list is empty.  

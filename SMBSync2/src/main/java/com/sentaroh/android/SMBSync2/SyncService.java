@@ -284,7 +284,7 @@ public class SyncService extends Service {
                 }
             }, 200);
         } else {
-            if (mGp.settingExitClean && !mGp.ui.editorRebinding) {
+            if (mGp.settingExitClean && !mGp.ui.retainedUiRebinding) {
                 Handler hndl = new Handler();
                 hndl.postDelayed(new Runnable() {
                     @Override

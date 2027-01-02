@@ -50,6 +50,7 @@ import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.StrictMode;
+import android.os.SystemClock;
 import android.os.storage.StorageVolume;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
@@ -96,7 +97,6 @@ import com.sentaroh.smbsync2.ui.main.TaskFolderRoots;
 import com.sentaroh.smbsync2.ui.main.TaskRowState;
 import com.sentaroh.smbsync2.ui.main.TaskRowTextProvider;
 import com.sentaroh.smbsync2.ui.main.TasksLabels;
-import com.sentaroh.smbsync2.ui.main.TasksSnackbar;
 import com.sentaroh.smbsync2.ui.main.TasksSummary;
 import com.sentaroh.smbsync2.ui.main.TasksUiState;
 import com.sentaroh.smbsync2.ui.main.TasksUiStateMapper;
@@ -130,6 +130,7 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.AbsListView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -169,6 +170,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static com.sentaroh.android.SMBSync2.Constants.ACTIVITY_REQUEST_CODE_SDCARD_STORAGE_ACCESS;
@@ -324,7 +326,11 @@ public class ActivityMain extends AppCompatActivity {
         mCommonDlg = new CommonDialog(mActivity, getSupportFragmentManager());
         mTaskUtil = new SyncTaskUtil(mUtil, mActivity, mCommonDlg, ccMenu, mGp, getSupportFragmentManager());
 
-        mGp.syncScheduleList = ScheduleUtil.loadScheduleData(mActivity, mGp);
+        mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);
+        TaskUndo pending = mTasksTabViewModel.currentUndo(SystemClock.elapsedRealtime());
+        ArrayList<ScheduleItem> loaded = ScheduleUtil.loadScheduleData(mActivity, mGp);
+        if (pending != null) pending.rebindSchedules(mGp.syncScheduleList, loaded);
+        mGp.syncScheduleList = loaded;
 
         if (mGp.syncTaskList == null) {
             mSyncTaskListCreateRequired=true;
@@ -400,6 +406,7 @@ public class ActivityMain extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        mTasksTabViewModel.currentUndo(SystemClock.elapsedRealtime());
         mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered, " + "mStartStatus=" + mStartStatus+", mRestoreType="+ mRestoreType);
 
         if (mStartStatus == START_STATUS_COMPLETED) {
@@ -660,7 +667,8 @@ public class ActivityMain extends AppCompatActivity {
     protected void onDestroy() {
         // Unbinding the last client can destroy SyncService before the
         // replacement Activity finishes its asynchronous startup.
-        mGp.ui.editorRebinding = isChangingConfigurations() && isSyncTaskEditorOpen();
+        mGp.ui.retainedUiRebinding = isChangingConfigurations() && (isSyncTaskEditorOpen()
+                || mTasksTabViewModel.currentUndo(SystemClock.elapsedRealtime()) != null);
         mSafSelectActivityNotify = null;
         mTaskUtil.dismissEditorPickers(); // Activity-owned SD/USB explainers.
         super.onDestroy();
@@ -1159,7 +1167,6 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.ui.historyScrollController, mHistoryTabViewModel, mHistoryLabels, mHistoryTabListener));
         publishHistoryTab();
 
-        mTasksTabViewModel = new ViewModelProvider(this).get(TasksViewModel.class);
         mTasksLabels = TasksLabels.fromContext(mContext);
         mTasksTabListener = createTasksTabListener();
         FrameLayout tasks_container = (FrameLayout) mSyncTaskView.findViewById(R.id.main_sync_task_compose_container);
@@ -2005,6 +2012,7 @@ public class ActivityMain extends AppCompatActivity {
                 mGp.ui.syncTaskAdapter.setShowCheckBox(false);
 
                 ArrayList<ScheduleItem>sl=ScheduleUtil.loadScheduleData(mActivity, mGp);
+                mTasksTabViewModel.discardUndo(); // Import replaces the profile.
                 mGp.syncScheduleList.clear();
                 mGp.syncScheduleList.addAll(sl);
 
@@ -4002,15 +4010,12 @@ public class ActivityMain extends AppCompatActivity {
 
             @Override
             public void onSnackbarAction(int id) {
-                undoTaskDelete(id);
+                if (this == mTasksTabListener && !isDestroyed()) undoTaskDelete(id);
             }
 
             @Override
             public void onSnackbarDismissed(int id) {
-                if (mPendingTaskDeleteUndo != null && mPendingTaskDeleteUndo.id == id) {
-                    mPendingTaskDeleteUndo = null;
-                }
-                if (mTasksTabViewModel != null) mTasksTabViewModel.clearSnackbar(id);
+                if (this == mTasksTabListener && !isDestroyed()) mTasksTabViewModel.clearSnackbar(id);
             }
 
             @Override
@@ -4114,95 +4119,71 @@ public class ActivityMain extends AppCompatActivity {
         }
     }
 
-    private static class TaskDeleteUndo {
-        final int id;
-        final ArrayList<SyncTaskItem> deleted_tasks;
-        final ArrayList<ScheduleItem> schedules;
-
-        TaskDeleteUndo(int id, ArrayList<SyncTaskItem> deleted_tasks, ArrayList<ScheduleItem> schedules) {
-            this.id = id;
-            this.deleted_tasks = deleted_tasks;
-            this.schedules = schedules;
-        }
-    }
-
-    private TaskDeleteUndo mPendingTaskDeleteUndo = null;
-    private int mTaskDeleteUndoId = 1000;
-
-    // phase38g UX refresh: destructive task delete skips the confirm
-    // dialog and shows an Undo snackbar in the Compose tasks tab. The
-    // removal semantics match SyncTaskUtil.deleteSyncTask (task list +
-    // schedule task references + scheduler info + autosave); Undo
-    // restores the deleted task objects and the pre-delete schedule
-    // snapshot, then persists both lists again.
     private void taskActionDelete() {
-        ArrayList<SyncTaskItem> deleted = new ArrayList<SyncTaskItem>();
-        for (int i = 0; i < mGp.ui.syncTaskAdapter.getCount(); i++) {
-            SyncTaskItem item = mGp.ui.syncTaskAdapter.getItem(i);
-            if (item.isChecked()) deleted.add(item);
-        }
-        if (deleted.isEmpty()) return;
-        ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
-        candidate.removeAll(deleted);
-        if (!mTaskUtil.saveTaskChanges(candidate)) return;
-        ArrayList<ScheduleItem> schedule_snapshot = new ArrayList<ScheduleItem>();
-        for (ScheduleItem si : mGp.syncScheduleList) schedule_snapshot.add(si.clone());
+        TaskUndo undo = new TaskUndo();
         int pos = mGp.ui.tasksScrollController.getFirstVisibleIndex();
-        for (SyncTaskItem item : deleted) {
-            item.setChecked(false);
-            mGp.ui.syncTaskAdapter.remove(item);
-            mUtil.addDebugMsg(1, "I", "Sync task deleted, name=" + item.getSyncTaskName());
-            ScheduleUtil.removeSyncTaskFromSchedule(mGp, mUtil, mGp.syncScheduleList, item.getSyncTaskName());
-        }
-        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-        ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
-        mGp.ui.syncTaskAdapter.sort();
-        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        if (!applyTaskChange(undo, false)) return;
         mGp.ui.tasksScrollController.requestScrollTo(pos, 0);
-        if (mGp.ui.syncTaskAdapter.isEmptyAdapter()) {
-            mGp.ui.syncTaskAdapter.setShowCheckBox(false);
+
+        // A configuration change or tab switch can restart the Compose effect.
+        // Keep a single elapsed-time deadline and never capture the outgoing Activity.
+        TasksViewModel model = mTasksTabViewModel;
+        AccessibilityManager accessibility = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        int timeout = 10000; // SnackbarDuration.Long
+        if (Build.VERSION.SDK_INT >= 29) {
+            timeout = accessibility.getRecommendedTimeoutMillis(timeout,
+                    AccessibilityManager.FLAG_CONTENT_TEXT | AccessibilityManager.FLAG_CONTENT_CONTROLS);
+        } else if (accessibility.isTouchExplorationEnabled()) {
+            timeout = 60000;
         }
-        SyncTaskUtil.setAllSyncTaskToUnchecked(false, mGp.ui.syncTaskAdapter);
-        exitSyncTaskCab();
-        ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
-        SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
-        publishTasksTab();
-        mTaskDeleteUndoId++;
-        mPendingTaskDeleteUndo = new TaskDeleteUndo(mTaskDeleteUndoId, deleted, schedule_snapshot);
-        if (mTasksTabViewModel != null && mTasksLabels != null) {
-            mTasksTabViewModel.showSnackbar(new TasksSnackbar(
-                    mTaskDeleteUndoId,
-                    String.format(mTasksLabels.getDeletedFormat(), deleted.size()),
-                    mTasksLabels.getUndo()));
-        }
+        int id = model.offerUndo(undo, String.format(mTasksLabels.getDeletedFormat(), undo.size()),
+                mTasksLabels.getUndo(), SystemClock.elapsedRealtime(), timeout);
+        mUiHandler.postDelayed(() -> model.clearSnackbar(id), timeout);
     }
 
     private void undoTaskDelete(int id) {
-        if (mPendingTaskDeleteUndo == null || mPendingTaskDeleteUndo.id != id) return;
-        TaskDeleteUndo undo = mPendingTaskDeleteUndo;
-        ArrayList<SyncTaskItem> candidate = new ArrayList<>(mGp.syncTaskList);
-        for (SyncTaskItem item : undo.deleted_tasks) {
-            if (!candidate.contains(item)) candidate.add(item);
+        TaskUndo undo = mTasksTabViewModel.takeUndo(id, SystemClock.elapsedRealtime());
+        if (undo != null) applyTaskChange(undo, true);
+    }
+
+    private boolean applyTaskChange(TaskUndo undo, boolean restoring) {
+        TaskUndo.Store store = new TaskUndo.Store() {
+            @Override
+            public boolean saveReferences(Map<ScheduleItem, String> changes) {
+                return ScheduleUtil.saveTaskReferences(mActivity, mGp, changes);
+            }
+
+            @Override
+            public boolean saveTasks(ArrayList<SyncTaskItem> ordered) {
+                return mTaskUtil.saveOrderedTasks(ordered);
+            }
+        };
+        TaskUndo.Result result;
+        synchronized (SyncTaskUtil.class) {
+            result = restoring ? undo.restore(mGp.syncTaskList, mGp.syncScheduleList, store)
+                    : undo.delete(mGp.syncTaskList, mGp.syncScheduleList, store);
         }
-        if (!mTaskUtil.saveTaskChanges(candidate)) return;
-        mPendingTaskDeleteUndo = null;
-        for (SyncTaskItem item : undo.deleted_tasks) {
-            item.setChecked(false);
-            if (!mGp.syncTaskList.contains(item)) mGp.syncTaskList.add(item);
+        if (result == TaskUndo.Result.EMPTY) return false;
+        if (result == TaskUndo.Result.FAILED || result == TaskUndo.Result.UNCERTAIN) {
+            if (result == TaskUndo.Result.UNCERTAIN) mTasksTabViewModel.discardUndo();
+            mUtil.showCommonDialog(false, "E", getString(R.string.msgs_common_dialog_error),
+                    getString(R.string.msgs_profile_save_failed), null);
+            return false;
         }
+        if (result == TaskUndo.Result.CONFLICT || result == TaskUndo.Result.PARTIAL) {
+            CommonUtilities.showToastMessageLong(mActivity, getString(R.string.msgs_duplicate_task_name));
+            if (result == TaskUndo.Result.CONFLICT) return false;
+        }
+
         mGp.ui.syncTaskAdapter.sort();
-        mGp.ui.syncTaskAdapter.notifyDataSetChanged();
-        mGp.syncScheduleList.clear();
-        mGp.syncScheduleList.addAll(undo.schedules);
-        mGp.ui.syncScheduleAdapter.sort();
-        mGp.ui.syncScheduleAdapter.notifyDataSetChanged();
-        ScheduleUtil.saveScheduleData(mActivity, mGp, mGp.syncScheduleList);
+        if (restoring) mGp.ui.syncTaskAdapter.notifyDataSetChanged();
+        else exitSyncTaskCab();
+        // Re-arm once. The receiver publishes the new anchors to the schedule adapter.
+        SyncReceiver.requestSetTimer(mContext, false);
         ScheduleUtil.setSchedulerInfo(mActivity, mGp, mUtil);
         SyncTaskUtil.autosaveSyncTaskList(mGp, mActivity, mUtil, mCommonDlg, mGp.syncTaskList);
-        if (mTasksTabViewModel != null) mTasksTabViewModel.clearSnackbar(id);
-        publishTasksTab();
-        publishScheduleTab();
         refreshOptionMenu();
+        return true;
     }
 
     private static final int SYNC_TASK_MOVE_UP = 0, SYNC_TASK_MOVE_DOWN = 1;
@@ -4821,7 +4802,7 @@ public class ActivityMain extends AppCompatActivity {
             public void onServiceConnected(ComponentName arg0, IBinder service) {
                 mUtil.addDebugMsg(1, "I", CommonUtilities.getExecutedMethodName() + " entered");
                 if (mSvcConnection != this || isDestroyed()) return;
-                mGp.ui.editorRebinding = false;
+                mGp.ui.retainedUiRebinding = false;
                 mSvcClient = ISvcClient.Stub.asInterface(service);
                 if (mStartStatus == START_STATUS_COMPLETED) {
                     setCallbackListener();

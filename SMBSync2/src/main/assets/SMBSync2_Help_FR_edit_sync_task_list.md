@@ -4,6 +4,7 @@ Vous ne pouvez pas modifier l'ordre lorsque plusieurs tâches sont sélectionné
 
 ### Retirer de la liste  
 Appuyez longuement sur une tâche pour entrer en mode sélection, puis appuyez sur Supprimer tâche dans la barre de sélection. Les tâches supprimées peuvent être restaurées depuis le message Annuler.  
+Annuler ne concerne que la dernière suppression. Les tâches dont le nom est déjà utilisé ne sont pas restaurées. Si vous avez modifié la liste des tâches d’une planification, vérifiez-la après l’annulation.
 
 ### Ajouter à la liste  
 Appuyez sur le bouton d'ajout (+) en bas à droite de l'écran Tâches, ou sur Créer tâche de sync lorsque la liste est vide.  
