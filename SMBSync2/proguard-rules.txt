@@ -16,9 +16,7 @@
 # Plan-enumerated keeps (MISSION_V2 phase25 bullet list)
 # ---------------------------------------------------------------------------
 
-# BuildConfig: the FileProvider authority path and notification wiring
-# read BuildConfig.APPLICATION_ID; without a keep R8 inlines the compile
-# time constants and strips the class.
+# Preserve the phase25 BuildConfig class even when R8 inlines constants.
 -keep class com.sentaroh.android.SMBSync2.BuildConfig { *; }
 
 # AIDL stubs (ISvcClient/ISvcCallback): the binder DESCRIPTOR strings are

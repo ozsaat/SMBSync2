@@ -95,7 +95,15 @@ to rotate. Full-history gitleaks run agrees (single FP, below).
 
 ## Coverage gaps carried forward
 
-0. Manifest FileProvider (res/xml/file_provider_paths.xml) grants
+0. **Closed in phase71.** Phase27 narrowed the upstream roots. After
+   phase51 retired outbound sharing, the consumer inventory found no
+   remaining use. Phase71 removed the provider, paths and authority
+   wiring. The merged debug and release manifests retain only private
+   AndroidX Startup without URI grants.
+
+   **Original observation**
+
+   Manifest FileProvider (res/xml/file_provider_paths.xml) grants
    external-path "." and root-path /storage/ — the whole external-storage
    tree is grantable per-URI. Pre-existing upstream posture; gated by
    exported=false + explicit grant intent semantics. Revisit when the

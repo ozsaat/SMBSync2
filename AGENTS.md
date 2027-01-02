@@ -492,8 +492,11 @@ update the AGENTS.md text in the same commit.
   all bundled Help topics plus the conditional utilities (USB UUID,
   select storage). Documents and Help open the in-app local viewer
   (`compose/LocalDocumentScreen.kt` + `LocalDocumentUiState.kt`,
-  MarkdownJ -> Compose-hosted WebView with all navigation blocked, no
-  browser/network hand-off); `SyncTaskEditor.showFieldHelp` (editor +
+  MarkdownJ -> Compose-hosted WebView with navigation and network
+  loads blocked). Phase71 keeps the document policy before the Markdown
+  body, permits inline styling and removes the unused log FileProvider.
+  Keep log viewing in-app and exports independent of FileProvider.
+  `SyncTaskEditor.showFieldHelp` (editor +
   schedule editor Help) routes through `LocalDocumentHost`, and the
   legacy `about_dialog.xml`/`help_view.xml` layouts are retired. Tasks
   and Schedule empty states show a non-blocking `onboardingCard`

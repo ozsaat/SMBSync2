@@ -182,6 +182,7 @@ fun localDocumentScreen(
                             WebView(context).apply {
                                 settings.builtInZoomControls = true
                                 settings.displayZoomControls = false
+                                settings.blockNetworkLoads = true
                                 settings.javaScriptEnabled = false
                                 settings.allowFileAccess = false
                                 settings.allowContentAccess = false
@@ -226,7 +227,7 @@ fun localDocumentScreen(
     }
 }
 
-private fun wrapLocalDocumentHtml(
+internal fun wrapLocalDocumentHtml(
     bodyHtml: String,
     foregroundArgb: Int,
     backgroundArgb: Int,
@@ -236,6 +237,8 @@ private fun wrapLocalDocumentHtml(
     return "<!DOCTYPE html><html><head>" +
         "<meta charset=\"utf-8\"/>" +
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>" +
+        "<meta http-equiv=\"Content-Security-Policy\" " +
+        "content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"/>" +
         "<style>" +
         "html,body{margin:0;padding:0;background:$background;color:$foreground;}" +
         "body{font-family:sans-serif;font-size:16px;line-height:1.45;padding:2px;color:$foreground;}" +

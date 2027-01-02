@@ -54,7 +54,6 @@ import android.os.SystemClock;
 import android.os.storage.StorageVolume;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
-import androidx.core.content.FileProvider;
 import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;

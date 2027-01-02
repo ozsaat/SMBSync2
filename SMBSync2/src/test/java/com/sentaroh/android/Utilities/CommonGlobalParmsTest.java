@@ -35,7 +35,6 @@ public class CommonGlobalParmsTest {
         assertEquals(10, p.getLogMaxFileCount());
         assertEquals("", p.getLogDirName());
         assertEquals("", p.getLogFileName());
-        assertEquals("", p.getLogFileProviderAuth());
         assertEquals("", p.getApplicationTag());
     }
 
@@ -82,8 +81,6 @@ public class CommonGlobalParmsTest {
         assertEquals(5, p.getLogMaxFileCount());
         p.setLogFileName("smbsync2.log");
         assertEquals("smbsync2.log", p.getLogFileName());
-        p.setLogFileProviderAuth("com.sentaroh.android.SMBSync2.provider");
-        assertEquals("com.sentaroh.android.SMBSync2.provider", p.getLogFileProviderAuth());
         p.setApplicationTag("SMBSync2");
         assertEquals("SMBSync2", p.getApplicationTag());
     }

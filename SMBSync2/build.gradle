@@ -113,7 +113,7 @@ android {
         }
     }
 
-    // App code reads BuildConfig.APPLICATION_ID (FileProvider grants) —
+    // Preserve the phase25 BuildConfig contract.
     // AGP 8 disables BuildConfig generation by default. AIDL likewise
     // became opt-in in AGP 8 (ISvcClient/ISvcCallback service binder).
     buildFeatures {

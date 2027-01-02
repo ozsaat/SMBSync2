@@ -5,8 +5,8 @@ import java.io.PrintWriter;
 /**
  * Clean-room port of the Utilities-1.0.19 aar's CommonGlobalParms
  * (bytecode-recovered semantics, phase17 Stage A' leaf): the log
- * plumbing base class GlobalParameters extends. Same FQCN, same
- * accessors, same defaults (frozen by CommonGlobalParmsTest):
+ * plumbing base class GlobalParameters extends. Phase71 retired the
+ * unused provider authority. Remaining defaults (CommonGlobalParmsTest):
  * debug 0, log/logcat ON, limit Integer.MIN_VALUE, max files 10,
  * intents RESET/DELETE/FLUSH/ROTATE/SEND/CLOSE. setLogDirName keeps
  * the upstream single-trailing-slash trim.
@@ -20,7 +20,6 @@ public class CommonGlobalParms {
     public PrintWriter logWriter = null;
     private int log_limit_size = Integer.MIN_VALUE;
     private int log_max_file_count = 10;
-    private String log_auth_id = "";
     private String appl_tag = "";
     private String log_reset = "RESET";
     private String log_delete = "DELETE";
@@ -83,14 +82,6 @@ public class CommonGlobalParms {
 
     public String getLogFileName() {
         return this.log_file_name;
-    }
-
-    public void setLogFileProviderAuth(String auth_id) {
-        this.log_auth_id = auth_id;
-    }
-
-    public String getLogFileProviderAuth() {
-        return this.log_auth_id;
     }
 
     public void setApplicationTag(String p) {

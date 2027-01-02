@@ -462,7 +462,6 @@ public class GlobalParameters extends CommonGlobalParms {
         else setLogDirName(c.getExternalFilesDir(null)+"/log/");
         setLogFileName(gp.settingLogMsgFilename);
         setApplicationTag(APPLICATION_TAG);
-        setLogFileProviderAuth(c.getPackageName()+".provider");
     }
 
     public void initSettingsParms(Context c) {
